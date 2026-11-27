@@ -18,8 +18,14 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
  *  at once, the page shifted so nothing on screen moves: a long file closes
  *  where it can be seen, over the whole fold. Resolves with what puts the
  *  card back to its own size, for the caller to call once the folded file
- *  is drawn. */
-export async function foldAway(card: Element | null): Promise<() => void> {
+ *  is drawn.
+ *
+ *  `carried` are comments that stay in sight folded (the ones waiting on the
+ *  reader), in the order the folded file lists them under its header: the
+ *  card closes onto them instead, and each goes from its line to its place
+ *  in that list as the code folds — one motion, never gone with the code and
+ *  back once it is folded. */
+export async function foldAway(card: Element | null, carried: ReadonlyArray<HTMLElement> = []): Promise<() => void> {
   if (!(card instanceof HTMLElement) || still.matches) return () => undefined;
   // a change is display: contents (no box to shrink): its first one's body, and every part of the later ones
   const parts = [...card.querySelectorAll<HTMLElement>(":scope > .hunk.continued > *, :scope > .hunk:not(.continued) > .hunk-body")];
@@ -38,18 +44,68 @@ export async function foldAway(card: Element | null): Promise<() => void> {
     element.scrollTop = above;
   }
   if (cutAbove > 0) scrollBy({ top: -cutAbove, behavior: "instant" });
-  // the card closes, down to its header alone
+  // the card closes, down to its header alone, or to its header and the comments it keeps
   const from = card.getBoundingClientRect().height;
+  const border = Number.parseFloat(getComputedStyle(card).borderTopWidth) || 0;
+  const headed = (head?.offsetHeight ?? 0) + border;
+  const kept = carry(card, headed, carried);
   card.style.boxSizing = "border-box";
   card.style.height = `${from}px`;
   await Promise.all([
-    ended(animate(card, { height: [from, head?.offsetHeight ?? 0] }, { duration: FOLDS, ease: EASE }), FOLDS),
+    ended(animate(card, { height: [from, kept ? headed + kept.height + border : (head?.offsetHeight ?? 0)] }, { duration: FOLDS, ease: EASE }), FOLDS),
     ...parts.map((element) => ended(animate(element, { opacity: [1, 0] }, { duration: FOLDS, ease: EASE }), FOLDS)),
+    ...(kept?.moving ?? []),
   ]);
   return () => {
     for (const property of ["height", "box-sizing"]) card.style.removeProperty(property);
     // a part still drawn (the card did not fold after all) reads again as it was
     for (const element of parts) for (const property of ["height", "overflow", "opacity"]) element.style.removeProperty(property);
+    kept?.land();
+  };
+}
+
+/** Comments carried as their file folds: each drawn again over the card where
+ *  it stands, the one in the code hidden, and moved to where the folded file
+ *  lists it — under the header (`headed` from the card's top), after the
+ *  ones before it, spaced as a thread spaces them. Gives the height they take
+ *  there, their moves, and what takes the copies away once the folded file
+ *  is drawn; null when there is nothing to carry. */
+function carry(card: HTMLElement, headed: number, carried: ReadonlyArray<HTMLElement>): { readonly height: number; readonly moving: ReadonlyArray<Promise<unknown>>; readonly land: () => void } | null {
+  const thread = carried[0]?.closest<HTMLElement>(".thread");
+  if (!thread) return null;
+  const spacing = getComputedStyle(thread);
+  const gap = Number.parseFloat(spacing.rowGap) || 0;
+  const top = Number.parseFloat(spacing.marginTop) || 0;
+  const bottom = Number.parseFloat(spacing.marginBottom) || 0;
+  const cardBox = card.getBoundingClientRect();
+  const border = Number.parseFloat(getComputedStyle(card).borderLeftWidth) || 0;
+  const position = card.style.position;
+  card.style.position = "relative";
+  let at = headed - border + top;
+  const copies = carried.map((comment) => {
+    const box = comment.getBoundingClientRect();
+    // in a thread of its own, so it reads as it did there
+    const copy = document.createElement("div");
+    copy.className = "thread";
+    copy.setAttribute("aria-hidden", "true");
+    Object.assign(copy.style, { position: "absolute", margin: "0", left: `${box.left - cardBox.left - border}px`, top: `${box.top - cardBox.top - border}px`, width: `${box.width}px`, pointerEvents: "none", zIndex: "1" });
+    copy.append(comment.cloneNode(true));
+    card.append(copy);
+    comment.style.visibility = "hidden";
+    const to = at - (box.top - cardBox.top - border);
+    at += box.height + gap;
+    return { comment, copy, to };
+  });
+  return {
+    height: top + (at - gap - (headed - border + top)) + bottom,
+    moving: copies.map(({ copy, to }) => ended(animate(copy, { y: [0, to] }, { duration: FOLDS, ease: EASE }), FOLDS)),
+    land: () => {
+      for (const { comment, copy } of copies) {
+        copy.remove();
+        comment.style.removeProperty("visibility");
+      }
+      card.style.position = position;
+    },
   };
 }
 
