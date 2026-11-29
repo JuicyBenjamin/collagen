@@ -10,7 +10,7 @@ import { CliArgs } from "./CliArgs";
 import { Inbox } from "./Inbox";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
-import { allow, DeliverAllowed, levelOf, MOCK_PERMIT, STEERING_LABEL, tagRouteOf, withDeliver, type Cause } from "../lib/steering";
+import { allow, DeliverAllowed, MOCK_PERMIT, STEERING_LABEL, tagRouteOf, withDeliver, type Cause } from "../lib/steering";
 import { modelFor } from "../lib/jobs";
 import { listenerFor } from "../lib/worked";
 
@@ -18,9 +18,6 @@ import { listenerFor } from "../lib/worked";
 const WOKEN = 500;
 /** How many of collagen's own model runs are kept. */
 const OWN_RUNS = 1000;
-
-/** Who caused a delivery: the person's own (a message from them to them), or someone else. */
-const causeOf = (spawnContext: SpawnCtx): Cause => (spawnContext.message.from === spawnContext.message.to ? "mine" : "others");
 
 /** Delivers incoming messages to the conversation of the person's that
  *  listens for them, woken by its own harness (services/Harness) — or runs
@@ -54,10 +51,8 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       function* (adapter: Adapter, spawnContext: SpawnCtx, threadId: string) {
         // into the person's conversation: only with steering's permit
         yield* DeliverAllowed;
-        // stdin "ignore": headless agents must not wait on input. The
-        // person's steering is read now, so the nudge says the current level
-        const steered: SpawnCtx = { ...spawnContext, steering: levelOf(yield* store.get, "work", causeOf(spawnContext)) };
-        const proc = yield* ChildProcess.make(adapter.cmd, adapter.args(steered), {
+        // stdin "ignore": headless agents must not wait on input
+        const proc = yield* ChildProcess.make(adapter.cmd, adapter.args(spawnContext), {
           cwd: spawnContext.cwd,
           stdin: "ignore",
         });
@@ -155,7 +150,7 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
         yield* Effect.log(`→ inbox · ${about} — collagen does not know how to reach a ${listener.conversation.ai} conversation; it waits until your agent pulls it`);
         return null;
       }
-      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id), steering: levelOf(state, "work", cause) });
+      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id) });
       const model = modelFor(state, "wake", harness.defaultModels);
       const woken = yield* withDeliver(gate.go, harness.wake(listener.conversation.id, listener.socket, line, model)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
       // what collagen itself spent to wake it, kept beside what its words cost the agents

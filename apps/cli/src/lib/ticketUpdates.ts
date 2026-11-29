@@ -53,15 +53,20 @@ export function stepChanges(prev: ReadonlyMap<string, Ticket>, next: ReadonlyMap
  *  people reading it have to hear about it, or the ticket they are reviewing
  *  is not the ticket that exists. */
 export function reviewChanges(
-  prev: ReadonlyMap<string, number> | null,
+  prev: ReadonlyMap<string, string> | null,
   next: ReadonlyArray<ReviewContext>,
 ): ReadonlyArray<ReviewContext> {
   if (prev === null) return []; // what the log already held is history, not news
-  return next.filter((review) => {
-    const before = prev.get(review.ticketId);
-    return before === undefined || review.ts > before;
-  });
+  // written again with nothing in it changed is not news: one notice per real change
+  return next.filter((review) => prev.get(review.ticketId) !== whyOf(review));
 }
+
+/** What a review says, apart from who wrote it and when: the same words
+ *  written again are the same why. */
+export const whyOf = (review: ReviewContext): string => {
+  const { author: _author, authorName: _authorName, agent: _agent, conversation: _conversation, ts: _ts, ...why } = review;
+  return JSON.stringify(why);
+};
 
 /** What a participant is told when the why behind a review is revised. */
 export const reviewUpdateText = (ticket: Ticket, review: ReviewContext, fresh: boolean): string =>

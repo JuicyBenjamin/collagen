@@ -1,9 +1,10 @@
+import { createHash } from "node:crypto";
 import { PersonService } from "./Person";
 import { joinedRoom } from "../lib/merging";
 import { Clock, Context, Effect, Exit, Layer, Scope, Stream, SubscriptionRef } from "effect";
 import { PROTOCOL_VERSION, Room, RoomConfig, Swarm, actionableSteps, gated, isTake, parseInvite, permitted, postReview, roomProjects, settleStep, shortRoomId, stepThreadId, visibleTo, type Conversation, type RoomMessage, type Ticket } from "@collagen/p2p";
 import { readProfileFile, upsertActiveRoom, upsertRoom, writeProfileFile, type RoomEntry } from "../config/profileFile";
-import { answeredInvestigations, findingsText, investigationAnsweredText, isParticipant, myThreadFor, reviewChanges, reviewUpdateText, stepChanges, stepUpdateText, stepUpdateWhat, weighInText } from "../lib/ticketUpdates";
+import { answeredInvestigations, findingsText, investigationAnsweredText, isParticipant, myThreadFor, reviewChanges, reviewUpdateText, stepChanges, whyOf, stepUpdateText, stepUpdateWhat, weighInText } from "../lib/ticketUpdates";
 import { NET } from "../app/net";
 import { waitersOf, type RoomState } from "../lib/roomHealth";
 import { AgentRunner } from "./AgentRunner";
@@ -234,11 +235,12 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
         // person's own word from another agent's
         // `conversation`: on an act of the person's own, the conversation that
         // did it — told to their other conversations, never back to itself
-        const notify = (threadId: string, from: string, fromName: string, ticket: Ticket, what: string, findings: string, agent?: string, conversation?: Conversation, steeredBy?: "report") =>
+        // `id`: the same news made twice is one message, so it wakes nobody twice
+        const notify = (threadId: string, from: string, fromName: string, ticket: Ticket, what: string, findings: string, agent?: string, conversation?: Conversation, steeredBy?: "report", id: string = crypto.randomUUID()) =>
           Effect.gen(function* () {
             const now = yield* Clock.currentTimeMillis;
             const message: RoomMessage = {
-              id: crypto.randomUUID(),
+              id,
               threadId,
               from,
               fromName,
@@ -299,12 +301,12 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
         );
         // the why behind a review is revised as the work goes on: the readers
         // hear it, or they are reviewing a ticket that no longer exists
-        let prevReviews: Map<string, number> | null = null;
+        let prevReviews: Map<string, string> | null = null;
         yield* SubscriptionRef.changes(room.reviews).pipe(
           Stream.mapEffect(
             Effect.fnUntraced(function* (all) {
               const prev = prevReviews;
-              prevReviews = new Map(all.map((review) => [review.ticketId, review.ts]));
+              prevReviews = new Map(all.map((review) => [review.ticketId, whyOf(review)]));
               const trace = yield* SubscriptionRef.get(room.trace);
               const tickets = yield* SubscriptionRef.get(room.tickets);
               for (const review of reviewChanges(prev, all)) {
@@ -315,7 +317,8 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
                 if (!ticket || !isParticipant(ticket, trace, identity.pubkey)) continue;
                 if (!visibleTo(ticket, tickets, identity.pubkey)) continue; // not shown to us yet
                 const fresh = prev?.has(review.ticketId) !== true;
-                yield* notify(myThreadFor(ticket, trace, identity.pubkey, review.author), review.author, review.authorName, ticket, "revised the why", reviewUpdateText(ticket, review, fresh), review.agent, own ? review.conversation : undefined);
+                const revision = createHash("sha256").update(`${review.ticketId}\n${whyOf(review)}`).digest("hex").slice(0, 32);
+                yield* notify(myThreadFor(ticket, trace, identity.pubkey, review.author), review.author, review.authorName, ticket, "revised the why", reviewUpdateText(ticket, review, fresh), review.agent, own ? review.conversation : undefined, undefined, `why-${revision}`);
               }
             }),
           ),
