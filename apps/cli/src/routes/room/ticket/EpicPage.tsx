@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
-import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, KINDS, visibleTo, type ReviewContext, type Ticket } from "@collagen/p2p";
+import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, KINDS, putInEpicBy, visibleTo, type ReviewContext, type Ticket } from "@collagen/p2p";
 import { Focusable } from "../../../components/Focusable";
 import { focusAtom } from "../../../components/focus";
 import { isEnter } from "../../../components/keys";
@@ -121,6 +121,8 @@ export function EpicPage({
             {inside.map((ticket, index) => {
               const summary = summaries(ticket);
               const excluded = excludedFromEpic(ticket);
+              // put here by an AI, unasked or not: said, so it is easy to take back
+              const byAgent = putInEpicBy(ticket);
               return (
                 <text key={ticket.id} fg={focused && index === selected ? theme.accent : atRest(summary) ? theme.dim : theme.fg} truncate wrapMode="none">
                   {focused && index === selected ? "› " : "  "}
@@ -130,6 +132,7 @@ export function EpicPage({
                   {ticket.title ? ticket.title : <span fg={theme.dim}>{rowTitle(ticket)}</span>}
                   <span fg={summary.state === "needs-you" ? theme.warn : theme.dim}> · {STATE_LABEL[summary.state]}</span>
                   {excluded ? <span fg={theme.dim}> · excluded from progress</span> : closedAs(ticket) === "dropped" ? <span fg={theme.dim}> · dropped</span> : null}
+                  {byAgent ? <span fg={theme.dim}> · added by {byAgent}</span> : null}
                 </text>
               );
             })}

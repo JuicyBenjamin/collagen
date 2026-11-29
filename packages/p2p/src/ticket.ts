@@ -166,6 +166,9 @@ export const PartMove = Schema.Struct({
   excluded: Schema.optional(Schema.Boolean),
   /** Pubkey (hex) of who moved it. */
   by: Schema.String,
+  /** Which of their agents did it (Claude Code, Codex …); absent when the
+   *  person did. Written once with the move, which merges by its id. */
+  agent: Schema.optional(Schema.String),
   at: Schema.Finite,
 });
 export type PartMove = typeof PartMove.Type;
@@ -390,10 +393,13 @@ export const epicOf = (ticket: Ticket): string | null => membership(ticket)?.epi
 /** Kept in its epic but out of its progress — dropped, or not to be done there. */
 export const excludedFromEpic = (ticket: Ticket): boolean => membership(ticket)?.excluded === true;
 
+/** Which agent put a ticket where it is in its epic; undefined when its person did. */
+export const putInEpicBy = (ticket: Ticket): string | undefined => membership(ticket)?.agent;
+
 /** Put a ticket into an epic, or take it out (null), or keep it in but out
  *  of progress (`excluded`). Anyone's to do. */
-export function moveToEpic(ticket: Ticket, epic: string | null, by: string, now: number, excluded = false, id: string = opId()): Ticket {
-  const move: PartMove = { id, epic, ...(epic && excluded ? { excluded: true } : {}), by, at: now };
+export function moveToEpic(ticket: Ticket, epic: string | null, by: string, now: number, excluded = false, id: string = opId(), agent?: string): Ticket {
+  const move: PartMove = { id, epic, ...(epic && excluded ? { excluded: true } : {}), by, ...(agent ? { agent } : {}), at: now };
   return { ...ticket, partOf: [...(ticket.partOf ?? []), move], updatedAt: now };
 }
 

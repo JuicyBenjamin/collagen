@@ -21,6 +21,20 @@ describe("what the agent is told about epics as a ticket is filed", () => {
     expect(hint).toMatch(/Only if they are plainly about the same topic — otherwise say nothing/);
   });
 
+  it("the person's epics steering decides: ask asks, act or auto adds and says which, never says nothing", () => {
+    const epic = makeTicket("e", { kind: "epic", project: "", title: "Review page", goal: "the review page reads well" });
+    const ticket = makeTicket("t");
+    const all = room(epic, ticket);
+    expect(relatedHint(ticket, all, "me", "ask")).toMatch(/ask your user in one line whether to add it/);
+    expect(relatedHint(ticket, all, "me")).toMatch(/ask your user in one line whether to add it/);
+    for (const level of ["act", "auto"] as const) {
+      const hint = relatedHint(ticket, all, "me", level);
+      expect(hint).toMatch(/add it \(epic, action add\), then tell your user in one line which epic/);
+      expect(hint).not.toMatch(/whether to add it/);
+    }
+    expect(relatedHint(ticket, all, "me", "never")).toBe("");
+  });
+
   it("filed close together in one project proves nothing: no offer, however many", () => {
     const first = makeTicket("a", { filedAt: 1000 });
     const second = makeTicket("b", { filedAt: 2000 });

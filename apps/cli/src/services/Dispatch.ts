@@ -91,7 +91,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const merged = yield* room.shareTicket(yield* authored(out.ticket)).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
           if (!merged) return NOT_ADMITTED;
           const all = yield* SubscriptionRef.get(room.tickets);
-          return sent(`${render(merged)}${inEpicNote(merged, all)}${relatedHint(merged, all, identity.pubkey)}`);
+          return sent(`${render(merged)}${inEpicNote(merged, all)}${relatedHint(merged, all, identity.pubkey, levelOf(yield* store.get, "epics", "mine", roomId))}`);
         }
         case "review": {
           // the record and the why, one write: the ticket first (so the
@@ -146,7 +146,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const all = yield* SubscriptionRef.get(room.tickets);
           const epic = epicOf(out.ticket);
           const epicName = epic ? all.get(epic) : undefined;
-          const related = relatedHint(out.ticket, all, identity.pubkey);
+          const related = relatedHint(out.ticket, all, identity.pubkey, levelOf(yield* store.get, "epics", "mine", roomId));
           return sent(`${kind} ticket filed, ${who}: "${ticketName(out.ticket)}" [ticket ${out.ticket.id}] ${held}.${waits}${inEpicNote(out.ticket, all)} ${say(epicName ? `filed, in the epic "${ticketName(epicName)}"` : "filed")} ${keepCurrent}${related}`);
         }
         case "settle": {
@@ -232,7 +232,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
               continue;
             }
             // one millisecond apart, so moves made together keep their order
-            const merged = yield* room.shareTicket(moveToEpic(ticket, out.epic, identity.pubkey, now + index, excluding === true)).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
+            const merged = yield* room.shareTicket(moveToEpic(ticket, out.epic, identity.pubkey, now + index, excluding === true, undefined, acting?.agent)).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
             if (!merged) return NOT_ADMITTED;
             moved.push(`"${ticketName(ticket)}"`);
           }

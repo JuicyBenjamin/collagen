@@ -858,6 +858,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   deliver: "collagen delivering messages into their AI conversations",
   notes: "steering notes: 'mine' is whether what your AI notes of how your user steers it, or changes in a note, goes into the room on its own; 'others' is whether your agents follow a note a colleague's AI added that no person has read yet",
   admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
+  epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -1544,11 +1545,11 @@ const makeHandlers = Effect.gen(function* () {
     /** A ticket being filed, put into the epic it belongs to (epicForFiling):
      *  the one its filer named, else the one the tickets it grows out of are
      *  in — or `failed: …` for an epic that is not one. */
-    const filedInEpic = (ticket: Ticket, room: RoomHandle["room"], chosen: string | null | undefined, now: number) =>
+    const filedInEpic = (ticket: Ticket, room: RoomHandle["room"], chosen: string | null | undefined, now: number, agent?: string) =>
       Effect.map(SubscriptionRef.get(room.tickets), (all: ReadonlyMap<string, Ticket>): Ticket | string => {
         if (typeof chosen === "string" && all.get(chosen)?.kind !== "epic") return `failed: no epic ${chosen} — check get-tickets`;
         const epic = epicForFiling(ticket.from ?? [], all, chosen);
-        return epic ? moveToEpic(ticket, epic, identity.pubkey, now) : ticket;
+        return epic ? moveToEpic(ticket, epic, identity.pubkey, now, false, undefined, agent) : ticket;
       });
 
     const fileJudged = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
@@ -1957,7 +1958,7 @@ const makeHandlers = Effect.gen(function* () {
             : notesOf(yield* SubscriptionRef.get(room.notes), yield* SubscriptionRef.get(room.noteTurns), projectName, filesOfWhy(review)).filter((now) => !now.retired).length;
         const prepared = applying > 0 ? { ...ticket, preparing: true } : ticket;
         // grown out of a part of an epic: filed into it, unless its filer says otherwise
-        const inEpic = yield* filedInEpic(prepared, room, input.epic, now);
+        const inEpic = yield* filedInEpic(prepared, room, input.epic, now, (yield* actingNow)?.agent);
         if (typeof inEpic === "string") return inEpic;
         const filed = yield* outbox.tell({
           roomId,
@@ -2326,7 +2327,7 @@ const makeHandlers = Effect.gen(function* () {
         };
         const named = [...new Set(owners.flatMap((owner) => (owner ? [owner.name] : [])))];
         const to = [...named, ...(owners.includes(undefined) ? ["the room"] : [])].join(", ");
-        const inEpic = yield* filedInEpic(ticket, room, input.epic, now);
+        const inEpic = yield* filedInEpic(ticket, room, input.epic, now, (yield* actingNow)?.agent);
         if (typeof inEpic === "string") return inEpic;
         return yield* outbox.tell({ roomId, to, title: `${project} · ${input.title.trim()}`, outgoing: { kind: "ticket", ticket: inEpic } });
       }),

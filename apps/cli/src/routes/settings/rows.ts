@@ -50,6 +50,7 @@ export const STEER_WORDS: Record<SteeringAt, string> = {
   notes: "steering notes",
   guidance: "guidance pass",
   admit: "letting in",
+  epics: "epics",
 };
 
 /** Whose doing a steering row is about: yours (single player), or another person's (multiplayer). */
@@ -98,6 +99,8 @@ const CAUSES: Partial<Record<SteeringKind, ReadonlyArray<Cause>>> = {
   guidance: ["mine"],
   // who else is in a room: multiplayer, whoever sets it off
   admit: ["others"],
+  // the tickets your own AI files
+  epics: ["mine"],
 };
 const job = (kind: JobKind): ReadonlyArray<Row> => [
   { id: `label:${kind}`, kind: "label", text: JOB_WORDS[kind] },
