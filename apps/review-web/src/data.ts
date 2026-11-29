@@ -961,6 +961,13 @@ export interface AuditPage {
     readonly mine: string;
     readonly others: string;
   }>;
+  /** runs the person's steering started on its own (act or auto), by kind, most first */
+  readonly started: ReadonlyArray<{
+    readonly kind: string;
+    /** the steering setting that started it */
+    readonly setting: string;
+    readonly runs: number;
+  }>;
   readonly sessions: ReadonlyArray<{
     readonly id: string;
     readonly title?: string;

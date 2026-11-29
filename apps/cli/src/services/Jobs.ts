@@ -175,7 +175,7 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
           }
           const at = yield* Clock.currentTimeMillis;
           if (done.spent) {
-            const run: OwnRun = { at, harness: harness.id, why: view.kind, ...done.spent };
+            const run: OwnRun = { at, harness: harness.id, why: view.kind, level: gate.go.level, ...done.spent };
             yield* store.update((now) => ({ ...now, ownRuns: [...(now.ownRuns ?? []), run].slice(-1000) }));
           }
           yield* update(next.id, ({ progress: _progress, ...ended }) => ({ ...ended, state: done.ok ? "done" : "failed", endedAt: at, ...(done.said ? { note: done.said.slice(0, 300) } : {}) }));

@@ -14,6 +14,7 @@ import { Kinds } from "./components/Kinds";
 import { Models } from "./components/Models";
 import { PerCall } from "./components/PerCall";
 import { Sessions } from "./components/Sessions";
+import { Started } from "./components/Started";
 import { Share } from "./components/Share";
 import { Spread } from "./components/Spread";
 import { Stats } from "./components/Stats";
@@ -98,8 +99,9 @@ export function Audit(props: { roomId: string }) {
             <Compactions compactions={page().compactions} />
             <div class="audit-pair">
               <Runs runs={page().runs} tokens={page().totals.runTokens} />
-              <Sessions sessions={page().sessions} />
+              <Started started={page().started} />
             </div>
+            <Sessions sessions={page().sessions} />
           </div>
         </Arrives>
       </Errored>
@@ -137,7 +139,8 @@ Audit.Skeleton = () => (
     <Compactions.Skeleton />
     <div class="audit-pair">
       <Runs.Skeleton />
-      <Sessions.Skeleton />
+      <Started.Skeleton />
     </div>
+    <Sessions.Skeleton />
   </div>
 );

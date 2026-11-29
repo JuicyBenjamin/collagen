@@ -743,6 +743,10 @@ export const OwnRun = Schema.Struct({
   outputTokens: Schema.Finite,
   /** in US dollars, as the harness estimates it; absent when it did not say */
   costUsd: Schema.optional(Schema.Finite),
+  /** the steering level that let it run: act or auto, the person's steering
+   *  started it; ask or never, their yes to this one did; absent in runs
+   *  recorded before it was kept */
+  level: Schema.optional(Schema.Literals(["never", "ask", "act", "auto"])),
 });
 export type OwnRun = typeof OwnRun.Type;
 

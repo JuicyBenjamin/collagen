@@ -174,7 +174,7 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       // what collagen itself spent to wake it, kept beside what its words cost the agents
       if (woken.spent) {
         const at = yield* Clock.currentTimeMillis;
-        const run: OwnRun = { at, harness: harness.id, why: "wake", ...woken.spent };
+        const run: OwnRun = { at, harness: harness.id, why: "wake", level: gate.go.level, ...woken.spent };
         yield* store.update((now) => ({ ...now, ownRuns: [...(now.ownRuns ?? []), run].slice(-OWN_RUNS) }));
       }
       if (!woken.reached) {

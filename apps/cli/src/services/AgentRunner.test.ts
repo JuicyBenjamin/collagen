@@ -274,7 +274,8 @@ describe("AgentRunner", () => {
         return (yield* (yield* StateStore).get).ownRuns;
       }),
     );
-    expect(runs).toEqual([{ at: expect.any(Number), harness: "claude-code", why: "wake", model: "claude-haiku-5-5", inputTokens: 12010, outputTokens: 400, costUsd: 0.001 }]);
+    // started by the delivery steering (act), so the audit counts it as steering's
+    expect(runs).toEqual([{ at: expect.any(Number), harness: "claude-code", why: "wake", level: "act", model: "claude-haiku-5-5", inputTokens: 12010, outputTokens: 400, costUsd: 0.001 }]);
   });
 
   it("a message wakes its conversation once, even after collagen restarts", async () => {
