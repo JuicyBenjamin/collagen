@@ -40,7 +40,7 @@ export type Cause = "mine" | "others";
 export type SteeringAt = "master" | SteeringKind;
 
 export const STEERING_ORDER: ReadonlyArray<Steering> = ["never", "ask", "act", "auto"];
-export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit"];
+export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics"];
 export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existing-or-latest", "existing-or-new", "new"];
 
 /** The level in effect, for that cause. In a room that sets its own: the
@@ -150,6 +150,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   guidance: "a guidance pass on a review you file: your AI checks it against the steering notes that apply, and the conversation that built it fixes what falls short, before anyone else reads it",
   admit: "letting people into a room, turning them away, and taking them out — what your role in the room allows; it follows no master, and asks first until you choose",
   notes: "steering notes: what your AI adds or changes in the room's notes on its own (you), and following a note a colleague's AI added that no person has read yet (others)",
+  epics: "putting a ticket your AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
 };
 
 /** The steering kinds by the kind of ticket whose happenings start them, so
@@ -161,7 +162,7 @@ export const STEERING_GROUPS: ReadonlyArray<{ readonly title: string; readonly a
   { title: "Reviews", about: "What happens on a review ticket: one you file, one asked of you, one you read.", kinds: ["review", "guidance", "forward", "answer", "close", "host"] },
   { title: "Investigations", about: "What happens on an investigation ticket: as it is filed, and as it finds things.", kinds: ["investigate", "report"] },
   { title: "Plans, proposals and bugs", about: "What happens on a plan, proposal or bug ticket that needs more info.", kinds: ["run"] },
-  { title: "Not from a ticket", about: "Messages, steering notes and the room itself, whatever the ticket.", kinds: ["work", "deliver", "notes", "admit"] },
+  { title: "Not from a ticket", about: "Messages, steering notes and the room itself, whatever the ticket.", kinds: ["work", "deliver", "notes", "epics", "admit"] },
 ];
 
 export const TAG_LABEL: Record<TagRoute, string> = {
@@ -211,7 +212,7 @@ export const UNCHOSEN_LINE =
 declare const minted: unique symbol;
 /** Proof that steering let an act outside through: who caused it, at which
  *  level. Only `allow` makes one. */
-export interface Permit<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit"> {
+export interface Permit<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics"> {
   readonly [minted]: K;
   readonly cause: Cause;
   readonly level: Steering;
@@ -229,14 +230,14 @@ export class RunAllowed extends Context.Service<RunAllowed, Permit<"run" | "inve
 
 /** What steering says to an act outside: go (with the permit to provide), or
  *  held — not chosen, never, or waiting on the person's yes. */
-export type Gate<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit"> =
+export type Gate<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics"> =
   | { readonly go: Permit<K> }
   | { readonly held: "unset" | "never" | "ask"; readonly why: string };
 
 /** Whether an act of `kind` caused by `cause` may happen now. `yes` is the
  *  person's own word for this one act, relayed by their agent: it lets "ask
  *  first" and "never" through, never "not chosen". */
-export const allow = <K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit">(state: Pick<LocalState, "steering">, kind: K, cause: Cause, yes = false, room?: string): Gate<K> => {
+export const allow = <K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics">(state: Pick<LocalState, "steering">, kind: K, cause: Cause, yes = false, room?: string): Gate<K> => {
   const level = levelOf(state, kind, cause, room);
   const whose = cause === "mine" ? "your user's own" : "another person's";
   if (level === "unset")

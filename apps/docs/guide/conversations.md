@@ -48,6 +48,7 @@ follows the master until you set it:
 | `forward` | your review-page chat asking a review's author's AI what its why does not say. Ask first: a button in the chat; act or just do it: on its own. On your own review too (single player): it asks your own conversation that did the work, and nothing goes to the room. Yours only |
 | `answer` | your AI answering a question about your review from the conversation the work was done in, without interrupting it. Yours: your own question about your own review (single player), answered on your machine, off the room; others': a colleague's, which waits for your OK until you raise it |
 | `review` | a colleague asking for a review of your work that has no ticket: collagen finds the conversation it was done in and a job of yours reads it and files the review ticket in your name. Ask first: your agent asks; act or just do it: it is filed. Others' only: only someone else asks it of you ([how](./reading-a-review#a-review-asked-for-without-a-ticket)) |
+| `epics` | your AI putting a ticket it files into the epic it plainly belongs to, or starting one for tickets that belong together. Ask first: it asks you in a line; act or just do it: it does it and says which, so you can take it out; never: it does not bring it up. The epic shows which agent put each ticket there. Your own AI only |
 
 Each level is one of:
 
