@@ -847,7 +847,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   work: "what you may start on your own with what collagen hands you: a step, a take, a message — it only shapes what you are told",
   deliver: "collagen delivering messages into their AI conversations",
   notes: "steering notes: 'mine' is whether what your AI notes of how your user steers it, or changes in a note, goes into the room on its own; 'others' is whether your agents follow a note a colleague's AI added that no person has read yet",
-  admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows; 'mine' only",
+  admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -2558,7 +2558,7 @@ const makeHandlers = Effect.gen(function* () {
         // roles are the person's word; who comes in or goes out may follow their steering
         if (["role", "unrole", "grant"].includes(input.action) && !said) return "failed: roles change only on your user's word (said: true)";
         if (["let-in", "turn-away", "remove"].includes(input.action) && !said) {
-          const gate = allow(yield* store.get, "admit", "mine", false, roomId);
+          const gate = allow(yield* store.get, "admit", "others", false, roomId);
           if ("held" in gate) return gate.held === "ask" ? `ask your user first: ${gate.why}. On their yes, call again with said: true.` : `not done: ${gate.why}.`;
         }
         const roleNamed = (wanted: string) => [...rules.roles.values()].find((role) => role.name.toLowerCase() === wanted.trim().toLowerCase());
@@ -3071,7 +3071,7 @@ const makeHandlers = Effect.gen(function* () {
           const row = (at: SteeringAt) => {
             const set = at === "master" ? state.steering?.master : state.steering?.kinds?.[at];
             const shown = (cause: "mine" | "others") =>
-              at === "master" ? STEERING_LABEL[set?.[cause] ?? "unset"] : `${STEERING_LABEL[levelOf(state, at, cause)]}${set?.[cause] === undefined ? " (follows the master)" : ""}`;
+              at === "master" ? STEERING_LABEL[set?.[cause] ?? "unset"] : `${STEERING_LABEL[levelOf(state, at, cause)]}${set?.[cause] !== undefined ? "" : at === "admit" ? " (not chosen)" : " (follows the master)"}`;
             // what this room sets itself, where it sets anything
             const here = (cause: "mine" | "others") => roomLevelOf(state, roomId, at, cause);
             const inRoom = here("mine") || here("others") ? `; in "${roomName}": theirs ${here("mine") ? STEERING_LABEL[here("mine")!] : "default (the global setting)"}, other people's ${here("others") ? STEERING_LABEL[here("others")!] : "default (the global setting)"}` : "";

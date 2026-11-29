@@ -83,6 +83,16 @@ describe("steering", () => {
     expect([nextSteering("unset"), nextSteering("ask"), nextSteering("act"), nextSteering("auto"), nextSteering("never")]).toEqual(["ask", "act", "auto", "never", "ask"]);
   });
 
+  it("raising either master never lets an AI change who is in a room: letting in asks until it is set itself", () => {
+    const allAuto = withLevel(withLevel({}, "master", "mine", "auto"), "master", "others", "auto", "room-a");
+    expect(allow(allAuto, "admit", "others", false, "room-a")).toMatchObject({ held: "ask" });
+    const letIn = withLevel(allAuto, "admit", "mine", "auto");
+    expect(allow(letIn, "admit", "others", false, "room-a")).toHaveProperty("go");
+    expect(allow(withLevel(letIn, "admit", "others", null), "admit", "others")).toMatchObject({ held: "ask" });
+    // a choice made while it was single player still holds
+    expect(levelOf({ steering: { kinds: { admit: { mine: "never" } } } }, "admit", "others")).toBe("never");
+  });
+
   it("no level speaks for the person in the room", () => {
     for (const level of ["act", "auto"] as const) expect(steeringLine(level)).toMatch(/said in the room for your user .* still waits for their word/);
   });
