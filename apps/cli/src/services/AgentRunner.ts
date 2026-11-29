@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { Clock, Context, Effect, Layer, Option, Ref, Semaphore, Stream, SynchronizedRef } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option, Ref, Semaphore, Stream, SynchronizedRef } from "effect";
 import type { OwnRun } from "@collagen/p2p";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { sameName } from "../lib/names";
@@ -18,6 +18,15 @@ import { listenerFor } from "../lib/worked";
 const WOKEN = 500;
 /** How many of collagen's own model runs are kept. */
 const OWN_RUNS = 1000;
+
+/** How long a thread's news stands still before it wakes anyone: someone
+ *  finishing their work acts several times in a row (revises the why,
+ *  settles a step, takes), and one wake carries all of it. */
+export const WakeQuiet = Context.Reference<Duration.Duration>("cli/WakeQuiet", { defaultValue: () => Duration.seconds(8) });
+/** The longest a burst holds a wake back, however long it goes on. */
+const WAKE_HELD_MOST = 60_000;
+/** A wake nobody read stops another for the same thread this long; after it, news wakes again. */
+const UNREAD_WAKE_HOLDS = 30 * 60_000;
 
 /** Delivers incoming messages to the conversation of the person's that
  *  listens for them, woken by its own harness (services/Harness) — or runs
@@ -129,6 +138,14 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       // still waiting again, and they are not news a second time
       const fresh = queued.filter((received) => !(state.woken ?? []).includes(received.message.id));
       if (fresh.length === 0) return null;
+      // woken for this thread already, and not read since: what came after
+      // waits for that same read (next-step answers with all of it)
+      const unread = queued.filter((received) => (state.woken ?? []).includes(received.message.id));
+      const now = yield* Clock.currentTimeMillis;
+      if (unread.length > 0 && now - Math.max(...unread.map((received) => received.message.ts)) < UNREAD_WAKE_HOLDS) {
+        yield* Effect.log(`→ waits · ${about} — its conversation was woken for this thread and has not read it yet; this goes with that read`);
+        return null;
+      }
       const latest = fresh.at(-1)!;
       const news = latest.message;
       const listener = listenerFor(state, news);
@@ -175,6 +192,19 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       const lock = yield* lockFor(threadId);
       yield* Semaphore.withPermitsIfAvailable(lock, 1)(
         Effect.gen(function* () {
+          // a burst is one wake: the thread's news stands still a moment first
+          const quiet = yield* WakeQuiet;
+          if (Duration.toMillis(quiet) > 0) {
+            const started = yield* Clock.currentTimeMillis;
+            const lastOf = Effect.map(inbox.peekThread(threadId), (queued) => queued.at(-1)?.message.id);
+            let seen = yield* lastOf;
+            while (true) {
+              yield* Effect.sleep(quiet);
+              const latest = yield* lastOf;
+              if (latest === seen || (yield* Clock.currentTimeMillis) - started >= WAKE_HELD_MOST) break;
+              seen = latest;
+            }
+          }
           let before = yield* runOnce(threadId);
           while (before !== null) {
             const queued = yield* inbox.peekThread(threadId);
