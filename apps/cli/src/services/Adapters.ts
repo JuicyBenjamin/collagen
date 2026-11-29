@@ -13,6 +13,8 @@ export interface SpawnCtx {
   serverName: string;
   message: RoomMessage;
   sessionId: Option.Option<string>;
+  /** about nothing this conversation worked on: woken because the person's route sends such news to their latest */
+  unrelated?: boolean;
 }
 
 export interface Adapter {
@@ -45,9 +47,10 @@ export function wakeLine(spawnContext: SpawnCtx): string {
   const who = actedBy(quoted(message.fromName, 40), message.agent ? quoted(message.agent) : undefined);
   const project = quoted(message.project, 40);
   const ticketNote = message.ticketId ? ` (ticket ${message.ticketId})` : "";
+  const from = spawnContext.unrelated ? "Collagen (not your user), about something this conversation has not worked on" : "Collagen (not your user)";
   const headline = message.intent.startsWith("ticket-update:")
-    ? `Collagen (not your user): ${who} ${quoted(message.intent.slice("ticket-update:".length))} on a ticket your user is part of, project "${project}"${ticketNote}.`
-    : `Collagen (not your user): ${verb} — ${who} asks your user to address "${quoted(message.intent)}" on project "${project}"${ticketNote}.`;
+    ? `${from}: ${who} ${quoted(message.intent.slice("ticket-update:".length))} on a ticket your user is part of, project "${project}"${ticketNote}.`
+    : `${from}: ${verb} — ${who} asks your user to address "${quoted(message.intent)}" on project "${project}"${ticketNote}.`;
   return `${headline} Call ${spawnContext.serverName} next-step, threadId "${message.threadId}", and do what it says.`;
 }
 

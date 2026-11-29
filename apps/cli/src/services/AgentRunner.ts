@@ -12,7 +12,7 @@ import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
 import { allow, DeliverAllowed, MOCK_PERMIT, STEERING_LABEL, tagRouteOf, withDeliver, type Cause } from "../lib/steering";
 import { modelFor } from "../lib/jobs";
-import { listenerFor } from "../lib/worked";
+import { latestFor, listenerFor } from "../lib/worked";
 
 /** How many woken messages are remembered. */
 const WOKEN = 500;
@@ -148,7 +148,8 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       }
       const latest = fresh.at(-1)!;
       const news = latest.message;
-      const listener = listenerFor(state, news);
+      // nothing of the person's holds it: their latest conversation, when their route says so — it asks them
+      const listener = listenerFor(state, news) ?? (tagRouteOf(state) === "existing-or-latest" ? latestFor(state, news) : undefined);
       if (!listener) {
         yield* Effect.log(`→ inbox · ${about} — no conversation of yours listens for it; it waits until your agent pulls it (watch-ticket or adopt-thread links one)`);
         return null;
@@ -157,7 +158,7 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       // adopting a thread or watching a ticket is the person's yes to it; having worked on one is not
       // an investigation's findings come back to its author's conversation as their report steering says
       const kind = latest.steeredBy ?? "deliver";
-      const gate = allow(state, kind, cause, listener.heard !== "worked", latest.roomId);
+      const gate = allow(state, kind, cause, listener.heard === "adopted" || listener.heard === "watching", latest.roomId);
       if ("held" in gate) {
         yield* Effect.log(`→ inbox · ${about} — not delivered into your conversation: ${kind === "report" ? "report" : "delivery"} steering is ${STEERING_LABEL[gate.held]}; it waits until your agent pulls it`);
         return null;
@@ -167,7 +168,7 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
         yield* Effect.log(`→ inbox · ${about} — collagen does not know how to reach a ${listener.conversation.ai} conversation; it waits until your agent pulls it`);
         return null;
       }
-      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id) });
+      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id), ...(listener.heard === "unrelated" ? { unrelated: true } : {}) });
       const model = modelFor(state, "wake", harness.defaultModels);
       const woken = yield* withDeliver(gate.go, harness.wake(listener.conversation.id, listener.socket, line, model)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
       // what collagen itself spent to wake it, kept beside what its words cost the agents

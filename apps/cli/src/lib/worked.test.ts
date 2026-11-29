@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Conversation, LocalState } from "@collagen/p2p";
-import { listenerFor, withWorked } from "./worked";
+import { holds, latestFor, listenerFor, withWorked } from "./worked";
 
 describe("your own AIs carry work between them", () => {
   const planner: Conversation = { ai: "claude-code", id: "planner-session" };
@@ -27,6 +27,18 @@ describe("your own AIs carry work between them", () => {
     expect(listenerFor(shared, { threadId: "kristian-sandbox", ticketId: "ticket-1" })?.conversation).toEqual(planner);
     // a message about no ticket still finds the conversation by its thread
     expect(listenerFor(shared, { threadId: "kristian-sandbox" })?.conversation).toEqual(planner);
+  });
+
+  it("news nothing holds can go to the latest conversation, which knows it never worked on it", () => {
+    const busy = withWorked(withWorked(base, builder, { tickets: ["ticket-1"] }, 1), planner, { tickets: ["ticket-9"] }, 2);
+    const news = { threadId: "kristian-sandbox", ticketId: "ticket-2" };
+    expect(listenerFor(busy, news)).toBeUndefined();
+    expect(latestFor(busy, news)).toMatchObject({ conversation: planner, heard: "unrelated" });
+    expect(holds(busy, planner, news)).toBe(false);
+    // never the conversation that did it
+    expect(latestFor(busy, { ...news, conversation: planner })?.conversation).toEqual(builder);
+    // once it watches the ticket, the news is its own
+    expect(holds(withWorked(busy, planner, { watch: { ticket: "ticket-2", on: true } }, 3), planner, news)).toBe(true);
   });
 
   it("with no other conversation on it, nobody is woken", () => {

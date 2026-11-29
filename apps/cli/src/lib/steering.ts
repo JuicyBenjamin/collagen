@@ -41,7 +41,7 @@ export type SteeringAt = "master" | SteeringKind;
 
 export const STEERING_ORDER: ReadonlyArray<Steering> = ["never", "ask", "act", "auto"];
 export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit"];
-export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existing-or-new", "new"];
+export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existing-or-latest", "existing-or-new", "new"];
 
 /** The level in effect, for that cause. In a room that sets its own: the
  *  room's level for the kind, else the room's general level. Then the
@@ -167,6 +167,7 @@ export const STEERING_GROUPS: ReadonlyArray<{ readonly title: string; readonly a
 export const TAG_LABEL: Record<TagRoute, string> = {
   none: "nowhere: you ask for it",
   existing: "a conversation that holds its thread",
+  "existing-or-latest": "a conversation that holds its thread, else your latest one, which asks you what to do with it",
   "existing-or-new": "a conversation that holds its thread, else a new one",
   new: "always a new conversation",
 };

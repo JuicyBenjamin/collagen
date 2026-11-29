@@ -918,7 +918,7 @@ export type SteeringPair = typeof SteeringPair.Type;
 /** Where a message for the person goes: nowhere (they ask for it), a
  *  conversation already holding its thread, that or else a new one, or
  *  always a new one. Whether it goes at all is the deliver level's. */
-export const TagRoute = Schema.Literals(["none", "existing", "existing-or-new", "new"]);
+export const TagRoute = Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]);
 export type TagRoute = typeof TagRoute.Type;
 
 const SteeringKinds = Schema.Struct({ work: Schema.optional(SteeringPair), host: Schema.optional(SteeringPair), deliver: Schema.optional(SteeringPair), run: Schema.optional(SteeringPair), investigate: Schema.optional(SteeringPair), report: Schema.optional(SteeringPair), close: Schema.optional(SteeringPair), review: Schema.optional(SteeringPair), forward: Schema.optional(SteeringPair), answer: Schema.optional(SteeringPair), notes: Schema.optional(SteeringPair), guidance: Schema.optional(SteeringPair), admit: Schema.optional(SteeringPair) });
