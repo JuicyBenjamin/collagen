@@ -1,11 +1,11 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { Effect, Layer, Option, Sink, Stream, SubscriptionRef } from "effect";
+import { Duration, Effect, Layer, Option, Sink, Stream, SubscriptionRef } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { LocalState, RoomMessage, Worked } from "@collagen/p2p";
 import { Adapters, type Adapter } from "./Adapters";
 import { mcpServerName } from "./mcpAddress";
-import { AgentRunner } from "./AgentRunner";
+import { AgentRunner, WakeQuiet } from "./AgentRunner";
 import { HarnessesLive } from "./Harness";
 import { cliArgsLayer } from "./CliArgs";
 import { Inbox } from "./Inbox";
@@ -133,6 +133,8 @@ const testLayer = (options: {
 }) => {
   const exec = mockSpawner(options.respond ?? (() => ({ stdout: "{}" })));
   const layer = AgentRunner.layer.pipe(
+    // no quiet wait before a wake here: these tests read each wake as it is made
+    Layer.provideMerge(Layer.succeed(WakeQuiet, Duration.zero)),
     Layer.provideMerge(Layer.mergeAll(Inbox.layer, McpInfo.layer)),
     Layer.provideMerge(Layer.succeed(Adapters, { "mock:fake-ai": fakeAdapter, "fake-ai": fakeAdapter })),
     Layer.provideMerge(HarnessesLive),

@@ -20,6 +20,15 @@ describe("your own AIs carry work between them", () => {
     expect(listenerFor(adopted, { threadId: "thread-1", ticketId: "ticket-1" })?.conversation).toEqual(planner);
   });
 
+  it("news of one ticket never wakes a conversation that only wrote on a thread it shares with another", () => {
+    // the planner wrote to kristian about ticket-1 on their shared thread
+    const shared = withWorked(base, planner, { threads: ["kristian-sandbox"], tickets: ["ticket-1"] }, 1);
+    expect(listenerFor(shared, { threadId: "kristian-sandbox", ticketId: "ticket-2" })).toBeUndefined();
+    expect(listenerFor(shared, { threadId: "kristian-sandbox", ticketId: "ticket-1" })?.conversation).toEqual(planner);
+    // a message about no ticket still finds the conversation by its thread
+    expect(listenerFor(shared, { threadId: "kristian-sandbox" })?.conversation).toEqual(planner);
+  });
+
   it("with no other conversation on it, nobody is woken", () => {
     const alone = withWorked(base, planner, { tickets: ["ticket-1"] }, 1);
     expect(listenerFor(alone, { threadId: "thread-1", ticketId: "ticket-1", conversation: planner })).toBeUndefined();

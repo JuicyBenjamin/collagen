@@ -102,7 +102,8 @@ export type Heard = "adopted" | "watching" | "worked";
 
 /** The one conversation a message goes to, if any — never two, so nothing is
  *  woken twice: the thread's adopter, else the latest watching its ticket,
- *  else the latest that worked on its ticket or thread. */
+ *  else the latest that worked on its ticket (a message with no ticket: on
+ *  its thread). */
 export const listenerFor = (
   state: Pick<LocalState, "threads" | "worked">,
   message: { readonly threadId: string; readonly ticketId?: string | undefined; readonly conversation?: Conversation | undefined },
@@ -121,6 +122,9 @@ export const listenerFor = (
   const ticketId = message.ticketId;
   const watching = ticketId ? all.find((worked) => worked.watching?.includes(ticketId)) : undefined;
   if (watching) return reach(watching.conversation, "watching");
-  const worked = all.find((one) => (ticketId !== undefined && one.tickets.includes(ticketId)) || one.threads.includes(message.threadId));
+  // news of a ticket goes to a conversation that worked on that ticket: a
+  // thread can be shared by many tickets (one per pair of people and project),
+  // and writing on it about one is no reason to hear about another
+  const worked = all.find((one) => (ticketId !== undefined ? one.tickets.includes(ticketId) : one.threads.includes(message.threadId)));
   return worked ? reach(worked.conversation, "worked") : undefined;
 };
