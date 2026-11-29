@@ -95,8 +95,8 @@ const CAUSES: Partial<Record<SteeringKind, ReadonlyArray<Cause>>> = {
   forward: ["mine"],
   // a pass on reviews you file
   guidance: ["mine"],
-  // who comes into a room, and who is taken out
-  admit: ["mine"],
+  // who else is in a room: multiplayer, whoever sets it off
+  admit: ["others"],
 };
 const job = (kind: JobKind): ReadonlyArray<Row> => [
   { id: `label:${kind}`, kind: "label", text: JOB_WORDS[kind] },

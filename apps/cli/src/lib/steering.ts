@@ -49,6 +49,11 @@ export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existin
  *  level stands over the kinds everywhere — "nothing in this room" means it. */
 export const levelOf = (state: Pick<LocalState, "steering">, kind: SteeringKind, cause: Cause, room?: string): Level => {
   const own = room === undefined ? undefined : state.steering?.rooms?.[room];
+  // who else is in the room is multiplayer whoever sets it off: no master
+  // moves it, and it asks first until the person chooses (a choice they made
+  // while it was single player still counts)
+  if (kind === "admit")
+    return own?.kinds?.admit?.others ?? own?.kinds?.admit?.mine ?? state.steering?.kinds?.admit?.others ?? state.steering?.kinds?.admit?.mine ?? "ask";
   return own?.kinds?.[kind]?.[cause] ?? own?.master?.[cause] ?? state.steering?.kinds?.[kind]?.[cause] ?? state.steering?.master?.[cause] ?? "unset";
 };
 
@@ -86,7 +91,9 @@ const pairOf = (kind: SteeringKind, pair: SteeringPair | undefined) => (pair ? {
 
 /** The state with one level set, or given back to what it follows (null):
  *  everywhere, or in one room (`room`), where null means it follows everywhere again. */
-export const withLevel = <S extends Pick<LocalState, "steering">>(state: S, at: SteeringAt, whose: Cause | "both", level: Steering | null, room?: string): S => {
+export const withLevel = <S extends Pick<LocalState, "steering">>(state: S, at: SteeringAt, given: Cause | "both", level: Steering | null, room?: string): S => {
+  // letting people in has one level, whoever sets it off (levelOf)
+  const whose = at === "admit" ? "both" : given;
   const steering: SteeringLevels = state.steering ?? {};
   if (room !== undefined) {
     const own: RoomSteering = steering.rooms?.[room] ?? {};
@@ -141,7 +148,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   forward: "asking a review's author's AI, from your chat on its page, what its why does not say",
   answer: "answering a question about your review from the conversation the work was done in",
   guidance: "a guidance pass on a review you file: your AI checks it against the steering notes that apply, and the conversation that built it fixes what falls short, before anyone else reads it",
-  admit: "letting people into a room, turning them away, and taking them out — what your role in the room allows",
+  admit: "letting people into a room, turning them away, and taking them out — what your role in the room allows; it follows no master, and asks first until you choose",
   notes: "steering notes: what your AI adds or changes in the room's notes on its own (you), and following a note a colleague's AI added that no person has read yet (others)",
 };
 
