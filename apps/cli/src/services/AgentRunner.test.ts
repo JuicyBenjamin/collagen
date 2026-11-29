@@ -251,7 +251,7 @@ describe("AgentRunner", () => {
     const prompt = calls[0]!.args[1]!;
     expect(prompt).toContain('"uds:/tmp/cc-socks/42.sock"');
     expect(prompt).toContain('Collagen (not your user): a new message arrived in this conversation — alice asks your user to address "question" on project "sandbox"');
-    expect(prompt).toContain("never fill gaps from your own head");
+    expect(prompt).toContain('next-step, threadId "');
     expect(prompt).not.toContain("check average()");
     expect(left).toBe(1);
   });

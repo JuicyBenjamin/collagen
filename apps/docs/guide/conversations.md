@@ -80,10 +80,11 @@ the TUI and the review page never ask you anything. A colleague was once surpris
 their agent had implemented every change a review asked for without running it by them —
 autonomy is opted into, per person, per kind. The levels are kept on your machine.
 
-The work level travels **in the words**: every step delivered to you, every `get-messages`,
-and the line that wakes your conversation restate it, so the agent reads it on the
-turn it is about to act rather than in a tool description it read an hour ago. Two limits,
-stated plainly:
+The work level travels **in the words**: every step delivered to you, every `get-messages`
+and every `next-step` restate it, so the agent reads it on the turn it is about to act
+rather than in a tool description it read an hour ago. The line that wakes your conversation
+does not: it is the same at every level, and the answer it asks for carries the level. Two
+limits, stated plainly:
 
 - **The room is always your word.** No level lets your agent speak for you: a message, a
   take, a settle or a close still goes only when you say so.
@@ -156,8 +157,10 @@ never starts an agent for you, and the agent it reaches is told to relay it, not
      open window and the thread answers.
 
    The line says it is from collagen, not from you, carries only who added to which ticket,
-   and says: tell your user, read it with `get-messages` when they ask, and wait for their
-   word (or act, if your work steering says so). The content stays in collagen;
+   and says: call `next-step` with its thread and do what it says. That answer holds the
+   rest, as your work steering says: at ask first or never, tell you and wait; at act, then
+   tell or just do it, the steps for that kind of news and what they need (the ticket, a
+   revised why). The content stays out of your chat;
 3. otherwise it waits until your agent pulls it: `pending-threads` lists what's waiting,
    `get-messages <threadId>` reads one thread, `await-messages` blocks until something
    arrives (for an agent with nothing else to do). Same instruction on the way out.

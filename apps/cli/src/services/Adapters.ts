@@ -2,7 +2,6 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Context, Effect, Layer, Option } from "effect";
 import type { RoomMessage } from "@collagen/p2p";
-import { steeringLine, type Level } from "../lib/steering";
 import { actedBy } from "../lib/agents";
 import { Harnesses } from "./Harness";
 import type { ChatAdapter } from "./ChatAdapters";
@@ -14,8 +13,6 @@ export interface SpawnCtx {
   serverName: string;
   message: RoomMessage;
   sessionId: Option.Option<string>;
-  /** the person's work level (lib/steering); absent = not chosen */
-  steering?: Level;
 }
 
 export interface Adapter {
@@ -37,31 +34,21 @@ export interface Adapter {
 const quoted = (text: string, most = 60): string => text.replace(/[\r\n"'`<>]+/g, " ").trim().slice(0, most);
 
 /** The words that wake a conversation of the person's, whatever its harness
- *  (and a mock's run): who they are from — collagen, never the person —
- *  and the headline; the details stay in collagen until the person asks.
- *  Human in the loop: the agent relays, never decides; what it can't find in
- *  the thread is either its own user's to answer (from this repo, under
- *  direction) or the other peer's (then it drafts the question). What
- *  someone else wrote is quoted so it cannot step out of its place. */
+ *  (and a mock's run): who they are from — collagen, never the person — the
+ *  headline, and one instruction: ask collagen for the next step. The same at
+ *  every steering level: how far the agent goes is said in that answer
+ *  (next-step), as the person's steering stands then, never in their chat. What someone else
+ *  wrote is quoted so it cannot step out of its place. */
 export function wakeLine(spawnContext: SpawnCtx): string {
   const { message } = spawnContext;
   const verb = Option.isSome(spawnContext.sessionId) ? "a new message arrived in this conversation" : "a new conversation was started";
   const who = actedBy(quoted(message.fromName, 40), message.agent ? quoted(message.agent) : undefined);
   const project = quoted(message.project, 40);
-  const ticketNote = message.ticketId ? ` (ticket ${message.ticketId}; get-ticket shows it)` : "";
+  const ticketNote = message.ticketId ? ` (ticket ${message.ticketId})` : "";
   const headline = message.intent.startsWith("ticket-update:")
     ? `Collagen (not your user): ${who} ${quoted(message.intent.slice("ticket-update:".length))} on a ticket your user is part of, project "${project}"${ticketNote}.`
     : `Collagen (not your user): ${verb} — ${who} asks your user to address "${quoted(message.intent)}" on project "${project}"${ticketNote}.`;
-  const level = spawnContext.steering ?? "unset";
-  return [
-    headline,
-    level === "ask" || level === "unset" || level === "never"
-      ? `Tell your user exactly that, in one line, and wait. Do not read the details yet, do not investigate, decide or answer anything: a person decides here.`
-      : `Tell your user exactly that, in one line. ${steeringLine(level)}`,
-    `If your user asks what it says or wants more, read it with the ${spawnContext.serverName} get-messages tool, threadId "${message.threadId}" (a ticket's steps: get-ticket), and relay what is there — never fill gaps from your own head.`,
-    `If your user then asks something the thread does not answer, decide which it is: yours to answer from this repo under their direction, or ${quoted(message.fromName, 40)}'s to answer — then draft that question for them with send-to-peer.`,
-    `Anything you send is only what your user decided — it goes to the room as soon as you send it, and the collagen TUI's outbox shows them what went.`,
-  ].join(" ");
+  return `${headline} Call ${spawnContext.serverName} next-step, threadId "${message.threadId}", and do what it says.`;
 }
 
 // Mock: no model — a few words back in Claude's own format, a little at a

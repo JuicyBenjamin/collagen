@@ -52,6 +52,7 @@ const KINDS: Record<string, CallKind> = {
   "send-to-peer": "messages",
   "pending-threads": "messages",
   "get-messages": "messages",
+  "next-step": "messages",
   "await-messages": "messages",
   "adopt-thread": "messages",
   "drive-peer": "messages",
