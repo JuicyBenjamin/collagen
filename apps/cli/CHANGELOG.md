@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.30.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.29.0-alpha...cli-v0.30.0-alpha) (2026-11-29)
+
+
+### Features
+
+* **cli:** a steering setting lets your AI put tickets into epics unasked ([e82e3ea](https://github.com/JuicyBenjamin/collagen/commit/e82e3eae08b1976cb0780875688acc5e728dc473))
+* **cli:** news no conversation holds wakes the latest one, which hands it to a new one ([d333b3c](https://github.com/JuicyBenjamin/collagen/commit/d333b3c030e8316778dac6d31ef8909cfa93c943))
+* **review:** the audit shows how often steering started each kind of run ([907f2c0](https://github.com/JuicyBenjamin/collagen/commit/907f2c0b952e1a345a4f77cd4b39f7894b0cfa47))
+
+
+### Bug Fixes
+
+* **cli:** a burst of news wakes a conversation once, and only about its own tickets ([4646371](https://github.com/JuicyBenjamin/collagen/commit/46463718ead80ab330cd8a3f45cdcec23c07e81b))
+* **cli:** a wake asks for the next step, and next-step says what to do ([1dd30c7](https://github.com/JuicyBenjamin/collagen/commit/1dd30c7f11de93c6db837934d75e7a0bab2508b0))
+* **cli:** letting people into a room follows no master and asks until it is set ([e710c0c](https://github.com/JuicyBenjamin/collagen/commit/e710c0c456df46cfb5c270e3aa0c49c823390ece))
+* **cli:** the AI says a plan is assigned, and reads the room and the ticket before it asks ([6f15bc3](https://github.com/JuicyBenjamin/collagen/commit/6f15bc3e813ad1cded84583802c109eec5b1d198))
+
 ## [0.29.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.28.0-alpha...cli-v0.29.0-alpha) (2026-11-22)
 
 
