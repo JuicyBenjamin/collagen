@@ -67,6 +67,30 @@ to the settings" works. Moving around inside a screen (cursors, arrow keys,
 folding) stays with the person. A new page or tab that has an address gets a
 tool that goes to it. `open-review` is the pattern.
 
+## Collagen knows the next step
+
+Every tool call costs tokens, time and context. Collagen is the brain: when
+it asks an AI to do something, it already knows what that is and what comes
+after it. So the call it sends the AI to answers with the next step, with
+what that step needs, at the person's steering level. No back and forth for the AI to
+work out what to do. Fewer calls never at the cost of what gets done.
+
+- The steering is applied where collagen answers, at every turn. Never in
+  the person's chat, and never for the AI to look up.
+- A wake is how a chat starts acting again. It is one line in the chat: what
+  came, and the one call that answers it (`next-step`). That answer holds the
+  rest, and the AI acts on it as far as the steering allows.
+- Each answer is for the chat that called: its own threads and tickets,
+  never another agent's.
+- One tool, one job. `next-step` says what to do now; `get-messages` reads a
+  thread; `get-tickets` lists open tickets in short; `get-ticket` reads one in
+  full. Never teach one of them another's job: a change meant for one must not
+  change what another does.
+- Only what the next step needs. Folding everything into one answer (every
+  ticket, in full, closed ones too) is the opposite mistake.
+
+Skill: `next-step`.
+
 ## Tests are a choice, not a default
 
 Tests cost velocity. Write one only where a regression would be costly and
