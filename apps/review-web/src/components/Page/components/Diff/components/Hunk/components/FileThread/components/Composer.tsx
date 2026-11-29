@@ -1,4 +1,4 @@
-import { createSignal, Show } from "solid-js";
+import { createSignal, flush, Show } from "solid-js";
 import { snapToTop } from "~/fold";
 import { hostNow } from "~/hostNow";
 import { StrengthPicker } from "~/components/Strength";
@@ -12,26 +12,36 @@ export function Composer(props: { file: string; onClose: () => void }) {
   const [strength, setStrength] = createSignal<Strength | null>(null);
   const [sending, setSending] = createSignal(false);
   const [refused, setRefused] = createSignal<string | null>(null);
+  // a comment on its way stands in the thread already, so the box steps
+  // aside — back, with the reason, if it is refused
+  const [handedOff, setHandedOff] = createSignal(false);
   const send = async (single: boolean) => {
     if (body().trim().length === 0 || sending()) return;
     const text = withStrength(strength(), body().trim());
     const spot = { subject: "file", file: props.file } as const;
     setSending(true);
     setRefused(null);
+    setHandedOff(true);
+    // drawn now: written as the comment is sent, it waited with the sending and the box stood beside its own comment
+    flush();
+    const refuse = (why: string) => {
+      setHandedOff(false);
+      setRefused(why);
+    };
     try {
       const result = single ? await hostNow.comment(spot, text) : await hostNow.addToReview(spot, text);
-      if ("error" in result) return setRefused(result.error);
+      if ("error" in result) return refuse(result.error);
       setBody("");
       props.onClose();
     } catch (error) {
-      setRefused(String(error));
+      refuse(String(error));
     } finally {
       setSending(false);
     }
   };
   return (
     <form
-      class="line-composer"
+      class={["line-composer", { "handed-off": handedOff() }]}
       onSubmit={(event) => {
         event.preventDefault();
         void send(false);

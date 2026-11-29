@@ -118,17 +118,9 @@ describe("what we tell the receiving agent", () => {
     expect(nudge).not.toContain(bobsMessage.findings);
   });
 
-  it("the nudge says: tell the person, wait, read only when asked, from collagen, never invent", () => {
-    expect(nudge).toContain("Tell your user exactly that, in one line, and wait");
-    expect(nudge).toContain("Do not read the details yet, do not investigate, decide or answer");
-    expect(nudge).toContain('get-messages tool, threadId "t1"');
-    expect(nudge).toContain("never fill gaps from your own head");
-  });
-
-  it("the nudge says what to do with a question the thread does not answer: yours, or bob's", () => {
-    expect(nudge).toContain("yours to answer from this repo under their direction, or bob's to answer");
-    expect(nudge).toContain("draft that question for them with send-to-peer");
-    expect(nudge).toContain("only what your user decided");
+  it("the nudge only says to read it: how far to go comes with the reading, as the person's steering says", () => {
+    expect(nudge).toContain('next-step, threadId "t1", and do what it says');
+    expect(nudge).not.toMatch(/steering|wait|send-to-peer/i);
   });
 
   it("the tool descriptions the agent sees carry the same rules", async () => {

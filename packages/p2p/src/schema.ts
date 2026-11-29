@@ -743,6 +743,10 @@ export const OwnRun = Schema.Struct({
   outputTokens: Schema.Finite,
   /** in US dollars, as the harness estimates it; absent when it did not say */
   costUsd: Schema.optional(Schema.Finite),
+  /** the steering level that let it run: act or auto, the person's steering
+   *  started it; ask or never, their yes to this one did; absent in runs
+   *  recorded before it was kept */
+  level: Schema.optional(Schema.Literals(["never", "ask", "act", "auto"])),
 });
 export type OwnRun = typeof OwnRun.Type;
 
@@ -907,7 +911,7 @@ export type Steering = typeof Steering.Type;
  *  proposal or bug, once its review is accepted or merged), and filing a
  *  review of their work someone asked for (their AI reading the conversation
  *  the work was done in). */
-export const SteeringKind = Schema.Literals(["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit"]);
+export const SteeringKind = Schema.Literals(["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics"]);
 export type SteeringKind = typeof SteeringKind.Type;
 
 /** A level for what the person or their own agents caused, and one for
@@ -918,10 +922,10 @@ export type SteeringPair = typeof SteeringPair.Type;
 /** Where a message for the person goes: nowhere (they ask for it), a
  *  conversation already holding its thread, that or else a new one, or
  *  always a new one. Whether it goes at all is the deliver level's. */
-export const TagRoute = Schema.Literals(["none", "existing", "existing-or-new", "new"]);
+export const TagRoute = Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]);
 export type TagRoute = typeof TagRoute.Type;
 
-const SteeringKinds = Schema.Struct({ work: Schema.optional(SteeringPair), host: Schema.optional(SteeringPair), deliver: Schema.optional(SteeringPair), run: Schema.optional(SteeringPair), investigate: Schema.optional(SteeringPair), report: Schema.optional(SteeringPair), close: Schema.optional(SteeringPair), review: Schema.optional(SteeringPair), forward: Schema.optional(SteeringPair), answer: Schema.optional(SteeringPair), notes: Schema.optional(SteeringPair), guidance: Schema.optional(SteeringPair), admit: Schema.optional(SteeringPair) });
+const SteeringKinds = Schema.Struct({ work: Schema.optional(SteeringPair), host: Schema.optional(SteeringPair), deliver: Schema.optional(SteeringPair), run: Schema.optional(SteeringPair), investigate: Schema.optional(SteeringPair), report: Schema.optional(SteeringPair), close: Schema.optional(SteeringPair), review: Schema.optional(SteeringPair), forward: Schema.optional(SteeringPair), answer: Schema.optional(SteeringPair), notes: Schema.optional(SteeringPair), guidance: Schema.optional(SteeringPair), admit: Schema.optional(SteeringPair), epics: Schema.optional(SteeringPair) });
 
 /** One room's own levels: a general level and per kind, each absent where
  *  the room follows the person's levels everywhere. */

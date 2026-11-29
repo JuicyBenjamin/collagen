@@ -1,4 +1,5 @@
 import { homedir } from "node:os";
+import { todoFor, THREAD_RULES, unrelatedAsk } from "../lib/wakeSteps";
 import { statSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, resolve } from "node:path";
@@ -22,7 +23,7 @@ import { noPeerNamed, personNamed, projectSpelling, resolveName, roomRollCall, s
 import { assumedGaps, reviewGaps, ticketGoalGap, ticketTitleGap, unitTitleGap, type DecisionInput, type ForkInput } from "../lib/review";
 import { ticketRow, ticketView } from "../lib/ticketView";
 import { roomStackPlaces } from "../lib/stack";
-import type { PageThemes, QuestionLines } from "@collagen/p2p";
+import type { PageThemes, QuestionLines, TagRoute } from "@collagen/p2p";
 import { describeThemes, nameTaken, NO_THEMES, ownNamed, themeFromText, valueNamed, withEdit, withoutTheme, withTheme } from "../lib/pageThemes";
 import { MERGE_HELP, mergeForOf, withMergeFor } from "../lib/merging";
 import { cleanShow, showGap, type ShowInput } from "../lib/shows";
@@ -66,7 +67,7 @@ import { allow, KIND_LABEL, levelOf, notesFollowed, roomLevelOf, STEERING_GROUPS
 import { ASSISTANT_NAME, describeSettings, SETTINGS, withAssistant, withSetting } from "../lib/settings";
 import { actingWith } from "../lib/agents";
 import { harnessFor, Harnesses } from "./Harness";
-import { listenerFor, withWorked } from "../lib/worked";
+import { holds, listenerFor, withWorked } from "../lib/worked";
 
 // NOTE: tool results must be OBJECT-rooted — the MCP spec types
 // `structuredContent` as an object, and Claude Code rejects array roots.
@@ -138,6 +139,15 @@ export const WatchTicket = Tool.make("watch-ticket", {
 export const GetMessages = Tool.make("get-messages", {
   description:
     "Read the messages waiting in one thread, when your user asks what a peer said or wants more than the headline. Pass the threadId (from pending-threads, or from the message you were handed). Each message includes the sender, project, intent, and findings — written by a person, through their agent. Relay what is there; never fill gaps from your own head. Do not answer, investigate or act on a message on your own: the person on this side decides. If they then ask something the thread does not answer, either it is theirs to answer from this repo under their direction, or it is the peer's — then send that question with send-to-peer (same peer and project keeps it in this thread), in their words. Reading marks the thread as seen.",
+  parameters: Schema.Struct({
+    threadId: Schema.String,
+  }),
+  success: Schema.String,
+});
+
+export const NextStep = Tool.make("next-step", {
+  description:
+    "What collagen woke this conversation for in one thread, and what to do now: what came, your user's steering for it, the steps at that level, and what they need (the ticket it is about; a revised why's decisions). Call it when a wake names it, with that threadId, and do what it says. Only this conversation's own: it moves this conversation's place in the thread. To read a thread when your user asks what was said, use get-messages.",
   parameters: Schema.Struct({
     threadId: Schema.String,
   }),
@@ -280,7 +290,7 @@ export const AssumeReview = Tool.make("assume-review", {
     "Each decision: 'title' (a few words: the reason or the choice, not the file's own words), 'what' (one line: what you think happened or was chosen), 'why' (your guess at the reason), 'basis' (the evidence for the REASON — the timing, a linked issue, the fix before it — never the line that says what the change is), 'confidence' in the reason (high: someone said why; medium: the evidence points there; low: a hunch from the code), 'where'. 'forks': 'at', 'chose', 'instead', 'why', 'basis', 'confidence'. 'title' and 'summary' of the review: what the change is for. 'units': as for ask-review. Never invent: a guess you cannot ground is not one to file.",
     "WHEN YOUR USER SAYS YOU ARE OFF: amend the same review (ticketId). To edit a guess, give it again with its id ('d2') and the fields as they should be — it is rewritten in place; 'retire' withdraws by id one that should not be there at all (it only restated the change). It stays the same review.",
     "'link' is the pull request: who wrote it ('author'), its 'branch' and 'base' are read from it when you omit them. 'peers' names others in the room to read it too — only who your user named.",
-    "It files a review ticket that is your user's to read: a review step of theirs, and the review page shows every assumption marked as a guess, with what it rests on, for them to confirm or put to the author as a question. Amend it with 'ticketId' as you learn more.",
+    "It files a review ticket that is your user's to read: a review step of theirs, and the review page shows every assumption marked as a guess, with what it rests on, for them to confirm or ask the author about. Amend it with 'ticketId' as you learn more.",
     "WHAT TO TELL YOUR USER: that the review is on the review page, built from your assumptions for them to check — and nothing more; open-review opens it.",
   ].join("\n"),
   parameters: Schema.Struct({
@@ -384,14 +394,20 @@ export const ClaimReview = Tool.make("claim-review", {
 
 /** One rule, said in every tool that files a ticket kind and in the server's instructions:
  *  the kind is the user's to name, never the agent's to swap. */
+/** Said in the server's instructions and the tools that file or report on tickets:
+ *  what the room and the ticket already say is read before the user is asked. */
+const LOOK_FIRST =
+  "LOOK BEFORE YOU ASK: before filing for someone, list-room for their name and the projects they share. Before telling your user what is open on a ticket, or asking them to decide on it, read it with get-ticket, every take on it included: a point someone already answered is not open, and their answer is what you report.";
+
 const KIND_RULE =
   "WHEN YOUR USER NAMES THE KIND (\"as a plan\", \"file it as a proposal\", \"report it as a bug\"), that kind wins: plan is ask-plan, proposal is propose, bug is report-bug, review is ask-review, task is create-ticket. Never substitute a near one, however the work is phrased, and load that tool's schema first if you have not.";
 
 export const AskPlan = Tool.make("ask-plan", {
   description: [
-    "File a PLAN: something your user intends to do — work they have already decided on, or want input on first. Asking for input is optional: a plan can sit in the room as the written-down decision, or be put to it for judgment — do you agree, what would you change, what am I missing (\"ask kristian what he thinks of this plan\", \"put this up for input\"). Only when your user asks for a plan (\"make this a plan\", \"open a ticket as a plan\") — never on your own initiative. It reaches the room at once and the outbox shows what went. A question your user could have asked YOU is not a plan; the input asked for is a colleague's, not AI's. It names no owners: steps with owners are a task (create-ticket).",
+    "File a PLAN: something your user intends to do — work they have already decided on, or want input on first. Asking for input is optional: a plan can sit in the room as the written-down decision, or go to people for judgment — do you agree, what would you change, what am I missing (\"ask kristian what he thinks of this plan\", \"put this up for input\"). Only when your user asks for a plan (\"make this a plan\", \"open a ticket as a plan\") — never on your own initiative. It reaches the room at once and the outbox shows what went. A question your user could have asked YOU is not a plan; the input asked for is a colleague's, not AI's. Work split into steps, each with an owner, is a task (create-ticket).",
     KIND_RULE,
-    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userWhy' in their words, 'agentWhy' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent.",
+    LOOK_FIRST,
+    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userWhy' in their words, 'agentWhy' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
     "Readers give a BLIND FIRST TAKE: their agent hands them the goal alone, they say what they think (post-review; failed: true asks for changes), and only then do your user's thoughts open to them. A ↻ hands the plan back to your user to revise this same ticket (ask-plan with 'ticketId'), never to reply in prose. 'from' names tickets this plan follows (a proposal it answers); 'after' names tickets it WAITS on — phase two after phase one: until they are answered nobody but your user is shown it, and 'after: []' withdraws the order; 'whenClosed' is your user's own instruction for the moment they close it (\"open the Jira tickets\"), handed back to you then.",
     "WHAT TO TELL YOUR USER: that the plan ticket has been filed (or updated), nothing more. KEEP IT CURRENT: when their thinking moves, call ask-plan again with 'ticketId' — re-send the summary if it no longer holds, repeat the id of a changed decision, pass a new 'goal' if the question moved; 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction, leaving either out keeps it. When the takes are in and your user has decided, close-ticket with the conclusion as the reason.",
   ].join("\n"),
@@ -417,7 +433,7 @@ export const Propose = Tool.make("propose", {
 
 export const ReportBug = Tool.make("report-bug", {
   description: [
-    "File a BUG: a symptom, with your user's reading of it — what is happening, how bad, what could fix it — put to the room for judgment before anyone decides how to go about it. Only when your user says so (\"file that as a bug\", \"report this\") — never on your own initiative. Everyone involved then decides: usually someone opens a Jira ticket, fixes it, and files the fix's review with 'from' this bug, so the reviewers read the report beside the why.",
+    "File a BUG: a symptom, with your user's reading of it — what is happening, how bad, what could fix it — for the room to judge before anyone decides how to go about it. Only when your user says so (\"file that as a bug\", \"report this\") — never on your own initiative. Everyone involved then decides: usually someone opens a Jira ticket, fixes it, and files the fix's review with 'from' this bug, so the reviewers read the report beside the why.",
     KIND_RULE,
     "'symptom' is the one required field: what is wrong, as experienced, in your user's words. 'title' is the headline every list shows — a few words, 60 characters at most; required when filing. It states the problem as someone using the product meets it (\"Export freezes on large files\"), not a code fact (\"export buffers in memory\") and not the fix; a reader must tell what is broken from the title alone. 'goal' is the line beneath it: why it matters, or the fix, goes here; it defaults to the symptom's first sentence. Everything else is the reporter's reading and arrives as it is known: 'cause' {what is actually happening, where: project and file:line}; 'importance' {score 1–5, effect in words} — the scale is anchored: 1 cosmetic (nobody blocked), 2 annoying (a workaround exists), 3 wrong (a feature fails for some), 4 blocking (a feature fails for everyone), 5 breaking (data loss, a security hole, nothing works); 'suggestion' {what could fix it, requirements: loose — a bug carries no formal requirements, a plan lifts these into real ones}; 'remedy' — how big the fix is, the reporter's coarse guess, apart from where the symptom lives: line (a local fix), system (an existing system does the wrong thing), refactor (right in intent, wrong in shape), new (the system that should handle this does not exist). 'decisions' and 'forks' are optional here; 'peers' 0 to many, exactly the names your user said; 'from' and 'whenClosed' as elsewhere.",
     "Readers give a BLIND FIRST TAKE on the symptom alone: their agent hands them the symptom, they say what they make of it (post-review; failed: true asks the reporter for changes), and only then does the reporter's cause, importance, suggestion and remedy open to them — a second, independent diagnosis is the most valuable thing a bug report collects. REVISING (report-bug with 'ticketId'): pass the part of the report that changed — a cause once found, a new score — fields left out keep their value; to withdraw a field that no longer holds (a disproven cause, a score that was wrong) pass 'retire' with its names: cause, importance, suggestion, remedy; 'from: []' and 'whenClosed: \"\"' withdraw those.",
@@ -437,7 +453,7 @@ export const ReportBug = Tool.make("report-bug", {
 
 export const Investigate = Tool.make("investigate", {
   description: [
-    "File an INVESTIGATION: a question nobody can answer yet — what is possible, which of these, why does this happen — put to the room before anyone plans or proposes anything. Only when your user says so (\"investigate this\", \"file it as an investigation\") — never on your own initiative. It can come from any other kind of ticket: pass 'from' with the ticket the question came up on (a plan that hit an unknown, a bug nobody can explain), and when it is answered the findings reach that ticket's people. A question that comes up ON an investigation — from its findings, or something more to find out about it — stays inside it: a new goal (investigate with its ticketId and 'goals'), or a follow-up on the goal it hangs on ('then'). Never a new investigation 'from' it, unless your user names it a new investigation.",
+    "File an INVESTIGATION: a question nobody can answer yet — what is possible, which of these, why does this happen — for the room to look into before anyone plans or proposes anything. Only when your user says so (\"investigate this\", \"file it as an investigation\") — never on your own initiative. It can come from any other kind of ticket: pass 'from' with the ticket the question came up on (a plan that hit an unknown, a bug nobody can explain), and when it is answered the findings reach that ticket's people. A question that comes up ON an investigation — from its findings, or something more to find out about it — stays inside it: a new goal (investigate with its ticketId and 'goals'), or a follow-up on the goal it hangs on ('then'). Never a new investigation 'from' it, unless your user names it a new investigation.",
     KIND_RULE,
     "'question' is the one required field: what is to be found out, in your user's words. 'title' is the headline every list shows — a few words, 60 characters at most, the question itself (\"Why peers stay apart after a restart\"); required when filing. 'goal' is the line beneath it; it defaults to the question's first sentence. 'known' is what is known already, 'ruledOut' what is ruled out and not to be looked into again. 'decisions' and 'forks' are optional; 'peers' 0 to many, exactly the names your user said; 'from', 'after' and 'whenClosed' as elsewhere.",
     "GOALS (optional, only what your user lists): without them the question is the one goal. Each goal is an 'ask' — one thing to find out, in your user's words — and a 'title', a few words that head it on the investigation's page (\"Delta and collagen compared\", \"Collagen as a shell around Delta\"): the ask is read beneath it, so the title never repeats it. Goals sharing a 'group' name are checked together by one AI run; a goal with no group gets a run of its own. 'then' on a goal is your user's own 'if this, then that': [{if, ask, title}] — when the answer bears out 'if', the run looks into 'ask' too, there and then, and answers it under the goal: it stays on this investigation. 'pace': one-by-one (each run starts when the last is done and reads what it found) or all-at-once; left out, your user's setting investigationsAtOnce decides. Amending: repeating a goal's id corrects it, new goals are added (and start as steering allows), 'retireGoals' withdraws by id.",
@@ -841,7 +857,8 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   work: "what you may start on your own with what collagen hands you: a step, a take, a message — it only shapes what you are told",
   deliver: "collagen delivering messages into their AI conversations",
   notes: "steering notes: 'mine' is whether what your AI notes of how your user steers it, or changes in a note, goes into the room on its own; 'others' is whether your agents follow a note a colleague's AI added that no person has read yet",
-  admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows; 'mine' only",
+  admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
+  epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -850,13 +867,13 @@ export const SetSteering = Tool.make("set-steering", {
       "Your user's STEERING — how far collagen and you may go on your own, in their name. Only when your user says so: it is their setting, never yours to raise. Levels: 'never' (not done on its own and nobody asks: only their own word does it), 'ask' (ask first: you ask them before it is done), 'act' (act, then tell), 'auto' (just do it); null gives a level back to what it follows.",
       "'kind' is what it steers. FIND IT BY THE TICKET your user is talking about — a review, an investigation, a plan, proposal or bug — and what should happen on it; what no ticket starts is last. When two could fit, ask them which they mean rather than guess. 'master' is the default every kind follows until set — the one to set when they name no kind.",
       ...STEERING_GROUPS.map((group) => `${group.title} (${group.about.charAt(0).toLowerCase()}${group.about.slice(1).replace(/\.$/, "")}): ${group.kinds.map((kind) => `'${kind}' (${KIND_FOR_AGENT[kind]})`).join(", ")}.`),
-      "'whose': 'mine' (what they or their own agents caused — single player; the default), 'others' (what another person in the room caused — multiplayer: never follows theirs, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a take, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
+      "'whose': 'mine' (what they or their own agents caused — single player; the default), 'others' (what another person in the room caused — multiplayer: never follows theirs, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-latest' (that, else their latest conversation, which asks them what to do with it), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a take, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
     ].join("\n"),
   parameters: Schema.Struct({
     level: Schema.optional(Schema.NullOr(Steering)),
     kind: Schema.optional(Schema.Union([Schema.Literal("master"), SteeringKind])),
     whose: Schema.optional(Schema.Literals(["mine", "others", "both"])),
-    tag: Schema.optional(Schema.NullOr(Schema.Literals(["none", "existing", "existing-or-new", "new"]))),
+    tag: Schema.optional(Schema.NullOr(Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]))),
     room: Schema.optional(Schema.Boolean),
   }),
   success: Schema.String,
@@ -1163,7 +1180,8 @@ export const GetTickets = Tool.make("get-tickets", {
 
 export const GetTicket = Tool.make("get-ticket", {
   description:
-    "One ticket in full, by id (from get-tickets): its goal, who made it, what it follows and waits on, its epic (an epic: its parts and what keeps it open), how it was closed, and every step with its owner, status, needs and settled result. Read it when your user asks about a ticket or wants the steps behind a headline — relay what is there, never fill gaps from your own head. A review's why is review-context's. Returns TOON text. 'agent' on a ticket or a step names which of its person's agents filed or wrote it (Claude Code, Codex …; \"\" — the person, or not known): a take by another agent, even your own user's second one, is a reading to weigh, not their word.",
+    LOOK_FIRST +
+    " One ticket in full, by id (from get-tickets): its goal, who made it, what it follows and waits on, its epic (an epic: its parts and what keeps it open), how it was closed, and every step with its owner, status, needs and settled result. Read it when your user asks about a ticket or wants the steps behind a headline — relay what is there, never fill gaps from your own head. A review's why is review-context's. Returns TOON text. 'agent' on a ticket or a step names which of its person's agents filed or wrote it (Claude Code, Codex …; \"\" — the person, or not known): a take by another agent, even your own user's second one, is a reading to weigh, not their word.",
   parameters: Schema.Struct({ ticketId: Schema.String }),
   success: Schema.String,
 });
@@ -1173,6 +1191,7 @@ export const CollagenToolkit = Toolkit.make(
   SendToPeer,
   PendingThreads,
   GetMessages,
+  NextStep,
   AwaitMessages,
   AdoptThread,
   WatchRoom,
@@ -1257,6 +1276,7 @@ export const DevCollagenToolkit = Toolkit.make(
   SendToPeer,
   PendingThreads,
   GetMessages,
+  NextStep,
   AwaitMessages,
   AdoptThread,
   WatchRoom,
@@ -1525,11 +1545,11 @@ const makeHandlers = Effect.gen(function* () {
     /** A ticket being filed, put into the epic it belongs to (epicForFiling):
      *  the one its filer named, else the one the tickets it grows out of are
      *  in — or `failed: …` for an epic that is not one. */
-    const filedInEpic = (ticket: Ticket, room: RoomHandle["room"], chosen: string | null | undefined, now: number) =>
+    const filedInEpic = (ticket: Ticket, room: RoomHandle["room"], chosen: string | null | undefined, now: number, agent?: string) =>
       Effect.map(SubscriptionRef.get(room.tickets), (all: ReadonlyMap<string, Ticket>): Ticket | string => {
         if (typeof chosen === "string" && all.get(chosen)?.kind !== "epic") return `failed: no epic ${chosen} — check get-tickets`;
         const epic = epicForFiling(ticket.from ?? [], all, chosen);
-        return epic ? moveToEpic(ticket, epic, identity.pubkey, now) : ticket;
+        return epic ? moveToEpic(ticket, epic, identity.pubkey, now, false, undefined, agent) : ticket;
       });
 
     const fileJudged = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
@@ -1938,7 +1958,7 @@ const makeHandlers = Effect.gen(function* () {
             : notesOf(yield* SubscriptionRef.get(room.notes), yield* SubscriptionRef.get(room.noteTurns), projectName, filesOfWhy(review)).filter((now) => !now.retired).length;
         const prepared = applying > 0 ? { ...ticket, preparing: true } : ticket;
         // grown out of a part of an epic: filed into it, unless its filer says otherwise
-        const inEpic = yield* filedInEpic(prepared, room, input.epic, now);
+        const inEpic = yield* filedInEpic(prepared, room, input.epic, now, (yield* actingNow)?.agent);
         if (typeof inEpic === "string") return inEpic;
         const filed = yield* outbox.tell({
           roomId,
@@ -2166,6 +2186,64 @@ const makeHandlers = Effect.gen(function* () {
           const steering = workLine(yield* store.get, messages.some((received) => received.from !== received.to) ? "others" : "mine", handle.id);
           return toToon({ ...(messages.length > 0 ? { steering } : {}), messages, ...(catchUp ? { catchUp } : {}) });
         }).pipe(Effect.withSpan("Mcp.getMessages")),
+      "next-step": ({ threadId }: { threadId: string }) =>
+        Effect.gen(function* () {
+          const handle = yield* rooms.current;
+          const caller = (yield* actingNow)?.conversation;
+          const reader = yield* readerNow;
+          // news this conversation never worked on (the person's route sent it to
+          // their latest): it only asks, whatever the steering — nothing read,
+          // no steps, no ticket in its context — so the conversation the person
+          // chooses reads it whole
+          const waiting = (yield* inbox.peekThread(threadId)).map((received) => received.message);
+          const before = yield* store.get;
+          if (caller !== undefined && waiting.length > 0 && !waiting.some((received) => holds(before, caller, received))) {
+            const all = yield* SubscriptionRef.get(handle.room.tickets);
+            const tickets = [...new Set(waiting.flatMap((received) => (received.ticketId ? [received.ticketId] : [])))].flatMap((ticketId) => {
+              const ticket = all.get(ticketId);
+              return ticket && visibleTo(ticket, all, identity.pubkey) ? [{ id: ticket.id, title: ticketName(ticket) }] : [];
+            });
+            const came = waiting.map((received) => {
+              const ticket = received.ticketId ? all.get(received.ticketId) : undefined;
+              return { from: received.fromName, what: received.intent.replace(/^ticket-(update|step):/, ""), ...(ticket ? { ticket: ticket.id, title: ticketName(ticket) } : {}) };
+            });
+            // at act or auto it opens a new conversation the person sees; otherwise it asks
+            const cause = waiting.some((received) => received.from !== received.to) ? "others" : "mine";
+            return toToon({ next: unrelatedAsk(threadId, tickets, levelOf(before, "work", cause, handle.id)), came });
+          }
+          // what came for this conversation, from its own place in the thread
+          const read = reader ? yield* inbox.read(handle.id, threadId, reader) : { messages: yield* inbox.take(handle.id, threadId), first: false, before: [] };
+          const { messages } = read;
+          if (messages.length === 0) return toToon({ next: "Nothing new in this thread for this conversation: carry on with what your user asked." });
+          const catchUp = read.first ? yield* catchUpOn(handle.room, threadId, read) : undefined;
+          // the person's steering decides the instruction, here, at every turn
+          const state = yield* store.get;
+          const cause = messages.some((received) => received.from !== received.to) ? "others" : "mine";
+          const steering = workLine(state, cause, handle.id);
+          const todo = todoFor(messages, levelOf(state, "work", cause, handle.id));
+          // and what the steps need, in this same answer: the tickets this
+          // thread's news is about, and a revised why's decisions in short
+          const all = yield* SubscriptionRef.get(handle.room.tickets);
+          const reviews = yield* SubscriptionRef.get(handle.room.reviews);
+          const about = todo.length === 0 ? [] : [...new Set(messages.flatMap((received) => (received.ticketId ? [received.ticketId] : [])))].flatMap((ticketId) => {
+            const ticket = all.get(ticketId);
+            return ticket && visibleTo(ticket, all, identity.pubkey) ? [ticket] : [];
+          });
+          const tickets = yield* Effect.forEach(about, renderTicket);
+          const whys = about.flatMap((ticket) => {
+            const review = messages.some((received) => received.ticketId === ticket.id && received.intent === "ticket-update:revised the why") ? reviews.find((one) => one.ticketId === ticket.id) : undefined;
+            return review ? [{ ticketId: ticket.id, summary: review.summary, decisions: review.decisions.map((decision) => ({ id: decision.id, title: decision.title, what: decision.what })) }] : [];
+          });
+          return toToon({
+            steering,
+            ...(todo.length > 0 ? { todo } : {}),
+            rules: THREAD_RULES,
+            messages,
+            ...(tickets.length > 0 ? { tickets } : {}),
+            ...(whys.length > 0 ? { whys } : {}),
+            ...(catchUp ? { catchUp } : {}),
+          });
+        }).pipe(Effect.withSpan("Mcp.nextStep")),
       execute: ({ script, input }: { script: string; input?: unknown }) =>
         actingNow.pipe(
           Effect.flatMap((acting) => Effect.promise(() => scripting.execute(script, input, acting))),
@@ -2249,7 +2327,7 @@ const makeHandlers = Effect.gen(function* () {
         };
         const named = [...new Set(owners.flatMap((owner) => (owner ? [owner.name] : [])))];
         const to = [...named, ...(owners.includes(undefined) ? ["the room"] : [])].join(", ");
-        const inEpic = yield* filedInEpic(ticket, room, input.epic, now);
+        const inEpic = yield* filedInEpic(ticket, room, input.epic, now, (yield* actingNow)?.agent);
         if (typeof inEpic === "string") return inEpic;
         return yield* outbox.tell({ roomId, to, title: `${project} · ${input.title.trim()}`, outgoing: { kind: "ticket", ticket: inEpic } });
       }),
@@ -2551,7 +2629,7 @@ const makeHandlers = Effect.gen(function* () {
         // roles are the person's word; who comes in or goes out may follow their steering
         if (["role", "unrole", "grant"].includes(input.action) && !said) return "failed: roles change only on your user's word (said: true)";
         if (["let-in", "turn-away", "remove"].includes(input.action) && !said) {
-          const gate = allow(yield* store.get, "admit", "mine", false, roomId);
+          const gate = allow(yield* store.get, "admit", "others", false, roomId);
           if ("held" in gate) return gate.held === "ask" ? `ask your user first: ${gate.why}. On their yes, call again with said: true.` : `not done: ${gate.why}.`;
         }
         const roleNamed = (wanted: string) => [...rules.roles.values()].find((role) => role.name.toLowerCase() === wanted.trim().toLowerCase());
@@ -2773,7 +2851,7 @@ const makeHandlers = Effect.gen(function* () {
           forks,
           assumed,
         });
-        return filed.startsWith("failed") ? filed : `${filed}\nBUILT FROM ASSUMPTIONS about ${assumed.author}'s change: the review page marks each as a guess, with what it rests on, for your user to confirm or put to the author. To add to it or correct it, call assume-review with this ticketId — never ask-review.`;
+        return filed.startsWith("failed") ? filed : `${filed}\nBUILT FROM ASSUMPTIONS about ${assumed.author}'s change: the review page marks each as a guess, with what it rests on, for your user to confirm or ask the author about. To add to it or correct it, call assume-review with this ticketId — never ask-review.`;
       }),
       "ask-plan": (input: Parameters<typeof fileJudged>[1]) => fileJudged("plan", input),
       propose: (input: Parameters<typeof fileJudged>[1]) => fileJudged("proposal", input),
@@ -3055,7 +3133,7 @@ const makeHandlers = Effect.gen(function* () {
         yield* store.update((current) => withProjectOrder(current, roomId, after));
         return `set — on this machine only:\n${listed(after)}`;
       }),
-      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "mine" | "others" | "both"; tag?: "none" | "existing" | "existing-or-new" | "new" | null; room?: boolean }) =>
+      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "mine" | "others" | "both"; tag?: TagRoute | null; room?: boolean }) =>
         Effect.gen(function* () {
           const { id: roomId, name: roomName } = yield* focusedRoom;
           if (input.level !== undefined) yield* store.update((state) => withLevel(state, input.kind ?? "master", input.whose ?? "mine", input.level ?? null, input.room === true ? roomId : undefined));
@@ -3064,7 +3142,7 @@ const makeHandlers = Effect.gen(function* () {
           const row = (at: SteeringAt) => {
             const set = at === "master" ? state.steering?.master : state.steering?.kinds?.[at];
             const shown = (cause: "mine" | "others") =>
-              at === "master" ? STEERING_LABEL[set?.[cause] ?? "unset"] : `${STEERING_LABEL[levelOf(state, at, cause)]}${set?.[cause] === undefined ? " (follows the master)" : ""}`;
+              at === "master" ? STEERING_LABEL[set?.[cause] ?? "unset"] : `${STEERING_LABEL[levelOf(state, at, cause)]}${set?.[cause] !== undefined ? "" : at === "admit" ? " (not chosen)" : " (follows the master)"}`;
             // what this room sets itself, where it sets anything
             const here = (cause: "mine" | "others") => roomLevelOf(state, roomId, at, cause);
             const inRoom = here("mine") || here("others") ? `; in "${roomName}": theirs ${here("mine") ? STEERING_LABEL[here("mine")!] : "default (the global setting)"}, other people's ${here("others") ? STEERING_LABEL[here("others")!] : "default (the global setting)"}` : "";
@@ -3663,7 +3741,7 @@ export const McpLive = Layer.unwrap(
             McpServer.layerHttp({
               name: "collagen",
               version: "0.0.0",
-              instructions: KIND_RULE,
+              instructions: `${KIND_RULE}\n${LOOK_FIRST}`,
               path: "/mcp",
               protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18, McpProtocol.v2025_03_26],
             }),

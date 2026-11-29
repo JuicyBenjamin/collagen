@@ -48,6 +48,7 @@ follows the master until you set it:
 | `forward` | your review-page chat asking a review's author's AI what its why does not say. Ask first: a button in the chat; act or just do it: on its own. On your own review too (single player): it asks your own conversation that did the work, and nothing goes to the room. Yours only |
 | `answer` | your AI answering a question about your review from the conversation the work was done in, without interrupting it. Yours: your own question about your own review (single player), answered on your machine, off the room; others': a colleague's, which waits for your OK until you raise it |
 | `review` | a colleague asking for a review of your work that has no ticket: collagen finds the conversation it was done in and a job of yours reads it and files the review ticket in your name. Ask first: your agent asks; act or just do it: it is filed. Others' only: only someone else asks it of you ([how](./reading-a-review#a-review-asked-for-without-a-ticket)) |
+| `epics` | your AI putting a ticket it files into the epic it plainly belongs to, or starting one for tickets that belong together. Ask first: it asks you in a line; act or just do it: it does it and says which, so you can take it out; never: it does not bring it up. The epic shows which agent put each ticket there. Your own AI only |
 
 Each level is one of:
 
@@ -80,10 +81,11 @@ the TUI and the review page never ask you anything. A colleague was once surpris
 their agent had implemented every change a review asked for without running it by them —
 autonomy is opted into, per person, per kind. The levels are kept on your machine.
 
-The work level travels **in the words**: every step delivered to you, every `get-messages`,
-and the line that wakes your conversation restate it, so the agent reads it on the
-turn it is about to act rather than in a tool description it read an hour ago. Two limits,
-stated plainly:
+The work level travels **in the words**: every step delivered to you, every `get-messages`
+and every `next-step` restate it, so the agent reads it on the turn it is about to act
+rather than in a tool description it read an hour ago. The line that wakes your conversation
+does not: it is the same at every level, and the answer it asks for carries the level. Two
+limits, stated plainly:
 
 - **The room is always your word.** No level lets your agent speak for you: a message, a
   take, a settle or a close still goes only when you say so.
@@ -156,9 +158,23 @@ never starts an agent for you, and the agent it reaches is told to relay it, not
      open window and the thread answers.
 
    The line says it is from collagen, not from you, carries only who added to which ticket,
-   and says: tell your user, read it with `get-messages` when they ask, and wait for their
-   word (or act, if your work steering says so). The content stays in collagen;
-3. otherwise it waits until your agent pulls it: `pending-threads` lists what's waiting,
+   and says: call `next-step` with its thread and do what it says. That answer holds the
+   rest, as your work steering says: at ask first or never, tell you and wait; at act, then
+   tell or just do it, the steps for that kind of news and what they need (the ticket, a
+   revised why). The content stays out of your chat.
+
+   Who listens: the conversation that adopted the thread, else one watching the ticket,
+   else the latest that worked on that ticket. A burst of news on a thread waits a few
+   quiet seconds and wakes it once, and a conversation woken and not read since is not
+   woken again for that thread;
+3. if none listens and your route for messages is *that, else your latest conversation*,
+   your latest conversation is woken, its line saying the news is about something it has
+   not worked on. It never does the work itself: it has not the context. At act, then tell
+   or just do it, it opens a new conversation for it in the app you are using, so you see
+   it there, and that one picks the news up; at any other level it asks you whether to take
+   it to a new conversation (most likely), work on it there, or leave it. It reads none of
+   it, so the conversation that picks it up gets all of it;
+4. otherwise it waits until your agent pulls it: `pending-threads` lists what's waiting,
    `get-messages <threadId>` reads one thread, `await-messages` blocks until something
    arrives (for an agent with nothing else to do). Same instruction on the way out.
 

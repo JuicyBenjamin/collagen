@@ -1,11 +1,11 @@
 import { homedir } from "node:os";
 import { describe, expect, it } from "vitest";
-import { Effect, Layer, Option, Sink, Stream, SubscriptionRef } from "effect";
+import { Duration, Effect, Layer, Option, Sink, Stream, SubscriptionRef } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import type { LocalState, RoomMessage, Worked } from "@collagen/p2p";
 import { Adapters, type Adapter } from "./Adapters";
 import { mcpServerName } from "./mcpAddress";
-import { AgentRunner } from "./AgentRunner";
+import { AgentRunner, WakeQuiet } from "./AgentRunner";
 import { HarnessesLive } from "./Harness";
 import { cliArgsLayer } from "./CliArgs";
 import { Inbox } from "./Inbox";
@@ -133,6 +133,8 @@ const testLayer = (options: {
 }) => {
   const exec = mockSpawner(options.respond ?? (() => ({ stdout: "{}" })));
   const layer = AgentRunner.layer.pipe(
+    // no quiet wait before a wake here: these tests read each wake as it is made
+    Layer.provideMerge(Layer.succeed(WakeQuiet, Duration.zero)),
     Layer.provideMerge(Layer.mergeAll(Inbox.layer, McpInfo.layer)),
     Layer.provideMerge(Layer.succeed(Adapters, { "mock:fake-ai": fakeAdapter, "fake-ai": fakeAdapter })),
     Layer.provideMerge(HarnessesLive),
@@ -251,7 +253,7 @@ describe("AgentRunner", () => {
     const prompt = calls[0]!.args[1]!;
     expect(prompt).toContain('"uds:/tmp/cc-socks/42.sock"');
     expect(prompt).toContain('Collagen (not your user): a new message arrived in this conversation — alice asks your user to address "question" on project "sandbox"');
-    expect(prompt).toContain("never fill gaps from your own head");
+    expect(prompt).toContain('next-step, threadId "');
     expect(prompt).not.toContain("check average()");
     expect(left).toBe(1);
   });
@@ -272,7 +274,8 @@ describe("AgentRunner", () => {
         return (yield* (yield* StateStore).get).ownRuns;
       }),
     );
-    expect(runs).toEqual([{ at: expect.any(Number), harness: "claude-code", why: "wake", model: "claude-haiku-5-5", inputTokens: 12010, outputTokens: 400, costUsd: 0.001 }]);
+    // started by the delivery steering (act), so the audit counts it as steering's
+    expect(runs).toEqual([{ at: expect.any(Number), harness: "claude-code", why: "wake", level: "act", model: "claude-haiku-5-5", inputTokens: 12010, outputTokens: 400, costUsd: 0.001 }]);
   });
 
   it("a message wakes its conversation once, even after collagen restarts", async () => {

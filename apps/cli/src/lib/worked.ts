@@ -96,13 +96,16 @@ export const conversationsOn = (state: Pick<LocalState, "worked">, on: { readonl
     .map((worked) => worked.conversation);
 
 /** Why a conversation hears a message: its person adopted the thread or
- *  said yes to watching the ticket (their yes to this one), or it worked on
- *  it (heard only where their delivery steering does not ask first). */
-export type Heard = "adopted" | "watching" | "worked";
+ *  said yes to watching the ticket (their yes to this one), it worked on it
+ *  (heard only where their delivery steering does not ask first), or nothing
+ *  of the person's holds it and their route sends it to their latest
+ *  conversation, which asks them what to do with it. */
+export type Heard = "adopted" | "watching" | "worked" | "unrelated";
 
 /** The one conversation a message goes to, if any — never two, so nothing is
  *  woken twice: the thread's adopter, else the latest watching its ticket,
- *  else the latest that worked on its ticket or thread. */
+ *  else the latest that worked on its ticket (a message with no ticket: on
+ *  its thread). */
 export const listenerFor = (
   state: Pick<LocalState, "threads" | "worked">,
   message: { readonly threadId: string; readonly ticketId?: string | undefined; readonly conversation?: Conversation | undefined },
@@ -121,6 +124,40 @@ export const listenerFor = (
   const ticketId = message.ticketId;
   const watching = ticketId ? all.find((worked) => worked.watching?.includes(ticketId)) : undefined;
   if (watching) return reach(watching.conversation, "watching");
-  const worked = all.find((one) => (ticketId !== undefined && one.tickets.includes(ticketId)) || one.threads.includes(message.threadId));
+  // news of a ticket goes to a conversation that worked on that ticket: a
+  // thread can be shared by many tickets (one per pair of people and project),
+  // and writing on it about one is no reason to hear about another
+  const worked = all.find((one) => (ticketId !== undefined ? one.tickets.includes(ticketId) : one.threads.includes(message.threadId)));
   return worked ? reach(worked.conversation, "worked") : undefined;
+};
+
+/** Whether a conversation holds a message: it adopted its thread, watches
+ *  its ticket, or worked on its ticket (a message with no ticket: on its
+ *  thread) — the same as listenerFor asks of each. */
+export const holds = (
+  state: Pick<LocalState, "threads" | "worked">,
+  conversation: Conversation,
+  message: { readonly threadId: string; readonly ticketId?: string | undefined },
+): boolean => {
+  const key = conversationKey(conversation);
+  const adopted = state.threads?.[message.threadId];
+  if (adopted && isHarness(adopted.ai) && conversationKey({ ai: adopted.ai, id: adopted.sessionId }) === key) return true;
+  const worked = state.worked?.[key];
+  if (!worked) return false;
+  if (message.ticketId !== undefined) return worked.watching?.includes(message.ticketId) === true || worked.tickets.includes(message.ticketId);
+  return worked.threads.includes(message.threadId);
+};
+
+/** The person's latest conversation, for news nothing of theirs holds, when
+ *  their route sends it there: never the one that did it. It asks them what to
+ *  do with it (next-step), whatever their steering. */
+export const latestFor = (
+  state: Pick<LocalState, "worked">,
+  message: { readonly threadId: string; readonly ticketId?: string | undefined; readonly conversation?: Conversation | undefined },
+): { readonly conversation: Conversation; readonly heard: Heard; readonly socket?: string } | undefined => {
+  const actor = message.conversation ? conversationKey(message.conversation) : undefined;
+  const latest = Object.values(state.worked ?? {})
+    .filter((worked) => conversationKey(worked.conversation) !== actor)
+    .sort((first, second) => second.last - first.last)[0];
+  return latest ? { conversation: latest.conversation, heard: "unrelated", ...(latest.socket ? { socket: latest.socket } : {}) } : undefined;
 };

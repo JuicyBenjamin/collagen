@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { Clock, Context, Effect, Layer, Option, Ref, Semaphore, Stream, SynchronizedRef } from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option, Ref, Semaphore, Stream, SynchronizedRef } from "effect";
 import type { OwnRun } from "@collagen/p2p";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { sameName } from "../lib/names";
@@ -10,17 +10,23 @@ import { CliArgs } from "./CliArgs";
 import { Inbox } from "./Inbox";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
-import { allow, DeliverAllowed, levelOf, MOCK_PERMIT, STEERING_LABEL, tagRouteOf, withDeliver, type Cause } from "../lib/steering";
+import { allow, DeliverAllowed, MOCK_PERMIT, STEERING_LABEL, tagRouteOf, withDeliver, type Cause } from "../lib/steering";
 import { modelFor } from "../lib/jobs";
-import { listenerFor } from "../lib/worked";
+import { latestFor, listenerFor } from "../lib/worked";
 
 /** How many woken messages are remembered. */
 const WOKEN = 500;
 /** How many of collagen's own model runs are kept. */
 const OWN_RUNS = 1000;
 
-/** Who caused a delivery: the person's own (a message from them to them), or someone else. */
-const causeOf = (spawnContext: SpawnCtx): Cause => (spawnContext.message.from === spawnContext.message.to ? "mine" : "others");
+/** How long a thread's news stands still before it wakes anyone: someone
+ *  finishing their work acts several times in a row (revises the why,
+ *  settles a step, takes), and one wake carries all of it. */
+export const WakeQuiet = Context.Reference<Duration.Duration>("cli/WakeQuiet", { defaultValue: () => Duration.seconds(8) });
+/** The longest a burst holds a wake back, however long it goes on. */
+const WAKE_HELD_MOST = 60_000;
+/** A wake nobody read stops another for the same thread this long; after it, news wakes again. */
+const UNREAD_WAKE_HOLDS = 30 * 60_000;
 
 /** Delivers incoming messages to the conversation of the person's that
  *  listens for them, woken by its own harness (services/Harness) — or runs
@@ -54,10 +60,8 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       function* (adapter: Adapter, spawnContext: SpawnCtx, threadId: string) {
         // into the person's conversation: only with steering's permit
         yield* DeliverAllowed;
-        // stdin "ignore": headless agents must not wait on input. The
-        // person's steering is read now, so the nudge says the current level
-        const steered: SpawnCtx = { ...spawnContext, steering: levelOf(yield* store.get, "work", causeOf(spawnContext)) };
-        const proc = yield* ChildProcess.make(adapter.cmd, adapter.args(steered), {
+        // stdin "ignore": headless agents must not wait on input
+        const proc = yield* ChildProcess.make(adapter.cmd, adapter.args(spawnContext), {
           cwd: spawnContext.cwd,
           stdin: "ignore",
         });
@@ -134,9 +138,18 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       // still waiting again, and they are not news a second time
       const fresh = queued.filter((received) => !(state.woken ?? []).includes(received.message.id));
       if (fresh.length === 0) return null;
+      // woken for this thread already, and not read since: what came after
+      // waits for that same read (next-step answers with all of it)
+      const unread = queued.filter((received) => (state.woken ?? []).includes(received.message.id));
+      const now = yield* Clock.currentTimeMillis;
+      if (unread.length > 0 && now - Math.max(...unread.map((received) => received.message.ts)) < UNREAD_WAKE_HOLDS) {
+        yield* Effect.log(`→ waits · ${about} — its conversation was woken for this thread and has not read it yet; this goes with that read`);
+        return null;
+      }
       const latest = fresh.at(-1)!;
       const news = latest.message;
-      const listener = listenerFor(state, news);
+      // nothing of the person's holds it: their latest conversation, when their route says so — it asks them
+      const listener = listenerFor(state, news) ?? (tagRouteOf(state) === "existing-or-latest" ? latestFor(state, news) : undefined);
       if (!listener) {
         yield* Effect.log(`→ inbox · ${about} — no conversation of yours listens for it; it waits until your agent pulls it (watch-ticket or adopt-thread links one)`);
         return null;
@@ -145,7 +158,7 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       // adopting a thread or watching a ticket is the person's yes to it; having worked on one is not
       // an investigation's findings come back to its author's conversation as their report steering says
       const kind = latest.steeredBy ?? "deliver";
-      const gate = allow(state, kind, cause, listener.heard !== "worked", latest.roomId);
+      const gate = allow(state, kind, cause, listener.heard === "adopted" || listener.heard === "watching", latest.roomId);
       if ("held" in gate) {
         yield* Effect.log(`→ inbox · ${about} — not delivered into your conversation: ${kind === "report" ? "report" : "delivery"} steering is ${STEERING_LABEL[gate.held]}; it waits until your agent pulls it`);
         return null;
@@ -155,13 +168,13 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
         yield* Effect.log(`→ inbox · ${about} — collagen does not know how to reach a ${listener.conversation.ai} conversation; it waits until your agent pulls it`);
         return null;
       }
-      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id), steering: levelOf(state, "work", cause) });
+      const line = wakeLine({ cwd: homedir(), mcpUrl, serverName: mcpServerName(profile), message: news, sessionId: Option.some(listener.conversation.id), ...(listener.heard === "unrelated" ? { unrelated: true } : {}) });
       const model = modelFor(state, "wake", harness.defaultModels);
       const woken = yield* withDeliver(gate.go, harness.wake(listener.conversation.id, listener.socket, line, model)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
       // what collagen itself spent to wake it, kept beside what its words cost the agents
       if (woken.spent) {
         const at = yield* Clock.currentTimeMillis;
-        const run: OwnRun = { at, harness: harness.id, why: "wake", ...woken.spent };
+        const run: OwnRun = { at, harness: harness.id, why: "wake", level: gate.go.level, ...woken.spent };
         yield* store.update((now) => ({ ...now, ownRuns: [...(now.ownRuns ?? []), run].slice(-OWN_RUNS) }));
       }
       if (!woken.reached) {
@@ -180,6 +193,19 @@ export class AgentRunner extends Context.Service<AgentRunner>()("cli/AgentRunner
       const lock = yield* lockFor(threadId);
       yield* Semaphore.withPermitsIfAvailable(lock, 1)(
         Effect.gen(function* () {
+          // a burst is one wake: the thread's news stands still a moment first
+          const quiet = yield* WakeQuiet;
+          if (Duration.toMillis(quiet) > 0) {
+            const started = yield* Clock.currentTimeMillis;
+            const lastOf = Effect.map(inbox.peekThread(threadId), (queued) => queued.at(-1)?.message.id);
+            let seen = yield* lastOf;
+            while (true) {
+              yield* Effect.sleep(quiet);
+              const latest = yield* lastOf;
+              if (latest === seen || (yield* Clock.currentTimeMillis) - started >= WAKE_HELD_MOST) break;
+              seen = latest;
+            }
+          }
           let before = yield* runOnce(threadId);
           while (before !== null) {
             const queued = yield* inbox.peekThread(threadId);

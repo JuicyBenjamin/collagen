@@ -67,7 +67,7 @@ function Row(props: { comment: DraftView }) {
       <button type="button" class="link" onClick={go} title="Go to it">
         <code>{where(props.comment)}</code>
       </button>
-      <span class="held-body">{readStrength(props.comment.body).text}</span>
+      <span class="held-body" title={readStrength(props.comment.body).text}>{readStrength(props.comment.body).text}</span>
       <span class="held-actions">
         <Show when={placed()}>
           <button type="button" class="btn btn-xs" onClick={() => void settle(() => hostNow.keep(props.comment.id))} title={props.comment.outdated ? "Keep it as a comment on the whole file" : "Keep it where its code stands now"}>

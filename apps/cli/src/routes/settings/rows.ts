@@ -50,6 +50,7 @@ export const STEER_WORDS: Record<SteeringAt, string> = {
   notes: "steering notes",
   guidance: "guidance pass",
   admit: "letting in",
+  epics: "epics",
 };
 
 /** Whose doing a steering row is about: yours (single player), or another person's (multiplayer). */
@@ -73,13 +74,14 @@ export const JOB_ABOUT: Record<JobKind, string> = {
 export const TAG_WORDS: Record<TagRoute, string> = {
   none: "your inbox only",
   existing: "the conversation on its ticket",
+  "existing-or-latest": "that, else your latest conversation, asking",
   "existing-or-new": "that, else a new conversation",
   new: "a new conversation",
 };
 
 /** The routes the page offers: starting a new conversation is not built
  *  yet, so only these two do what they say (an agent may still set others). */
-export const TAG_CHOICES: ReadonlyArray<TagRoute> = ["existing", "none"];
+export const TAG_CHOICES: ReadonlyArray<TagRoute> = ["existing", "existing-or-latest", "none"];
 
 /** A kind's steering rows: for your own doing (single player), another
  *  person's (multiplayer), or both, the second right under the first. */
@@ -95,8 +97,10 @@ const CAUSES: Partial<Record<SteeringKind, ReadonlyArray<Cause>>> = {
   forward: ["mine"],
   // a pass on reviews you file
   guidance: ["mine"],
-  // who comes into a room, and who is taken out
-  admit: ["mine"],
+  // who else is in a room: multiplayer, whoever sets it off
+  admit: ["others"],
+  // the tickets your own AI files
+  epics: ["mine"],
 };
 const job = (kind: JobKind): ReadonlyArray<Row> => [
   { id: `label:${kind}`, kind: "label", text: JOB_WORDS[kind] },

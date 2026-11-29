@@ -28,6 +28,33 @@ let setDrafts: (f: (l: ReadonlyArray<DraftView>) => ReadonlyArray<DraftView>) =>
 let pending: Accessor<ReadonlyArray<DraftView>> = () => [];
 let setPending: (f: (l: ReadonlyArray<DraftView>) => ReadonlyArray<DraftView>) => void = () => {};
 
+/** What was last read, standing while the next is read: a list read again
+ *  (the review's state moved, an action asked again) is pending a moment,
+ *  and read as nothing then, every thread on the page went and came back. */
+const standing = <T>(read: () => T, first: T): (() => T) => {
+  let last = first;
+  return () => {
+    try {
+      last = read();
+    } catch (error) {
+      if (!(error instanceof NotReadyError)) throw error;
+    }
+    return last;
+  };
+};
+const saidNow = standing(() => comments(), []);
+const draftsNow = standing(() => drafts(), []);
+const pendingNow = standing(() => pending(), []);
+
+/** Ask the room (and the host) again, and wait for their answers. An action
+ *  that yields this keeps what it showed at once until they land, so what
+ *  the reader did goes straight from shown to read: let go before, the page
+ *  fell back to the answer from before it — a comment just left gone, a
+ *  draft declined back — until the new one came. A read that fails leaves
+ *  what was sent as it is. */
+const reread = (...sources: ReadonlyArray<SourceAccessor<unknown> | null>): Promise<unknown> =>
+  Promise.all(sources.flatMap((source) => (source ? [refresh(source).catch(() => undefined)] : [])));
+
 /** A value still being read is nothing yet: the page goes on without it. */
 const ready = <T>(read: () => T, otherwise: T): T => {
   try {
@@ -102,17 +129,22 @@ export const hostNow = {
       return talkView(ticketId);
     });
     talk = talkMemo;
+    // The room's part is read as it is, not caught: Solid then knows these
+    // lists wait on it, and an action asking it again holds what it showed
+    // until the answer lands. The host's is apart: the room's comments do
+    // not wait on GitHub, and its last answer stands while it is asked again.
     // the pull request's comments, then the room's that are not on it — one each
     const [list, set] = createOptimistic(() => {
-      const host = ready(hostMemo, null);
-      return onceEach(host && "host" in host ? host.comments : [], ready(talkMemo, null)?.said ?? []);
+      const host = ready(hostMemo, null) ?? lastView;
+      if (host !== null) lastView = host;
+      return onceEach(host && "host" in host ? host.comments : [], talkMemo().said);
     });
     comments = list;
     setComments = set;
-    const [waiting, setWaiting] = createOptimistic(() => ready(talkMemo, null)?.drafts ?? []);
+    const [waiting, setWaiting] = createOptimistic(() => talkMemo().drafts);
     drafts = waiting;
     setDrafts = setWaiting;
-    const [inReview, setInReview] = createOptimistic(() => ready(talkMemo, null)?.pending ?? []);
+    const [inReview, setInReview] = createOptimistic(() => talkMemo().pending);
     pending = inReview;
     setPending = setInReview;
   },
@@ -172,22 +204,22 @@ export const hostNow = {
   /** The drafts the reader's AI left on one line (a block's on its last). */
   draftsAt: (file: string, side: DiffSide, line: number): ReadonlyArray<DraftView> => {
     const at = spot(file, side, line);
-    return ready(drafts, []).filter((draft) => onLine(draft, at));
+    return draftsNow().filter((draft) => onLine(draft, at));
   },
   /** The drafts the reader's AI left on a whole file. */
-  draftsOn: (file: string): ReadonlyArray<DraftView> => ready(drafts, []).filter((draft) => onFile(draft, file)),
+  draftsOn: (file: string): ReadonlyArray<DraftView> => draftsNow().filter((draft) => onFile(draft, file)),
   /** How many drafts are waiting, and their ids. */
-  drafts: (): ReadonlyArray<DraftView> => ready(drafts, []),
+  drafts: (): ReadonlyArray<DraftView> => draftsNow(),
 
   /** Accept AI drafts — these, or all (null) — into the reader's review: they
    *  show as pending in it at once, with the words as edited. */
   accept: action(function* (ids: ReadonlyArray<string> | null, edits: Readonly<Record<string, string>> = {}) {
-    const chosen = ready(drafts, []).filter((draft) => ids === null || ids.includes(draft.id));
+    const chosen = draftsNow().filter((draft) => ids === null || ids.includes(draft.id));
     setDrafts((current) => current.filter((draft) => !chosen.includes(draft)));
     setPending((current) => [...current, ...chosen.map((draft) => ({ ...draft, body: edits[draft.id] ?? draft.body, drafted: true as const }))]);
     const result = (yield acceptDrafts(ticketId, ids, edits)) as DraftsResult;
     note(chosen.map((draft) => draft.id), result.failed);
-    if (talk) refresh(talk);
+    yield reread(talk);
     return result;
   }),
   /** Why a draft or a pending comment could not be taken the last time, if it could not. */
@@ -196,17 +228,17 @@ export const hostNow = {
   decline: action(function* (ids: ReadonlyArray<string> | null) {
     setDrafts((current) => current.filter((draft) => ids !== null && !ids.includes(draft.id)));
     yield dropDrafts(ticketId, ids, "ai");
-    if (talk) refresh(talk);
+    yield reread(talk);
   }),
 
   /** The comments pending in the reader's review, and those on one line. */
-  pending: (): ReadonlyArray<DraftView> => ready(pending, []),
+  pending: (): ReadonlyArray<DraftView> => pendingNow(),
   pendingAt: (file: string, side: DiffSide, line: number): ReadonlyArray<DraftView> => {
     const at = spot(file, side, line);
-    return ready(pending, []).filter((draft) => onLine(draft, at));
+    return pendingNow().filter((draft) => onLine(draft, at));
   },
   /** The comments pending in the reader's review on a whole file. */
-  pendingOn: (file: string): ReadonlyArray<DraftView> => ready(pending, []).filter((draft) => onFile(draft, file)),
+  pendingOn: (file: string): ReadonlyArray<DraftView> => pendingNow().filter((draft) => onFile(draft, file)),
   /** A comment into the reader's review — on lines, or on a whole file —
    *  pending until they finish it, shown at once. */
   addToReview: action(function* (at: CommentSpot, body: string) {
@@ -214,7 +246,7 @@ export const hostNow = {
     if (!commit) return { error: "The page does not know which commit its diff is." } as HostWrite;
     setPending((current) => [...current, { id: `new-${Date.now()}`, commit, ...at, body }]);
     const result = (yield addToReview(ticketId, at, body, commit)) as HostWrite;
-    if (talk) refresh(talk);
+    yield reread(talk);
     return result;
   }),
   /** New words for a pending comment (or a draft), shown at once. */
@@ -223,19 +255,19 @@ export const hostNow = {
     setDrafts((current) => current.map((draft) => (draft.id === id ? { ...draft, body } : draft)));
     const result = (yield editDraft(ticketId, id, body)) as DraftsResult;
     note([id], result.failed);
-    if (talk) refresh(talk);
+    yield reread(talk);
     return result;
   }),
   /** Take comments out of the reader's review — these, or all (null). */
   unpend: action(function* (ids: ReadonlyArray<string> | null) {
     setPending((current) => current.filter((draft) => ids !== null && !ids.includes(draft.id)));
     yield dropDrafts(ticketId, ids, "pending");
-    if (talk) refresh(talk);
+    yield reread(talk);
   }),
   /** The drafts and pending comments on no line the diff shows. */
-  unplaced: (): ReadonlyArray<DraftView> => (diffNow.commit() ? [...ready(pending, []), ...ready(drafts, [])].filter((draft) => !shown(draft)) : []),
+  unplaced: (): ReadonlyArray<DraftView> => (diffNow.commit() ? [...pendingNow(), ...draftsNow()].filter((draft) => !shown(draft)) : []),
   /** Whether it is one of the AI's drafts, not in the review yet. */
-  isDraft: (draft: DraftView): boolean => ready(drafts, []).some((other) => other.id === draft.id),
+  isDraft: (draft: DraftView): boolean => draftsNow().some((other) => other.id === draft.id),
   /** Whether a comment not said yet was written at another commit than the
    *  one the page shows — its lines may have moved since. */
   moved: (draft: DraftView): boolean => {
@@ -246,14 +278,14 @@ export const hostNow = {
   keep: action(function* (id: string) {
     const result = (yield keepDraft(ticketId, id)) as DraftsResult;
     note([id], result.failed);
-    if (talk) refresh(talk);
+    yield reread(talk);
   }),
   /** Finish the review: a verdict, words, and every pending comment, said at
    *  once — each shows as on its way until the host and the room have it;
    *  a refusal leaves the review pending, all of it. */
-  submit: action(function* (verdict: Verdict, body: string): Generator<Promise<SubmitResult>, SubmitResult, unknown> {
+  submit: action(function* (verdict: Verdict, body: string): Generator<Promise<unknown>, SubmitResult, unknown> {
     const me: HostUser | null | undefined = hostNow.host()?.viewer;
-    const going = ready(pending, []);
+    const going = pendingNow();
     setPending(() => []);
     setComments((current) => [...current, ...going.map((draft): LineComment => ({ id: `sending-${draft.id}`, author: me ?? { login: "you" }, body: draft.body, ...placeOf(draft), url: "", at: new Date().toISOString(), pending: true, ...(draft.drafted ? { drafted: true as const } : {}) }))]);
     // this finish, named — sent again it is not said twice — with the
@@ -262,33 +294,32 @@ export const hostNow = {
     const result = (yield submitReview(ticketId, verdict, body, diffNow.commit() ?? null, me?.login ?? null, seen)) as SubmitResult;
     // done — or on the host already, its words with it: what comes next is a new finish
     if ("ok" in result || result.onHost) finishId = crypto.randomUUID();
-    if (talk) refresh(talk);
-    if ("ok" in result && view) refresh(view);
+    yield reread(talk, "ok" in result ? view : null);
     return result;
   }),
 
   /** The comments on one line, the reader's own on its way among them. */
   commentsAt: (file: string, side: DiffSide, line: number): ReadonlyArray<LineComment> => {
     const at = spot(file, side, line);
-    return ready(comments, []).filter((comment) => onLine(comment, at));
+    return saidNow().filter((comment) => onLine(comment, at));
   },
   /** The comments on a whole file, the reader's own on its way among them. */
-  commentsOn: (file: string): ReadonlyArray<LineComment> => ready(comments, []).filter((comment) => onFile(comment, file)),
+  commentsOn: (file: string): ReadonlyArray<LineComment> => saidNow().filter((comment) => onFile(comment, file)),
 
   /** Whether anything is said or waiting on a file: a comment, a pending
    *  comment or a draft — a file holding one is never folded out of sight. */
-  talkIn: (file: string): boolean => ready(comments, []).some((comment) => comment.file === file) || ready(pending, []).some((draft) => draft.file === file) || ready(drafts, []).some((draft) => draft.file === file),
+  talkIn: (file: string): boolean => saidNow().some((comment) => comment.file === file) || pendingNow().some((draft) => draft.file === file) || draftsNow().some((draft) => draft.file === file),
 
   /** Whether comments wait on the reader in a file — the AI's drafts or the
    *  ones pending in their review. Open, such a file shows its lines with
    *  their threads: not narrowed to what changed since it was viewed, not
    *  read as a document, so every one of them can be found; folded, it lists
    *  them under its header (waitingOn). */
-  waitingIn: (file: string): boolean => ready(pending, []).some((draft) => draft.file === file) || ready(drafts, []).some((draft) => draft.file === file),
+  waitingIn: (file: string): boolean => pendingNow().some((draft) => draft.file === file) || draftsNow().some((draft) => draft.file === file),
   /** The comments waiting on the reader in a file, wherever in it they are. */
   waitingOn: (file: string): { readonly pending: ReadonlyArray<DraftView>; readonly drafts: ReadonlyArray<DraftView> } => ({
-    pending: ready(pending, []).filter((draft) => draft.file === file),
-    drafts: ready(drafts, []).filter((draft) => draft.file === file),
+    pending: pendingNow().filter((draft) => draft.file === file),
+    drafts: draftsNow().filter((draft) => draft.file === file),
   }),
 
   /** The lines picked for a comment, and whether the pointer is still dragging them out. */
@@ -316,17 +347,14 @@ export const hostNow = {
    *  the page shows, apart from the review (GitHub's "Add single comment").
    *  It shows at once as the reader's, as it will stand, so the host's
    *  answer (read again) takes its place unseen, or a refusal takes it away. */
-  comment: action(function* (at: CommentSpot, body: string): Generator<Promise<HostWrite>, HostWrite, unknown> {
+  comment: action(function* (at: CommentSpot, body: string): Generator<Promise<unknown>, HostWrite, unknown> {
     const commit = diffNow.commit();
     if (!commit) return { error: "The page does not know which commit its diff is." } as HostWrite;
     const me: HostUser | null | undefined = hostNow.host()?.viewer;
     const mine: LineComment = { id: `pending-${Date.now()}`, author: me ?? { login: "you" }, body, ...at, url: "", at: new Date().toISOString() };
     setComments((current) => [...current, mine]);
     const said = (yield sendComment(ticketId, at, body, commit, me?.login ?? null)) as HostWrite;
-    if ("ok" in said) {
-      if (talk) refresh(talk);
-      if (view) refresh(view);
-    }
+    if ("ok" in said) yield reread(talk, view);
     return said;
   }),
 
