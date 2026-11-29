@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, flush, For, Show } from "solid-js";
 import type { CommentSpot, DiffSide, DraftView, LineComment } from "~/data";
 import { enter, leave } from "~/fold";
 import { chatNow } from "~/chatNow";
@@ -263,6 +263,13 @@ export function Pending(props: { comment: DraftView; codeOf: CodeOf }) {
   );
 }
 
+/** A line's place, as a thread and its composer both name it. */
+const spotKey = (file: string, side: DiffSide, line: number) => `${file}\n${side}\n${line}`;
+
+/** The line a comment was just left on, while it is on its way: the composer
+ *  there has stepped aside for it. */
+let handedOver: string | null = null;
+
 /** The comments on one line of a hunk, the ones pending in the reader's
  *  review, and the drafts their AI left there — a block of lines' sit under
  *  its last line, as on GitHub. */
@@ -274,10 +281,13 @@ export function LineThread(props: { file: string; side: DiffSide; line: number; 
     <Show when={here().length > 0 || inReview().length > 0 || drafted().length > 0}>
       <tr class="thread-row">
         <td colspan={3}>
-          {/* a thread comes with the host's answer, or with a comment written: it opens into place */}
+          {/* a thread comes with the host's answer: it opens into place; one
+              made for a comment just left stands where its box stood */}
           <div
             class="thread"
-            ref={enter}
+            ref={(element) => {
+              if (handedOver !== spotKey(props.file, props.side, props.line)) enter(element);
+            }}
           >
             <For each={here()}>{(comment) => <Comment comment={comment} codeOf={props.codeOf} />}</For>
             <For each={inReview()}>{(pending) => <Pending comment={pending} codeOf={props.codeOf} />}</For>
@@ -307,8 +317,8 @@ export function LineComposer(props: {
   const [strength, setStrength] = createSignal<Strength | null>(null);
   const [sending, setSending] = createSignal(false);
   const [said, setSaid] = createSignal<string | null>(null);
-  // a single comment on its way: it stands in the thread already, as it will
-  // be, so the composer steps aside — back, with the reason, if it is refused
+  // a comment on its way: it stands in the thread already, as it will be, so
+  // the composer steps aside — back, with the reason, if it is refused
   const [handedOff, setHandedOff] = createSignal(false);
   let box: HTMLTextAreaElement | undefined;
   const block = () => props.from.line !== props.to.line || props.from.side !== props.to.side;
@@ -338,18 +348,27 @@ export function LineComposer(props: {
     if (body().trim().length === 0 || sending()) return;
     const text = withStrength(strength(), body().trim());
     setSending(true);
-    setHandedOff(single);
     setSaid(null);
+    // the thread it lands in, made for it now, takes the box's place as it stands
+    handedOver = spotKey(props.file, props.to.side, props.to.line);
+    setHandedOff(true);
+    // drawn now: written as the comment is sent, it waited with the sending and the box stood beside its own comment
+    flush();
+    const refused = (why: string) => {
+      setHandedOff(false);
+      setSaid(why);
+    };
     try {
       const result = single ? await hostNow.comment(spot(), text) : await hostNow.addToReview(spot(), text);
-      if ("error" in result) return setSaid(result.error);
+      if ("error" in result) return refused(result.error);
       setBody("");
-      close();
+      // stepped aside already: nothing left to fold away
+      hostNow.clearPick();
     } catch (error) {
-      setSaid(String(error));
+      refused(String(error));
     } finally {
+      handedOver = null;
       setSending(false);
-      setHandedOff(false);
     }
   };
   return (

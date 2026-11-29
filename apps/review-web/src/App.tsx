@@ -8,6 +8,7 @@ import { overSocket } from "./liveSocket";
 import { hostNow } from "./hostNow";
 import { kept } from "./kept";
 import { lasting } from "./lasting";
+import { sameParts } from "./sameParts";
 import { ticketId } from "./ticket";
 
 // The review page: a review ticket's diff read by purpose (components/Page).
@@ -55,12 +56,15 @@ export function App() {
   // the diff is first in: after that it is the data's own, so the title and
   // the why above never show a later moment than the code beneath them
   let read = false;
+  // what is the same as last time stays the same objects: only what changed is drawn again
+  let last: ReviewPageData | undefined;
   const data = createMemo(() => {
     state();
     return load().then((loaded) => {
       read = true;
       keepHead(loaded);
-      return loaded;
+      last = sameParts(last, loaded);
+      return last;
     });
   });
   // the head read again whenever the review moves; the one kept from the
