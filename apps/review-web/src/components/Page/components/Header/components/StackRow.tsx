@@ -46,8 +46,8 @@ export function StackRow(props: { head: ReviewPageHead }) {
               </>
             )}
           </For>
-          <span class="stack-step here" title={stack().here.branch}>
-            {stack().here.number !== undefined ? `#${stack().here.number} ` : ""}this one
+          <span class="stack-step here" title={stack().here.branch} aria-current="step">
+            {stack().here.number !== undefined ? `#${stack().here.number}` : stack().here.label}
           </span>
           <For each={stack().above}>
             {(step) => (
