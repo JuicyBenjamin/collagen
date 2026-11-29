@@ -42,3 +42,29 @@ export const THREAD_RULES: ReadonlyArray<string> = [
   "What the thread does not answer is yours to answer from this repo, under your user's direction, or the sender's: then draft that question for your user with send-to-peer.",
   "Anything you send is only what your user decided: it goes to the room as you send it, and the outbox shows them what went.",
 ];
+
+/** For news that reached a conversation that never worked on it (the
+ *  person's route sends such news to their latest). It never does the work:
+ *  it has not the context, and its own should not fill with someone else's.
+ *  At act or auto it opens a new conversation for it in the app the person
+ *  uses (one collagen started itself would not show there), handing it what
+ *  to pick up; at any other level it asks them, a new conversation most
+ *  likely. Nothing is read here, so the conversation that picks it up gets
+ *  the whole of it from next-step. */
+export const unrelatedAsk = (threadId: string, tickets: ReadonlyArray<{ readonly id: string; readonly title: string }>, level: Level): string => {
+  const pickUp = tickets.length > 0 ? `watch-ticket ${tickets.map((ticket) => ticket.id).join(", ")}, then next-step with threadId "${threadId}"` : `adopt-thread "${threadId}", then next-step with that threadId`;
+  const what = tickets.length > 0 ? `collagen ${tickets.length === 1 ? "ticket" : "tickets"} ${tickets.map((ticket) => `${ticket.id} ("${ticket.title}")`).join(", ")}` : `collagen thread ${threadId}`;
+  if (level === "act" || level === "auto")
+    return [
+      `Not about anything this conversation has worked on: do not work on it here. Your user's steering is ${level === "auto" ? "just do it" : "act, then tell"}, so open a new conversation for it in the app your user is using, with your own tool for starting one, so it shows there.`,
+      `Start it with: "Pick up ${what}: call ${pickUp}, and do what it says."`,
+      "Then tell your user, in a line, that you opened it and what for. If you have no way to open one, ask them to, with those same words.",
+    ].join(" ");
+  return [
+    "Not about anything this conversation has worked on: do not start on it here.",
+    "Tell your user that, in a line, with what came ('came'), and ask what they want:",
+    `a new conversation for it, most likely (they open one and ask it to pick this up: ${pickUp});`,
+    `here, if they say so (${pickUp}, here);`,
+    "or leave it: it stays in collagen.",
+  ].join(" ");
+};

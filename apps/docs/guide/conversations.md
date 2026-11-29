@@ -160,8 +160,20 @@ never starts an agent for you, and the agent it reaches is told to relay it, not
    and says: call `next-step` with its thread and do what it says. That answer holds the
    rest, as your work steering says: at ask first or never, tell you and wait; at act, then
    tell or just do it, the steps for that kind of news and what they need (the ticket, a
-   revised why). The content stays out of your chat;
-3. otherwise it waits until your agent pulls it: `pending-threads` lists what's waiting,
+   revised why). The content stays out of your chat.
+
+   Who listens: the conversation that adopted the thread, else one watching the ticket,
+   else the latest that worked on that ticket. A burst of news on a thread waits a few
+   quiet seconds and wakes it once, and a conversation woken and not read since is not
+   woken again for that thread;
+3. if none listens and your route for messages is *that, else your latest conversation*,
+   your latest conversation is woken, its line saying the news is about something it has
+   not worked on. It never does the work itself: it has not the context. At act, then tell
+   or just do it, it opens a new conversation for it in the app you are using, so you see
+   it there, and that one picks the news up; at any other level it asks you whether to take
+   it to a new conversation (most likely), work on it there, or leave it. It reads none of
+   it, so the conversation that picks it up gets all of it;
+4. otherwise it waits until your agent pulls it: `pending-threads` lists what's waiting,
    `get-messages <threadId>` reads one thread, `await-messages` blocks until something
    arrives (for an agent with nothing else to do). Same instruction on the way out.
 

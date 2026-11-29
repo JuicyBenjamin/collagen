@@ -73,13 +73,14 @@ export const JOB_ABOUT: Record<JobKind, string> = {
 export const TAG_WORDS: Record<TagRoute, string> = {
   none: "your inbox only",
   existing: "the conversation on its ticket",
+  "existing-or-latest": "that, else your latest conversation, asking",
   "existing-or-new": "that, else a new conversation",
   new: "a new conversation",
 };
 
 /** The routes the page offers: starting a new conversation is not built
  *  yet, so only these two do what they say (an agent may still set others). */
-export const TAG_CHOICES: ReadonlyArray<TagRoute> = ["existing", "none"];
+export const TAG_CHOICES: ReadonlyArray<TagRoute> = ["existing", "existing-or-latest", "none"];
 
 /** A kind's steering rows: for your own doing (single player), another
  *  person's (multiplayer), or both, the second right under the first. */

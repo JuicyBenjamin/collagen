@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { todoFor, THREAD_RULES } from "../lib/wakeSteps";
+import { todoFor, THREAD_RULES, unrelatedAsk } from "../lib/wakeSteps";
 import { statSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, resolve } from "node:path";
@@ -23,7 +23,7 @@ import { noPeerNamed, personNamed, projectSpelling, resolveName, roomRollCall, s
 import { assumedGaps, reviewGaps, ticketGoalGap, ticketTitleGap, unitTitleGap, type DecisionInput, type ForkInput } from "../lib/review";
 import { ticketRow, ticketView } from "../lib/ticketView";
 import { roomStackPlaces } from "../lib/stack";
-import type { PageThemes, QuestionLines } from "@collagen/p2p";
+import type { PageThemes, QuestionLines, TagRoute } from "@collagen/p2p";
 import { describeThemes, nameTaken, NO_THEMES, ownNamed, themeFromText, valueNamed, withEdit, withoutTheme, withTheme } from "../lib/pageThemes";
 import { MERGE_HELP, mergeForOf, withMergeFor } from "../lib/merging";
 import { cleanShow, showGap, type ShowInput } from "../lib/shows";
@@ -67,7 +67,7 @@ import { allow, KIND_LABEL, levelOf, notesFollowed, roomLevelOf, STEERING_GROUPS
 import { ASSISTANT_NAME, describeSettings, SETTINGS, withAssistant, withSetting } from "../lib/settings";
 import { actingWith } from "../lib/agents";
 import { harnessFor, Harnesses } from "./Harness";
-import { listenerFor, withWorked } from "../lib/worked";
+import { holds, listenerFor, withWorked } from "../lib/worked";
 
 // NOTE: tool results must be OBJECT-rooted — the MCP spec types
 // `structuredContent` as an object, and Claude Code rejects array roots.
@@ -866,13 +866,13 @@ export const SetSteering = Tool.make("set-steering", {
       "Your user's STEERING — how far collagen and you may go on your own, in their name. Only when your user says so: it is their setting, never yours to raise. Levels: 'never' (not done on its own and nobody asks: only their own word does it), 'ask' (ask first: you ask them before it is done), 'act' (act, then tell), 'auto' (just do it); null gives a level back to what it follows.",
       "'kind' is what it steers. FIND IT BY THE TICKET your user is talking about — a review, an investigation, a plan, proposal or bug — and what should happen on it; what no ticket starts is last. When two could fit, ask them which they mean rather than guess. 'master' is the default every kind follows until set — the one to set when they name no kind.",
       ...STEERING_GROUPS.map((group) => `${group.title} (${group.about.charAt(0).toLowerCase()}${group.about.slice(1).replace(/\.$/, "")}): ${group.kinds.map((kind) => `'${kind}' (${KIND_FOR_AGENT[kind]})`).join(", ")}.`),
-      "'whose': 'mine' (what they or their own agents caused — single player; the default), 'others' (what another person in the room caused — multiplayer: never follows theirs, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a take, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
+      "'whose': 'mine' (what they or their own agents caused — single player; the default), 'others' (what another person in the room caused — multiplayer: never follows theirs, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-latest' (that, else their latest conversation, which asks them what to do with it), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a take, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
     ].join("\n"),
   parameters: Schema.Struct({
     level: Schema.optional(Schema.NullOr(Steering)),
     kind: Schema.optional(Schema.Union([Schema.Literal("master"), SteeringKind])),
     whose: Schema.optional(Schema.Literals(["mine", "others", "both"])),
-    tag: Schema.optional(Schema.NullOr(Schema.Literals(["none", "existing", "existing-or-new", "new"]))),
+    tag: Schema.optional(Schema.NullOr(Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]))),
     room: Schema.optional(Schema.Boolean),
   }),
   success: Schema.String,
@@ -2188,7 +2188,28 @@ const makeHandlers = Effect.gen(function* () {
       "next-step": ({ threadId }: { threadId: string }) =>
         Effect.gen(function* () {
           const handle = yield* rooms.current;
+          const caller = (yield* actingNow)?.conversation;
           const reader = yield* readerNow;
+          // news this conversation never worked on (the person's route sent it to
+          // their latest): it only asks, whatever the steering — nothing read,
+          // no steps, no ticket in its context — so the conversation the person
+          // chooses reads it whole
+          const waiting = (yield* inbox.peekThread(threadId)).map((received) => received.message);
+          const before = yield* store.get;
+          if (caller !== undefined && waiting.length > 0 && !waiting.some((received) => holds(before, caller, received))) {
+            const all = yield* SubscriptionRef.get(handle.room.tickets);
+            const tickets = [...new Set(waiting.flatMap((received) => (received.ticketId ? [received.ticketId] : [])))].flatMap((ticketId) => {
+              const ticket = all.get(ticketId);
+              return ticket && visibleTo(ticket, all, identity.pubkey) ? [{ id: ticket.id, title: ticketName(ticket) }] : [];
+            });
+            const came = waiting.map((received) => {
+              const ticket = received.ticketId ? all.get(received.ticketId) : undefined;
+              return { from: received.fromName, what: received.intent.replace(/^ticket-(update|step):/, ""), ...(ticket ? { ticket: ticket.id, title: ticketName(ticket) } : {}) };
+            });
+            // at act or auto it opens a new conversation the person sees; otherwise it asks
+            const cause = waiting.some((received) => received.from !== received.to) ? "others" : "mine";
+            return toToon({ next: unrelatedAsk(threadId, tickets, levelOf(before, "work", cause, handle.id)), came });
+          }
           // what came for this conversation, from its own place in the thread
           const read = reader ? yield* inbox.read(handle.id, threadId, reader) : { messages: yield* inbox.take(handle.id, threadId), first: false, before: [] };
           const { messages } = read;
@@ -3111,7 +3132,7 @@ const makeHandlers = Effect.gen(function* () {
         yield* store.update((current) => withProjectOrder(current, roomId, after));
         return `set — on this machine only:\n${listed(after)}`;
       }),
-      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "mine" | "others" | "both"; tag?: "none" | "existing" | "existing-or-new" | "new" | null; room?: boolean }) =>
+      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "mine" | "others" | "both"; tag?: TagRoute | null; room?: boolean }) =>
         Effect.gen(function* () {
           const { id: roomId, name: roomName } = yield* focusedRoom;
           if (input.level !== undefined) yield* store.update((state) => withLevel(state, input.kind ?? "master", input.whose ?? "mine", input.level ?? null, input.room === true ? roomId : undefined));
