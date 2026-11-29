@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.30.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.29.0-alpha...p2p-v0.30.0-alpha) (2026-11-29)
+
+
+### Features
+
+* **cli:** a steering setting lets your AI put tickets into epics unasked ([e82e3ea](https://github.com/JuicyBenjamin/collagen/commit/e82e3eae08b1976cb0780875688acc5e728dc473))
+* **cli:** news no conversation holds wakes the latest one, which hands it to a new one ([d333b3c](https://github.com/JuicyBenjamin/collagen/commit/d333b3c030e8316778dac6d31ef8909cfa93c943))
+* **review:** the audit shows how often steering started each kind of run ([907f2c0](https://github.com/JuicyBenjamin/collagen/commit/907f2c0b952e1a345a4f77cd4b39f7894b0cfa47))
+
 ## [0.29.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.28.0-alpha...p2p-v0.29.0-alpha) (2026-11-22)
 
 
