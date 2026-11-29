@@ -20,6 +20,17 @@ const WEEK = 7 * DAY;
 /** A tool counts as growing when its last week's calls are this much bigger. */
 const GROWTH = 1.15;
 
+/** The steering setting that lets each kind of run start, as the settings page names it. */
+const RUN_SETTING: Record<OwnRun["why"], string> = {
+  wake: "Delivery",
+  research: "Research",
+  investigation: "Investigations",
+  filing: "Review asks",
+  answering: "Answers",
+  chat: "Forwarding",
+  guidance: "Guidance pass",
+};
+
 const RUN_WORDS: Record<OwnRun["why"], string> = {
   wake: "Wakes",
   research: "Research",
@@ -178,6 +189,11 @@ export const auditPage = (input: AuditInput): AuditPage => {
     harnesses,
     models,
     runs,
+    // what the person's steering started on its own (act or auto), not their
+    // yes to one run: by kind, the one that starts most first
+    started: Object.entries(Object.groupBy(input.ownRuns.filter((run) => run.level === "act" || run.level === "auto"), (run) => run.why))
+      .map(([why, these]) => ({ kind: RUN_WORDS[why as OwnRun["why"]], setting: RUN_SETTING[why as OwnRun["why"]], runs: these?.length ?? 0 }))
+      .sort((first, second) => second.runs - first.runs),
     compactions: breaks
       .flatMap((contextBreak) =>
         contextBreak.at
