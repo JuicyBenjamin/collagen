@@ -232,6 +232,16 @@ export function Hunk(props: {
   };
   // comments waiting on the reader here: the lines stay in sight, threads and all
   const waiting = () => hostNow.waitingIn(props.hunk.file);
+  // folding, the comments waiting here go with it to under its header, in
+  // the order it lists them there; none when one of them is not on a line
+  // the card shows, and the list opens in as it is drawn instead
+  let landed = false;
+  const carried = (group: Element | null): ReadonlyArray<HTMLElement> => {
+    const { pending, drafts } = hostNow.waitingOn(props.hunk.file);
+    const found = [...pending.map((comment) => `pending-${comment.id}`), ...drafts.map((draft) => `draft-${draft.id}`)].map((id) => group?.querySelector<HTMLElement>(`#${CSS.escape(id)}`) ?? null);
+    landed = found.length > 0 && found.every((element) => element !== null);
+    return landed ? (found as ReadonlyArray<HTMLElement>) : [];
+  };
   // a Markdown file reads rendered, unless the reader turned it to raw
   const asDocument = () => isMarkdown(props.hunk.file) && diffNow.canReadWhole() && props.whole.readable && !mdView.raw(props.hunk.file) && !waiting();
   const canWhole = () => diffNow.canReadWhole() && props.whole.readable && !folded() && !asDocument();
@@ -279,11 +289,12 @@ export function Hunk(props: {
               <button type="button" class="head reread-toggle" onClick={async () => {
                   // folding it again closes smoothly, the header held where the reader clicked it; opening it is at once
                   void holdInPlace(head);
-                  const settle = folded() ? () => undefined : await foldAway(card());
+                  const settle = folded() ? () => undefined : await foldAway(card(), carried(card()));
                   reading.toggle(props.hunk.file);
                   // drawn folded: the card is its header's size of itself again
                   flush();
                   settle();
+                  landed = false;
                 }} aria-expanded={folded() ? "false" : "true"} title={folded() ? "Open it again to read — it stays marked as viewed" : "Fold it again"}>
                 <Chevron open={!folded()} /><span class="path" title={props.hunk.file}><bdi dir="ltr">{props.hunk.file}</bdi></span>
               </button>
@@ -346,7 +357,7 @@ export function Hunk(props: {
                 let settle: () => void = () => undefined;
                 if (marking && !reading.folded(props.hunk.file)) {
                   reading.foldsNow(props.hunk.file, true);
-                  settle = await foldAway(group);
+                  settle = await foldAway(group, carried(group));
                 }
                 viewed.toggle(props.hunk.file, diffNow.commit());
                 reading.marked(props.hunk.file);
@@ -355,6 +366,7 @@ export function Hunk(props: {
                 // and the header settles into its new state as one beat
                 flush();
                 settle();
+                landed = false;
                 markLanded(head, marking);
               }}
             />
@@ -367,7 +379,7 @@ export function Hunk(props: {
       <Show when={!props.continued && folded() && waiting()}>
         <div class="hunk-body">
           <div class="code">
-            <div class="thread" ref={enter}>
+            <div class="thread" ref={(element) => (landed ? (landed = false) : enter(element))}>
               <For each={hostNow.waitingOn(props.hunk.file).pending}>{(pending) => <Pending comment={pending} codeOf={() => null} />}</For>
               <For each={hostNow.waitingOn(props.hunk.file).drafts}>{(draft) => <Draft draft={draft} codeOf={() => null} />}</For>
             </div>
