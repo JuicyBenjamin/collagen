@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.30.0-alpha...cli-v0.30.1-alpha) (2026-12-08)
+
+
+### Chores
+
+* **cli:** Synchronize collagen versions
+
 ## [0.30.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.29.0-alpha...cli-v0.30.0-alpha) (2026-11-29)
 
 
