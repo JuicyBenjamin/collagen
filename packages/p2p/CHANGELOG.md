@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.30.0-alpha...p2p-v0.30.1-alpha) (2026-12-08)
+
+
+### Bug Fixes
+
+* **p2p:** peers no longer see each other one-sided ([90b8915](https://github.com/JuicyBenjamin/collagen/commit/90b89157d07b5bf95b4aa8a66fa96f52120853c0))
+
 ## [0.30.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.29.0-alpha...p2p-v0.30.0-alpha) (2026-11-29)
 
 
