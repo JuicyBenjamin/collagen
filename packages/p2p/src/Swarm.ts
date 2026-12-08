@@ -21,6 +21,8 @@ export class SwarmConfig extends Context.Service<SwarmConfig, {
 interface SwarmConnection {
   on(event: "error", cb: (err: Error) => void): SwarmConnection;
   on(event: "close", cb: () => void): SwarmConnection;
+  destroy(error?: Error): void;
+  readonly remotePublicKey: Buffer;
   readonly isInitiator: boolean;
   readonly rawBytesRead: number;
   readonly rawBytesWritten: number;
@@ -177,6 +179,10 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       });
       channel.open();
       const link = { send: (json: string) => void envelopes.send(json) };
+      // a new connection to a peer we already had one with: the old one is
+      // as good as gone, and what we said over it never reached them on this
+      // one — the rooms start over with them, or they never see us
+      const replaced = connByKey.has(key);
       connByKey.set(key, link);
       let lastError: Error | null = null;
       conn.on("error", (error) => {
@@ -200,7 +206,7 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       // Introduce ourselves in the rooms we were both found in. Nothing is
       // said about rooms the peer wasn't discovered on — an invite is a
       // secret, and a peer learns only the rooms it is already in.
-      runFork(greetKnownTopics(key));
+      runFork(replaced ? forEachHook((_, hooks) => hooks.onPeerGone(key)).pipe(Effect.andThen(greetKnownTopics(key))) : greetKnownTopics(key));
     };
 
     /** Build a swarm, attach our handler, join every registered topic. Used
@@ -218,6 +224,9 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       // peers get their topics as discovery finds them, often after the
       // connection already exists — sweep so late topics still get a greet
       hyperswarm.on("update", () => runFork(Effect.forEach([...connByKey.keys()], greetKnownTopics, { discard: true })));
+      // hyperswarm then pings every connection (a dead one times out in UDX
+      // within ~15 s) and looks the rooms up again
+      hyperswarm.dht.on("network-change", () => runFork(Effect.log("network changed — checking every connection")));
       swarm = hyperswarm;
       runFork(
         Effect.promise(() => hyperswarm.dht.ready() as Promise<void>).pipe(
@@ -289,9 +298,26 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
     // inbound attempts (duplicate tie-break). Only a fresh swarm clears it,
     // which used to mean restarting collagen. If we know of peers but hold no
     // connection for two checks in a row, recreate the swarm.
+    //
+    // The same hung attempt also cuts off one peer while the rest connect
+    // fine, and then the swarm never starves: everyone sees a different room.
+    // An attempt still not open at two checks in a row is given up, so that
+    // one peer is dialled afresh without dropping anyone else.
     let lastHealth = "";
     let starving = 0;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let pending = new Set<any>();
     yield* Effect.gen(function* () {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const attempts = [...(swarm._allConnections as Iterable<any>)].filter((attempt) => !(swarm.connections as Set<unknown>).has(attempt));
+      for (const attempt of attempts) {
+        if (!pending.has(attempt)) continue;
+        const stuck = attempt as SwarmConnection;
+        yield* Effect.logWarning(`connection to ${b4a.toString(stuck.remotePublicKey, "hex").slice(0, 8)} not open after a minute — trying again`);
+        stuck.on("error", () => {});
+        stuck.destroy(new Error("connection attempt hung"));
+      }
+      pending = new Set(attempts);
       const { line, known, open } = healthLine();
       starving = known > 0 && open === 0 ? starving + 1 : 0;
       if (line !== lastHealth || starving > 0) {

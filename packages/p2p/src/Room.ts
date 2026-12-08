@@ -666,14 +666,15 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
             return Effect.suspend(() => {
               const known = peers.has(key);
               peers.set(key, { key, ...frame.profile });
-              // back in the room without the connection dropping (they left
-              // and joined again, or restarted it): they hold nothing from
-              // before, so we start over — or they wait forever to be let in
-              if (known && frame.hello) {
+              // a hello is their first word to us: whatever we said before
+              // never reached them (we greeted before they were in the room,
+              // or over a connection gone since), so we say it again — or they
+              // never see us while we see them, or wait forever to be let in
+              if (frame.hello) {
                 greeted.delete(key);
                 announced.delete(key);
-                return Effect.log(`peer back: ${frame.profile.name} (${key.slice(0, 8)})`);
               }
+              if (known && frame.hello) return Effect.log(`peer back: ${frame.profile.name} (${key.slice(0, 8)})`);
               if (known) return Effect.void;
               // first profile from a peer = they are actually reachable here
               const theirs = frame.profile.protocol;
