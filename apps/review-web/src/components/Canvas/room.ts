@@ -30,6 +30,8 @@ export interface CanvasRoom {
   readonly measureOf: (screenId: string) => ScreenMeasure | undefined;
   /** Says how a screen came out, for the AI that drew it and everyone else. */
   readonly measure: (screenId: string, measure: ScreenMeasure) => void;
+  /** Puts a proposal and screens on the canvas, as one change. */
+  readonly draw: (proposal: Proposal | null, screens: ReadonlyArray<Screen>) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
   readonly leave: () => void;
 }
@@ -128,6 +130,11 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     screens,
     measureOf: (screenId) => measureMap.get(screenId),
     measure: (screenId, measure) => measureMap.set(screenId, measure),
+    draw: (proposal, screens) =>
+      doc.transact(() => {
+        if (proposal) proposalMap.set(proposal.id, proposal);
+        for (const screen of screens) screenMap.set(screen.id, screen);
+      }),
     others,
     connected,
     pointer,

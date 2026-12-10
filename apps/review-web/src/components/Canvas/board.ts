@@ -3,21 +3,40 @@ import { createChange, createViewport, css, definePrimitive, live, type Viewport
 // The canvas's behavior: an endless surface that pans and zooms
 // (createViewport). Nothing on it moves by hand: where everything goes is
 // worked out from the canvas (layoutOf). It reports where the pointer is, in
-// canvas units, for the person's cursor.
+// canvas units, for the person's cursor. An agent draws on it through its
+// actions (the agent key), which the page hands a browser's agent over
+// WebMCP: each answers in text, or throws what is wrong.
 
 type Point = { readonly x: number; readonly y: number };
 type Bounds = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
+/** What the canvas does for an agent; each answers in text, or what is wrong as text. */
+export interface CanvasTools {
+  readonly read: () => string;
+  readonly readScreen: (screen: string, design: boolean) => string;
+  readonly propose: (input: unknown) => string;
+  readonly setScreen: (input: unknown) => string;
+  /** Where a screen is, in canvas units, or what is wrong. */
+  readonly boxOf: (screen: string) => Bounds | string;
+  readonly howToDraw: () => string;
+}
+
+const answer = (said: string) => {
+  if (said.startsWith("failed: ")) throw new Error(said.slice("failed: ".length));
+  return said;
+};
 
 type BoardOptions = {
   /** What fit shows: everything on the canvas, in canvas units. */
   bounds: Bounds;
   onViewportChange?: (viewport: Viewport) => void;
   onPointer?: (point: Point | null) => void;
+  tools?: CanvasTools;
 };
 
 export const board = definePrimitive({
   name: "canvas-board",
-  options: { bounds: "value", onViewportChange: "callback", onPointer: "callback" },
+  options: { bounds: "value", onViewportChange: "callback", onPointer: "callback", tools: "value" },
   state: (_options: BoardOptions) => ({
     viewport: { x: 120, y: 120, zoom: 0.25 } as Viewport,
   }),
@@ -40,7 +59,33 @@ export const board = definePrimitive({
       );
     };
     const pointer = (event: PointerEvent | null) => context.options().onPointer?.(event ? viewport.toCanvas(event.clientX, event.clientY) : null);
-    return { viewport, fitAll, pointer };
+    const tools = () => {
+      const held = context.options().tools;
+      if (!held) throw new Error("the canvas is still loading");
+      return held;
+    };
+    return {
+      viewport,
+      fitAll,
+      pointer,
+      /** What is on the canvas, and how to draw on it. */
+      readCanvas: () => answer(tools().read()),
+      /** The parts a screen's design is made of. */
+      howToDraw: () => tools().howToDraw(),
+      /** How one screen came out ("A/Home"): what is wrong, then every part as measured. */
+      readScreen: (screen: string, design?: boolean) => answer(tools().readScreen(screen, design === true)),
+      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, design }] }. */
+      proposeDesign: (input: unknown) => answer(tools().propose(input)),
+      /** Draws or redraws one screen of a proposal: { proposal, name, device?, theme?, height?, position?, design }. */
+      setScreen: (input: unknown) => answer(tools().setScreen(input)),
+      /** Brings a screen into view ("A/Home"). */
+      showScreen: (screen: string) => {
+        const box = tools().boxOf(screen);
+        if (typeof box === "string") throw new Error(box);
+        viewport.fit({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }, { padding: { top: 72, right: 48, bottom: 48, left: 48 } });
+        return `showing ${screen}`;
+      },
+    };
   },
   slots: (slot) => ({
     root: slot({
@@ -65,4 +110,5 @@ export const board = definePrimitive({
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
   }),
+  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "showScreen", "fitAll"] },
 });

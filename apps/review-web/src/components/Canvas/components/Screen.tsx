@@ -107,7 +107,8 @@ export function Screen(props: {
   return (
     <section class="canvas-screen" data-device={props.screen.device} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
       <h3 class="canvas-screen-name">{props.screen.name}</h3>
-      <div ref={view} class="canvas-screen-view" data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }}>
+      {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
+      <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }}>
         <Design node={props.screen.tree} />
         <Show when={props.box.height > fold()}>
           <div class="canvas-screen-fold" style={{ top: `${fold()}px` }}>

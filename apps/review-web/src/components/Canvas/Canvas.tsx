@@ -1,11 +1,13 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { createParts } from "@ui-sdk/solid/primitive";
+import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
 import "@ui-sdk/core/web.css";
-import { layoutOf } from "~/canvasData";
+import { layoutOf, type CanvasAuthor } from "~/canvasData";
+import { canvasLines, draftProposal, draftScreen, DRAW_HOW, findScreen, screenReadback, type ProposalInput, type SetScreenInput } from "~/canvasDraw";
 import { place } from "~/place";
-import { board } from "./board";
+import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
 import { Proposal } from "./components/Proposal";
 import { Screen } from "./components/Screen";
@@ -15,8 +17,10 @@ import "./canvas.css";
 // A design canvas: proposals, each a flow of device screens left to right,
 // everyone on it live. /room/<room>/canvas/<canvas>. People pan
 // and zoom; AIs draw through collagen (propose-design), their cursors
-// gliding to the screen they draw. Loaded only on this page: web.css and
-// Yjs stay off the rest.
+// gliding to the screen they draw, or, when the canvas is open in a
+// browser with an agent of its own, through the page: the board's actions,
+// handed to that agent over WebMCP (snapshot, query, act). Loaded only on
+// this page: web.css and Yjs stay off the rest.
 
 type CanvasPlace = Extract<NonNullable<typeof place>, { readonly page: "canvas" }>;
 
@@ -31,25 +35,41 @@ const { Root: Board, World, Fit, ZoomIn, ZoomOut } = createParts(board, {
   zoomOut: "button",
 });
 
+/** Whoever runs in the browser the canvas is open in, drawing for its person. */
+const BROWSER_AGENT = "Browser agent";
+
 export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const room = joinCanvas(props.place.canvas, props.place.self);
   onCleanup(room.leave);
+  const agent = createAgent();
+  // a browser without WebMCP registers nothing; window.agent is the same bridge from the console
+  onCleanup(registerTools(agent, { allow: (step) => !step.confirm }));
+  Object.assign(window, { agent });
   document.title = `${props.place.name} — canvas`;
   const [zoom, setZoom] = createSignal(0.25);
   const layout = createMemo(() => layoutOf(room.proposals(), room.screens()));
   const proposals = createMemo(() => room.proposals().filter((proposal) => layout().proposals.has(proposal.id)));
   const screens = createMemo(() => room.screens().filter((screen) => layout().screens.has(screen.id)));
-  // the whole canvas in view once it first has something on it
+  // the whole canvas in view once it has something on it, and again as the
+  // window takes its size (a pane beside a chat opens hidden), until the
+  // person moves the view themselves
   let fit: HTMLButtonElement | undefined;
-  let fitted = false;
+  let moved = false;
+  const fitWhole = () => {
+    if (!moved && layout().bounds.width > 0) fit?.click();
+  };
   createEffect(
     () => layout().bounds.width > 0,
     (drawn) => {
-      if (!drawn || fitted) return;
-      fitted = true;
-      requestAnimationFrame(() => fit?.click());
+      if (drawn) requestAnimationFrame(fitWhole);
     },
   );
+  const resized = new ResizeObserver(() => requestAnimationFrame(fitWhole));
+  onCleanup(() => resized.disconnect());
+  const held = (element: HTMLDivElement) => {
+    resized.observe(element);
+    for (const kind of ["pointerdown", "wheel", "keydown"] as const) element.addEventListener(kind, () => (moved = true), { capture: true });
+  };
   // the people here, each with their AIs under them
   const people = createMemo(() => {
     const byName = new Map<string, { color: string; agents: Set<string> }>();
@@ -61,10 +81,37 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     byName.delete(props.place.self.name);
     return [...byName].map(([name, person]) => ({ name, color: person.color, agents: [...person.agents] }));
   });
+  const by: CanvasAuthor = { name: props.place.self.name, agent: BROWSER_AGENT };
+  const tools: CanvasTools = {
+    read: () => [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens()) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once for the parts a design is made of."].join("\n"),
+    howToDraw: () => DRAW_HOW.join("\n"),
+    readScreen: (ref, design) => {
+      const found = findScreen(ref, room.proposals(), room.screens());
+      if (typeof found === "string") return `failed: ${found}`;
+      return screenReadback(found.proposal, found.screen, room.measureOf(found.screen.id), design, "not measured yet: the page is still drawing it — ask again in a moment");
+    },
+    propose: (input) => {
+      const drafted = draftProposal(input as ProposalInput, room.proposals(), by, new Date());
+      if (typeof drafted === "string") return `failed: ${drafted}`;
+      room.draw(drafted.proposal, drafted.screens);
+      return `drew proposal ${drafted.proposal.label} "${drafted.proposal.title}": ${drafted.screens.map((screen) => screen.name).join(" → ")}. readScreen "${drafted.proposal.label}/${drafted.screens[0]!.name}" says how each came out, once the page has drawn it.`;
+    },
+    setScreen: (input) => {
+      const drafted = draftScreen(input as SetScreenInput, room.proposals(), room.screens(), by, new Date());
+      if (typeof drafted === "string") return `failed: ${drafted}`;
+      room.draw(null, [...drafted.moved, drafted.screen]);
+      const ref = `${drafted.proposal.label}/${drafted.screen.name}`;
+      return `${drafted.redrawn ? "redrew" : "added"} ${ref}. readScreen "${ref}" says how it came out, once the page has drawn it.`;
+    },
+    boxOf: (ref) => {
+      const found = findScreen(ref, room.proposals(), room.screens());
+      return typeof found === "string" ? found : (layout().screens.get(found.screen.id) ?? `${ref} is not laid out yet`);
+    },
+  };
   const mine = createMemo(() => [...new Set(room.others().filter((present) => present.agent && present.name === props.place.self.name).map((present) => present.agent!))]);
 
   return (
-    <Board class="canvas" aria-label={props.place.name} bounds={layout().bounds} onViewportChange={(viewport) => setZoom(viewport.zoom)} onPointer={room.pointer}>
+    <Board ref={held} class="canvas" aria-label={`Canvas ${props.place.name}`} tools={tools} bounds={layout().bounds} onViewportChange={(viewport) => setZoom(viewport.zoom)} onPointer={room.pointer}>
       <World>
         <For each={proposals()}>{(proposal) => <Proposal proposal={proposal} box={layout().proposals.get(proposal.id)!} />}</For>
         <For each={screens()}>

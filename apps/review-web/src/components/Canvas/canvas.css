@@ -36,9 +36,21 @@ body:has(.canvas) {
   margin: 0;
 }
 
+/* a narrow window (a pane beside a chat) gives up who is here before the controls */
+.canvas-bar > * {
+  flex: none;
+}
+
+.canvas-bar > .canvas-people {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .canvas-people {
   display: flex;
   gap: 12px;
+  white-space: nowrap;
   margin: 0;
   padding: 0;
   list-style: none;
