@@ -10,7 +10,8 @@ import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
 import { Proposal } from "./components/Proposal";
 import { Screen } from "./components/Screen";
-import { StickerMark, Stickers, type Placed } from "./components/Stickers";
+import { StickerGhost, Stickers, type Placed } from "./components/Stickers";
+import { Tools, type CanvasTool } from "./components/Tools";
 import { elementUnder } from "./page";
 import { joinCanvas } from "./room";
 import "./canvas.css";
@@ -86,7 +87,10 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     surface = element;
     resized.observe(element);
     for (const kind of ["pointerdown", "wheel", "keydown"] as const) element.addEventListener(kind, () => (moved = true), { capture: true });
-    element.addEventListener("pointerdown", putDown, { capture: true });
+    element.addEventListener("pointerdown", press, { capture: true });
+    element.addEventListener("pointerup", letGo);
+    element.addEventListener("pointercancel", () => setGrip(null));
+    element.addEventListener("pointermove", (event) => setOverChrome(event.target instanceof Element && event.target.closest("[data-no-pan]") !== null));
   };
   // the people here, each with their AIs under them
   const people = createMemo(() => {
@@ -176,15 +180,21 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       return box;
     },
   };
-  // stickers: picked in the bar, put down with a press anywhere on a proposal; what is under it is what it means
-  const [placing, setPlacing] = createSignal<StickerKind | null>(null);
-  let pointerAt: { readonly x: number; readonly y: number } | null = null;
+  // stickers: a tool on the right stamps them, put down where the press is let go; what is under one is what it means
+  const [tool, setTool] = createSignal<CanvasTool>("move");
+  const [pointer, setPointer] = createSignal<{ readonly x: number; readonly y: number } | null>(null);
+  const [overChrome, setOverChrome] = createSignal(false);
+  /** A sticker under the pointer while the press lasts: a new one, or one of yours being moved. */
+  const [grip, setGrip] = createSignal<{ readonly kind: StickerKind; readonly moving?: Sticker; readonly from: { readonly x: number; readonly y: number }; readonly moved: boolean } | null>(null);
   const frames = new Map<string, HTMLIFrameElement>();
   const inside = (point: { readonly x: number; readonly y: number }, box: Box) => point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
   /** A proposal's panel, as Proposal draws it around its box. */
   const panelOf = (box: Box): Box => ({ x: box.x - 64, y: box.y - 48, width: box.width + 128, height: box.height + 112 });
-  const stickAt = (point: { readonly x: number; readonly y: number }, kind: StickerKind) => {
-    const base = { id: crypto.randomUUID(), kind, by: { name: props.place.self.name }, color: props.place.self.color, at: new Date().toISOString() };
+  /** Puts a sticker where the point is, or moves one there; nothing when the point is on no proposal. */
+  const stickAt = (point: { readonly x: number; readonly y: number }, kind: StickerKind, moving?: Sticker) => {
+    const base = moving
+      ? { id: moving.id, kind: moving.kind, by: moving.by, color: moving.color, at: moving.at }
+      : { id: crypto.randomUUID(), kind, by: { name: props.place.self.name }, color: props.place.self.color, at: new Date().toISOString() };
     const screen = room.screens().find((each) => {
       const box = layout().screens.get(each.id);
       return box && inside(point, box);
@@ -202,27 +212,59 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     const proposalBox = proposal && layout().proposals.get(proposal.id);
     if (proposal && proposalBox) room.putSticker({ ...base, proposal: proposal.id, x: point.x - proposalBox.x, y: point.y - proposalBox.y });
   };
-  const placedOf = (sticker: Sticker): Placed | null => {
+  const placedOf = (sticker: Sticker, nth = 0): Placed | null => {
     const origin = sticker.screen === undefined ? layout().proposals.get(sticker.proposal) : layout().screens.get(sticker.screen);
     const on = stickerWhere(sticker, room.proposals(), room.screens(), room.parts());
-    return origin && on ? { sticker, x: origin.x + sticker.x, y: origin.y + sticker.y, on } : null;
+    return origin && on ? { sticker, x: origin.x + sticker.x, y: origin.y + sticker.y, on, nth } : null;
   };
-  const placed = createMemo(() => room.stickers().flatMap((sticker) => placedOf(sticker) ?? []));
-  const putDown = (event: PointerEvent) => {
-    const kind = placing();
-    if (!kind || (event.target instanceof Element && event.target.closest("[data-no-pan]"))) return;
-    // the press puts the sticker down; it does not pan
-    event.stopPropagation();
+  const placed = createMemo(() => {
+    const onSpot = new Map<string, number>();
+    return [...room.stickers()]
+      .sort((left, other) => left.at.localeCompare(other.at))
+      .flatMap((sticker) => {
+        const spot = `${sticker.proposal}/${sticker.screen ?? ""}/${Math.round(sticker.x)}/${Math.round(sticker.y)}`;
+        const nth = onSpot.get(spot) ?? 0;
+        onSpot.set(spot, nth + 1);
+        return placedOf(sticker, nth) ?? [];
+      });
+  });
+  const press = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const handle = target?.closest<HTMLElement>("[data-sticker]");
+    const moving = handle ? room.stickers().find((sticker) => sticker.id === handle.dataset.sticker) : undefined;
+    const kind = tool();
+    if (!moving && (kind === "move" || target?.closest("[data-no-pan]"))) return;
+    const at = pointer();
+    if (!at) return;
+    // the press holds a sticker; it does not pan
+    event.stopImmediatePropagation();
     event.preventDefault();
-    if (pointerAt) stickAt(pointerAt, kind);
-    setPlacing(null);
+    surface?.setPointerCapture(event.pointerId);
+    setGrip({ kind: moving ? moving.kind : kind === "dislike" ? "dislike" : "like", ...(moving ? { moving } : {}), from: at, moved: false });
   };
-  const leaveOff = (event: KeyboardEvent) => {
-    if (event.key === "Escape") setPlacing(null);
+  const letGo = () => {
+    const holding = grip();
+    if (!holding) return;
+    setGrip(null);
+    const at = pointer();
+    // one of yours pressed and not dragged comes off
+    if (holding.moving && !holding.moved) return room.takeSticker(holding.moving.id);
+    if (at) stickAt(at, holding.kind, holding.moving);
   };
-  window.addEventListener("keydown", leaveOff);
-  onCleanup(() => window.removeEventListener("keydown", leaveOff));
-  const pick = (kind: StickerKind) => setPlacing((was) => (was === kind ? null : kind));
+  const follow = (point: { readonly x: number; readonly y: number } | null) => {
+    setPointer(point);
+    const holding = grip();
+    if (point && holding && !holding.moved && Math.hypot(point.x - holding.from.x, point.y - holding.from.y) * zoom() > 4) setGrip({ ...holding, moved: true });
+  };
+  const ghost = createMemo(() => {
+    const holding = grip();
+    const at = pointer();
+    if (!at) return null;
+    if (holding) return holding.moving && !holding.moved ? null : { kind: holding.kind, color: holding.moving?.color ?? props.place.self.color, held: true, at };
+    const kind = tool();
+    return kind === "move" || overChrome() ? null : { kind, color: props.place.self.color, held: false, at };
+  });
 
   const mine = createMemo(() => [...new Set(room.others().filter((present) => present.agent && present.name === props.place.self.name).map((present) => present.agent!))]);
 
@@ -230,13 +272,14 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     <Board
       ref={held}
       class="canvas"
-      data-placing={placing() ?? undefined}
+      data-tool={tool()}
+      data-holding={grip()?.moved ? "" : undefined}
       aria-label={`Canvas ${props.place.name}`}
       tools={tools}
       bounds={layout().bounds}
       onViewportChange={(viewport) => setZoom(viewport.zoom)}
       onPointer={(point) => {
-        pointerAt = point;
+        follow(point);
         room.pointer(point);
       }}
     >
@@ -245,7 +288,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         <For each={screens()}>
           {(screen) => <Screen screen={screen} parts={room.parts()} box={layout().screens.get(screen.id)!} zoom={zoom()} measured={room.measureOf(screen.id)} onMeasure={(measure) => room.measure(screen.id, measure)} onFrame={(frame) => frames.set(screen.id, frame)} />}
         </For>
-        <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} onTake={room.takeSticker} />
+        <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} />
+        <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
         <Cursors others={room.others()} zoom={zoom()} />
       </World>
       <div class="canvas-bar" data-no-pan>
@@ -264,14 +308,6 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             )}
           </For>
         </ul>
-        <div class="canvas-pick" role="group" aria-label="Stickers">
-          <button type="button" class="btn btn-sm btn-ghost" data-kind="like" aria-pressed={placing() === "like" ? "true" : "false"} aria-label="Like" title="Like" onClick={() => void pick("like")}>
-            <StickerMark kind="like" />
-          </button>
-          <button type="button" class="btn btn-sm btn-ghost" data-kind="dislike" aria-pressed={placing() === "dislike" ? "true" : "false"} aria-label="Dislike" title="Dislike" onClick={() => void pick("dislike")}>
-            <StickerMark kind="dislike" />
-          </button>
-        </div>
         <Show when={!room.connected()}>
           <span class="badge badge-warning">offline</span>
         </Show>
@@ -283,6 +319,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         </div>
         <Corner />
       </div>
+      <Tools tool={tool()} onTool={setTool} />
       <Show when={room.connected() && room.proposals().length === 0}>
         <p class="canvas-empty">Nothing here yet</p>
       </Show>

@@ -3,8 +3,8 @@ import type { JSX } from "@solidjs/web";
 import type { Sticker, StickerKind } from "~/canvasData";
 
 // The stickers people put on the canvas, each where it was put, in the
-// colour of whoever put it. One of your own comes off when pressed; the
-// others say whose they are and what they sit on.
+// colour of whoever put it. Your own you drag somewhere else, or press to
+// take off; the others say whose they are and what they sit on.
 
 export interface Placed {
   readonly sticker: Sticker;
@@ -12,34 +12,55 @@ export interface Placed {
   readonly y: number;
   /** What it sits on, as the AI reads it. */
   readonly on: string;
+  /** How many were put on the same spot before it: each sits one sticker to the left, at any zoom. */
+  readonly nth: number;
 }
 
-export function StickerMark(props: { readonly kind: StickerKind }): JSX.Element {
+const THUMB = "M2 21h3V10H2v11zm19.8-9.2c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13 2.8 7.6 8.2c-.4.4-.6.9-.6 1.4V19c0 1.1.9 2 2 2h8.6c.8 0 1.5-.5 1.8-1.2l2.7-6.3c.1-.2.1-.5.1-.7v-1z";
+
+/** A thumb up, or the same thumb turned down. Its weight is in the hand, not
+ *  the middle of its box, so each sits a unit toward the other to look level. */
+export function StickerMark(props: { readonly kind: StickerKind; readonly size?: number }): JSX.Element {
   return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" class="canvas-sticker-mark" style={props.kind === "dislike" ? { transform: "rotate(180deg)" } : undefined}>
-      <path d="M2 21h3V10H2v11zm19.8-9.2c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13 2.8 7.6 8.2c-.4.4-.6.9-.6 1.4V19c0 1.1.9 2 2 2h8.6c.8 0 1.5-.5 1.8-1.2l2.7-6.3c.1-.2.1-.5.1-.7v-1z" />
+    <svg viewBox="0 0 24 24" width={props.size ?? 16} height={props.size ?? 16} aria-hidden="true" class="canvas-sticker-mark">
+      <path d={THUMB} transform={props.kind === "like" ? "translate(0 -1)" : "translate(0 25) scale(1 -1)"} />
     </svg>
   );
 }
 
-export function Stickers(props: { readonly placed: ReadonlyArray<Placed>; readonly zoom: number; readonly self: string; readonly onTake: (id: string) => void }): JSX.Element {
+export function Stickers(props: { readonly placed: ReadonlyArray<Placed>; readonly zoom: number; readonly self: string; readonly moving: string | null; readonly onTake: (id: string) => void }): JSX.Element {
   return (
     <For each={props.placed}>
       {(placed) => {
         const said = () => `${placed.sticker.by.name} ${placed.sticker.kind === "like" ? "likes" : "doesn't like"} ${placed.on}`;
         const mine = () => placed.sticker.by.name === props.self;
         return (
-          <div class="canvas-sticker" data-kind={placed.sticker.kind} style={{ "--who": placed.sticker.color, transform: `translate(${placed.x}px, ${placed.y}px)` }}>
-            <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom) }}>
-              <Show when={mine()} fallback={<span title={said()} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
-                <button type="button" title={`${said()} · take off`} aria-label={`Take off: ${said()}`} onClick={() => props.onTake(placed.sticker.id)}>
-                  <StickerMark kind={placed.sticker.kind} />
-                </button>
-              </Show>
+          <Show when={props.moving !== placed.sticker.id}>
+            <div class="canvas-sticker" data-kind={placed.sticker.kind} style={{ "--who": placed.sticker.color, transform: `translate(${placed.x}px, ${placed.y}px)` }}>
+              <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom), "--nth": String(placed.nth) }}>
+                <Show when={mine()} fallback={<span title={said()} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
+                  <button type="button" data-sticker={placed.sticker.id} title={said()} aria-label={`Take off: ${said()}`} onClick={() => props.onTake(placed.sticker.id)}>
+                    <StickerMark kind={placed.sticker.kind} />
+                  </button>
+                </Show>
+              </div>
             </div>
-          </div>
+          </Show>
         );
       }}
     </For>
+  );
+}
+
+/** The sticker under the pointer while it is being put down or moved. */
+export function StickerGhost(props: { readonly kind: StickerKind; readonly color: string; readonly x: number; readonly y: number; readonly zoom: number; readonly held: boolean }): JSX.Element {
+  return (
+    <div class="canvas-sticker canvas-sticker-ghost" data-kind={props.kind} data-held={props.held ? "" : undefined} style={{ "--who": props.color, transform: `translate(${props.x}px, ${props.y}px)` }}>
+      <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom) }}>
+        <span>
+          <StickerMark kind={props.kind} />
+        </span>
+      </div>
+    </div>
   );
 }

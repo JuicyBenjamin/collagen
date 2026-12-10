@@ -1,0 +1,50 @@
+import { For } from "solid-js";
+import type { JSX } from "@solidjs/web";
+import { useShortcut, useShortcutHint } from "@ui-sdk/solid/shortcuts";
+import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
+import { Toolbar } from "@ui-sdk/solid/toolbar";
+import { StickerMark } from "./Stickers";
+
+// The canvas's tools, in a column on its right: moving around, and stamping
+// likes and dislikes. A tool stays picked until another is, so one like
+// after another is a click each. Each has its key.
+
+export type CanvasTool = "move" | "like" | "dislike";
+
+const TOOLS: ReadonlyArray<{ readonly tool: CanvasTool; readonly label: string; readonly key: string }> = [
+  { tool: "move", label: "Move", key: "v" },
+  { tool: "like", label: "Like", key: "l" },
+  { tool: "dislike", label: "Dislike", key: "d" },
+];
+
+function MoveMark(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.13 1.58a2 2 0 0 0-1.43 1.43l-1.58 6.13a.5.5 0 0 1-.95.06z" />
+    </svg>
+  );
+}
+
+export function Tools(props: { readonly tool: CanvasTool; readonly onTool: (tool: CanvasTool) => void }): JSX.Element {
+  for (const each of TOOLS) useShortcut(each.key, () => props.onTool(each.tool));
+  useShortcut("escape", () => props.onTool("move"));
+  return (
+    <Toolbar orientation="vertical" aria-label="Tools" class="canvas-tools" data-no-pan>
+      <ToggleGroup value={[props.tool]} deselectable={false} orientation="vertical" aria-label="Tool" onValueChange={([value]) => value && props.onTool(value as CanvasTool)}>
+        <For each={TOOLS}>
+          {(each) => {
+            const hint = useShortcutHint(each.key);
+            return (
+              <Toggle value={each.tool} class="canvas-tool" data-tool={each.tool} aria-label={each.label} aria-keyshortcuts={hint.ariaKeyshortcuts()} title={`${each.label} ${hint.text()}`}>
+                {each.tool === "move" ? <MoveMark /> : <StickerMark kind={each.tool} size={18} />}
+                <kbd class="canvas-tool-key" aria-hidden="true">
+                  {hint.text()}
+                </kbd>
+              </Toggle>
+            );
+          }}
+        </For>
+      </ToggleGroup>
+    </Toolbar>
+  );
+}

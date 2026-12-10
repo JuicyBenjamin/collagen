@@ -336,7 +336,7 @@ function measuredElement(measure: ScreenMeasure, named: string): PartMeasure | u
   );
 }
 
-/** A sticker an AI puts where its person asked. Several on one place sit side by side. */
+/** A sticker an AI puts where its person asked: on an element, at its top right corner. */
 export function draftSticker(
   input: StickerInput,
   canvas: { readonly proposals: ReadonlyArray<Proposal>; readonly screens: ReadonlyArray<Screen>; readonly parts: ReadonlyArray<DesignPart>; readonly stickers: ReadonlyArray<Sticker>; readonly proposalBoxes: ReadonlyMap<string, Box> },
@@ -352,21 +352,19 @@ export function draftSticker(
   const element = typeof input.element === "string" && input.element.trim() !== "" ? input.element : undefined;
   if (element && !screen) return "an element is on a screen: name it in 'on' as label/screen";
   const base = { id: crypto.randomUUID(), kind: input.kind, by, color, proposal: proposal.id, at: now.toISOString() } as const;
-  const beside = (taken: (sticker: Sticker) => boolean) => canvas.stickers.filter(taken).length * 32;
   if (!screen) {
     const box = canvas.proposalBoxes.get(proposal.id);
-    return { ...base, x: (box?.width ?? 0) + 32, y: 16 + beside((sticker) => sticker.proposal === proposal.id && sticker.screen === undefined) };
+    return { ...base, x: (box?.width ?? 0) + 32, y: 16 };
   }
   const version = versionOf(screen, canvas.parts);
   const width = DEVICES[screen.device].width;
-  if (!element) return { ...base, screen: screen.id, version, x: width - 20 - beside((sticker) => sticker.screen === screen.id && !sticker.element), y: 20 };
+  if (!element) return { ...base, screen: screen.id, version, x: width - 20, y: 20 };
   const measure = measureOf(screen.id);
   if (!measuredNow(screen, canvas.parts, measure)) return `${proposal.label}/${screen.name} is not measured yet: put the sticker on the whole screen, or open the canvas and ask again`;
   const part = measuredElement(measure, element);
   if (!part) return `nothing on ${proposal.label}/${screen.name} is "${element}" — readScreen lists what is there`;
   const sitsOn: StickerElement = { path: part.path, name: part.name, ...(part.label ? { label: part.label } : {}), ...(part.part ? { part: part.part } : {}) };
-  const left = Math.min(width - 16, part.x + part.width - 14) - beside((sticker) => sticker.screen === screen.id && sticker.element?.path === part.path);
-  return { ...base, screen: screen.id, version, element: sitsOn, x: left, y: part.y + 14 };
+  return { ...base, screen: screen.id, version, element: sitsOn, x: Math.min(width - 16, part.x + part.width - 14), y: part.y + 14 };
 }
 
 /** The stickers of a person's an AI takes off: the ones at the place named, of the kind named if it is. */

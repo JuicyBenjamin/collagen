@@ -429,11 +429,12 @@ body:has(.canvas) {
 }
 
 .canvas-sticker-face {
-  translate: -50% -50%;
   transform-origin: 0 0;
 }
 
+/* inside the face's scale, so screen pixels: centred on its point, one sticker left for each before it on the spot */
 .canvas-sticker-face > * {
+  translate: calc(-50% - var(--nth, 0) * 34px) -50%;
   display: grid;
   place-items: center;
   width: 30px;
@@ -446,10 +447,6 @@ body:has(.canvas) {
   cursor: default;
 }
 
-.canvas-sticker-face > button {
-  cursor: pointer;
-}
-
 .canvas-sticker[data-kind="like"] .canvas-sticker-mark {
   fill: #1a8f4c;
 }
@@ -458,26 +455,109 @@ body:has(.canvas) {
   fill: #d03b3b;
 }
 
-.canvas-pick {
+/* the tools: a column on the right, the tool picked held down; its key in the corner */
+.canvas-tools {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 12px;
+  background: var(--color-base-100);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
+.canvas-tools [data-slot="toggle-group"] {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
 }
 
-.canvas-pick .canvas-sticker-mark {
+.canvas-tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-base-content);
+  cursor: pointer;
+}
+
+.canvas-tool:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.canvas-tool:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.canvas-tool[data-pressed] {
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  color: var(--color-primary);
+}
+
+.canvas-tool[data-pressed][data-tool="like"] {
+  background: color-mix(in oklab, #2fbf6b 20%, transparent);
+  color: #2fbf6b;
+}
+
+.canvas-tool[data-pressed][data-tool="dislike"] {
+  background: color-mix(in oklab, #ef5b5b 20%, transparent);
+  color: #ef5b5b;
+}
+
+.canvas-tool .canvas-sticker-mark {
   fill: currentColor;
 }
 
-.canvas-pick [aria-pressed="true"][data-kind="like"] {
-  color: #2fbf6b;
-  background: color-mix(in oklab, #2fbf6b 18%, transparent);
+.canvas-tool-key {
+  position: absolute;
+  right: 3px;
+  bottom: 1px;
+  font: 600 9px/1 ui-sans-serif, system-ui, sans-serif;
+  color: color-mix(in oklab, currentColor 60%, transparent);
+  text-transform: uppercase;
 }
 
-.canvas-pick [aria-pressed="true"][data-kind="dislike"] {
-  color: #ef5b5b;
-  background: color-mix(in oklab, #ef5b5b 18%, transparent);
+/* stamping: the sticker is the pointer */
+.canvas[data-tool="like"],
+.canvas[data-tool="dislike"],
+.canvas[data-tool="like"] .canvas-screen-view,
+.canvas[data-tool="dislike"] .canvas-screen-view {
+  cursor: none;
 }
 
-.canvas[data-placing],
-.canvas[data-placing] .canvas-screen-view {
-  cursor: crosshair;
+.canvas [data-no-pan] {
+  cursor: default;
+}
+
+.canvas-sticker-face > button {
+  cursor: grab;
+}
+
+.canvas[data-holding],
+.canvas[data-holding] * {
+  cursor: grabbing;
+}
+
+.canvas-sticker-ghost {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.canvas-sticker-ghost[data-held] {
+  opacity: 1;
+}
+
+.canvas-sticker-ghost[data-held] .canvas-sticker-face > * {
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
 }
