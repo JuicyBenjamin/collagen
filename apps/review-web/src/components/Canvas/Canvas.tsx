@@ -179,6 +179,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       const box = layout().screens.get(found.screen.id);
       if (!box) return `${ref} is not laid out yet`;
       agentAt(box, "looking");
+      // an agent showing a screen moves the view as a person would: the fit on load leaves it be
+      moved = true;
       return box;
     },
   };
