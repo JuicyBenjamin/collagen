@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
-import { draftPart, draftProposal, draftScreen, findScreen, usesPart } from "./canvasDraw";
+import { draftPart, draftProposal, draftScreen, findScreen, stickerLines, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -17,7 +17,24 @@ describe("drawing on a canvas", () => {
     let canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
     canvas = drawn(canvas.proposals, canvas.screens, { title: "Two", screens: [{ name: "Home", html }] });
     canvas = drawn(canvas.proposals, canvas.screens, { title: "Both", basedOn: ["b", "A"], screens: [{ name: "Home", html }] });
-    expect(canvas.proposals.map((proposal) => proposal.label)).toEqual(["A", "B", "BA1"]);
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "All", basedOn: ["BA1", "B", "A"], screens: [{ name: "Home", html }] });
+    expect(canvas.proposals.map((proposal) => proposal.label)).toEqual(["A", "B", "BA1", "BA2"]);
+  });
+
+  test("stickers read one line per place: who likes it and who does not", () => {
+    const canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
+    const [proposal] = canvas.proposals;
+    const [screen] = canvas.screens;
+    const sticker = (kind: "like" | "dislike", name: string, at: string, element?: string) => ({
+      id: `${name}-${at}`, kind, by: { name }, color: "#000", proposal: proposal!.id, x: 0, y: 0, at,
+      ...(element ? { screen: screen!.id, element: { path: "0.1", name: element } } : {}),
+    });
+    const stickers = [sticker("like", "Benjamin", "1"), sticker("dislike", "Benjamin", "2", "section.hero"), sticker("like", "Kristian", "3", "section.hero")];
+    expect(stickerLines(stickers, canvas.proposals, canvas.screens, [])).toEqual([
+      "stickers (build on what is liked, leave out what is not; what one sits on is what it means):",
+      "  A: the proposal: liked by Benjamin",
+      "  A · Home: section.hero: liked by Kristian; not liked by Benjamin",
+    ]);
   });
 
   test("building on a proposal that is not there is refused, naming the ones that are", () => {

@@ -18,6 +18,8 @@ export interface CanvasTools {
   readonly setScreen: (input: unknown) => string;
   readonly setPart: (input: unknown) => string;
   readonly readPart: (name: string) => string;
+  readonly placeSticker: (input: unknown) => string;
+  readonly removeSticker: (input: unknown) => string;
   /** Where a screen is, in canvas units, or what is wrong. */
   readonly boxOf: (screen: string) => Bounds | string;
   readonly howToDraw: () => string;
@@ -84,6 +86,10 @@ export const board = definePrimitive({
       setPart: (input: unknown) => answer(tools().setPart(input)),
       /** A shared part as it is written, and how many screens use it. */
       readPart: (name: string) => answer(tools().readPart(name)),
+      /** Puts a sticker for the person: { kind: like | dislike, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readScreen lists it }. */
+      placeSticker: (input: unknown) => answer(tools().placeSticker(input)),
+      /** Takes off the person's stickers at a place: { on, element?, kind? }. */
+      removeSticker: (input: unknown) => answer(tools().removeSticker(input)),
       /** Brings a screen into view ("A/Home"). */
       showScreen: (screen: string) => {
         const box = tools().boxOf(screen);
@@ -116,5 +122,5 @@ export const board = definePrimitive({
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "showScreen", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "placeSticker", "removeSticker", "showScreen", "fitAll"] },
 });

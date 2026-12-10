@@ -1,4 +1,4 @@
-import { partKey, type DesignPart, type PartMeasure, type Screen, type ScreenMeasure } from "~/canvasData";
+import { partKey, type DesignPart, type PartMeasure, type Screen, type ScreenMeasure, type StickerElement } from "~/canvasData";
 
 // A screen as a page of its own: its HTML and CSS, with the canvas's shared
 // parts put in where it names them, in a sandboxed frame. Nothing in it
@@ -102,6 +102,24 @@ export function labelOf(element: Element): string | undefined {
       .join(" ");
   const text = said?.replace(/\s+/g, " ").trim();
   return text ? (text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text) : undefined;
+}
+
+/** The element under a point of a drawn page, for a sticker put there: null
+ *  when it is the page itself, or so big it is as good as the whole screen. */
+export function elementUnder(document: Document, left: number, top: number): StickerElement | null {
+  const view = document.defaultView!;
+  const under = document.elementFromPoint(left, top);
+  if (!under || under === document.body || under === document.documentElement) return null;
+  // a line of an icon means the icon
+  const element = under.closest("svg") ?? under;
+  const rect = element.getBoundingClientRect();
+  if (rect.width * rect.height >= view.innerWidth * view.innerHeight * 0.8) return null;
+  const path: number[] = [];
+  for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) path.unshift(at.parentElement ? [...at.parentElement.children].indexOf(at) : 0);
+  const text = labelOf(element) ?? element.textContent?.replace(/\s+/g, " ").trim();
+  const label = text ? (text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text) : undefined;
+  const part = element.closest("[data-part]")?.getAttribute("data-part") ?? undefined;
+  return { path: path.join("."), name: nameOf(element), ...(label ? { label } : {}), ...(part ? { part } : {}) };
 }
 
 const scrolls = (style: CSSStyleDeclaration) => /auto|scroll/.test(style.overflowX + style.overflowY);

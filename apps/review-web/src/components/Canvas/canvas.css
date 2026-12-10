@@ -418,3 +418,66 @@ body:has(.canvas) {
     animation: none;
   }
 }
+
+/* stickers: a like or dislike where a person put it, in their colour, the same size at any zoom */
+.canvas-sticker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.canvas-sticker-face {
+  translate: -50% -50%;
+  transform-origin: 0 0;
+}
+
+.canvas-sticker-face > * {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2.5px solid var(--who);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  cursor: default;
+}
+
+.canvas-sticker-face > button {
+  cursor: pointer;
+}
+
+.canvas-sticker[data-kind="like"] .canvas-sticker-mark {
+  fill: #1a8f4c;
+}
+
+.canvas-sticker[data-kind="dislike"] .canvas-sticker-mark {
+  fill: #d03b3b;
+}
+
+.canvas-pick {
+  display: flex;
+  gap: 2px;
+}
+
+.canvas-pick .canvas-sticker-mark {
+  fill: currentColor;
+}
+
+.canvas-pick [aria-pressed="true"][data-kind="like"] {
+  color: #2fbf6b;
+  background: color-mix(in oklab, #2fbf6b 18%, transparent);
+}
+
+.canvas-pick [aria-pressed="true"][data-kind="dislike"] {
+  color: #ef5b5b;
+  background: color-mix(in oklab, #ef5b5b 18%, transparent);
+}
+
+.canvas[data-placing],
+.canvas[data-placing] .canvas-screen-view {
+  cursor: crosshair;
+}

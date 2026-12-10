@@ -21,6 +21,7 @@ export const SCREENS = "screens";
 export const MEASURES = "measures";
 /** Parts the canvas's screens share, by name. */
 export const PARTS = "parts";
+export const STICKERS = "stickers";
 
 /** Who put something on a canvas: a person, or a person's AI. */
 export interface CanvasAuthor {
@@ -174,7 +175,8 @@ export function nextLabel(proposals: ReadonlyArray<Proposal>, basedOn: ReadonlyA
       if (!taken.has(label)) return label;
     }
   }
-  const stem = [...new Set(basedOn.map((label) => label.replace(/\d+$/, "")))].join("");
+  // each letter once: on AB1, B and C is ABC, not ABBC
+  const stem = [...new Set(basedOn.flatMap((label) => [...label.replace(/\d+$/, "")]))].join("");
   for (let number = 1; ; number++) if (!taken.has(`${stem}${number}`)) return `${stem}${number}`;
 }
 
@@ -272,6 +274,39 @@ export function outlineOf(measure: ScreenMeasure, most = 200): ReadonlyArray<str
 }
 
 /** What canvas pages say about who is on them, through Yjs awareness. */
+/** A sticker says a person likes something on a canvas, or does not. */
+export type StickerKind = "like" | "dislike";
+
+/** The element a sticker sits on, as the readback names it. */
+export interface StickerElement {
+  /** Child indexes from the page's body ("0.2.1"). */
+  readonly path: string;
+  readonly name: string;
+  readonly label?: string;
+  /** The shared part it is in. */
+  readonly part?: string;
+}
+
+/** A sticker put on a proposal, a screen of it, or an element of that
+ *  screen: what it sits on says what it means. Set once by whoever put it,
+ *  taken off only by them; keyed by its id, so peers merge them whatever
+ *  order they arrive in. */
+export interface Sticker {
+  readonly id: string;
+  readonly kind: StickerKind;
+  readonly by: CanvasAuthor;
+  readonly color: string;
+  readonly proposal: string;
+  readonly screen?: string;
+  readonly element?: StickerElement;
+  /** The screen's version it was put on: a sticker on a screen since redrawn says so. */
+  readonly version?: string;
+  /** Where it sits, from the top left of its screen, or of its proposal. */
+  readonly x: number;
+  readonly y: number;
+  readonly at: string;
+}
+
 /** What an AI is called on a canvas, however it reaches it: the page, or collagen's MCP tools. */
 export const CANVAS_AGENT = "Agent";
 

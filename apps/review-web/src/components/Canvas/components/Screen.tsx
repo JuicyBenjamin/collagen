@@ -26,6 +26,8 @@ export function Screen(props: {
   readonly zoom: number;
   readonly measured: ScreenMeasure | undefined;
   readonly onMeasure: (measure: ScreenMeasure) => void;
+  /** The frame the page is drawn in, for what is under a sticker put on it. */
+  readonly onFrame: (frame: HTMLIFrameElement) => void;
 }): JSX.Element {
   let view: HTMLDivElement | undefined;
   let frame: HTMLIFrameElement | undefined;
@@ -61,7 +63,12 @@ export function Screen(props: {
       <h3 class="canvas-screen-name">{props.screen.name}</h3>
       {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
       <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
-        <iframe ref={frame} class="canvas-screen-page" title={props.screen.name} sandbox="allow-same-origin" srcdoc={page()} tabindex={-1} onLoad={loaded} />
+        <iframe
+          ref={(element) => {
+            frame = element;
+            props.onFrame(element);
+          }}
+          class="canvas-screen-page" title={props.screen.name} sandbox="allow-same-origin" srcdoc={page()} tabindex={-1} onLoad={loaded} />
         <Show when={props.box.height > fold()}>
           <div class="canvas-screen-fold" style={{ top: `${fold()}px` }}>
             <span>fold</span>

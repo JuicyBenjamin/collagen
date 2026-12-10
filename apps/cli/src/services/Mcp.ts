@@ -61,7 +61,7 @@ import {
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, DRAW_HOW, findScreen, measuredNow, partSource, screenReadback, screenVerdict, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1076,6 +1076,25 @@ export const SetPart = Tool.make("set-part", {
   success: Schema.String,
 });
 
+const STICKER_AT = {
+  canvas: Schema.String,
+  on: Schema.String,
+  element: Schema.optional(Schema.String),
+};
+
+export const PlaceSticker = Tool.make("place-sticker", {
+  description:
+    "Put a sticker on a canvas for your user, as they would by hand: 'like' or 'dislike', 'on' a proposal (\"A\"), a screen (\"A/Home\") or, with 'element', one thing on that screen (an id, a part, how it is written or its text, as get-canvas with 'screen' lists it). What it sits on is what it means: a proposal, the whole design; an element, that part of it. get-canvas lists everyone's stickers, for the next proposal to build on.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["like", "dislike"]) }),
+  success: Schema.String,
+});
+
+export const RemoveSticker = Tool.make("remove-sticker", {
+  description: "Take your user's stickers off a place on a canvas: the ones 'on' that proposal or screen ('element' for one thing on it), of 'kind' if given. Only theirs.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["like", "dislike"])) }),
+  success: Schema.String,
+});
+
 export const OpenAudit = Tool.make("open-audit", {
   description:
     "Open the audit page in your user's browser: what collagen did and what it cost — tool calls, tokens per call over time, tools whose calls are growing, harnesses and models, collagen's own jobs, compactions, the room's tickets and their steering — the same as pressing A in the room. When your user asks to see collagen's numbers, its cost, or the audit. It updates itself while it is open. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
@@ -1338,6 +1357,8 @@ export const CollagenToolkit = Toolkit.make(
   ProposeDesign,
   SetScreen,
   SetPart,
+  PlaceSticker,
+  RemoveSticker,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
@@ -1428,6 +1449,8 @@ export const DevCollagenToolkit = Toolkit.make(
   ProposeDesign,
   SetScreen,
   SetPart,
+  PlaceSticker,
+  RemoveSticker,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
@@ -3521,7 +3544,7 @@ const makeHandlers = Effect.gen(function* () {
           return screenReadback(proposal, screen, parts, canvases.measureOf(canvas.id, screen.id), input.design === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
         }
         if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: layout.bounds.width / 2, y: 0 }, looking: layout.bounds, doing: "reading" });
-        const lines = canvasLines(proposals, screens, parts);
+        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id));
         return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
       }),
       "propose-design": Effect.fn("Mcp.proposeDesign")(function* (input: {
@@ -3535,7 +3558,6 @@ const makeHandlers = Effect.gen(function* () {
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const existing = canvases.proposals(canvas.id);
-        const acting = yield* actingNow;
         const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftProposal(input, existing, by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
@@ -3570,7 +3592,6 @@ const makeHandlers = Effect.gen(function* () {
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const proposals = canvases.proposals(canvas.id);
-        const acting = yield* actingNow;
         const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftScreen(input, proposals, canvases.screens(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
@@ -3588,7 +3609,6 @@ const makeHandlers = Effect.gen(function* () {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
-        const acting = yield* actingNow;
         const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftPart(input, canvases.parts(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
@@ -3609,6 +3629,33 @@ const makeHandlers = Effect.gen(function* () {
         const opened = yield* shownCanvas(roomId, canvas.id);
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, using, opened === "opened" ? 10_000 : 6_000);
         return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} screens. How they came out:`, ...report].join("\n");
+      }),
+      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "like" | "dislike" }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
+        const proposals = canvases.proposals(canvas.id);
+        const screens = canvases.screens(canvas.id);
+        const parts = canvases.parts(canvas.id);
+        const layout = layoutOf(proposals, screens);
+        const drafted = draftSticker(input, { proposals, screens, parts, stickers: canvases.stickers(canvas.id), proposalBoxes: layout.proposals }, (screenId) => canvases.measureOf(canvas.id, screenId), { name: self.name, agent: CANVAS_AGENT }, self.color, new Date());
+        if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
+        const origin = drafted.screen === undefined ? layout.proposals.get(drafted.proposal) : layout.screens.get(drafted.screen);
+        if (origin) yield* canvasPresence(canvas.id, { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y }, doing: "looking" });
+        canvases.putSticker(canvas.id, drafted);
+        yield* canvasPresence(canvas.id, origin ? { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y } } : {});
+        return `${drafted.kind === "like" ? "liked" : "not liked"}: ${stickerWhere(drafted, proposals, screens, parts)} on "${canvas.name}"`;
+      }),
+      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "like" | "dislike" }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
+        const mine = stickersAt(input, canvases.stickers(canvas.id), canvases.proposals(canvas.id), canvases.screens(canvas.id), self.name);
+        if (typeof mine === "string") return `failed: ${mine} on "${canvas.name}"`;
+        for (const sticker of mine) canvases.takeSticker(canvas.id, sticker.id);
+        return `took off ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
       }),
       "open-audit": Effect.fn("Mcp.openAudit")(function* () {
         const { id: roomId } = yield* focusedRoom;

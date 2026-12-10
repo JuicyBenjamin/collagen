@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { MEASURES, PARTS, PROPOSALS, SCREENS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure } from "~/canvasData";
+import { MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
@@ -38,6 +38,10 @@ export interface CanvasRoom {
   readonly draw: (proposal: Proposal | null, screens: ReadonlyArray<Screen>) => void;
   /** Writes a shared part, or changes it. */
   readonly putPart: (part: DesignPart) => void;
+  /** What people like on the canvas and what they do not. */
+  readonly stickers: Accessor<ReadonlyArray<Sticker>>;
+  readonly putSticker: (sticker: Sticker) => void;
+  readonly takeSticker: (id: string) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
   /** Where the browser's agent is and what it does, under the person's name:
    *  its own cursor, like an AI drawing through collagen. */
@@ -52,9 +56,11 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const screenMap = doc.getMap<Screen>(SCREENS);
   const measureMap = doc.getMap<ScreenMeasure>(MEASURES);
   const partMap = doc.getMap<DesignPart>(PARTS);
+  const stickerMap = doc.getMap<Sticker>(STICKERS);
   const [proposals, setProposals] = createSignal<ReadonlyArray<Proposal>>([]);
   const [screens, setScreens] = createSignal<ReadonlyArray<Screen>>([]);
   const [parts, setParts] = createSignal<ReadonlyArray<DesignPart>>([]);
+  const [stickers, setStickers] = createSignal<ReadonlyArray<Sticker>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
   const [connected, setConnected] = createSignal(false);
   awareness.setLocalState({ name: self.name, color: self.color } satisfies CanvasPresence);
@@ -65,6 +71,7 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   proposalMap.observe(() => setProposals([...proposalMap.values()]));
   screenMap.observe(() => setScreens([...screenMap.values()]));
   partMap.observe(() => setParts([...partMap.values()]));
+  stickerMap.observe(() => setStickers([...stickerMap.values()]));
   awareness.on("change", () =>
     setOthers(
       [...awareness.getStates()]
@@ -172,6 +179,9 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
         for (const screen of screens) screenMap.set(screen.id, screen);
       }),
     putPart: (part) => partMap.set(partKey(part.name), part),
+    stickers,
+    putSticker: (sticker) => stickerMap.set(sticker.id, sticker),
+    takeSticker: (id) => stickerMap.delete(id),
     others,
     connected,
     pointer,

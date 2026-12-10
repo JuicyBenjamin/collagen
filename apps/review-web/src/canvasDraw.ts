@@ -1,4 +1,4 @@
-import { DEVICES, nextLabel, outlineOf, partKey, problemsOf, versionOf, type CanvasAuthor, type DesignPart, type Device, type Proposal, type Screen, type ScreenMeasure } from "./canvasData";
+import { DEVICES, nextLabel, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type Sticker, type StickerElement } from "./canvasData";
 
 // Drawing on a canvas and reading it back, the same wherever an AI does it:
 // through collagen's MCP tools (cli services/Mcp) or through the canvas
@@ -247,7 +247,7 @@ export function screenVerdict(proposal: Proposal, screen: Screen, parts: Readonl
 
 /** What is on a canvas: its shared parts, then its proposals in the order
  *  they were made, each with its screens in flow order. */
-export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): ReadonlyArray<string> {
+export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>): ReadonlyArray<string> {
   const shared = [...parts].sort((left, other) => left.name.localeCompare(other.name));
   return [
     ...(shared.length > 0
@@ -265,6 +265,7 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
             .join(" → ") || "no screens"
         }`,
       ]),
+    ...stickerLines(stickers, proposals, screens, parts),
   ];
 }
 
@@ -272,4 +273,114 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
 export function partSource(part: DesignPart, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): string {
   const using = screens.filter((screen) => usesPart(screen.html, part.name, parts));
   return [`part ${part.name}, in ${using.length} screens`, ...(part.html ? ["html:", part.html] : []), ...(part.css ? ["css:", part.css] : [])].join("\n");
+}
+
+/** Where an AI puts a sticker, or which of its person's it takes off: 'on'
+ *  a proposal ("A") or a screen ("A/Home"), and an element of that screen
+ *  as the readback names it (its id, a part, how it is written, or its text). */
+export interface StickerInput {
+  readonly kind?: unknown;
+  readonly on?: unknown;
+  readonly element?: unknown;
+}
+
+/** How a sticker reads to the AI after it: the proposal and screen it is on, then what it is on. */
+export function stickerWhere(sticker: Sticker, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): string | null {
+  const proposal = proposals.find((each) => each.id === sticker.proposal);
+  if (!proposal) return null;
+  const screen = sticker.screen === undefined ? undefined : screens.find((each) => each.id === sticker.screen);
+  if (sticker.screen !== undefined && !screen) return null;
+  const element = sticker.element;
+  const what = element ? `${element.name}${element.label ? ` "${element.label}"` : ""}${element.part ? ` in <part ${element.part}>` : ""}` : screen ? "the screen" : "the proposal";
+  const redrawn = screen && sticker.version && sticker.version !== versionOf(screen, parts) ? ", as it was before a redraw" : "";
+  return `${proposal.label}${screen ? ` · ${screen.name}` : ""}: ${what}${redrawn}`;
+}
+
+/** The stickers on a canvas, for the AI to build on: one line per place,
+ *  who likes it and who does not, so where people agree and where they part shows. */
+export function stickerLines(stickers: ReadonlyArray<Sticker>, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): ReadonlyArray<string> {
+  const places = new Map<string, { readonly where: string; readonly likes: Set<string>; readonly dislikes: Set<string> }>();
+  for (const sticker of [...stickers].sort((left, other) => left.at.localeCompare(other.at))) {
+    const where = stickerWhere(sticker, proposals, screens, parts);
+    if (!where) continue;
+    const key = `${sticker.proposal}/${sticker.screen ?? ""}/${sticker.element?.path ?? ""}`;
+    const place = places.get(key) ?? { where, likes: new Set<string>(), dislikes: new Set<string>() };
+    places.set(key, place);
+    (sticker.kind === "like" ? place.likes : place.dislikes).add(sticker.by.name);
+  }
+  if (places.size === 0) return [];
+  const names = (people: Set<string>) => [...people].join(", ");
+  return [
+    "stickers (build on what is liked, leave out what is not; what one sits on is what it means):",
+    ...[...places.values()].map((place) =>
+      `  ${place.where}: ${[place.likes.size > 0 ? `liked by ${names(place.likes)}` : "", place.dislikes.size > 0 ? `not liked by ${names(place.dislikes)}` : ""].filter(Boolean).join("; ")}`,
+    ),
+  ];
+}
+
+const proposalOrScreen = (on: string, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>): { proposal: Proposal; screen?: Screen } | string => {
+  if (on.includes("/")) return findScreen(on, proposals, screens);
+  const proposal = proposals.find((each) => sameName(each.label, on));
+  return proposal ? { proposal } : `no proposal "${on}" — name one by its label ("${proposals[0]?.label ?? "A"}"), or a screen as label/screen`;
+};
+
+/** The measured element an AI names: by id, part or how it is written first, then by its text; landmarks before the rest. */
+function measuredElement(measure: ScreenMeasure, named: string): PartMeasure | undefined {
+  const wanted = named.trim().toLowerCase().replace(/^<part\s+([^>]+)>$/, "$1");
+  const ranked = [...measure.parts].sort((left, other) => Number(other.landmark === true) - Number(left.landmark === true));
+  const written = (part: PartMeasure) => [part.name, part.part ?? ""].map((text) => text.toLowerCase());
+  return (
+    ranked.find((part) => written(part).includes(wanted)) ??
+    ranked.find((part) => written(part).some((text) => text.includes(wanted))) ??
+    ranked.find((part) => part.label?.toLowerCase().includes(wanted))
+  );
+}
+
+/** A sticker an AI puts where its person asked. Several on one place sit side by side. */
+export function draftSticker(
+  input: StickerInput,
+  canvas: { readonly proposals: ReadonlyArray<Proposal>; readonly screens: ReadonlyArray<Screen>; readonly parts: ReadonlyArray<DesignPart>; readonly stickers: ReadonlyArray<Sticker>; readonly proposalBoxes: ReadonlyMap<string, Box> },
+  measureOf: (screenId: string) => ScreenMeasure | undefined,
+  by: CanvasAuthor,
+  color: string,
+  now: Date,
+): Sticker | string {
+  if (input.kind !== "like" && input.kind !== "dislike") return "'kind' is like or dislike";
+  const found = proposalOrScreen(String(input.on ?? ""), canvas.proposals, canvas.screens);
+  if (typeof found === "string") return found;
+  const { proposal, screen } = found;
+  const element = typeof input.element === "string" && input.element.trim() !== "" ? input.element : undefined;
+  if (element && !screen) return "an element is on a screen: name it in 'on' as label/screen";
+  const base = { id: crypto.randomUUID(), kind: input.kind, by, color, proposal: proposal.id, at: now.toISOString() } as const;
+  const beside = (taken: (sticker: Sticker) => boolean) => canvas.stickers.filter(taken).length * 32;
+  if (!screen) {
+    const box = canvas.proposalBoxes.get(proposal.id);
+    return { ...base, x: (box?.width ?? 0) + 32, y: 16 + beside((sticker) => sticker.proposal === proposal.id && sticker.screen === undefined) };
+  }
+  const version = versionOf(screen, canvas.parts);
+  const width = DEVICES[screen.device].width;
+  if (!element) return { ...base, screen: screen.id, version, x: width - 20 - beside((sticker) => sticker.screen === screen.id && !sticker.element), y: 20 };
+  const measure = measureOf(screen.id);
+  if (!measuredNow(screen, canvas.parts, measure)) return `${proposal.label}/${screen.name} is not measured yet: put the sticker on the whole screen, or open the canvas and ask again`;
+  const part = measuredElement(measure, element);
+  if (!part) return `nothing on ${proposal.label}/${screen.name} is "${element}" — readScreen lists what is there`;
+  const sitsOn: StickerElement = { path: part.path, name: part.name, ...(part.label ? { label: part.label } : {}), ...(part.part ? { part: part.part } : {}) };
+  const left = Math.min(width - 16, part.x + part.width - 14) - beside((sticker) => sticker.screen === screen.id && sticker.element?.path === part.path);
+  return { ...base, screen: screen.id, version, element: sitsOn, x: left, y: part.y + 14 };
+}
+
+/** The stickers of a person's an AI takes off: the ones at the place named, of the kind named if it is. */
+export function stickersAt(input: StickerInput, stickers: ReadonlyArray<Sticker>, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, name: string): ReadonlyArray<Sticker> | string {
+  const found = proposalOrScreen(String(input.on ?? ""), proposals, screens);
+  if (typeof found === "string") return found;
+  const element = typeof input.element === "string" ? input.element.trim().toLowerCase() : "";
+  const mine = stickers.filter(
+    (sticker) =>
+      sameName(sticker.by.name, name) &&
+      sticker.proposal === found.proposal.id &&
+      sticker.screen === found.screen?.id &&
+      (input.kind === undefined || sticker.kind === input.kind) &&
+      (element === "" ? found.screen === undefined || sticker.element === undefined : [sticker.element?.name, sticker.element?.part, sticker.element?.label].some((text) => text?.toLowerCase().includes(element))),
+  );
+  return mine.length > 0 ? mine : `no sticker of ${name}'s there`;
 }
