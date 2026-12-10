@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Stream, SubscriptionRef } from "effect"
 import { ChildProcessSpawner } from "effect/process";
 import { focusTab } from "../lib/focusTab";
 import { openerOverride, openInBrowser } from "../lib/opener";
-import { auditPath, boardPath, mergesPath, ticketPath } from "../lib/pageAddress";
+import { auditPath, boardPath, canvasPath, mergesPath, ticketPath } from "../lib/pageAddress";
 import { settingOf } from "../lib/settings";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
@@ -92,6 +92,12 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
        *  its merges, its decisions open, when `at` names it; with no
        *  project, the room's, which goes on to the person's first. Says
        *  what happened, url included. */
+      /** Open a room's canvas (review-web, /room/<room>/canvas/<canvas>) in
+       *  the person's browser. Says what happened, url included. */
+      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string) {
+        const url = yield* pageUrl(canvasPath(roomId, canvasId));
+        return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
+      }),
       showMerges: Effect.fn("ReviewPages.showMerges")(function* (roomId: string, project?: string, at?: number) {
         const url = yield* pageUrl(mergesPath(roomId, project, at));
         return (yield* launch(url)) ? `merges page opened: ${url}` : `merges page: ${url} (could not open a browser — paste it into one)`;

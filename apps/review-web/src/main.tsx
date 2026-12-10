@@ -1,4 +1,5 @@
 import { render } from "@solidjs/web";
+import { lazy, Loading } from "solid-js";
 import { createThemeBaseCss, createThemeRule } from "@tanstack/highlight/theme";
 import { githubLightTheme } from "@tanstack/highlight/themes/github-light";
 import { oneDarkProTheme } from "@tanstack/highlight/themes/one-dark-pro";
@@ -37,13 +38,20 @@ const merges = mergesPlace;
 const investigation = investigationPlace;
 const audit = auditPlace;
 const board = boardPlace;
-if (merges === null && investigation === null && audit === null && board === null) {
+// the canvas page alone brings Yjs and ui-sdk's look: loaded only there
+const CanvasApp = lazy(() => import("./components/Canvas").then((module) => ({ default: module.CanvasApp })));
+const canvas = place?.page === "canvas" ? place : null;
+if (merges === null && investigation === null && audit === null && board === null && canvas === null) {
   startHandoff();
   settingsNow.start();
 }
 render(
   () =>
-    place?.page === "ticket" ? (
+    canvas !== null ? (
+      <Loading>
+        <CanvasApp place={canvas} />
+      </Loading>
+    ) : place?.page === "ticket" ? (
       <p class="failed">A {place.kind} has no page yet.</p>
     ) : investigation !== null ? (
       <Investigation ticketId={investigation} />

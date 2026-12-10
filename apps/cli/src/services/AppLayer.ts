@@ -15,6 +15,7 @@ import { configDir, IdentityService } from "./Identity";
 import { Inbox } from "./Inbox";
 import { LogBuffer, LoggerLive } from "./Logging";
 import { McpInfo } from "./McpInfo";
+import { Canvases } from "./Canvases";
 import { Places } from "./Places";
 import { McpLive } from "./Mcp";
 import { MergerDaemon } from "./Merger";
@@ -97,6 +98,7 @@ export const AppLayer = Layer.mergeAll(Daemons, McpLive, MergerDaemon).pipe(
   Layer.provideMerge(Inbox.layer),
   Layer.provideMerge(McpInfo.layer),
   Layer.provideMerge(Places.layer),
+  Layer.provideMerge(Canvases.layer),
   Layer.provideMerge(StateStore.layer),
   Layer.provideMerge(IdentityService.layer),
   Layer.provideMerge(LoggerLive),

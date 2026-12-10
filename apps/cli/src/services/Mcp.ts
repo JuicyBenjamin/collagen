@@ -50,6 +50,8 @@ import { readStrength, type Strength } from "@collagen/review-web/strength";
 import { ReviewPages } from "./ReviewLive";
 import { Places, type SettingsTab } from "./Places";
 import { ReviewServerRoutes } from "./ReviewServer";
+import { Canvases, CanvasRoutes, canvasSelf } from "./Canvases";
+import { DESIGN_PARTS, designProblem, type CanvasPresence, type DesignNode } from "@collagen/review-web/canvasData";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -990,6 +992,43 @@ export const OpenBoard = Tool.make("open-board", {
   success: Schema.String,
 });
 
+/** Room left between designs placed side by side, in canvas units. */
+const CANVAS_GAP = 80;
+/** How tall a design is taken to be when an AI looks it over: collagen never measures one. */
+const CANVAS_READ_HEIGHT = 480;
+
+export const OpenCanvas = Tool.make("open-canvas", {
+  description:
+    "Open a canvas in your user's browser: an endless surface where people and their AIs put designs side by side, everyone's cursor on it live, yours too while you work. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. Then put designs on it with add-to-canvas. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String) }),
+  success: Schema.String,
+});
+
+export const GetCanvas = Tool.make("get-canvas", {
+  description:
+    "The focused room's canvases; with 'canvas' (its name or the start of its id), the designs on that one: each one's id, title, place, width and who made it. To see a design's parts, ask for it with 'design' (its id).",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), design: Schema.optional(Schema.String) }),
+  success: Schema.String,
+});
+
+export const AddToCanvas = Tool.make("add-to-canvas", {
+  description: [
+    "Put a design on a canvas (open-canvas makes or opens one; get-canvas lists them). Your cursor moves there under your user's name first, so whoever has it open sees you work. 'design' is a tree of parts, never markup: { type, ...what it takes, style? }, where style is CSS values for that part (\"style\": { \"background\": \"#111\", \"borderRadius\": 12 }). The parts:",
+    ...Object.entries(DESIGN_PARTS).map(([type, takes]) => `- ${type}: ${takes}`),
+    "'x' and 'y' place it in canvas units; left out, it goes to the right of the others. 'width' defaults to 360. 'replace' (a design's id) puts this in that one's place instead, keeping where it is unless 'x' or 'y' say otherwise.",
+  ].join("\n"),
+  parameters: Schema.Struct({
+    canvas: Schema.String,
+    title: Schema.String,
+    design: Schema.Unknown,
+    x: Schema.optional(Schema.Number),
+    y: Schema.optional(Schema.Number),
+    width: Schema.optional(Schema.Number),
+    replace: Schema.optional(Schema.String),
+  }),
+  success: Schema.String,
+});
+
 export const OpenAudit = Tool.make("open-audit", {
   description:
     "Open the audit page in your user's browser: what collagen did and what it cost — tool calls, tokens per call over time, tools whose calls are growing, harnesses and models, collagen's own jobs, compactions, the room's tickets and their steering — the same as pressing A in the room. When your user asks to see collagen's numbers, its cost, or the audit. It updates itself while it is open. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
@@ -1247,6 +1286,9 @@ export const CollagenToolkit = Toolkit.make(
   AnswerQuestion,
   OpenAudit,
   OpenBoard,
+  OpenCanvas,
+  GetCanvas,
+  AddToCanvas,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
@@ -1332,6 +1374,9 @@ export const DevCollagenToolkit = Toolkit.make(
   AnswerQuestion,
   OpenAudit,
   OpenBoard,
+  OpenCanvas,
+  GetCanvas,
+  AddToCanvas,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
@@ -1386,7 +1431,8 @@ const makeHandlers = Effect.gen(function* () {
     const reviewChat = yield* ReviewChat;
     const guidancePass = yield* GuidancePass;
     const scripting = yield* Scripting;
-    const { identity, nameRef, setName } = yield* IdentityService;
+    const identityService = yield* IdentityService;
+    const { identity, nameRef, setName } = identityService;
     const person = yield* PersonService;
     // what the review's comments run on (drafts here, the room's log, who is saying them)
     const talkContext = yield* Effect.context<IdentityService | Rooms | StateStore | MergeHistory | Harnesses>();
@@ -1395,6 +1441,15 @@ const makeHandlers = Effect.gen(function* () {
     const harnesses = yield* Harnesses;
     const adapters = yield* Adapters;
     const actingNow = actingWith(harnesses);
+    const canvases = yield* Canvases;
+    /** The calling AI's cursor on a canvas: its own seat, under its person's name and colour. */
+    const canvasPresence = (canvasId: string, at: Pick<CanvasPresence, "cursor" | "looking" | "doing">) =>
+      Effect.gen(function* () {
+        const acting = yield* actingNow;
+        const self = yield* canvasSelf;
+        const agent = acting?.agent ?? "AI";
+        canvases.presence(canvasId, acting?.conversation ? conversationKey(acting.conversation) : agent, { ...self, agent, ...at });
+      }).pipe(Effect.provideService(IdentityService, identityService));
     /** Whose place in the inbox a call reads from: the calling conversation's
      *  own, or — for a client no harness names — the one everyone shares. */
     const readerNow = actingNow.pipe(Effect.map((acting) => (acting?.conversation ? conversationKey(acting.conversation) : undefined)));
@@ -3343,6 +3398,72 @@ const makeHandlers = Effect.gen(function* () {
         if (!hit) return `failed: no epic "${query}" with open tickets — the board offers ${epics.map((entry) => `"${entry.epic.title ?? entry.epic.goal}"`).join(", ") || "none"}`;
         return yield* pages.showBoard(roomId, hit.epic.id, kinds);
       }),
+      "open-canvas": Effect.fn("Mcp.openCanvas")(function* (input: { canvas?: string; name?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const wanted = input.canvas?.trim();
+        const canvas = wanted ? canvases.find(roomId, wanted) : canvases.create(roomId, input.name?.trim() || "Canvas");
+        if (!canvas) return `failed: no single canvas "${wanted}" in this room — it has ${canvases.list(roomId).map((each) => `"${each.name}" (${each.id.slice(0, 8)})`).join(", ") || "none"}`;
+        const opened = yield* pages.showCanvas(roomId, canvas.id);
+        return `${opened}\ncanvas "${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.elements(canvas.id).length} designs on it. Next: add-to-canvas with canvas "${canvas.id.slice(0, 8)}".`;
+      }),
+      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; design?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const wanted = input.canvas?.trim();
+        if (!wanted) {
+          const all = canvases.list(roomId);
+          return all.length === 0 ? "no canvases in this room — open-canvas makes one" : all.map((each) => `"${each.name}" (${each.id.slice(0, 8)}): ${canvases.elements(each.id).length} designs, ${canvases.watching(each.id)} open`).join("\n");
+        }
+        const canvas = canvases.find(roomId, wanted);
+        if (!canvas) return `failed: no single canvas "${wanted}" in this room`;
+        const elements = canvases.elements(canvas.id);
+        if (input.design) {
+          const element = elements.find((each) => each.id.startsWith(input.design!.trim()));
+          if (!element) return `failed: no design "${input.design}" on "${canvas.name}"`;
+          yield* canvasPresence(canvas.id, { cursor: { x: element.x + element.width / 2, y: element.y }, looking: { x: element.x, y: element.y, width: element.width, height: CANVAS_READ_HEIGHT }, doing: `reading "${element.title}"` });
+          return JSON.stringify(element.tree);
+        }
+        if (elements.length > 0) {
+          const left = Math.min(...elements.map((each) => each.x));
+          const top = Math.min(...elements.map((each) => each.y));
+          const right = Math.max(...elements.map((each) => each.x + each.width));
+          const bottom = Math.max(...elements.map((each) => each.y)) + CANVAS_READ_HEIGHT;
+          yield* canvasPresence(canvas.id, { cursor: { x: (left + right) / 2, y: top }, looking: { x: left, y: top, width: right - left, height: bottom - top }, doing: "reading the canvas" });
+        }
+        const lines = elements.map((each) => `${each.id.slice(0, 8)} "${each.title}" at ${Math.round(each.x)},${Math.round(each.y)} width ${Math.round(each.width)}, by ${each.by.agent ? `${each.by.agent} for ${each.by.name}` : each.by.name}`);
+        return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["no designs yet — add-to-canvas puts one on it"])].join("\n");
+      }),
+      "add-to-canvas": Effect.fn("Mcp.addToCanvas")(function* (input: { canvas: string; title: string; design: unknown; x?: number; y?: number; width?: number; replace?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        // some clients send an object argument as its JSON
+        let tree: unknown = input.design;
+        if (typeof tree === "string") {
+          try {
+            tree = JSON.parse(tree);
+          } catch {
+            return "failed: design is not JSON";
+          }
+        }
+        const problem = designProblem(tree);
+        if (problem) return `failed: ${problem}`;
+        const elements = canvases.elements(canvas.id);
+        const replaced = input.replace ? elements.find((each) => each.id.startsWith(input.replace!.trim())) : undefined;
+        if (input.replace && !replaced) return `failed: no design "${input.replace}" on "${canvas.name}"`;
+        const width = Math.max(120, Math.min(1600, input.width ?? replaced?.width ?? 360));
+        const left = input.x ?? replaced?.x ?? (elements.length === 0 ? 0 : Math.max(...elements.map((each) => each.x + each.width)) + CANVAS_GAP);
+        const top = input.y ?? replaced?.y ?? (elements.length === 0 ? 0 : Math.min(...elements.map((each) => each.y)));
+        const title = input.title.trim() || "Untitled";
+        const acting = yield* actingNow;
+        // the cursor goes there first, and the page eases it along: people see where it lands before the design does
+        yield* canvasPresence(canvas.id, { cursor: { x: left + width / 2, y: top }, looking: { x: left, y: top, width, height: CANVAS_READ_HEIGHT }, doing: `${replaced ? "redoing" : "drawing"} "${title}"` });
+        yield* Effect.sleep("800 millis");
+        const id = replaced?.id ?? crypto.randomUUID();
+        canvases.place(canvas.id, { id, title, x: left, y: top, width, tree: tree as DesignNode, by: { name: yield* SubscriptionRef.get(nameRef), ...(acting?.agent ? { agent: acting.agent } : {}) }, at: replaced?.at ?? new Date().toISOString() });
+        yield* canvasPresence(canvas.id, { cursor: { x: left + width, y: top }, doing: `${replaced ? "redid" : "drew"} "${title}"` });
+        const watching = canvases.watching(canvas.id);
+        return `${replaced ? "replaced" : "placed"} "${title}" (${id.slice(0, 8)}) at ${Math.round(left)},${Math.round(top)} on "${canvas.name}", ${watching === 0 ? "nobody has it open — open-canvas shows it" : `${watching} open`}.`;
+      }),
       "open-audit": Effect.fn("Mcp.openAudit")(function* () {
         const { id: roomId } = yield* focusedRoom;
         return yield* pages.showAudit(roomId);
@@ -3735,6 +3856,7 @@ export const McpLive = Layer.unwrap(
           announce,
           InboxRoutes,
           ReviewRoutes,
+          CanvasRoutes,
           ReviewServerRoutes(definitionSizes({ ...(isDevRun() ? DevCollagenToolkit : CollagenToolkit).tools, ...DiagnosticToolkit.tools })),
         ).pipe(
           Layer.provideMerge(

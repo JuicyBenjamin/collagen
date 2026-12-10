@@ -1,0 +1,145 @@
+import { createSignal, type Accessor } from "solid-js";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
+import * as awarenessProtocol from "y-protocols/awareness";
+import * as syncProtocol from "y-protocols/sync";
+import * as Y from "yjs";
+import { ELEMENTS, type CanvasElement, type CanvasPresence } from "~/canvasData";
+
+// The page's side of a canvas's live room: a Yjs document and its awareness,
+// synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
+// holds the canvas and answers from it; the page keeps a copy, writes what
+// the person moves, and says where their pointer is.
+
+const MESSAGE_SYNC = 0;
+const MESSAGE_AWARENESS = 1;
+const POINTER_EVERY_MS = 40;
+const RETRY_MS = 1000;
+
+export interface Present extends CanvasPresence {
+  readonly client: number;
+}
+
+export interface CanvasRoom {
+  readonly elements: Accessor<ReadonlyArray<CanvasElement>>;
+  /** Everyone else on the canvas, people and AIs. */
+  readonly others: Accessor<ReadonlyArray<Present>>;
+  readonly connected: Accessor<boolean>;
+  readonly move: (id: string, point: { readonly x: number; readonly y: number }) => void;
+  readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
+  readonly leave: () => void;
+}
+
+export function joinCanvas(canvasId: string, self: { readonly name: string; readonly color: string }): CanvasRoom {
+  const doc = new Y.Doc();
+  const awareness = new awarenessProtocol.Awareness(doc);
+  const map = doc.getMap<CanvasElement>(ELEMENTS);
+  const [elements, setElements] = createSignal<ReadonlyArray<CanvasElement>>([]);
+  const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
+  const [connected, setConnected] = createSignal(false);
+  awareness.setLocalState({ name: self.name, color: self.color } satisfies CanvasPresence);
+
+  map.observe(() => setElements([...map.values()].sort((left, right) => left.at.localeCompare(right.at))));
+  awareness.on("change", () =>
+    setOthers(
+      [...awareness.getStates()]
+        .filter(([client]) => client !== doc.clientID)
+        .map(([client, state]) => ({ ...(state as CanvasPresence), client }))
+        .filter((present) => typeof present.name === "string"),
+    ),
+  );
+
+  let socket: WebSocket | null = null;
+  let gone = false;
+  const send = (message: Uint8Array) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(message as Uint8Array<ArrayBuffer>);
+  };
+  const connect = () => {
+    const opened = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/_canvas/${canvasId}`);
+    opened.binaryType = "arraybuffer";
+    socket = opened;
+    opened.onopen = () => {
+      setConnected(true);
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, MESSAGE_SYNC);
+      syncProtocol.writeSyncStep1(encoder, doc);
+      send(encoding.toUint8Array(encoder));
+      send(awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(awareness, [doc.clientID])));
+    };
+    opened.onmessage = (event: MessageEvent<ArrayBuffer>) => {
+      const decoder = decoding.createDecoder(new Uint8Array(event.data));
+      const kind = decoding.readVarUint(decoder);
+      if (kind === MESSAGE_SYNC) {
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, MESSAGE_SYNC);
+        syncProtocol.readSyncMessage(decoder, encoder, doc, opened);
+        if (encoding.length(encoder) > 1) send(encoding.toUint8Array(encoder));
+      } else if (kind === MESSAGE_AWARENESS) {
+        awarenessProtocol.applyAwarenessUpdate(awareness, decoding.readVarUint8Array(decoder), opened);
+      }
+    };
+    opened.onclose = () => {
+      setConnected(false);
+      // the others go with the link; collagen tells them again on the next
+      awarenessProtocol.removeAwarenessStates(awareness, [...awareness.getStates().keys()].filter((client) => client !== doc.clientID), opened);
+      if (!gone) setTimeout(connect, RETRY_MS);
+    };
+  };
+
+  doc.on("update", (update: Uint8Array, origin: unknown) => {
+    if (origin === socket) return;
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, MESSAGE_SYNC);
+    syncProtocol.writeUpdate(encoder, update);
+    send(encoding.toUint8Array(encoder));
+  });
+  awareness.on("update", ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
+    if (origin !== "local") return;
+    send(awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(awareness, [...added, ...updated, ...removed])));
+  });
+
+  let lastPointer = 0;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const pointer = (point: { readonly x: number; readonly y: number } | null) => {
+    clearTimeout(pending);
+    const wait = POINTER_EVERY_MS - (Date.now() - lastPointer);
+    const say = () => {
+      lastPointer = Date.now();
+      awareness.setLocalStateField("cursor", point ? { x: Math.round(point.x), y: Math.round(point.y) } : undefined);
+    };
+    if (wait <= 0) say();
+    else pending = setTimeout(say, wait);
+  };
+
+  const move = (id: string, point: { readonly x: number; readonly y: number }) => {
+    const element = map.get(id);
+    if (element) map.set(id, { ...element, x: Math.round(point.x), y: Math.round(point.y) });
+  };
+
+  const unload = () => awarenessProtocol.removeAwarenessStates(awareness, [doc.clientID], "window unload");
+  window.addEventListener("beforeunload", unload);
+  connect();
+
+  return {
+    elements,
+    others,
+    connected,
+    move,
+    pointer,
+    leave: () => {
+      gone = true;
+      unload();
+      window.removeEventListener("beforeunload", unload);
+      socket?.close();
+      awareness.destroy();
+      doc.destroy();
+    },
+  };
+}
+
+function awarenessMessage(update: Uint8Array): Uint8Array {
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, MESSAGE_AWARENESS);
+  encoding.writeVarUint8Array(encoder, update);
+  return encoding.toUint8Array(encoder);
+}

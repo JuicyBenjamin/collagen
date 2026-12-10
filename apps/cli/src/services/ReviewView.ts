@@ -1,3 +1,4 @@
+import { Canvases, canvasSelf } from "./Canvases";
 import { existsSync, readFileSync } from "node:fs";
 import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -500,7 +501,8 @@ const TYPES: Record<string, string> = {
 type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
-  | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null };
+  | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string } };
 
 /** The one document every page is, with its place in it. */
 const pageAt = (place: Place) => {
@@ -586,6 +588,21 @@ export const ReviewRoutes = Layer.mergeAll(
         const { room } = yield* HttpRouter.params;
         const handle = yield* roomByShort(room);
         return handle ? pageAt({ page: "board", room: handle.id, roomShort: room! }) : notFound("no such room");
+      }),
+    ),
+  ),
+  // a room's canvas: designs side by side (services/Canvases)
+  HttpRouter.add(
+    "GET",
+    "/room/:room/canvas/:canvas",
+    local(() =>
+      Effect.gen(function* () {
+        const { room, canvas } = yield* HttpRouter.params;
+        const handle = yield* roomByShort(room);
+        const canvases = yield* Canvases;
+        const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
+        if (!handle || found.length !== 1) return notFound("no such canvas in your rooms");
+        return pageAt({ page: "canvas", room: handle.id, roomShort: room!, canvas: found[0]!.id, name: found[0]!.name, self: yield* canvasSelf });
       }),
     ),
   ),
