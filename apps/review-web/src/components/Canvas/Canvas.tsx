@@ -308,8 +308,9 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     >
       <World>
         <For each={proposals()}>{(proposal) => <Proposal proposal={proposal} box={layout().proposals.get(proposal.id)!} />}</For>
-        <For each={screens()}>
-          {(screen) => <Screen screen={screen} parts={room.parts()} box={layout().screens.get(screen.id)!} zoom={zoom()} measured={room.measureOf(screen.id)} onMeasure={(measure) => room.measure(screen.id, measure)} onFrame={(frame) => frames.set(screen.id, frame)} />}
+        {/* by id, so a redrawn screen keeps its frames and fades from its last pass to the new one */}
+        <For each={screens()} keyed={(screen) => screen.id}>
+          {(screen) => <Screen screen={screen()} parts={room.parts()} box={layout().screens.get(screen().id)!} zoom={zoom()} measured={room.measureOf(screen().id)} onMeasure={(measure) => room.measure(screen().id, measure)} onFrame={(frame) => frames.set(screen().id, frame)} />}
         </For>
         <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} onNote={write} />
         <Show when={writing()}>

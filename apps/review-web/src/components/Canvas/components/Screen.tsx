@@ -1,6 +1,6 @@
-import { createSignal, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { DEVICES, SCREEN_HEAD, versionOf, type Box, type DesignPart, type Screen as ScreenData, type ScreenMeasure } from "~/canvasData";
+import { DEVICES, SCREEN_HEAD, versionOf, type Box, type DesignPart, type Screen as ScreenData, type ScreenMeasure, type ScreenStage } from "~/canvasData";
 import { labelOf, measurePage, nameOf, pageOf } from "../page";
 
 // One screen of a proposal's flow: its name above, the device around it,
@@ -16,7 +16,18 @@ import { labelOf, measurePage, nameOf, pageOf } from "../page";
 //
 // A screen being drawn in passes shows how far it has come: an outline is
 // its empty device, shimmering; a rough one is drawn blurred, and comes into
-// focus when it is drawn in detail.
+// focus when it is drawn in detail. Each new pass is drawn in a second frame
+// behind the one showing and fades in over it once loaded, so a redraw never
+// blanks the screen.
+
+/** What one of the screen's two frames holds. */
+interface Held {
+  readonly version: string;
+  readonly stage: ScreenStage | undefined;
+}
+
+/** How long a new pass takes to fade in over the last. */
+const FADE_MS = 450;
 
 interface Hovered {
   readonly box: Box;
@@ -34,24 +45,61 @@ export function Screen(props: {
   readonly onFrame: (frame: HTMLIFrameElement) => void;
 }): JSX.Element {
   let view: HTMLDivElement | undefined;
-  let frame: HTMLIFrameElement | undefined;
+  const frames: HTMLIFrameElement[] = [];
   const fold = () => DEVICES[props.screen.device].height;
   const [hovered, setHovered] = createSignal<Hovered | null>(null);
-  const page = () => pageOf(props.screen, props.parts);
   const version = () => versionOf(props.screen, props.parts);
-
-  const measure = () => {
-    const document = frame?.contentDocument;
-    if (!document?.body || props.measured?.version === version()) return;
-    props.onMeasure(measurePage(document, version(), props.box.height));
+  // the frame showing, the one it is fading in over, and what each holds
+  const [front, setFront] = createSignal<number | null>(null);
+  const [under, setUnder] = createSignal<number | "outline" | null>(null);
+  const [held, setHeld] = createSignal<ReadonlyArray<Held | null>>([null, null]);
+  let loading: { readonly index: number; readonly held: Held } | null = null;
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(settle));
+  const shownFrame = () => {
+    const index = front();
+    return index === null ? undefined : frames[index];
   };
-  // every change to the screen or the parts is a new page, measured once it has loaded
-  const loaded = () => {
+
+  // every change to the screen or the parts is a new page, drawn in the frame not showing
+  createEffect(
+    () => (props.screen.stage === "outline" ? null : { page: pageOf(props.screen, props.parts), held: { version: version(), stage: props.screen.stage } }),
+    (next) => {
+      if (!next) {
+        loading = null;
+        setFront(null);
+        return;
+      }
+      const showing = front();
+      if (showing !== null && held()[showing]?.version === next.held.version) return;
+      const index = showing === 0 ? 1 : 0;
+      loading = { index, held: next.held };
+      frames[index]!.srcdoc = next.page;
+    },
+  );
+
+  const measure = (frame: HTMLIFrameElement, of: string) => {
+    const document = frame.contentDocument;
+    if (!document?.body || props.measured?.version === of || of !== version()) return;
+    props.onMeasure(measurePage(document, of, props.box.height));
+  };
+  // once loaded, the new pass fades in over what was showing, then that is let go
+  const loaded = (index: number) => {
+    if (loading?.index !== index) return;
+    const came = loading.held;
+    loading = null;
+    const frame = frames[index]!;
+    clearTimeout(settle);
+    setUnder(front() ?? "outline");
+    setHeld((each) => each.map((old, at) => (at === index ? came : old)));
+    setFront(index);
+    props.onFrame(frame);
+    settle = setTimeout(() => setUnder(null), FADE_MS + 50);
     // after fonts, so text is measured as it shows
-    void frame?.contentDocument?.fonts.ready.then(() => requestAnimationFrame(measure));
+    void frame.contentDocument?.fonts.ready.then(() => requestAnimationFrame(() => measure(frame, came.version)));
   };
   const hover = (event: PointerEvent) => {
-    const document = frame?.contentDocument;
+    const document = shownFrame()?.contentDocument;
     if (!view || !document) return;
     const rect = view.getBoundingClientRect();
     const scale = rect.width / props.box.width;
@@ -67,14 +115,27 @@ export function Screen(props: {
       <h3 class="canvas-screen-name">{props.screen.name}</h3>
       {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
       <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
-        <Show when={props.screen.stage !== "outline"} fallback={<div class="canvas-screen-outline" />}>
-          <iframe
-            ref={(element) => {
-              frame = element;
-              props.onFrame(element);
-            }}
-            class="canvas-screen-page" title={props.screen.name} sandbox="allow-same-origin" srcdoc={page()} tabindex={-1} onLoad={loaded} />
+        <Show when={front() === null || under() === "outline"}>
+          <div class="canvas-screen-outline" />
         </Show>
+        <For each={[0, 1]}>
+          {(index) => (
+            <iframe
+              ref={(element) => {
+                frames[index] = element;
+              }}
+              class="canvas-screen-page"
+              title={props.screen.name}
+              sandbox="allow-same-origin"
+              tabindex={-1}
+              aria-hidden={front() === index ? undefined : "true"}
+              data-front={front() === index ? "" : undefined}
+              data-under={under() === index ? "" : undefined}
+              data-stage={held()[index]?.stage}
+              onLoad={() => loaded(index)}
+            />
+          )}
+        </For>
         <Show when={props.box.height > fold()}>
           <div class="canvas-screen-fold" style={{ top: `${fold()}px` }}>
             <span>fold</span>
