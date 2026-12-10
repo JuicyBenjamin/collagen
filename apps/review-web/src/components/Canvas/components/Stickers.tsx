@@ -72,7 +72,7 @@ export function Stickers(props: {
                   </button>
                   <div class="canvas-sticker-actions" data-no-pan>
                     <Show when={placed.sticker.kind !== "comment"}>
-                      <button type="button" aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
+                      <button type="button" data-why aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
                         <StickerMark kind="comment" size={12} />
                       </button>
                     </Show>

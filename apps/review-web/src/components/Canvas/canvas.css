@@ -476,24 +476,43 @@ body:has(.canvas) {
   background: var(--who);
 }
 
-/* on hover: what it says, and on your own a button to say why and one to take it off */
+/* on hover, your own sticker's buttons burst out around it on an arc, the way
+   daisyUI's fab-flower places them: each at its --degree, --reach from the centre */
 .canvas-sticker-actions {
   position: absolute;
-  left: 6px;
-  top: -30px;
-  display: flex;
-  gap: 4px;
+  left: 0;
+  top: 0;
   translate: calc(var(--nth, 0) * -34px) 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease-out;
+  visibility: hidden;
+  transition: visibility 0s 220ms;
+}
+
+/* the half ring over the arc, so the pointer keeps the buttons out on its way to them */
+.canvas-sticker-actions::before {
+  content: "";
+  position: absolute;
+  left: -52px;
+  top: -52px;
+  width: 104px;
+  height: 52px;
+  border-radius: 52px 52px 0 0;
+}
+
+.canvas button.canvas-sticker-chip {
+  position: relative;
+  z-index: 1;
 }
 
 .canvas .canvas-sticker-actions button {
+  --reach: 0px;
+  z-index: 2;
+  position: absolute;
+  left: 0;
+  top: 0;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -501,6 +520,35 @@ body:has(.canvas) {
   color: var(--color-base-content);
   box-shadow: 0 0 0 1px var(--color-base-300), 0 2px 6px rgb(0 0 0 / 0.35);
   cursor: pointer;
+  opacity: 0;
+  scale: 0.5;
+  transform: translate(-50%, -50%) translate(calc(cos(var(--degree)) * var(--reach)), calc(sin(var(--degree)) * -1 * var(--reach)));
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 140ms ease-out,
+    scale 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.canvas .canvas-sticker-actions button[data-why] {
+  --degree: 125deg;
+}
+
+.canvas .canvas-sticker-actions button[data-take] {
+  --degree: 55deg;
+  transition-delay: 30ms;
+}
+
+.canvas-sticker:hover .canvas-sticker-actions,
+.canvas-sticker:focus-within .canvas-sticker-actions {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.canvas-sticker:hover .canvas-sticker-actions button,
+.canvas-sticker:focus-within .canvas-sticker-actions button {
+  --reach: 34px;
+  opacity: 1;
+  scale: 1;
 }
 
 .canvas .canvas-sticker-actions button:hover {
@@ -559,11 +607,7 @@ body:has(.canvas) {
   z-index: 4;
 }
 
-.canvas-sticker:hover .canvas-sticker-actions,
-.canvas-sticker:focus-within .canvas-sticker-actions {
-  opacity: 1;
-  pointer-events: auto;
-}
+
 
 .canvas-sticker:hover .canvas-sticker-says,
 .canvas-sticker:focus-within .canvas-sticker-says {
