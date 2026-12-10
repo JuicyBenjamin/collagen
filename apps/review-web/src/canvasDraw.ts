@@ -278,9 +278,18 @@ export function screenVerdict(proposal: Proposal, screen: Screen, parts: Readonl
   return problems.length === 0 ? `${proposal.label} · ${screen.name}: fits` : [`${proposal.label} · ${screen.name}:`, ...problems].join("\n");
 }
 
+/** The proposal made last: what a person's feedback is about unless they say otherwise. */
+export function newestProposal(proposals: ReadonlyArray<Proposal>): Proposal | undefined {
+  return [...proposals].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
+}
+
 /** What is on a canvas: its shared parts, then its proposals in the order
- *  they were made, each with its screens in flow order. */
-export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>): ReadonlyArray<string> {
+ *  they were made, each with its screens in flow order, then the stickers on
+ *  the newest proposal; the older ones only counted, unless 'allStickers'. */
+export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>, allStickers = false): ReadonlyArray<string> {
+  const newest = newestProposal(proposals);
+  const shown = allStickers ? stickers : stickers.filter((sticker) => sticker.proposal === newest?.id);
+  const older = stickers.length - shown.length;
   const shared = [...parts].sort((left, other) => left.name.localeCompare(other.name));
   return [
     ...(shared.length > 0
@@ -298,7 +307,8 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
             .join(" → ") || "no screens"
         }`,
       ]),
-    ...stickerLines(stickers, proposals, screens, parts),
+    ...stickerLines(shown, proposals, screens, parts),
+    ...(older > 0 ? [`${older} older stickers on earlier proposals: asked about ${newest?.label ?? "the newest"} unless your user names another; get-canvas with allStickers reads them`] : []),
   ];
 }
 

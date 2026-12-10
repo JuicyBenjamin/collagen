@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
-import { draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, unheard, usesPart } from "./canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, unheard, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -53,6 +53,19 @@ describe("drawing on a canvas", () => {
     expect(unheard(both!, canvas.proposals, [liked], "Benjamin")).toContain("no stickers on B:");
     expect(unheard(both!, canvas.proposals, [liked], "Kristian")).toContain("no stickers on A, B");
     expect(unheard(first!, canvas.proposals, [], "Benjamin")).toBe("");
+  });
+
+  test("a canvas reads the newest proposal's stickers, the older ones counted, all of them when asked", () => {
+    let canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Two", basedOn: ["A"], screens: [{ name: "Home", html }] });
+    const [first, second] = canvas.proposals;
+    const on = (proposalId: string, note: string, at: string) => ({ id: at, kind: "comment" as const, note, by: { name: "Benjamin" }, color: "#000", proposal: proposalId, x: 0, y: 0, at });
+    const stickers = [on(first!.id, "old thought", "1"), on(second!.id, "new thought", "2")];
+    const newest = canvasLines(canvas.proposals, canvas.screens, [], stickers).join("\n");
+    expect(newest).toContain("new thought");
+    expect(newest).not.toContain("old thought");
+    expect(newest).toContain("1 older stickers");
+    expect(canvasLines(canvas.proposals, canvas.screens, [], stickers, true).join("\n")).toContain("old thought");
   });
 
   test("building on a proposal that is not there is refused, naming the ones that are", () => {

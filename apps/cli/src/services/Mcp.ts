@@ -61,7 +61,7 @@ import {
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, newestProposal, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1014,8 +1014,8 @@ export const OpenCanvas = Tool.make("open-canvas", {
 
 export const GetCanvas = Tool.make("get-canvas", {
   description:
-    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'design' adds its HTML and CSS, to edit it with set-screen. 'part' (its name) answers how a shared part is written and how many screens use it.",
-  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String), design: Schema.optional(Schema.Boolean), part: Schema.optional(Schema.String) }),
+    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'design' adds its HTML and CSS, to edit it with set-screen. Stickers are read on the newest proposal only, since feedback is about the design just made; 'allStickers' reads every proposal's, for when your user points back at an older one. 'part' (its name) answers how a shared part is written and how many screens use it.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String), design: Schema.optional(Schema.Boolean), part: Schema.optional(Schema.String), allStickers: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
@@ -3530,7 +3530,7 @@ const makeHandlers = Effect.gen(function* () {
         const about = linked ? all.get(linked) : undefined;
         return `${opened}\ncanvas "${canvas.name}" (${canvas.id.slice(0, 8)})${about ? `, designing ticket "${about.title ?? about.goal}"` : ""}, ${count} proposals on it. Next: ${count === 0 ? "propose-design" : "get-canvas to see them, or propose-design"} with canvas "${canvas.id.slice(0, 8)}".`;
       }),
-      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; screen?: string; design?: boolean; part?: string }) {
+      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; screen?: string; design?: boolean; part?: string; allStickers?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const wanted = input.canvas?.trim();
         if (!wanted) {
@@ -3557,8 +3557,11 @@ const makeHandlers = Effect.gen(function* () {
           if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing: "reading" });
           return screenReadback(proposal, screen, parts, canvases.measureOf(canvas.id, screen.id), input.design === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
         }
-        if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: layout.bounds.width / 2, y: 0 }, looking: layout.bounds, doing: "reading" });
-        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id));
+        // reading looks at what the feedback is about: the newest proposal, or all of them when asked
+        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(proposals)?.id ?? "");
+        const reading = newestBox ?? layout.bounds;
+        if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
+        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), input.allStickers === true);
         return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
       }),
       "propose-design": Effect.fn("Mcp.proposeDesign")(function* (input: {

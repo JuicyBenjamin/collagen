@@ -4,7 +4,7 @@ import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
 import { CANVAS_AGENT, layoutOf, partKey, versionOf, type AgentDoing, type Box, type CanvasAuthor, type Sticker, type StickerKind } from "~/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, proposalDone, unheard, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, newestProposal, proposalDone, unheard, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
@@ -114,9 +114,10 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     done = setTimeout(() => room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
   };
   const tools: CanvasTools = {
-    read: () => {
-      agentAt(layout().bounds.width > 0 ? layout().bounds : undefined, "reading");
-      return [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens(), room.parts(), room.stickers()) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once: how a screen is written, and the parts screens share."].join("\n");
+    read: (allStickers) => {
+      const newestBox = allStickers ? undefined : layout().proposals.get(newestProposal(room.proposals())?.id ?? "");
+      agentAt(newestBox ?? (layout().bounds.width > 0 ? layout().bounds : undefined), "reading");
+      return [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens(), room.parts(), room.stickers(), allStickers) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once: how a screen is written, and the parts screens share."].join("\n");
     },
     howToDraw: () => DRAW_HOW.join("\n"),
     readScreen: (ref, design) => {

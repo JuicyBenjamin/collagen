@@ -12,7 +12,7 @@ type Bounds = { readonly x: number; readonly y: number; readonly width: number; 
 
 /** What the canvas does for an agent; each answers in text, or what is wrong as text. */
 export interface CanvasTools {
-  readonly read: () => string;
+  readonly read: (allStickers: boolean) => string;
   readonly readScreen: (screen: string, design: boolean) => string;
   readonly propose: (input: unknown) => string;
   readonly setScreen: (input: unknown) => string;
@@ -72,8 +72,8 @@ export const board = definePrimitive({
       viewport,
       fitAll,
       pointer,
-      /** What is on the canvas, and how to draw on it. */
-      readCanvas: () => answer(tools().read()),
+      /** What is on the canvas, and how to draw on it; stickers on the newest proposal, or every one's with allStickers. */
+      readCanvas: (allStickers?: boolean) => answer(tools().read(allStickers === true)),
       /** How a screen is written: HTML and CSS, and the parts screens share. */
       howToDraw: () => tools().howToDraw(),
       /** How one screen came out ("A/Home"): what is wrong, then its landmarks as measured; with design, its HTML and CSS. */
