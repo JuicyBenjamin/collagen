@@ -76,9 +76,12 @@ const twiceNamed = (html: string) => {
 export function editSource(source: { readonly html: string; readonly css: string }, edits: ReadonlyArray<SourceEdit>): { html: string; css: string } | string {
   const edited = { ...source };
   for (const [index, edit] of edits.entries()) {
-    const where = edit.in ?? "html";
     if (typeof edit.find !== "string" || edit.find === "" || typeof edit.replace !== "string") return `edits[${index}]: needs 'find' and 'replace' text`;
-    const count = edited[where].split(edit.find).length - 1;
+    const occurrences = (place: "html" | "css") => edited[place].split(edit.find).length - 1;
+    // without 'in', the one of html and css that holds it: a part with only CSS edits its CSS
+    if (!edit.in && occurrences("html") > 0 && occurrences("css") > 0) return `edits[${index}]: its 'find' is in both the html and the css — say which with 'in'`;
+    const where = edit.in ?? (occurrences("html") === 0 && occurrences("css") > 0 ? "css" : "html");
+    const count = occurrences(where);
     if (count !== 1) return `edits[${index}]: ${count === 0 ? "its 'find' is not in" : `its 'find' is ${count} times in`} the ${where} — make it text that occurs once`;
     edited[where] = edited[where].replace(edit.find, () => edit.replace);
   }
