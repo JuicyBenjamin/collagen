@@ -9,7 +9,7 @@ import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
 import type { HostView, HostWrite, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
-import { boardPath, TICKET_SHORT } from "../lib/pageAddress";
+import { boardPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
 import { yourFinish } from "../lib/review";
 import { importsAmong } from "../lib/imports";
 import { groupByUnit, uncovered, type Imports } from "../lib/units";
@@ -502,7 +502,7 @@ type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
-  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string } };
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
 
 /** The one document every page is, with its place in it. */
 const pageAt = (place: Place) => {
@@ -602,7 +602,18 @@ export const ReviewRoutes = Layer.mergeAll(
         const canvases = yield* Canvases;
         const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
         if (!handle || found.length !== 1) return notFound("no such canvas in your rooms");
-        return pageAt({ page: "canvas", room: handle.id, roomShort: room!, canvas: found[0]!.id, name: found[0]!.name, self: yield* canvasSelf });
+        // the ticket it designs, to go back to
+        const linked = canvases.ticketOf(found[0]!.id);
+        const ticket = linked ? (yield* SubscriptionRef.get(handle.room.tickets)).get(linked) : undefined;
+        return pageAt({
+          page: "canvas",
+          room: handle.id,
+          roomShort: room!,
+          canvas: found[0]!.id,
+          name: found[0]!.name,
+          self: yield* canvasSelf,
+          ...(ticket ? { designs: { title: ticket.title ?? ticket.goal, path: ticketPath(handle.id, ticket.id) } } : {}),
+        });
       }),
     ),
   ),

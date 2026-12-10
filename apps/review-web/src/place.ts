@@ -8,7 +8,7 @@ export type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
-  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string } };
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
 
 /** This page's place; null where collagen wrote none (a page opened apart from it). */
 export const place: Place | null = (() => {

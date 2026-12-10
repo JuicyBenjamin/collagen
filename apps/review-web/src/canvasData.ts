@@ -45,6 +45,10 @@ export interface Proposal {
   readonly at: string;
 }
 
+/** The canvas's own facts, in its document so they travel with it:
+ *  "ticket", the id of the ticket it designs. */
+export const ABOUT = "about";
+
 export type Device = "desktop" | "tablet" | "mobile";
 
 export type ScreenStage = "outline" | "rough";

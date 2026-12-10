@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "@collagen/review-web/canvasData";
+import { ABOUT, MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -244,6 +244,17 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     };
 
     /** What people like on a canvas and what they do not. */
+    /** The ticket a canvas designs, if it is linked to one. */
+    const ticketOf = (id: string): string | undefined => {
+      const ticket = roomOf(id).doc.getMap<string>(ABOUT).get("ticket");
+      return typeof ticket === "string" ? ticket : undefined;
+    };
+    const linkTicket = (id: string, ticketId: string) => {
+      const room = roomOf(id);
+      room.doc.transact(() => room.doc.getMap<string>(ABOUT).set("ticket", ticketId), "collagen");
+    };
+    /** A room's canvases that design a ticket, newest first. */
+    const forTicket = (roomId: string, ticketId: string): ReadonlyArray<Canvas> => list(roomId).filter((canvas) => ticketOf(canvas.id) === ticketId);
     const stickers = (id: string): ReadonlyArray<Sticker> => [...roomOf(id).doc.getMap<Sticker>(STICKERS).values()];
     const putSticker = (id: string, sticker: Sticker) => {
       const room = roomOf(id);
@@ -392,7 +403,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
 
     const routes = HttpRouter.add("GET", "/_canvas/:id", socket);
 
-    return { list, get, find, create, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, presence, watching, met, parted, heard, routes } as const;
+    return { list, get, find, create, ticketOf, linkTicket, forTicket, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {

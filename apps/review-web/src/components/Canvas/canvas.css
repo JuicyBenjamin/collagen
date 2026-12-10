@@ -53,6 +53,25 @@ body:has(.canvas) {
   margin: 0;
 }
 
+/* the ticket the canvas designs */
+.canvas-ticket {
+  max-width: 280px;
+  overflow: hidden;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+  font-size: 13px;
+  line-height: 24px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-ticket:hover {
+  background: var(--color-base-300);
+}
+
 /* a narrow window (a pane beside a chat) gives up who is here before the controls */
 .canvas-bar > * {
   flex: none;

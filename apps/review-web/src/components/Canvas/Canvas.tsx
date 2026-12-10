@@ -342,6 +342,13 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       </World>
       <div class="canvas-bar" data-no-pan>
         <h1 class="canvas-name">{props.place.name}</h1>
+        <Show when={props.place.designs}>
+          {(ticket) => (
+            <a class="canvas-ticket" href={ticket().path} title="Its ticket">
+              {ticket().title}
+            </a>
+          )}
+        </Show>
         <ul class="canvas-people" aria-label="Here">
           <li style={{ "--who": props.place.self.color }}>
             {props.place.self.name}
