@@ -3,8 +3,9 @@ import type { JSX } from "@solidjs/web";
 import type { Sticker, StickerKind } from "~/canvasData";
 
 // The stickers people put on the canvas, each where it was put, in the
-// colour of whoever put it. Your own you drag somewhere else, or press to
-// take off; the others say whose they are and what they sit on.
+// colour of whoever put it. Your own you drag somewhere else; hovering one
+// shows its buttons, to say why and to take it off (Delete does too). The
+// others say whose they are and what they sit on.
 
 export interface Placed {
   readonly sticker: Sticker;
@@ -57,22 +58,40 @@ export function Stickers(props: {
                     class="canvas-sticker-chip"
                     data-sticker={placed.sticker.id}
                     title={said()}
-                    aria-label={placed.sticker.kind === "comment" ? `Edit: ${said()}` : `Take off: ${said()}`}
-                    onClick={() => (placed.sticker.kind === "comment" ? props.onNote(placed.sticker.id) : props.onTake(placed.sticker.id))}
+                    aria-label={said()}
+                    aria-keyshortcuts="Delete"
+                    onClick={() => props.onNote(placed.sticker.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Delete" || event.key === "Backspace") {
+                        event.preventDefault();
+                        props.onTake(placed.sticker.id);
+                      }
+                    }}
                   >
                     <StickerMark kind={placed.sticker.kind} />
                   </button>
-                  <Show when={placed.sticker.kind !== "comment"}>
-                    <button type="button" class="canvas-sticker-why" data-no-pan aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
-                      <StickerMark kind="comment" size={12} />
+                  <div class="canvas-sticker-actions" data-no-pan>
+                    <Show when={placed.sticker.kind !== "comment"}>
+                      <button type="button" aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
+                        <StickerMark kind="comment" size={12} />
+                      </button>
+                    </Show>
+                    <button type="button" data-take aria-label="Take off" title="Take off" onClick={() => props.onTake(placed.sticker.id)}>
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
                     </button>
-                  </Show>
+                  </div>
                 </Show>
                 <Show when={placed.sticker.note}>
                   {(note) => (
-                    <p class="canvas-sticker-says" role="note">
-                      <b>{placed.sticker.by.name}</b> {note()}
-                    </p>
+                    <div class="canvas-sticker-says" role="note">
+                      <p class="canvas-sticker-says-who">
+                        <span class="canvas-sticker-dot" aria-hidden="true" />
+                        {placed.sticker.by.name}
+                      </p>
+                      <p>{note()}</p>
+                    </div>
                   )}
                 </Show>
               </div>

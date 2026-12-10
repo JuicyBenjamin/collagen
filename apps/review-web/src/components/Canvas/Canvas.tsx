@@ -268,8 +268,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     if (!holding) return;
     setGrip(null);
     const at = pointer();
-    // one of yours pressed and not dragged comes off; a comment opens instead
-    if (holding.moving && !holding.moved) return holding.moving.kind === "comment" ? write(holding.moving.id) : room.takeSticker(holding.moving.id);
+    // one of yours pressed and not dragged stays; a comment opens to read and edit
+    if (holding.moving && !holding.moved) return holding.moving.kind === "comment" ? write(holding.moving.id) : undefined;
     // a comment goes down once it is written
     if (at && holding.kind === "comment" && !holding.moving) return setWriting({ at });
     if (at) stickAt(at, holding.kind, holding.moving);
