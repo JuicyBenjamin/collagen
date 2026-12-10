@@ -36,7 +36,7 @@ const { Root: Board, World, Fit, ZoomIn, ZoomOut } = createParts(board, {
 });
 
 /** Whoever runs in the browser the canvas is open in, drawing for its person. */
-const BROWSER_AGENT = "Browser agent";
+const BROWSER_AGENT = "Agent";
 /** How long "drawing …" shows before it says it drew it. */
 const AGENT_DRAWS_MS = 1500;
 

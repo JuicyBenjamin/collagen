@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
 import { draftPart, draftProposal, draftScreen, findScreen, usesPart } from "./canvasDraw";
 
-const by = { name: "Benjamin", agent: "Browser agent" };
+const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
 const html = "<h1>Hi</h1>";
 
