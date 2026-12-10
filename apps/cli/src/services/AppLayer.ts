@@ -87,6 +87,7 @@ export const AppLayer = Layer.mergeAll(Daemons, McpLive, MergerDaemon).pipe(
   Layer.provideMerge(Dispatch.layer),
   Layer.provideMerge(Scripting.layer),
 ).pipe(
+  Layer.provideMerge(Canvases.layer),
   Layer.provideMerge(Rooms.layer),
   Layer.provideMerge(PersonService.layer),
   Layer.provideMerge(SwarmLive),
@@ -98,7 +99,6 @@ export const AppLayer = Layer.mergeAll(Daemons, McpLive, MergerDaemon).pipe(
   Layer.provideMerge(Inbox.layer),
   Layer.provideMerge(McpInfo.layer),
   Layer.provideMerge(Places.layer),
-  Layer.provideMerge(Canvases.layer),
   Layer.provideMerge(StateStore.layer),
   Layer.provideMerge(IdentityService.layer),
   Layer.provideMerge(LoggerLive),

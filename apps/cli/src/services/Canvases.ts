@@ -2,7 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ELEMENTS, type CanvasElement, type CanvasPresence } from "@collagen/review-web/canvasData";
-import { Context, Effect, Layer, Queue, SubscriptionRef } from "effect";
+import type { CanvasFrame } from "@collagen/p2p";
+import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
 import * as decoding from "lib0/decoding";
 import * as encoding from "lib0/encoding";
@@ -11,6 +12,7 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { configDir, IdentityService } from "./Identity";
 import { localHost } from "./ReviewView";
+import { Rooms, type RoomHandle } from "./Rooms";
 
 // Canvases: endless surfaces where people and their AIs lay designs out side
 // by side. Collagen keeps each one as a Yjs document, saved beside its name,
@@ -20,8 +22,11 @@ import { localHost } from "./ReviewView";
 // person's AI has a seat of its own in the room's awareness, under their
 // name and colour, so everyone sees its cursor move as it works.
 //
-// One machine for now. Other machines come in over the collagen room later,
-// as more of the same messages.
+// Between machines it is the same messages again, over the collagen room
+// (p2p Room's canvas frames): each collagen keeps its own copy of the room's
+// canvases and syncs it with every member present, so a canvas is there
+// for whoever opens it, merges what was drawn apart, and nobody's collagen
+// stands in for anyone else's.
 
 /** A canvas as collagen keeps it beside its document. */
 export interface Canvas {
@@ -67,11 +72,23 @@ interface Seat {
   leaves: ReturnType<typeof setTimeout>;
 }
 
+/** How a canvas's messages reach the other members of its collagen room:
+ *  one person (by their key), or with none named everyone present. */
+export interface CanvasNet {
+  readonly send: (roomId: string, person: string | null, frame: Omit<CanvasFrame, "kind">) => void;
+}
+
+/** What other members' collagens said on the canvas come in under: never a page's key. */
+const fromMember = (person: string) => `member:${person}`;
+const memberOf = (origin: unknown): string | null => (typeof origin === "string" && origin.startsWith("member:") ? origin.slice("member:".length) : null);
+
 interface LiveCanvas {
   readonly doc: Y.Doc;
   readonly awareness: awarenessProtocol.Awareness;
   readonly peers: Map<string, Peer>;
   readonly seats: Map<string, Seat>;
+  /** The awareness clients each other member's collagen speaks for. */
+  readonly members: Map<string, Set<number>>;
   saveTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
@@ -92,7 +109,7 @@ const awarenessMessage = (update: Uint8Array): Uint8Array => {
   return encoding.toUint8Array(encoder);
 };
 
-export const makeCanvases = (dir: string) =>
+export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefined }) =>
   Effect.gen(function* () {
     mkdirSync(dir, { recursive: true });
     const canvases = new Map<string, Canvas>();
@@ -117,10 +134,27 @@ export const makeCanvases = (dir: string) =>
       return found.length === 1 ? found[0] : undefined;
     };
 
-    const create = (roomId: string, name: string): Canvas => {
-      const canvas: Canvas = { id: randomUUID(), roomId, name, createdAt: new Date().toISOString() };
+    const keep = (canvas: Canvas) => {
       writeAtomic(join(dir, `${canvas.id}.json`), JSON.stringify(canvas, null, 2));
       canvases.set(canvas.id, canvas);
+    };
+    /** A canvas's message, as the room carries it. */
+    const frameOf = (canvas: Canvas, message: Uint8Array): Omit<CanvasFrame, "kind"> => ({
+      canvas: canvas.id,
+      name: canvas.name,
+      createdAt: canvas.createdAt,
+      message: Buffer.from(message).toString("base64"),
+    });
+    const tellRoom = (id: string, person: string | null, message: Uint8Array) => {
+      const canvas = canvases.get(id);
+      if (canvas) net.send(canvas.roomId, person, frameOf(canvas, message));
+    };
+
+    const create = (roomId: string, name: string): Canvas => {
+      const canvas: Canvas = { id: randomUUID(), roomId, name, createdAt: new Date().toISOString() };
+      keep(canvas);
+      // the members present learn of it at once, empty or not
+      tellRoom(canvas.id, null, syncMessage((encoder) => syncProtocol.writeSyncStep1(encoder, roomOf(canvas.id).doc)));
       return canvas;
     };
 
@@ -141,21 +175,26 @@ export const makeCanvases = (dir: string) =>
       const awareness = new awarenessProtocol.Awareness(doc);
       // collagen itself is in the room only as its hub: no presence of its own
       awareness.setLocalState(null);
-      const room: LiveCanvas = { doc, awareness, peers: new Map(), seats: new Map(), saveTimer: undefined };
+      const room: LiveCanvas = { doc, awareness, peers: new Map(), seats: new Map(), members: new Map(), saveTimer: undefined };
       doc.on("update", (update: Uint8Array, origin: unknown) => {
         if (room.saveTimer === undefined) room.saveTimer = setTimeout(() => save(id, room), 500);
         const message = syncMessage((encoder) => syncProtocol.writeUpdate(encoder, update));
         for (const [key, peer] of room.peers) if (key !== origin) peer.send(message);
+        // what came from another member's collagen they already hold; every member is met directly
+        if (memberOf(origin) === null) tellRoom(id, null, message);
       });
       awareness.on("update", ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }, origin: unknown) => {
         const changed = [...added, ...updated, ...removed];
+        const member = memberOf(origin);
         const speaker = typeof origin === "string" ? room.peers.get(origin) : undefined;
-        if (speaker) {
-          for (const client of [...added, ...updated]) speaker.controlled.add(client);
-          for (const client of removed) speaker.controlled.delete(client);
+        const controlled = speaker?.controlled ?? (member === null ? undefined : room.members.get(member) ?? room.members.set(member, new Set()).get(member));
+        if (controlled) {
+          for (const client of [...added, ...updated]) controlled.add(client);
+          for (const client of removed) controlled.delete(client);
         }
         const message = awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(awareness, changed));
         for (const peer of room.peers.values()) peer.send(message);
+        if (member === null) tellRoom(id, null, message);
       });
       live.set(id, room);
       return room;
@@ -169,6 +208,7 @@ export const makeCanvases = (dir: string) =>
             seat.awareness.destroy();
           }
           if (room.saveTimer !== undefined) save(id, room);
+          room.awareness.destroy();
         }
       }),
     );
@@ -204,6 +244,62 @@ export const makeCanvases = (dir: string) =>
         current.awareness.destroy();
         room.seats.delete(seatKey);
       }, AGENT_STAYS_MS);
+    };
+
+    // --- other members' collagens -------------------------------------------
+
+    /** Our state of a canvas, to a member: they answer with what we lack and
+     *  ask for what they lack, and see who is on it here. */
+    const offer = (id: string, person: string) => {
+      const room = roomOf(id);
+      tellRoom(id, person, syncMessage((encoder) => syncProtocol.writeSyncStep1(encoder, room.doc)));
+      const theirs = room.members.get(person) ?? new Set<number>();
+      const ours = [...room.awareness.getStates().keys()].filter((client) => !theirs.has(client));
+      if (ours.length > 0) tellRoom(id, person, awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(room.awareness, ours)));
+    };
+
+    /** A member of a collagen room is here: every canvas of the room, offered. */
+    const met = (roomId: string, person: string) => {
+      for (const canvas of list(roomId)) offer(canvas.id, person);
+    };
+
+    /** A member is gone: whoever they spoke for leaves the canvases with them. */
+    const parted = (roomId: string, person: string) => {
+      for (const canvas of list(roomId)) {
+        const room = live.get(canvas.id);
+        const theirs = room?.members.get(person);
+        if (!room || !theirs) continue;
+        room.members.delete(person);
+        awarenessProtocol.removeAwarenessStates(room.awareness, [...theirs], fromMember(person));
+      }
+    };
+
+    /** A canvas message from a member of the collagen room it arrived in. A
+     *  canvas new to us is kept under that room; one of another room is never
+     *  written to from this one. */
+    const heard = (roomId: string, person: string, frame: Omit<CanvasFrame, "kind">) => {
+      const known = canvases.get(frame.canvas);
+      if (known && known.roomId !== roomId) return;
+      if (!known) {
+        if (!/^[0-9a-f-]{36}$/.test(frame.canvas)) return;
+        keep({ id: frame.canvas, roomId, name: frame.name.slice(0, 200), createdAt: frame.createdAt });
+        offer(frame.canvas, person);
+      }
+      const room = roomOf(frame.canvas);
+      try {
+        const decoder = decoding.createDecoder(new Uint8Array(Buffer.from(frame.message, "base64")));
+        const kind = decoding.readVarUint(decoder);
+        if (kind === MESSAGE_SYNC) {
+          const encoder = encoding.createEncoder();
+          encoding.writeVarUint(encoder, MESSAGE_SYNC);
+          syncProtocol.readSyncMessage(decoder, encoder, room.doc, fromMember(person));
+          if (encoding.length(encoder) > 1) tellRoom(frame.canvas, person, encoding.toUint8Array(encoder));
+        } else if (kind === MESSAGE_AWARENESS) {
+          awarenessProtocol.applyAwarenessUpdate(room.awareness, decoding.readVarUint8Array(decoder), fromMember(person));
+        }
+      } catch {
+        // a message we cannot read is dropped, like any frame
+      }
     };
 
     /** How many pages have a canvas open right now. */
@@ -262,13 +358,63 @@ export const makeCanvases = (dir: string) =>
 
     const routes = HttpRouter.add("GET", "/_canvas/:id", socket);
 
-    return { list, get, find, create, elements, place, presence, watching, routes } as const;
+    return { list, get, find, create, elements, place, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {
   make: Effect.gen(function* () {
     const { identity } = yield* IdentityService;
-    return yield* makeCanvases(join(configDir, `canvases-${identity.profile}`));
+    const rooms = yield* Rooms;
+    const runFork = Effect.runForkWith(yield* Effect.context<never>());
+    const net: CanvasNet = {
+      send: (roomId, person, frame) =>
+        void runFork(
+          Effect.gen(function* () {
+            const handle = (yield* SubscriptionRef.get(rooms.handles)).find((candidate) => candidate.id === roomId);
+            if (handle) yield* handle.room.sendCanvas(person, frame);
+          }).pipe(Effect.ignore),
+        ),
+    };
+    const canvases = yield* makeCanvases(join(configDir, `canvases-${identity.profile}`), net);
+
+    /** One room: its members' canvas messages in, and its members as they come and go. */
+    const wire = (handle: RoomHandle) =>
+      Effect.gen(function* () {
+        yield* handle.room.canvasIn.pipe(
+          Stream.tap(({ from, canvas }) => Effect.sync(() => canvases.heard(handle.id, from, canvas))),
+          Stream.runDrain,
+          Effect.forkScoped,
+        );
+        let present = new Set<string>();
+        yield* SubscriptionRef.changes(handle.room.roster).pipe(
+          Stream.tap((roster) =>
+            Effect.sync(() => {
+              const now = new Set(roster.map((peer) => peer.key));
+              for (const person of now) if (!present.has(person)) canvases.met(handle.id, person);
+              for (const person of present) if (!now.has(person)) canvases.parted(handle.id, person);
+              present = now;
+            }),
+          ),
+          Stream.runDrain,
+          Effect.forkScoped,
+        );
+      });
+    const wired = new Set<string>();
+    yield* SubscriptionRef.changes(rooms.handles).pipe(
+      Stream.tap((handles) =>
+        Effect.forEach(
+          handles.filter((handle) => !wired.has(handle.id)),
+          (handle) => {
+            wired.add(handle.id);
+            return wire(handle);
+          },
+          { discard: true },
+        ),
+      ),
+      Stream.runDrain,
+      Effect.forkScoped,
+    );
+    return canvases;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

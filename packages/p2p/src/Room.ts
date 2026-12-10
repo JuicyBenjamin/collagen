@@ -10,6 +10,7 @@ import {
   type SharedProfile,
   type Attachment,
   type AttachmentFrame,
+  type CanvasFrame,
   type TranscriptFrame,
   type TranscriptRequestFrame,
 } from "./schema";
@@ -128,6 +129,10 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
     );
     const attachmentsIn = yield* Effect.acquireRelease(
       PubSub.unbounded<{ from: string; attachment: AttachmentFrame }>(),
+      (pubsub) => PubSub.shutdown(pubsub),
+    );
+    const canvasIn = yield* Effect.acquireRelease(
+      PubSub.unbounded<{ from: string; canvas: CanvasFrame }>(),
       (pubsub) => PubSub.shutdown(pubsub),
     );
 
@@ -766,6 +771,9 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
             return PubSub.publish(fetchRequests, { from: personAt(key), attachmentId: frame.attachmentId }).pipe(Effect.asVoid);
           case "attachment":
             return PubSub.publish(attachmentsIn, { from: personAt(key), attachment: frame }).pipe(Effect.asVoid);
+          case "canvas":
+            // a room's canvases are its members' alone: nothing from anyone not let in and present
+            return Effect.suspend(() => (allowed(key) && peers.has(key) ? PubSub.publish(canvasIn, { from: personAt(key), canvas: frame }).pipe(Effect.asVoid) : Effect.void));
           // two devices becoming one person: not a room's to hear (Person.ts)
           default:
             return Effect.void;
@@ -874,6 +882,14 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
     /** Ask an attachment's holder for the file. Ephemeral: they must be present. */
     const fetchAttachment = Effect.fn("Room.fetchAttachment")(function* (holderKey: string, attachmentId: string) {
       yield* sendToPerson(holderKey, { kind: "fetch-attachment", attachmentId });
+    });
+
+    /** One of a canvas's live messages: to one person here, or with none
+     *  named to every member present. Ephemeral: whoever is not here
+     *  catches up when they next meet a copy. */
+    const sendCanvas = Effect.fn("Room.sendCanvas")(function* (person: string | null, canvas: Omit<CanvasFrame, "kind">) {
+      if (person === null) return yield* broadcast({ kind: "canvas", ...canvas });
+      yield* sendToPerson(person, { kind: "canvas", ...canvas }).pipe(Effect.catchTag("PeerNotConnected", () => Effect.void));
     });
 
     /** Hand one transcript slice to the peer who asked — their person said so.
@@ -1086,6 +1102,9 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
       /** Attachments arriving because we fetched them. */
       attachmentsIn: Stream.fromPubSub(attachmentsIn),
       sendAttachment,
+      /** Canvases' live messages from the members present. */
+      canvasIn: Stream.fromPubSub(canvasIn),
+      sendCanvas,
       /** Re-broadcast the local profile to all present peers (after a settings change). */
       updateProfile: Effect.gen(function* () {
         const profile = yield* config.getProfile;
