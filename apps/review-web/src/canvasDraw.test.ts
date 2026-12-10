@@ -21,19 +21,25 @@ describe("drawing on a canvas", () => {
     expect(canvas.proposals.map((proposal) => proposal.label)).toEqual(["A", "B", "BA1", "BA2"]);
   });
 
-  test("stickers read one line per place: who likes it and who does not", () => {
+  test("stickers read one line per place: who likes it and who does not, why, and what is said there", () => {
     const canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
     const [proposal] = canvas.proposals;
     const [screen] = canvas.screens;
-    const sticker = (kind: "like" | "dislike", name: string, at: string, element?: string) => ({
+    const sticker = (kind: "like" | "dislike" | "comment", name: string, at: string, element?: string, note?: string) => ({
       id: `${name}-${at}`, kind, by: { name }, color: "#000", proposal: proposal!.id, x: 0, y: 0, at,
+      ...(note ? { note } : {}),
       ...(element ? { screen: screen!.id, element: { path: "0.1", name: element } } : {}),
     });
-    const stickers = [sticker("like", "Benjamin", "1"), sticker("dislike", "Benjamin", "2", "section.hero"), sticker("like", "Kristian", "3", "section.hero")];
+    const stickers = [
+      sticker("like", "Benjamin", "1"),
+      sticker("dislike", "Benjamin", "2", "section.hero", "too loud"),
+      sticker("like", "Kristian", "3", "section.hero"),
+      sticker("comment", "Kristian", "4", "section.hero", "what if it were half as tall?"),
+    ];
     expect(stickerLines(stickers, canvas.proposals, canvas.screens, [])).toEqual([
-      "stickers (build on what is liked, leave out what is not; what one sits on is what it means):",
+      "stickers (build on what is liked, leave out what is not, answer what is said; what one sits on is what it means):",
       "  A: the proposal: liked by Benjamin",
-      "  A · Home: section.hero: liked by Kristian; not liked by Benjamin",
+      '  A · Home: section.hero: liked by Kristian; not liked by Benjamin ("too loud"); Kristian says "what if it were half as tall?"',
     ]);
   });
 

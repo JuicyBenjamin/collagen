@@ -86,7 +86,7 @@ export const board = definePrimitive({
       setPart: (input: unknown) => answer(tools().setPart(input)),
       /** A shared part as it is written, and how many screens use it. */
       readPart: (name: string) => answer(tools().readPart(name)),
-      /** Puts a sticker for the person: { kind: like | dislike, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readScreen lists it }. */
+      /** Puts a sticker for the person: { kind: like | dislike | comment, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readScreen lists it, note?: a comment's text, or why they like it or not (on their like there already, its reason) }. */
       placeSticker: (input: unknown) => answer(tools().placeSticker(input)),
       /** Takes off the person's stickers at a place: { on, element?, kind? }. */
       removeSticker: (input: unknown) => answer(tools().removeSticker(input)),

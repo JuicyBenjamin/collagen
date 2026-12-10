@@ -18,30 +18,62 @@ export interface Placed {
 
 const THUMB = "M2 21h3V10H2v11zm19.8-9.2c0-1.1-.9-2-2-2h-6.3l1-4.6v-.3c0-.4-.2-.8-.4-1.1L13 2.8 7.6 8.2c-.4.4-.6.9-.6 1.4V19c0 1.1.9 2 2 2h8.6c.8 0 1.5-.5 1.8-1.2l2.7-6.3c.1-.2.1-.5.1-.7v-1z";
 
-/** A thumb up, or the same thumb turned down. Its weight is in the hand, not
- *  the middle of its box, so each sits a unit toward the other to look level. */
+const BUBBLE = "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
+
+/** A thumb up, the same thumb turned down, or a speech bubble. A thumb's
+ *  weight is in the hand, not the middle of its box, so each sits a unit
+ *  toward the other to look level. */
 export function StickerMark(props: { readonly kind: StickerKind; readonly size?: number }): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" width={props.size ?? 16} height={props.size ?? 16} aria-hidden="true" class="canvas-sticker-mark">
-      <path d={THUMB} transform={props.kind === "like" ? "translate(0 -1)" : "translate(0 25) scale(1 -1)"} />
+      <path d={props.kind === "comment" ? BUBBLE : THUMB} transform={props.kind === "like" ? "translate(0 -1)" : props.kind === "dislike" ? "translate(0 25) scale(1 -1)" : undefined} />
     </svg>
   );
 }
 
-export function Stickers(props: { readonly placed: ReadonlyArray<Placed>; readonly zoom: number; readonly self: string; readonly moving: string | null; readonly onTake: (id: string) => void }): JSX.Element {
+const SAYS: Record<StickerKind, string> = { like: "likes", dislike: "doesn't like", comment: "on" };
+
+export function Stickers(props: {
+  readonly placed: ReadonlyArray<Placed>;
+  readonly zoom: number;
+  readonly self: string;
+  readonly moving: string | null;
+  readonly onTake: (id: string) => void;
+  /** Opens what a sticker says, to write it. */
+  readonly onNote: (id: string) => void;
+}): JSX.Element {
   return (
     <For each={props.placed}>
       {(placed) => {
-        const said = () => `${placed.sticker.by.name} ${placed.sticker.kind === "like" ? "likes" : "doesn't like"} ${placed.on}`;
+        const said = () => `${placed.sticker.by.name} ${SAYS[placed.sticker.kind]} ${placed.on}`;
         const mine = () => placed.sticker.by.name === props.self;
         return (
           <Show when={props.moving !== placed.sticker.id}>
-            <div class="canvas-sticker" data-kind={placed.sticker.kind} style={{ "--who": placed.sticker.color, transform: `translate(${placed.x}px, ${placed.y}px)` }}>
+            <div class="canvas-sticker" data-kind={placed.sticker.kind} data-noted={placed.sticker.note ? "" : undefined} style={{ "--who": placed.sticker.color, transform: `translate(${placed.x}px, ${placed.y}px)` }}>
               <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom), "--nth": String(placed.nth) }}>
-                <Show when={mine()} fallback={<span title={said()} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
-                  <button type="button" data-sticker={placed.sticker.id} title={said()} aria-label={`Take off: ${said()}`} onClick={() => props.onTake(placed.sticker.id)}>
+                <Show when={mine()} fallback={<span class="canvas-sticker-chip" title={said()} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
+                  <button
+                    type="button"
+                    class="canvas-sticker-chip"
+                    data-sticker={placed.sticker.id}
+                    title={said()}
+                    aria-label={placed.sticker.kind === "comment" ? `Edit: ${said()}` : `Take off: ${said()}`}
+                    onClick={() => (placed.sticker.kind === "comment" ? props.onNote(placed.sticker.id) : props.onTake(placed.sticker.id))}
+                  >
                     <StickerMark kind={placed.sticker.kind} />
                   </button>
+                  <Show when={placed.sticker.kind !== "comment"}>
+                    <button type="button" class="canvas-sticker-why" data-no-pan aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
+                      <StickerMark kind="comment" size={12} />
+                    </button>
+                  </Show>
+                </Show>
+                <Show when={placed.sticker.note}>
+                  {(note) => (
+                    <p class="canvas-sticker-says" role="note">
+                      <b>{placed.sticker.by.name}</b> {note()}
+                    </p>
+                  )}
                 </Show>
               </div>
             </div>
@@ -57,7 +89,7 @@ export function StickerGhost(props: { readonly kind: StickerKind; readonly color
   return (
     <div class="canvas-sticker canvas-sticker-ghost" data-kind={props.kind} data-held={props.held ? "" : undefined} style={{ "--who": props.color, transform: `translate(${props.x}px, ${props.y}px)` }}>
       <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom) }}>
-        <span>
+        <span class="canvas-sticker-chip">
           <StickerMark kind={props.kind} />
         </span>
       </div>

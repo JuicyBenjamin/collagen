@@ -5,17 +5,18 @@ import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
 import { Toolbar } from "@ui-sdk/solid/toolbar";
 import { StickerMark } from "./Stickers";
 
-// The canvas's tools, in a column on its right: moving around, and stamping
-// likes and dislikes. A tool stays picked until another is, so one like
+// The canvas's tools, in a column on its right: moving around, stamping
+// likes and dislikes, and pinning comments. A tool stays picked until another is, so one like
 // after another is a click each; picking it again, by key or press, goes
 // back to moving. Each has its key.
 
-export type CanvasTool = "move" | "like" | "dislike";
+export type CanvasTool = "move" | "like" | "dislike" | "comment";
 
 const TOOLS: ReadonlyArray<{ readonly tool: CanvasTool; readonly label: string; readonly key: string }> = [
   { tool: "move", label: "Move", key: "v" },
   { tool: "like", label: "Like", key: "l" },
   { tool: "dislike", label: "Dislike", key: "d" },
+  { tool: "comment", label: "Comment", key: "c" },
 ];
 
 function MoveMark(): JSX.Element {

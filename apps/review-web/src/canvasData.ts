@@ -274,8 +274,11 @@ export function outlineOf(measure: ScreenMeasure, most = 200): ReadonlyArray<str
 }
 
 /** What canvas pages say about who is on them, through Yjs awareness. */
-/** A sticker says a person likes something on a canvas, or does not. */
-export type StickerKind = "like" | "dislike";
+/** A sticker says a person likes something on a canvas, does not, or says something about it. */
+export type StickerKind = "like" | "dislike" | "comment";
+
+/** The longest note a sticker carries. */
+export const NOTE_MAX = 2000;
 
 /** The element a sticker sits on, as the readback names it. */
 export interface StickerElement {
@@ -294,6 +297,8 @@ export interface StickerElement {
 export interface Sticker {
   readonly id: string;
   readonly kind: StickerKind;
+  /** Why it is liked or not; a comment's text. */
+  readonly note?: string;
   readonly by: CanvasAuthor;
   readonly color: string;
   readonly proposal: string;

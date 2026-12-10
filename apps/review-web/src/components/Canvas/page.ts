@@ -116,7 +116,8 @@ export function elementUnder(document: Document, left: number, top: number): Sti
   if (rect.width * rect.height >= view.innerWidth * view.innerHeight * 0.8) return null;
   const path: number[] = [];
   for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) path.unshift(at.parentElement ? [...at.parentElement.children].indexOf(at) : 0);
-  const text = labelOf(element) ?? element.textContent?.replace(/\s+/g, " ").trim();
+  // innerText keeps the break between blocks that textContent runs together ("channelsSubscriptions")
+  const text = labelOf(element) ?? (element instanceof view.HTMLElement ? element.innerText : element.textContent)?.replace(/\s+/g, " ").trim();
   const label = text ? (text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text) : undefined;
   const part = element.closest("[data-part]")?.getAttribute("data-part") ?? undefined;
   return { path: path.join("."), name: nameOf(element), ...(label ? { label } : {}), ...(part ? { part } : {}) };

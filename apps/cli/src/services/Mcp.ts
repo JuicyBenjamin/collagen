@@ -61,7 +61,7 @@ import {
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1084,14 +1084,14 @@ const STICKER_AT = {
 
 export const PlaceSticker = Tool.make("place-sticker", {
   description:
-    "Put a sticker on a canvas for your user, as they would by hand: 'like' or 'dislike', 'on' a proposal (\"A\"), a screen (\"A/Home\") or, with 'element', one thing on that screen (an id, a part, how it is written or its text, as get-canvas with 'screen' lists it). What it sits on is what it means: a proposal, the whole design; an element, that part of it. get-canvas lists everyone's stickers, for the next proposal to build on.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["like", "dislike"]) }),
+    "Put a sticker on a canvas for your user, as they would by hand: 'like', 'dislike' or 'comment', 'on' a proposal (\"A\"), a screen (\"A/Home\") or, with 'element', one thing on that screen (an id, a part, how it is written or its text, as get-canvas with 'screen' lists it). What it sits on is what it means: a proposal, the whole design; an element, that part of it. 'note' is a comment's text, or why your user likes it or not: on a place where they already have that like or dislike, it gives that one its reason. get-canvas lists everyone's stickers, for the next proposal to build on.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["like", "dislike", "comment"]), note: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
 
 export const RemoveSticker = Tool.make("remove-sticker", {
   description: "Take your user's stickers off a place on a canvas: the ones 'on' that proposal or screen ('element' for one thing on it), of 'kind' if given. Only theirs.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["like", "dislike"])) }),
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["like", "dislike", "comment"])) }),
   success: Schema.String,
 });
 
@@ -3630,7 +3630,7 @@ const makeHandlers = Effect.gen(function* () {
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, using, opened === "opened" ? 10_000 : 6_000);
         return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} screens. How they came out:`, ...report].join("\n");
       }),
-      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "like" | "dislike" }) {
+      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "like" | "dislike" | "comment"; note?: string }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
@@ -3645,9 +3645,9 @@ const makeHandlers = Effect.gen(function* () {
         if (origin) yield* canvasPresence(canvas.id, { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y }, doing: "looking" });
         canvases.putSticker(canvas.id, drafted);
         yield* canvasPresence(canvas.id, origin ? { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y } } : {});
-        return `${drafted.kind === "like" ? "liked" : "not liked"}: ${stickerWhere(drafted, proposals, screens, parts)} on "${canvas.name}"`;
+        return `${stickerDone(drafted)}: ${stickerWhere(drafted, proposals, screens, parts)} on "${canvas.name}"`;
       }),
-      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "like" | "dislike" }) {
+      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "like" | "dislike" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;

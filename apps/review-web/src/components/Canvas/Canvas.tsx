@@ -4,13 +4,14 @@ import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
 import { CANVAS_AGENT, layoutOf, partKey, versionOf, type AgentDoing, type Box, type CanvasAuthor, type Sticker, type StickerKind } from "~/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
 import { Proposal } from "./components/Proposal";
 import { Screen } from "./components/Screen";
 import { StickerGhost, Stickers, type Placed } from "./components/Stickers";
+import { Note } from "./components/Note";
 import { Tools, type CanvasTool } from "./components/Tools";
 import { elementUnder } from "./page";
 import { joinCanvas } from "./room";
@@ -163,7 +164,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       const placed = placedOf(drafted);
       if (placed) agentAt({ x: placed.x - 16, y: placed.y - 16, width: 32, height: 32 }, "looking");
       room.putSticker(drafted);
-      return `${drafted.kind === "like" ? "liked" : "not liked"}: ${stickerWhere(drafted, room.proposals(), room.screens(), room.parts())}`;
+      return `${stickerDone(drafted)}: ${stickerWhere(drafted, room.proposals(), room.screens(), room.parts())}`;
     },
     removeSticker: (input) => {
       const mine = stickersAt(input as StickerInput, room.stickers(), room.proposals(), room.screens(), props.place.self.name);
@@ -191,10 +192,10 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   /** A proposal's panel, as Proposal draws it around its box. */
   const panelOf = (box: Box): Box => ({ x: box.x - 64, y: box.y - 48, width: box.width + 128, height: box.height + 112 });
   /** Puts a sticker where the point is, or moves one there; nothing when the point is on no proposal. */
-  const stickAt = (point: { readonly x: number; readonly y: number }, kind: StickerKind, moving?: Sticker) => {
+  const stickAt = (point: { readonly x: number; readonly y: number }, kind: StickerKind, moving?: Sticker, note?: string) => {
     const base = moving
-      ? { id: moving.id, kind: moving.kind, by: moving.by, color: moving.color, at: moving.at }
-      : { id: crypto.randomUUID(), kind, by: { name: props.place.self.name }, color: props.place.self.color, at: new Date().toISOString() };
+      ? { id: moving.id, kind: moving.kind, ...(moving.note ? { note: moving.note } : {}), by: moving.by, color: moving.color, at: moving.at }
+      : { id: crypto.randomUUID(), kind, ...(note ? { note } : {}), by: { name: props.place.self.name }, color: props.place.self.color, at: new Date().toISOString() };
     const screen = room.screens().find((each) => {
       const box = layout().screens.get(each.id);
       return box && inside(point, box);
@@ -217,6 +218,21 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     const on = stickerWhere(sticker, room.proposals(), room.screens(), room.parts());
     return origin && on ? { sticker, x: origin.x + sticker.x, y: origin.y + sticker.y, on, nth } : null;
   };
+  /** A note being written: for a comment about to go down, or for a sticker already on the canvas. */
+  const [writing, setWriting] = createSignal<{ readonly at: { readonly x: number; readonly y: number }; readonly sticker?: Sticker } | null>(null);
+  const write = (id: string) => {
+    const shown = placed().find((each) => each.sticker.id === id);
+    if (shown) setWriting({ at: { x: shown.x, y: shown.y }, sticker: shown.sticker });
+  };
+  const keepNote = (note: string) => {
+    const open = writing();
+    setWriting(null);
+    if (!open) return;
+    if (!open.sticker) return note ? stickAt(open.at, "comment", undefined, note) : undefined;
+    if (open.sticker.kind === "comment" && !note) return room.takeSticker(open.sticker.id);
+    const { note: _was, ...kept } = open.sticker;
+    room.putSticker(note ? { ...kept, note } : kept);
+  };
   const placed = createMemo(() => {
     const onSpot = new Map<string, number>();
     return [...room.stickers()]
@@ -231,25 +247,31 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const press = (event: PointerEvent) => {
     if (event.button !== 0) return;
     const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".canvas-note")) return;
+    // a press anywhere else leaves the note being written as it was
+    setWriting(null);
     const handle = target?.closest<HTMLElement>("[data-sticker]");
     const moving = handle ? room.stickers().find((sticker) => sticker.id === handle.dataset.sticker) : undefined;
-    const kind = tool();
-    if (!moving && (kind === "move" || target?.closest("[data-no-pan]"))) return;
+    const picked = tool();
+    const stamp = picked === "move" || target?.closest("[data-no-pan]") ? null : picked;
+    const holds = moving?.kind ?? stamp;
     const at = pointer();
-    if (!at) return;
+    if (!holds || !at) return;
     // the press holds a sticker; it does not pan
     event.stopImmediatePropagation();
     event.preventDefault();
     surface?.setPointerCapture(event.pointerId);
-    setGrip({ kind: moving ? moving.kind : kind === "dislike" ? "dislike" : "like", ...(moving ? { moving } : {}), from: at, moved: false });
+    setGrip({ kind: holds, ...(moving ? { moving } : {}), from: at, moved: false });
   };
   const letGo = () => {
     const holding = grip();
     if (!holding) return;
     setGrip(null);
     const at = pointer();
-    // one of yours pressed and not dragged comes off
-    if (holding.moving && !holding.moved) return room.takeSticker(holding.moving.id);
+    // one of yours pressed and not dragged comes off; a comment opens instead
+    if (holding.moving && !holding.moved) return holding.moving.kind === "comment" ? write(holding.moving.id) : room.takeSticker(holding.moving.id);
+    // a comment goes down once it is written
+    if (at && holding.kind === "comment" && !holding.moving) return setWriting({ at });
     if (at) stickAt(at, holding.kind, holding.moving);
   };
   const follow = (point: { readonly x: number; readonly y: number } | null) => {
@@ -288,7 +310,31 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         <For each={screens()}>
           {(screen) => <Screen screen={screen} parts={room.parts()} box={layout().screens.get(screen.id)!} zoom={zoom()} measured={room.measureOf(screen.id)} onMeasure={(measure) => room.measure(screen.id, measure)} onFrame={(frame) => frames.set(screen.id, frame)} />}
         </For>
-        <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} />
+        <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} onNote={write} />
+        <Show when={writing()}>
+          {(open) => (
+            <>
+              <Show when={!open().sticker}>
+                <StickerGhost kind="comment" color={props.place.self.color} x={open().at.x} y={open().at.y} zoom={zoom()} held />
+              </Show>
+              <Note
+                kind={open().sticker?.kind ?? "comment"}
+                note={open().sticker?.note ?? ""}
+                x={open().at.x}
+                y={open().at.y}
+                zoom={zoom()}
+                placed={open().sticker !== undefined}
+                onKeep={keepNote}
+                onTake={() => {
+                  const sticker = open().sticker;
+                  setWriting(null);
+                  if (sticker) room.takeSticker(sticker.id);
+                }}
+                onLeave={() => setWriting(null)}
+              />
+            </>
+          )}
+        </Show>
         <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
         <Cursors others={room.others()} zoom={zoom()} />
       </World>
