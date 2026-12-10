@@ -13,6 +13,10 @@ import { labelOf, measurePage, nameOf, pageOf } from "../page";
 // measure of this version of it is there yet. Hovering an element outlines
 // it with how it is written and its size; the frame takes no pointer, so
 // nothing in it is pressed and the canvas still pans.
+//
+// A screen being drawn in passes shows how far it has come: an outline is
+// its empty device, shimmering; a rough one is drawn blurred, and comes into
+// focus when it is drawn in detail.
 
 interface Hovered {
   readonly box: Box;
@@ -59,16 +63,18 @@ export function Screen(props: {
   };
 
   return (
-    <section class="canvas-screen" data-device={props.screen.device} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
+    <section class="canvas-screen" data-device={props.screen.device} data-stage={props.screen.stage} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
       <h3 class="canvas-screen-name">{props.screen.name}</h3>
       {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
       <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
-        <iframe
-          ref={(element) => {
-            frame = element;
-            props.onFrame(element);
-          }}
-          class="canvas-screen-page" title={props.screen.name} sandbox="allow-same-origin" srcdoc={page()} tabindex={-1} onLoad={loaded} />
+        <Show when={props.screen.stage !== "outline"} fallback={<div class="canvas-screen-outline" />}>
+          <iframe
+            ref={(element) => {
+              frame = element;
+              props.onFrame(element);
+            }}
+            class="canvas-screen-page" title={props.screen.name} sandbox="allow-same-origin" srcdoc={page()} tabindex={-1} onLoad={loaded} />
+        </Show>
         <Show when={props.box.height > fold()}>
           <div class="canvas-screen-fold" style={{ top: `${fold()}px` }}>
             <span>fold</span>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
-import { draftPart, draftProposal, draftScreen, findScreen, stickerLines, usesPart } from "./canvasDraw";
+import { draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -58,6 +58,21 @@ describe("drawing on a canvas", () => {
     const redrawn = draftScreen({ proposal: "A", name: "watch", html }, canvas.proposals, canvas.screens, by, now);
     if (typeof redrawn === "string") throw new Error(redrawn);
     expect([redrawn.redrawn, redrawn.screen.name, redrawn.screen.order, redrawn.moved.length]).toEqual([true, "Watch", 1, 0]);
+  });
+
+  test("a screen drawn in passes goes from outline to rough to detail", () => {
+    const outlined = draftProposal({ title: "Focus", screens: [{ name: "Home" }, { name: "Watch" }] }, [], by, now);
+    if (typeof outlined === "string") throw new Error(outlined);
+    expect(outlined.screens.map((screen) => [screen.name, screen.stage, screen.html])).toEqual([["Home", "outline", ""], ["Watch", "outline", ""]]);
+    expect(proposalDone(outlined.proposal, outlined.screens)).toBe('outlined proposal A "Focus": Home → Watch. Next: draw A/Home, A/Watch one at a time, rough: true for its shapes, then again without rough for the detail');
+
+    const rough = draftScreen({ proposal: "A", name: "Home", html: "<main></main>", rough: true }, [outlined.proposal], outlined.screens, by, now);
+    if (typeof rough === "string") throw new Error(rough);
+    expect([rough.screen.stage, rough.screen.order]).toEqual(["rough", 0]);
+
+    const detailed = draftScreen({ proposal: "A", name: "Home", edits: [{ find: "<main></main>", replace: "<main>Saved for later</main>" }] }, [outlined.proposal], [rough.screen, outlined.screens[1]!], by, now);
+    if (typeof detailed === "string") throw new Error(detailed);
+    expect([detailed.screen.stage, detailed.screen.html]).toEqual([undefined, "<main>Saved for later</main>"]);
   });
 
   test("a screen is found as label/name, whatever the case", () => {

@@ -47,6 +47,8 @@ export interface Proposal {
 
 export type Device = "desktop" | "tablet" | "mobile";
 
+export type ScreenStage = "outline" | "rough";
+
 /** The viewport of each device, in canvas units. */
 export const DEVICES: Readonly<Record<Device, { readonly width: number; readonly height: number }>> = {
   desktop: { width: 1280, height: 800 },
@@ -67,8 +69,13 @@ export interface Screen {
    *  marked where the device's viewport ends. */
   readonly height?: number;
   readonly theme: "light" | "dark";
-  /** The page's body: HTML, where <part name="…"> puts a shared part. */
+  /** The page's body: HTML, where <part name="…"> puts a shared part.
+   *  Empty while the screen is only an outline. */
   readonly html: string;
+  /** How far drawing it has come: an outline is an empty frame with its
+   *  name, a rough screen has its general shapes and shows blurred; none
+   *  when it is drawn in detail. */
+  readonly stage?: ScreenStage;
   /** The screen's own CSS, on top of the parts'. */
   readonly css?: string;
   readonly by: CanvasAuthor;

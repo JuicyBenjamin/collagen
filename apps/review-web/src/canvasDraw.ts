@@ -1,4 +1,4 @@
-import { DEVICES, NOTE_MAX, nextLabel, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
+import { DEVICES, NOTE_MAX, nextLabel, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
 
 // Drawing on a canvas and reading it back, the same wherever an AI does it:
 // through collagen's MCP tools (cli services/Mcp) or through the canvas
@@ -19,6 +19,7 @@ export const DRAW_HOW: ReadonlyArray<string> = [
   "Shared parts: set-part writes a part once (a top bar, a sidebar, a video card, a tab bar), and any screen puts it in with <part name=\"top-bar\"></part>. Attributes on <part> land on a wrapper around it (display: contents), so a part's CSS can vary on them ([data-part=sidebar][selected=history] .history); {{title}} in a part's HTML is the title attribute of the <part> that puts it in, so one card part draws every card (<part name=\"card\" title=\"…\" channel=\"…\"></part>); a <slot></slot> in a part takes what the <part> holds. Every part's CSS applies to every screen on the canvas: a part with only CSS is the canvas's stylesheet. Change a part and every screen using it changes.",
   "Draw the whole screen the way a designer would: its bars, navigation and real-looking content (names, titles, counts), not a few controls. It is a picture: no scripts run, nothing loads from the network. Inline SVG for icons; data-ph=\"Building a cabin\" on any box draws a picture placeholder with that label (give it a size or aspect-ratio).",
   "Small changes: 'edits' on set-screen and set-part, each { find, replace, in?: \"html\" | \"css\" }, where 'find' is text that occurs exactly once, rather than sending it all again.",
+  "Draw in passes, so people watch it come instead of waiting for all of it: first propose-design with each screen's name and device and no html, which puts up empty, named frames at once; then set-screen one screen at a time with rough: true, its general shapes (the blocks where its bars, navigation, cards and content sit, in their colours, hardly any text), shown blurred; then set-screen it again, or edits, without rough: the detail, and it comes into focus.",
 ];
 
 export interface SourceEdit {
@@ -34,6 +35,8 @@ export interface ScreenInput {
   readonly height?: number;
   readonly html?: string;
   readonly css?: string;
+  /** Only its general shapes so far: shown blurred until it is drawn without. */
+  readonly rough?: boolean;
 }
 
 export interface ProposalInput {
@@ -105,6 +108,7 @@ export function usesPart(html: string, name: string, parts: ReadonlyArray<Design
 
 export const missingParts = (html: string, parts: ReadonlyArray<DesignPart>) => partsUsed(html).filter((name) => !parts.some((part) => partKey(part.name) === name));
 
+const stageOf = (screen: ScreenInput): { stage?: ScreenStage } => (!screen.html?.trim() ? { stage: "outline" } : screen.rough === true ? { stage: "rough" } : {});
 const pageHeight = (height: number | undefined) => (height ? { height: Math.min(MAX_PAGE, Math.round(height)) } : {});
 const ownCss = (css: string | undefined) => (css?.trim() ? { css } : {});
 
@@ -113,7 +117,6 @@ export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Prop
   if (!Array.isArray(input.screens) || input.screens.length === 0) return "a proposal needs at least one screen";
   if (input.screens.length > MAX_FLOW) return `more than ${MAX_FLOW} screens — split the flow over proposals`;
   for (const [index, screen] of input.screens.entries()) {
-    if (typeof screen.html !== "string" || screen.html.trim() === "") return `screens[${index}] "${screen.name}": needs its 'html'`;
     const problem = sourceProblem(screen.html, "html") ?? sourceProblem(screen.css, "css") ?? (typeof screen.html === "string" ? twiceNamed(screen.html) : null);
     if (problem) return `screens[${index}] "${screen.name}": ${problem}`;
   }
@@ -140,12 +143,22 @@ export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Prop
     device: screen.device ?? "desktop",
     ...pageHeight(screen.height),
     theme: screen.theme ?? "light",
-    html: screen.html!,
+    // a screen with no html yet is an outline, drawn by set-screen after
+    html: screen.html?.trim() ? screen.html : "",
+    ...stageOf(screen),
     ...ownCss(screen.css),
     by,
     at: new Date(now.getTime() + order).toISOString(),
   }));
   return { proposal, screens };
+}
+
+/** What drawing a proposal did, and the next step when it is only outlined. */
+export function proposalDone(proposal: Proposal, screens: ReadonlyArray<Screen>): string {
+  const flow = screens.map((screen) => screen.name).join(" → ");
+  const outlined = screens.filter((screen) => screen.stage === "outline");
+  if (outlined.length === 0) return `drew proposal ${proposal.label} "${proposal.title}": ${flow}`;
+  return `${outlined.length === screens.length ? "outlined" : "drew"} proposal ${proposal.label} "${proposal.title}": ${flow}. Next: draw ${outlined.map((screen) => `${proposal.label}/${screen.name}`).join(", ")} one at a time, rough: true for its shapes, then again without rough for the detail`;
 }
 
 /** A screen drawn or redrawn on a proposal, and the screens it moves along
@@ -183,6 +196,7 @@ export function draftScreen(
     ...pageHeight(input.height ?? old?.height),
     theme: input.theme ?? old?.theme ?? "light",
     html: edited.html,
+    ...(input.rough === true ? { stage: "rough" as const } : {}),
     ...ownCss(edited.css),
     by,
     at: old?.at ?? now.toISOString(),
@@ -231,7 +245,8 @@ const missingLine = (screen: Screen, parts: ReadonlyArray<DesignPart>) => {
  *  landmarks as they were measured; with 'design', what it is written in. */
 export function screenReadback(proposal: Proposal, screen: Screen, parts: ReadonlyArray<DesignPart>, measure: ScreenMeasure | undefined, design: boolean, notMeasured: string): string {
   const size = DEVICES[screen.device];
-  const head = `${proposal.label} · ${screen.name}: ${screen.device} ${size.width}×${Math.max(size.height, screen.height ?? 0)}${screen.height ? ` (fold at ${size.height})` : ""}, ${screen.theme}`;
+  const head = `${proposal.label} · ${screen.name}: ${screen.device} ${size.width}×${Math.max(size.height, screen.height ?? 0)}${screen.height ? ` (fold at ${size.height})` : ""}, ${screen.theme}${screen.stage === "rough" ? ", rough" : ""}`;
+  if (screen.stage === "outline") return [head, "an outline: set-screen draws it"].join("\n");
   const source = design ? ["html:", screen.html, ...(screen.css ? ["css:", screen.css] : [])] : [];
   if (!measuredNow(screen, parts, measure)) return [head, notMeasured, ...missingLine(screen, parts), ...source].join("\n");
   const problems = [...problemsOf(screen, measure).map((problem) => `  - ${problem}`), ...missingLine(screen, parts)];
@@ -240,6 +255,7 @@ export function screenReadback(proposal: Proposal, screen: Screen, parts: Readon
 
 /** A screen's verdict in one line: fits, or what is wrong. */
 export function screenVerdict(proposal: Proposal, screen: Screen, parts: ReadonlyArray<DesignPart>, measure: ScreenMeasure | undefined): string {
+  if (screen.stage === "outline") return `${proposal.label} · ${screen.name}: an outline, to draw with set-screen`;
   if (!measuredNow(screen, parts, measure)) return [`${proposal.label} · ${screen.name}: not measured yet`, ...missingLine(screen, parts)].join("\n");
   const problems = [...problemsOf(screen, measure).map((problem) => `  - ${problem}`), ...missingLine(screen, parts)];
   return problems.length === 0 ? `${proposal.label} · ${screen.name}: fits` : [`${proposal.label} · ${screen.name}:`, ...problems].join("\n");
@@ -261,7 +277,7 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
           screens
             .filter((screen) => screen.proposal === proposal.id)
             .sort((left, other) => left.order - other.order)
-            .map((screen) => `${screen.name} (${screen.device}${screen.theme === "dark" ? ", dark" : ""})`)
+            .map((screen) => `${screen.name} (${screen.device}${screen.theme === "dark" ? ", dark" : ""}${screen.stage ? `, ${screen.stage}` : ""})`)
             .join(" → ") || "no screens"
         }`,
       ]),

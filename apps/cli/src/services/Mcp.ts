@@ -61,7 +61,7 @@ import {
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, proposalDone, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1024,8 +1024,9 @@ const SCREEN = Schema.Struct({
   device: Schema.optional(Schema.Literals(["desktop", "tablet", "mobile"])),
   theme: Schema.optional(Schema.Literals(["light", "dark"])),
   height: Schema.optional(Schema.Number),
-  html: Schema.String,
+  html: Schema.optional(Schema.String),
   css: Schema.optional(Schema.String),
+  rough: Schema.optional(Schema.Boolean),
 });
 
 const EDITS = Schema.optional(Schema.Array(Schema.Struct({ find: Schema.String, replace: Schema.String, in: Schema.optional(Schema.Literals(["html", "css"])) })));
@@ -1063,6 +1064,7 @@ export const SetScreen = Tool.make("set-screen", {
     html: Schema.optional(Schema.String),
     css: Schema.optional(Schema.String),
     edits: EDITS,
+    rough: Schema.optional(Schema.Boolean),
   }),
   success: Schema.String,
 });
@@ -1531,11 +1533,12 @@ const makeHandlers = Effect.gen(function* () {
     const howTheyCameOut = (canvasId: string, drawn: ReadonlyArray<{ readonly proposal: Proposal; readonly screen: Screen }>, patienceMs: number) =>
       Effect.gen(function* () {
         const due = Date.now() + patienceMs;
-        const measured = () => drawn.every(({ screen }) => measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)));
+        // an outline has nothing on it to measure
+        const measured = () => drawn.every(({ screen }) => screen.stage === "outline" || measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)));
         while (!measured() && Date.now() < due) yield* Effect.sleep("250 millis");
         return drawn.map(({ proposal, screen }) => {
           const verdict = screenVerdict(proposal, screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id));
-          return measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)) ? verdict : `${verdict} — get-canvas with screen "${proposal.label}/${screen.name}" reads it once the page has drawn it`;
+          return screen.stage === "outline" || measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)) ? verdict : `${verdict} — get-canvas with screen "${proposal.label}/${screen.name}" reads it once the page has drawn it`;
         });
       });
     /** The cursor to a screen's place, a moment for the page to ease it there, then the screen. */
@@ -3552,7 +3555,7 @@ const makeHandlers = Effect.gen(function* () {
         title: string;
         note?: string;
         basedOn?: ReadonlyArray<string>;
-        screens: ReadonlyArray<{ name: string; device?: Device; theme?: "light" | "dark"; height?: number; html: string; css?: string }>;
+        screens: ReadonlyArray<{ name: string; device?: Device; theme?: "light" | "dark"; height?: number; html?: string; css?: string; rough?: boolean }>;
       }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
@@ -3574,7 +3577,8 @@ const makeHandlers = Effect.gen(function* () {
         }
         yield* canvasPresence(canvas.id, {});
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, screens.map((screen) => ({ proposal, screen })), opened === "opened" ? 10_000 : 4_000);
-        return [`drew proposal ${proposal.label} "${proposal.title}" on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
+        const outlined = screens.every((screen) => screen.stage === "outline");
+        return [`${proposalDone(proposal, screens)} — on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}.${outlined ? "" : " How it came out:"}`, ...(outlined ? [] : report)].join("\n");
       }),
       "set-screen": Effect.fn("Mcp.setScreen")(function* (input: {
         canvas: string;
@@ -3587,6 +3591,7 @@ const makeHandlers = Effect.gen(function* () {
         html?: string;
         css?: string;
         edits?: ReadonlyArray<SourceEdit>;
+        rough?: boolean;
       }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
@@ -3603,7 +3608,7 @@ const makeHandlers = Effect.gen(function* () {
         canvases.putScreen(canvas.id, screen);
         yield* canvasPresence(canvas.id, {});
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, [{ proposal, screen }], opened === "opened" ? 10_000 : 4_000);
-        return [`${old ? "redrew" : "added"} ${proposal.label} · ${screen.name} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
+        return [`${old ? "redrew" : "added"} ${proposal.label} · ${screen.name}${screen.stage === "rough" ? " rough" : ""} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
       }),
       "set-part": Effect.fn("Mcp.setPart")(function* (input: { canvas: string; name: string; html?: string; css?: string; edits?: ReadonlyArray<SourceEdit> }) {
         const { id: roomId } = yield* focusedRoom;
