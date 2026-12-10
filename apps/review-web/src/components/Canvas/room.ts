@@ -15,6 +15,8 @@ const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
 const POINTER_EVERY_MS = 40;
 const RETRY_MS = 1000;
+/** How long a browser agent's cursor stays after its last call. */
+const AGENT_STAYS_MS = 90_000;
 
 export interface Present extends CanvasPresence {
   readonly client: number;
@@ -33,6 +35,9 @@ export interface CanvasRoom {
   /** Puts a proposal and screens on the canvas, as one change. */
   readonly draw: (proposal: Proposal | null, screens: ReadonlyArray<Screen>) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
+  /** Where the browser's agent is and what it does, under the person's name:
+   *  its own cursor, like an AI drawing through collagen. */
+  readonly agentAt: (agent: string, at: Pick<CanvasPresence, "cursor" | "looking" | "doing">) => void;
   readonly leave: () => void;
 }
 
@@ -47,6 +52,9 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
   const [connected, setConnected] = createSignal(false);
   awareness.setLocalState({ name: self.name, color: self.color } satisfies CanvasPresence);
+  // the browser's agent is a client of its own in the room, as collagen seats an AI
+  const seat = new awarenessProtocol.Awareness(new Y.Doc());
+  seat.setLocalState(null);
 
   proposalMap.observe(() => setProposals([...proposalMap.values()]));
   screenMap.observe(() => setScreens([...screenMap.values()]));
@@ -75,6 +83,8 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
       syncProtocol.writeSyncStep1(encoder, doc);
       send(encoding.toUint8Array(encoder));
       send(awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(awareness, [doc.clientID])));
+      // said again: the link that went took it from here and from collagen
+      if (seat.getLocalState() !== null) seat.setLocalState(seat.getLocalState());
     };
     opened.onmessage = (event: MessageEvent<ArrayBuffer>) => {
       const decoder = decoding.createDecoder(new Uint8Array(event.data));
@@ -107,6 +117,20 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     if (origin !== "local") return;
     send(awarenessMessage(awarenessProtocol.encodeAwarenessUpdate(awareness, [...added, ...updated, ...removed])));
   });
+  seat.on("update", ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }) => {
+    const update = awarenessProtocol.encodeAwarenessUpdate(seat, [...added, ...updated, ...removed]);
+    // shown here as one of the others, and to everyone else through collagen
+    awarenessProtocol.applyAwarenessUpdate(awareness, update, "seat");
+    send(awarenessMessage(update));
+  });
+  let agentLeaves: ReturnType<typeof setTimeout> | undefined;
+  const agentAt = (agent: string, at: Pick<CanvasPresence, "cursor" | "looking" | "doing">) => {
+    const before = seat.getLocalState() as CanvasPresence | null;
+    const cursor = at.cursor ?? before?.cursor;
+    seat.setLocalState({ name: self.name, color: self.color, agent, ...at, ...(cursor ? { cursor } : {}) } satisfies CanvasPresence);
+    clearTimeout(agentLeaves);
+    agentLeaves = setTimeout(() => seat.setLocalState(null), AGENT_STAYS_MS);
+  };
 
   let lastPointer = 0;
   let pending: ReturnType<typeof setTimeout> | undefined;
@@ -121,7 +145,11 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     else pending = setTimeout(say, wait);
   };
 
-  const unload = () => awarenessProtocol.removeAwarenessStates(awareness, [doc.clientID], "window unload");
+  const unload = () => {
+    clearTimeout(agentLeaves);
+    seat.setLocalState(null);
+    awarenessProtocol.removeAwarenessStates(awareness, [doc.clientID], "window unload");
+  };
   window.addEventListener("beforeunload", unload);
   connect();
 
@@ -138,11 +166,13 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     others,
     connected,
     pointer,
+    agentAt,
     leave: () => {
       gone = true;
       unload();
       window.removeEventListener("beforeunload", unload);
       socket?.close();
+      seat.destroy();
       awareness.destroy();
       doc.destroy();
     },

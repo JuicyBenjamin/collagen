@@ -4,7 +4,7 @@ import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
 import "@ui-sdk/core/web.css";
-import { layoutOf, type CanvasAuthor } from "~/canvasData";
+import { layoutOf, type Box, type CanvasAuthor } from "~/canvasData";
 import { canvasLines, draftProposal, draftScreen, DRAW_HOW, findScreen, screenReadback, type ProposalInput, type SetScreenInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
@@ -37,6 +37,8 @@ const { Root: Board, World, Fit, ZoomIn, ZoomOut } = createParts(board, {
 
 /** Whoever runs in the browser the canvas is open in, drawing for its person. */
 const BROWSER_AGENT = "Browser agent";
+/** How long "drawing …" shows before it says it drew it. */
+const AGENT_DRAWS_MS = 1500;
 
 export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const room = joinCanvas(props.place.canvas, props.place.self);
@@ -54,9 +56,15 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   // window takes its size (a pane beside a chat opens hidden), until the
   // person moves the view themselves
   let fit: HTMLButtonElement | undefined;
+  let surface: HTMLDivElement | undefined;
   let moved = false;
+  /** The window size it last fitted at: a redraw at the same size keeps the view where it is. */
+  let fittedAt = "";
   const fitWhole = () => {
-    if (!moved && layout().bounds.width > 0) fit?.click();
+    const size = surface ? `${surface.clientWidth}×${surface.clientHeight}` : "";
+    if (moved || layout().bounds.width === 0 || !surface?.clientWidth || size === fittedAt) return;
+    fittedAt = size;
+    fit?.click();
   };
   createEffect(
     () => layout().bounds.width > 0,
@@ -67,6 +75,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const resized = new ResizeObserver(() => requestAnimationFrame(fitWhole));
   onCleanup(() => resized.disconnect());
   const held = (element: HTMLDivElement) => {
+    surface = element;
     resized.observe(element);
     for (const kind of ["pointerdown", "wheel", "keydown"] as const) element.addEventListener(kind, () => (moved = true), { capture: true });
   };
@@ -82,30 +91,51 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     return [...byName].map(([name, person]) => ({ name, color: person.color, agents: [...person.agents] }));
   });
   const by: CanvasAuthor = { name: props.place.self.name, agent: BROWSER_AGENT };
+  // the browser's agent works where everyone can see it: its cursor goes to what it reads or draws
+  let done: ReturnType<typeof setTimeout> | undefined;
+  const agentAt = (box: Box | undefined, doing: string, after?: string) => {
+    clearTimeout(done);
+    room.agentAt(BROWSER_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing } : { doing });
+    if (after) done = setTimeout(() => room.agentAt(BROWSER_AGENT, { ...(box ? { looking: box } : {}), doing: after }), AGENT_DRAWS_MS);
+  };
   const tools: CanvasTools = {
-    read: () => [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens()) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once for the parts a design is made of."].join("\n"),
+    read: () => {
+      agentAt(layout().bounds.width > 0 ? layout().bounds : undefined, "reading the canvas");
+      return [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens()) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once for the parts a design is made of."].join("\n");
+    },
     howToDraw: () => DRAW_HOW.join("\n"),
     readScreen: (ref, design) => {
       const found = findScreen(ref, room.proposals(), room.screens());
       if (typeof found === "string") return `failed: ${found}`;
+      agentAt(layout().screens.get(found.screen.id), `reading ${found.proposal.label} · ${found.screen.name}`);
       return screenReadback(found.proposal, found.screen, room.measureOf(found.screen.id), design, "not measured yet: the page is still drawing it — ask again in a moment");
     },
     propose: (input) => {
       const drafted = draftProposal(input as ProposalInput, room.proposals(), by, new Date());
       if (typeof drafted === "string") return `failed: ${drafted}`;
+      const placed = layoutOf([...room.proposals(), drafted.proposal], [...room.screens(), ...drafted.screens]);
+      agentAt(placed.proposals.get(drafted.proposal.id), `drawing ${drafted.proposal.label}`, `drew ${drafted.proposal.label}`);
       room.draw(drafted.proposal, drafted.screens);
       return `drew proposal ${drafted.proposal.label} "${drafted.proposal.title}": ${drafted.screens.map((screen) => screen.name).join(" → ")}. readScreen "${drafted.proposal.label}/${drafted.screens[0]!.name}" says how each came out, once the page has drawn it.`;
     },
     setScreen: (input) => {
       const drafted = draftScreen(input as SetScreenInput, room.proposals(), room.screens(), by, new Date());
       if (typeof drafted === "string") return `failed: ${drafted}`;
-      room.draw(null, [...drafted.moved, drafted.screen]);
       const ref = `${drafted.proposal.label}/${drafted.screen.name}`;
+      const changed = new Set([...drafted.moved, drafted.screen].map((screen) => screen.id));
+      const placed = layoutOf(room.proposals(), [...room.screens().filter((screen) => !changed.has(screen.id)), ...drafted.moved, drafted.screen]);
+      const doing = `${drafted.proposal.label} · ${drafted.screen.name}`;
+      agentAt(placed.screens.get(drafted.screen.id), `${drafted.redrawn ? "redrawing" : "drawing"} ${doing}`, `${drafted.redrawn ? "redrew" : "drew"} ${doing}`);
+      room.draw(null, [...drafted.moved, drafted.screen]);
       return `${drafted.redrawn ? "redrew" : "added"} ${ref}. readScreen "${ref}" says how it came out, once the page has drawn it.`;
     },
     boxOf: (ref) => {
       const found = findScreen(ref, room.proposals(), room.screens());
-      return typeof found === "string" ? found : (layout().screens.get(found.screen.id) ?? `${ref} is not laid out yet`);
+      if (typeof found === "string") return found;
+      const box = layout().screens.get(found.screen.id);
+      if (!box) return `${ref} is not laid out yet`;
+      agentAt(box, `showing ${found.proposal.label} · ${found.screen.name}`);
+      return box;
     },
   };
   const mine = createMemo(() => [...new Set(room.others().filter((present) => present.agent && present.name === props.place.self.name).map((present) => present.agent!))]);

@@ -25,8 +25,17 @@ body:has(.canvas) {
   align-items: center;
   gap: 16px;
   padding: 8px 16px;
-  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
   border-bottom: 1px solid var(--color-base-300);
+  isolation: isolate;
+}
+
+/* the frosting is a layer of its own: on the bar itself, the bar's text is drawn soft with it */
+.canvas-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
   backdrop-filter: blur(6px);
 }
 
