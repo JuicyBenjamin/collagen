@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Effect } from "effect";
 import type { CanvasFrame } from "@collagen/p2p";
-import type { CanvasElement } from "@collagen/review-web/canvasData";
+import type { Proposal } from "@collagen/review-web/canvasData";
 import { makeCanvases, type CanvasNet } from "./Canvases";
 
 // Two members' collagens, each with its own copy of the room's canvases,
@@ -13,13 +13,12 @@ import { makeCanvases, type CanvasNet } from "./Canvases";
 
 const ROOM = "room-1";
 
-const design = (id: string, title: string, at: string): CanvasElement => ({
+const proposal = (id: string, title: string, at: string): Proposal => ({
   id,
+  label: title.slice(0, 1),
+  round: 1,
   title,
-  x: 0,
-  y: 0,
-  width: 360,
-  tree: { type: "text", text: title },
+  basedOn: [],
   by: { name: "Benjamin", agent: "Claude Code" },
   at,
 });
@@ -63,24 +62,24 @@ const twoMembers = Effect.gen(function* () {
   return { alice, bob, wire, meet };
 });
 
-const titles = (elements: ReadonlyArray<CanvasElement>) => elements.map((element) => element.title);
+const titles = (proposals: ReadonlyArray<Proposal>) => proposals.map((each) => each.title);
 
 describe("canvases between members", () => {
-  it("a canvas made before two members meet reaches the other, designs and all", () =>
+  it("a canvas made before two members meet reaches the other, proposals and all", () =>
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
           const { alice, bob, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
-          alice.place(canvas.id, design("d1", "Classic", "2026-12-10T10:00:00Z"));
+          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z"));
           meet();
           expect(bob.get(canvas.id)).toMatchObject({ roomId: ROOM, name: "Login ideas" });
-          expect(titles(bob.elements(canvas.id))).toEqual(["Classic"]);
+          expect(titles(bob.proposals(canvas.id))).toEqual(["Classic"]);
         }),
       ),
     ));
 
-  it("what each drew while apart is on both once they meet", () =>
+  it("what each proposed while apart is on both once they meet", () =>
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
@@ -88,26 +87,26 @@ describe("canvases between members", () => {
           const canvas = alice.create(ROOM, "Login ideas");
           meet();
           wire.setConnected(false);
-          alice.place(canvas.id, design("d1", "Classic", "2026-12-10T10:00:00Z"));
-          bob.place(canvas.id, design("d2", "Passwordless", "2026-12-10T10:01:00Z"));
-          expect(titles(bob.elements(canvas.id))).toEqual(["Passwordless"]);
+          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z"));
+          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z"));
+          expect(titles(bob.proposals(canvas.id))).toEqual(["Passwordless"]);
           meet();
-          expect(titles(alice.elements(canvas.id))).toEqual(["Classic", "Passwordless"]);
-          expect(titles(bob.elements(canvas.id))).toEqual(["Classic", "Passwordless"]);
+          expect(titles(alice.proposals(canvas.id))).toEqual(["Classic", "Passwordless"]);
+          expect(titles(bob.proposals(canvas.id))).toEqual(["Classic", "Passwordless"]);
         }),
       ),
     ));
 
-  it("while they are together, a design placed on one shows on the other at once", () =>
+  it("while they are together, a proposal made on one shows on the other at once", () =>
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
           const { alice, bob, wire, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
           meet();
-          bob.place(canvas.id, design("d2", "Passwordless", "2026-12-10T10:01:00Z"));
+          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z"));
           wire.flush();
-          expect(titles(alice.elements(canvas.id))).toEqual(["Passwordless"]);
+          expect(titles(alice.proposals(canvas.id))).toEqual(["Passwordless"]);
         }),
       ),
     ));
@@ -119,11 +118,11 @@ describe("canvases between members", () => {
           const { alice, bob, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
           const elsewhere = bob.create("room-2", "Not yours");
-          bob.place(elsewhere.id, design("d9", "Secret", "2026-12-10T10:02:00Z"));
+          bob.propose(elsewhere.id, proposal("d9", "Secret", "2026-12-10T10:02:00Z"));
           meet();
           expect(alice.get(elsewhere.id)).toBeUndefined();
           bob.heard(ROOM, "alice", { canvas: elsewhere.id, name: "Not yours", createdAt: elsewhere.createdAt, message: "AAA=" });
-          expect(titles(bob.elements(elsewhere.id))).toEqual(["Secret"]);
+          expect(titles(bob.proposals(elsewhere.id))).toEqual(["Secret"]);
           expect(bob.get(canvas.id)?.roomId).toBe(ROOM);
         }),
       ),

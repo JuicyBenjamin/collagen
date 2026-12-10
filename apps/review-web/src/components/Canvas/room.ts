@@ -4,12 +4,12 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { ELEMENTS, type CanvasElement, type CanvasPresence } from "~/canvasData";
+import { PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
-// holds the canvas and answers from it; the page keeps a copy, writes what
-// the person moves, and says where their pointer is.
+// holds the canvas and answers from it; the page keeps a copy and says
+// where the person's pointer is.
 
 const MESSAGE_SYNC = 0;
 const MESSAGE_AWARENESS = 1;
@@ -21,11 +21,11 @@ export interface Present extends CanvasPresence {
 }
 
 export interface CanvasRoom {
-  readonly elements: Accessor<ReadonlyArray<CanvasElement>>;
+  readonly proposals: Accessor<ReadonlyArray<Proposal>>;
+  readonly screens: Accessor<ReadonlyArray<Screen>>;
   /** Everyone else on the canvas, people and AIs. */
   readonly others: Accessor<ReadonlyArray<Present>>;
   readonly connected: Accessor<boolean>;
-  readonly move: (id: string, point: { readonly x: number; readonly y: number }) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
   readonly leave: () => void;
 }
@@ -33,13 +33,16 @@ export interface CanvasRoom {
 export function joinCanvas(canvasId: string, self: { readonly name: string; readonly color: string }): CanvasRoom {
   const doc = new Y.Doc();
   const awareness = new awarenessProtocol.Awareness(doc);
-  const map = doc.getMap<CanvasElement>(ELEMENTS);
-  const [elements, setElements] = createSignal<ReadonlyArray<CanvasElement>>([]);
+  const proposalMap = doc.getMap<Proposal>(PROPOSALS);
+  const screenMap = doc.getMap<Screen>(SCREENS);
+  const [proposals, setProposals] = createSignal<ReadonlyArray<Proposal>>([]);
+  const [screens, setScreens] = createSignal<ReadonlyArray<Screen>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
   const [connected, setConnected] = createSignal(false);
   awareness.setLocalState({ name: self.name, color: self.color } satisfies CanvasPresence);
 
-  map.observe(() => setElements([...map.values()].sort((left, right) => left.at.localeCompare(right.at))));
+  proposalMap.observe(() => setProposals([...proposalMap.values()]));
+  screenMap.observe(() => setScreens([...screenMap.values()]));
   awareness.on("change", () =>
     setOthers(
       [...awareness.getStates()]
@@ -111,20 +114,15 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     else pending = setTimeout(say, wait);
   };
 
-  const move = (id: string, point: { readonly x: number; readonly y: number }) => {
-    const element = map.get(id);
-    if (element) map.set(id, { ...element, x: Math.round(point.x), y: Math.round(point.y) });
-  };
-
   const unload = () => awarenessProtocol.removeAwarenessStates(awareness, [doc.clientID], "window unload");
   window.addEventListener("beforeunload", unload);
   connect();
 
   return {
-    elements,
+    proposals,
+    screens,
     others,
     connected,
-    move,
     pointer,
     leave: () => {
       gone = true;

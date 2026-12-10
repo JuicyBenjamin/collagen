@@ -90,77 +90,364 @@ body:has(.canvas) {
   pointer-events: none;
 }
 
-.canvas-design {
-  background: var(--color-base-100);
-  border: 1px solid var(--color-base-300);
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+/* --- rounds and proposals: big enough to read with the whole canvas in view --- */
+
+.canvas-round,
+.canvas-proposal,
+.canvas-screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.canvas-round {
+  margin: 0;
+  font-size: 112px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-base-content);
+  white-space: nowrap;
+}
+
+.canvas-proposal {
+  border-radius: 48px;
+  background: color-mix(in oklab, var(--color-base-100) 70%, transparent);
+  border: 2px solid var(--color-base-300);
+}
+
+.canvas-proposal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 40px 64px 0;
+}
+
+.canvas-proposal-label {
+  flex: none;
+  min-width: 96px;
+  padding: 4px 24px;
+  border-radius: 24px;
+  background: var(--color-base-content);
+  color: var(--color-base-100);
+  font-size: 64px;
+  line-height: 88px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.canvas-proposal-text {
+  min-width: 0;
+}
+
+.canvas-proposal-title {
+  margin: 0;
+  font-size: 44px;
+  line-height: 56px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.canvas-proposal-note {
+  margin: 4px 0 0;
+  max-width: 1400px;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.canvas-design[data-dragging] {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
-  z-index: 1;
-}
-
-.canvas-design-head {
+.canvas-proposal-by {
+  margin: 12px 0 0 auto;
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--color-base-300);
-  background: var(--color-base-200);
-  user-select: none;
-}
-
-.canvas-design-head:active {
-  cursor: grabbing;
-}
-
-.canvas-design-title {
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-.canvas-design-by {
-  margin-left: auto;
-  font-size: 0.75rem;
+  gap: 24px;
+  font-size: 24px;
   color: var(--dim);
   white-space: nowrap;
 }
 
-.canvas-design-body {
-  padding: 16px;
+/* --- screens: a device's viewport, the design inside it --- */
+
+.canvas-screen-name {
+  margin: 0;
+  height: 56px;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-base-content);
+  white-space: nowrap;
 }
 
-.canvas-design-body :is(h1, h2, h3, h4, p) {
+.canvas-screen[data-device="desktop"] .canvas-screen-name {
+  /* the browser's bar takes the room under the name */
+  height: 56px;
+  translate: 0 -44px;
+}
+
+.canvas-screen-view {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--screen-bg);
+  color: var(--screen-fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow:
+    0 0 0 1px var(--color-base-300),
+    0 24px 48px -16px rgb(0 0 0 / 0.35);
+}
+
+.canvas-screen[data-device="desktop"] .canvas-screen-view {
+  border-radius: 0 0 10px 10px;
+  overflow: visible;
+  clip-path: inset(-44px 0 0 0 round 10px);
+}
+
+/* a browser's bar, above the viewport */
+.canvas-screen[data-device="desktop"] .canvas-screen-view::before {
+  content: "";
+  position: absolute;
+  inset: -44px 0 auto 0;
+  height: 44px;
+  background:
+    radial-gradient(circle at 24px 22px, #ff5f57 6px, transparent 7px),
+    radial-gradient(circle at 46px 22px, #febc2e 6px, transparent 7px),
+    radial-gradient(circle at 68px 22px, #28c840 6px, transparent 7px),
+    linear-gradient(var(--screen-chrome-pill), var(--screen-chrome-pill)) 50% 50% / 40% 26px no-repeat,
+    var(--screen-chrome);
+  border-bottom: 1px solid var(--screen-line);
+}
+
+.canvas-screen[data-device="tablet"] .canvas-screen-view,
+.canvas-screen[data-device="mobile"] .canvas-screen-view {
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 12px #1b1b1f,
+    0 0 0 13px #3a3a40,
+    0 24px 48px -12px rgb(0 0 0 / 0.4);
+}
+
+.canvas-screen-view > [data-design="frame"] {
+  width: 100%;
+  min-height: 100%;
+}
+
+.canvas-screen-fold {
+  position: absolute;
+  inset: auto 0 auto 0;
+  border-top: 2px dashed color-mix(in oklab, var(--screen-fg) 35%, transparent);
+  pointer-events: none;
+}
+
+.canvas-screen-fold span {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: var(--screen-fg);
+  color: var(--screen-bg);
+}
+
+/* each screen's own light or dark, for ui-sdk's parts as much as ours */
+.canvas-screen-view[data-theme="light"] {
+  color-scheme: light;
+  --screen-bg: #ffffff;
+  --screen-fg: #0f0f0f;
+  --screen-muted: #606060;
+  --screen-line: #e5e5e5;
+  --screen-fill: #f2f2f2;
+  --screen-chrome: #ececef;
+  --screen-chrome-pill: #ffffff;
+}
+
+.canvas-screen-view[data-theme="dark"] {
+  color-scheme: dark;
+  --screen-bg: #0f0f0f;
+  --screen-fg: #f1f1f1;
+  --screen-muted: #aaaaaa;
+  --screen-line: #303030;
+  --screen-fill: #272727;
+  --screen-chrome: #202124;
+  --screen-chrome-pill: #35363a;
+}
+
+.canvas-screen-view {
+  --ui-background: var(--screen-bg);
+  --ui-foreground: var(--screen-fg);
+  --ui-muted: var(--screen-fill);
+  --ui-muted-foreground: var(--screen-muted);
+  --ui-border: var(--screen-line);
+  --ui-input: var(--screen-line);
+  --ui-primary: var(--screen-fg);
+  --ui-primary-foreground: var(--screen-bg);
+  --ui-ring: var(--screen-muted);
+  --ui-ring-border: var(--screen-muted);
+  --ui-radius: 8px;
+  --ui-font-size: 14px;
+}
+
+.canvas-screen-view :is(h1, h2, h3, h4, p) {
   margin: 0;
 }
 
-.canvas-design-body [data-design="choice"] {
+.canvas-screen-view h1 {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+
+.canvas-screen-view h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.canvas-screen-view h3 {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.canvas-screen-view h4 {
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.canvas-screen-view [data-design="text"][data-muted] {
+  color: var(--screen-muted);
+}
+
+.canvas-screen-view [data-design="icon"] {
+  flex: none;
+}
+
+.canvas-screen-view [data-design="choice"] {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.canvas-design-body [data-design="image"] {
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--color-base-200);
-  color: var(--dim);
-  font-size: 0.875rem;
+.canvas-screen-view [data-slot="button"] {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--screen-fill);
+  color: var(--screen-fg);
+  border: 0;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.canvas-design-body [data-slot="button"][data-variant="primary"] {
-  background: var(--ui-primary);
-  color: var(--ui-primary-foreground);
-  border-color: var(--ui-primary);
+.canvas-screen-view [data-slot="button"][data-icon-only] {
+  padding: 8px;
 }
 
-.canvas-design-body [data-slot="button"][data-variant="ghost"] {
+.canvas-screen-view [data-slot="button"][data-variant="primary"] {
+  background: var(--screen-fg);
+  color: var(--screen-bg);
+}
+
+.canvas-screen-view [data-slot="button"][data-variant="ghost"] {
   background: transparent;
-  border-color: transparent;
+}
+
+.canvas-screen-view [data-design="input-box"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--screen-line);
+  border-radius: 999px;
+  background: var(--screen-bg);
+  color: var(--screen-muted);
+}
+
+.canvas-screen-view [data-design="input-box"] [data-slot="input"] {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+  box-shadow: none;
+}
+
+.canvas-screen-view [data-design="avatar"] {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  font-weight: 600;
+}
+
+.canvas-screen-view [data-design="image"] {
+  position: relative;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.canvas-screen-view [data-design="image-label"] {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  max-width: calc(100% - 80px);
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.canvas-screen-view [data-design="image-duration"] {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.8);
+  color: white;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.canvas-screen-view [data-design="badge"] {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--screen-fill);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.canvas-screen-view [data-design="chips"] {
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.canvas-screen-view [data-design="chips"] span {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--screen-fill);
+  font-weight: 500;
+}
+
+.canvas-screen-view [data-design="chips"] span[data-selected] {
+  background: var(--screen-fg);
+  color: var(--screen-bg);
 }
 
 .canvas-cursor,

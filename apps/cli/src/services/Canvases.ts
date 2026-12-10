@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ELEMENTS, type CanvasElement, type CanvasPresence } from "@collagen/review-web/canvasData";
+import { PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -214,13 +214,22 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     );
 
     /** The designs on a canvas, in the order they were placed. */
-    const elements = (id: string): ReadonlyArray<CanvasElement> =>
-      [...roomOf(id).doc.getMap<CanvasElement>(ELEMENTS).values()].sort((left, right) => left.at.localeCompare(right.at));
+    /** A canvas's proposals, oldest first. */
+    const proposals = (id: string): ReadonlyArray<Proposal> =>
+      [...roomOf(id).doc.getMap<Proposal>(PROPOSALS).values()].sort((left, right) => left.at.localeCompare(right.at));
+    /** A canvas's screens, every proposal's, in flow order. */
+    const screens = (id: string): ReadonlyArray<Screen> =>
+      [...roomOf(id).doc.getMap<Screen>(SCREENS).values()].sort((left, right) => left.order - right.order || left.at.localeCompare(right.at));
 
-    /** Puts a design on a canvas, or replaces the one with its id. */
-    const place = (id: string, element: CanvasElement) => {
+    /** Puts a proposal on a canvas, or replaces the one with its id. */
+    const propose = (id: string, proposal: Proposal) => {
       const room = roomOf(id);
-      room.doc.transact(() => room.doc.getMap<CanvasElement>(ELEMENTS).set(element.id, element), "collagen");
+      room.doc.transact(() => room.doc.getMap<Proposal>(PROPOSALS).set(proposal.id, proposal), "collagen");
+    };
+    /** Puts a screen in its proposal's flow, or replaces the one with its id. */
+    const putScreen = (id: string, screen: Screen) => {
+      const room = roomOf(id);
+      room.doc.transact(() => room.doc.getMap<Screen>(SCREENS).set(screen.id, screen), "collagen");
     };
 
     /** Where an AI is and what it does on a canvas, under its person's name.
@@ -238,7 +247,10 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       }
       const current = seat;
       clearTimeout(current.leaves);
-      current.awareness.setLocalState(said);
+      // the cursor stays where it was until it is sent somewhere else
+      const before = current.awareness.getLocalState() as CanvasPresence | null;
+      const cursor = said.cursor ?? before?.cursor;
+      current.awareness.setLocalState(cursor ? { ...said, cursor } : said);
       current.leaves = setTimeout(() => {
         current.awareness.setLocalState(null);
         current.awareness.destroy();
@@ -358,7 +370,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
 
     const routes = HttpRouter.add("GET", "/_canvas/:id", socket);
 
-    return { list, get, find, create, elements, place, presence, watching, met, parted, heard, routes } as const;
+    return { list, get, find, create, proposals, screens, propose, putScreen, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {
