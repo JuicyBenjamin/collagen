@@ -14,7 +14,8 @@ import { Icon } from "./Icon";
 
 // A screen's design as an AI sent it, drawn as a picture of the screen:
 // ui-sdk's components where it names a control, placeholders for pictures.
-// Nothing in it is pressed: the canvas pans over it.
+// Nothing in it is pressed: the canvas pans over it. Every part carries
+// where it is in the design (data-path), so the page can measure it.
 
 const UNITLESS = new Set(["opacity", "z-index", "font-weight", "line-height", "flex", "flex-grow", "flex-shrink", "order", "aspect-ratio"]);
 
@@ -45,13 +46,15 @@ const JUSTIFY = { start: "flex-start", center: "center", end: "flex-end", betwee
 const TEXT_SIZE = { xs: 12, sm: 13, md: 14, lg: 16, xl: 20 } as const;
 const WEIGHT = { normal: 400, medium: 500, bold: 700 } as const;
 
-export function Design(props: { readonly node: DesignNode }): JSX.Element {
+export function Design(props: { readonly node: DesignNode; readonly path?: string }): JSX.Element {
   const node = props.node;
   const style = styleOf(node.style);
+  const path = props.path ?? "";
+  const mark = { "data-path": path, "data-type": node.type, "data-name": node.id };
   switch (node.type) {
     case "frame":
       return (
-        <div
+        <div {...mark}
           data-design="frame"
           style={{
             display: node.columns ? "grid" : "flex",
@@ -71,16 +74,32 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
             ...style,
           }}
         >
-          <For each={node.children}>{(child) => <Design node={child} />}</For>
+          <For each={node.children}>{(child, index) => <Design node={child} path={path === "" ? String(index()) : `${path}.${index()}`} />}</For>
         </div>
       );
     case "heading": {
       const level = node.level ?? 2;
-      return level === 1 ? <h1 style={style}>{node.text}</h1> : level === 2 ? <h2 style={style}>{node.text}</h2> : level === 3 ? <h3 style={style}>{node.text}</h3> : <h4 style={style}>{node.text}</h4>;
+      return level === 1 ? (
+        <h1 {...mark} style={style}>
+          {node.text}
+        </h1>
+      ) : level === 2 ? (
+        <h2 {...mark} style={style}>
+          {node.text}
+        </h2>
+      ) : level === 3 ? (
+        <h3 {...mark} style={style}>
+          {node.text}
+        </h3>
+      ) : (
+        <h4 {...mark} style={style}>
+          {node.text}
+        </h4>
+      );
     }
     case "text":
       return (
-        <p
+        <p {...mark}
           data-design="text"
           data-muted={node.muted ? "" : undefined}
           style={{
@@ -95,14 +114,14 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "button":
       return (
-        <Button data-variant={node.variant ?? "secondary"} data-icon-only={node.text ? undefined : ""} aria-label={node.text ?? node.icon} style={style}>
+        <Button {...mark} data-variant={node.variant ?? "secondary"} data-icon-only={node.text ? undefined : ""} aria-label={node.text ?? node.icon} style={style}>
           <Show when={node.icon}>{(icon) => <Icon name={icon()} size={18} />}</Show>
           {node.text}
         </Button>
       );
     case "input":
       return (
-        <Field data-design="input" style={style}>
+        <Field {...mark} data-design="input" style={style}>
           <Show when={node.label}>
             <FieldLabel>{node.label}</FieldLabel>
           </Show>
@@ -114,7 +133,7 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "textarea":
       return (
-        <Field style={style}>
+        <Field {...mark} style={style}>
           <Show when={node.label}>
             <FieldLabel>{node.label}</FieldLabel>
           </Show>
@@ -123,7 +142,7 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "switch":
       return (
-        <label data-design="choice" style={style}>
+        <label {...mark} data-design="choice" style={style}>
           <Switch defaultChecked={node.checked ?? false}>
             <SwitchThumb />
           </Switch>
@@ -132,7 +151,7 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "checkbox":
       return (
-        <label data-design="choice" style={style}>
+        <label {...mark} data-design="choice" style={style}>
           <Checkbox defaultChecked={node.checked ?? false}>
             <CheckboxIndicator />
           </Checkbox>
@@ -141,7 +160,7 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "slider":
       return (
-        <Slider aria-label={node.label} defaultValue={node.value ?? 50} min={node.min ?? 0} max={node.max ?? 100} style={style}>
+        <Slider {...mark} aria-label={node.label} defaultValue={node.value ?? 50} min={node.min ?? 0} max={node.max ?? 100} style={style}>
           <SliderControl>
             <SliderTrack>
               <SliderIndicator />
@@ -152,20 +171,20 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
       );
     case "tabs":
       return (
-        <Tabs defaultValue={String(node.selected ?? 0)} style={style}>
+        <Tabs {...mark} defaultValue={String(node.selected ?? 0)} style={style}>
           <TabsList aria-label={node.label}>
             <For each={node.tabs}>{(tab, index) => <TabsTab value={String(index())}>{tab}</TabsTab>}</For>
           </TabsList>
         </Tabs>
       );
     case "separator":
-      return <Separator style={style} />;
+      return <Separator {...mark} style={style} />;
     case "icon":
-      return <Icon name={node.name} size={node.size} style={style} />;
+      return <Icon name={node.name} size={node.size} style={style} mark={mark} />;
     case "avatar": {
       const diameter = node.size ?? 36;
       return (
-        <span
+        <span {...mark}
           data-design="avatar"
           role="img"
           aria-label={node.name}
@@ -178,7 +197,7 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
     case "image": {
       const hue = hueOf(node.label);
       return (
-        <div
+        <div {...mark}
           data-design="image"
           role="img"
           aria-label={node.label}
@@ -198,13 +217,13 @@ export function Design(props: { readonly node: DesignNode }): JSX.Element {
     }
     case "badge":
       return (
-        <span data-design="badge" style={style}>
+        <span {...mark} data-design="badge" style={style}>
           {node.text}
         </span>
       );
     case "chips":
       return (
-        <div data-design="chips" style={style}>
+        <div {...mark} data-design="chips" style={style}>
           <For each={node.items}>{(item, index) => <span data-selected={index() === (node.selected ?? -1) ? "" : undefined}>{item}</span>}</For>
         </div>
       );

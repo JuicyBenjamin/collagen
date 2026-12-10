@@ -31,9 +31,10 @@ const PATHS: Readonly<Record<IconName, string>> = {
   download: "M12 4v12M7 11l5 5 5-5M4 20h16",
 };
 
-export function Icon(props: { readonly name: IconName; readonly size?: number; readonly style?: JSX.CSSProperties }): JSX.Element {
+export function Icon(props: { readonly name: IconName; readonly size?: number; readonly style?: JSX.CSSProperties; readonly mark?: Readonly<Record<string, string | undefined>> }): JSX.Element {
   return (
     <svg
+      {...props.mark}
       data-design="icon"
       viewBox="0 0 24 24"
       width={props.size ?? 20}

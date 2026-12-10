@@ -47,7 +47,10 @@ export const board = definePrimitive({
       attrs: () => ({ tabindex: "0", role: "application", style: css({ position: "relative", overflow: "clip", "touch-action": "none" }) }),
       on: {
         wheel: (event, { api }) => api.viewport.wheel(event),
-        pointerdown: (event, { api }) => api.viewport.pointerdown(event),
+        // anywhere on the surface pans, screens included: they are pictures; buttons and what is marked data-no-pan are used
+        pointerdown: (event, { api }) => {
+          if (!(event.target instanceof Element && event.target.closest("button, [data-no-pan]"))) api.viewport.pointerdown(event);
+        },
         pointermove: (event, { api }) => api.pointer(event),
         pointerleave: (_event, { api }) => api.pointer(null),
         keydown: (event, { api }) => api.viewport.keydown(event),

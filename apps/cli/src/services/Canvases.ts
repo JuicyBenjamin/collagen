@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen } from "@collagen/review-web/canvasData";
+import { MEASURES, PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen, type ScreenMeasure } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -221,6 +221,9 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     const screens = (id: string): ReadonlyArray<Screen> =>
       [...roomOf(id).doc.getMap<Screen>(SCREENS).values()].sort((left, right) => left.order - right.order || left.at.localeCompare(right.at));
 
+    /** How a screen came out, as a page measured it; undefined until one has. */
+    const measureOf = (id: string, screenId: string): ScreenMeasure | undefined => roomOf(id).doc.getMap<ScreenMeasure>(MEASURES).get(screenId);
+
     /** Puts a proposal on a canvas, or replaces the one with its id. */
     const propose = (id: string, proposal: Proposal) => {
       const room = roomOf(id);
@@ -370,7 +373,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
 
     const routes = HttpRouter.add("GET", "/_canvas/:id", socket);
 
-    return { list, get, find, create, proposals, screens, propose, putScreen, presence, watching, met, parted, heard, routes } as const;
+    return { list, get, find, create, proposals, screens, measureOf, propose, putScreen, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {

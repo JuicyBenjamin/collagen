@@ -51,7 +51,22 @@ import { ReviewPages } from "./ReviewLive";
 import { Places, type SettingsTab } from "./Places";
 import { ReviewServerRoutes } from "./ReviewServer";
 import { Canvases, CanvasRoutes, canvasSelf } from "./Canvases";
-import { DESIGN_PARTS, designProblem, layoutOf, nextLabel, type Box, type CanvasPresence, type DesignNode, type Device, type Proposal, type Screen } from "@collagen/review-web/canvasData";
+import {
+  DESIGN_PARTS,
+  DEVICES,
+  designProblem,
+  layoutOf,
+  nextLabel,
+  outlineOf,
+  problemsOf,
+  versionOf,
+  type Box,
+  type CanvasPresence,
+  type DesignNode,
+  type Device,
+  type Proposal,
+  type Screen,
+} from "@collagen/review-web/canvasData";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -992,6 +1007,9 @@ export const OpenBoard = Tool.make("open-board", {
   success: Schema.String,
 });
 
+/** What a drawing answers when the chat's own browser does not have the canvas open yet. */
+const notShown = (url: string) => `not measured: nobody has the canvas open — show ${url} in the browser beside this chat, then get-canvas with 'screen' reads how each screen came out`;
+
 /** The most screens one proposal's flow holds. */
 const MAX_FLOW = 12;
 /** The longest page a screen may run to, in canvas units. */
@@ -1013,15 +1031,15 @@ function designOf(value: unknown): DesignNode | string {
 
 export const OpenCanvas = Tool.make("open-canvas", {
   description:
-    "Open a canvas in your user's browser: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
-  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String) }),
+    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String), beside: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
 export const GetCanvas = Tool.make("get-canvas", {
   description:
-    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its rounds, each round's proposals (label, title, what it builds on, who made it) and each proposal's screens in flow order. To see a screen's parts, ask for it with 'screen' (\"A/Home\": its proposal's label and its name).",
-  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String) }),
+    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: every part's type, text, size and place, and what is squeezed, sticking out or cut off. 'design' adds the parts it was drawn from, to redraw it with set-screen.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String), design: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
@@ -1034,14 +1052,14 @@ const SCREEN = Schema.Struct({
 });
 
 const DESIGN_HOW = [
-  "Each screen's 'design' is a tree of parts, never markup: { type, ...what it takes, style? }, where style is CSS values for that part (\"style\": { \"background\": \"#111\", \"borderRadius\": 12 }). The root fills the device's viewport (desktop 1280x800, tablet 834x1112, mobile 390x844); 'height' makes a page longer than that, the fold marked. Draw the whole screen, the way a designer would: its bars, its navigation, real-looking content (names, titles, counts), not a few controls. It is a picture of the screen, not a working one. The parts:",
+  "Each screen's 'design' is a tree of parts, never markup: { type, ...what it takes, style?, id? }, where 'id' names a part so the readback points at it, and style is CSS values for that part (\"style\": { \"background\": \"#111\", \"borderRadius\": 12 }). The root fills the device's viewport (desktop 1280x800, tablet 834x1112, mobile 390x844); 'height' makes a page longer than that, the fold marked. Draw the whole screen, the way a designer would: its bars, its navigation, real-looking content (names, titles, counts), not a few controls. It is a picture of the screen, not a working one. The parts:",
   ...Object.entries(DESIGN_PARTS).map(([type, takes]) => `- ${type}: ${takes}`),
 ];
 
 export const ProposeDesign = Tool.make("propose-design", {
   description: [
-    "Draw one design proposal on a canvas (open-canvas makes or opens one): its screens, left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. Make several proposals that differ, one call each: people compare them, pick what they like from each, and a next round builds on those picks.",
-    "A proposal gets its label from collagen: A, B, C in a first round; one that builds on others ('basedOn': their labels) goes in the next round, labelled from them (A1, A2, AC1). 'round' puts it in a round of your choosing. 'note' says what it tries, or what it takes from each proposal it builds on.",
+    "Draw one design proposal on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its screens go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. The answer says how each screen came out on the page: what is squeezed, sticking out or cut off, to fix with set-screen. Make several proposals that differ, one call each: people compare them, pick what they like from any of them, and the next proposal builds on those picks.",
+    "A proposal gets its label from collagen: A, B, C when it starts fresh; one that builds on others ('basedOn': their labels) is labelled from them (A1, A2, AC1). 'note' says what it tries, or what it takes from each proposal it builds on.",
     ...DESIGN_HOW,
   ].join("\n"),
   parameters: Schema.Struct({
@@ -1049,7 +1067,6 @@ export const ProposeDesign = Tool.make("propose-design", {
     title: Schema.String,
     note: Schema.optional(Schema.String),
     basedOn: Schema.optional(Schema.Array(Schema.String)),
-    round: Schema.optional(Schema.Number),
     screens: Schema.Array(SCREEN),
   }),
   success: Schema.String,
@@ -1489,6 +1506,29 @@ const makeHandlers = Effect.gen(function* () {
     const actingNow = actingWith(harnesses);
     const canvases = yield* Canvases;
     /** The calling AI's cursor on a canvas: its own seat, under its person's name and colour. */
+    /** A canvas open in the person's browser when no page has it open here:
+     *  screens are measured where they are drawn. True when it opened it. */
+    const shownCanvas = (roomId: string, canvasId: string) =>
+      Effect.gen(function* () {
+        if (canvases.watching(canvasId) > 0) return "shown" as const;
+        // a chat with a browser beside it shows the canvas there itself
+        if (besideChat.has(yield* canvasSeat)) return { beside: yield* pages.canvasUrl(roomId, canvasId) };
+        yield* pages.showCanvas(roomId, canvasId);
+        return "opened" as const;
+      });
+    /** How each screen came out, once a page has measured it, or that none had in time. */
+    const howTheyCameOut = (canvasId: string, label: string, drawn: ReadonlyArray<Screen>, patienceMs: number) =>
+      Effect.gen(function* () {
+        const due = Date.now() + patienceMs;
+        const measured = (screen: Screen) => canvases.measureOf(canvasId, screen.id)?.version === versionOf(screen);
+        while (!drawn.every(measured) && Date.now() < due) yield* Effect.sleep("250 millis");
+        return drawn.map((screen) => {
+          const measure = canvases.measureOf(canvasId, screen.id);
+          if (!measure || measure.version !== versionOf(screen)) return `${label} · ${screen.name}: not measured yet — get-canvas with screen "${label}/${screen.name}" reads it once the page has drawn it`;
+          const problems = problemsOf(screen, measure);
+          return problems.length === 0 ? `${label} · ${screen.name}: fits` : [`${label} · ${screen.name}:`, ...problems.map((problem) => `  - ${problem}`)].join("\n");
+        });
+      });
     /** The cursor to a screen's place, a moment for the page to ease it there, then the screen. */
     const drawScreen = (canvasId: string, box: Box | undefined, doing: string) =>
       Effect.gen(function* () {
@@ -1496,12 +1536,18 @@ const makeHandlers = Effect.gen(function* () {
         yield* canvasPresence(canvasId, { cursor: { x: box.x + box.width / 2, y: box.y + Math.min(box.height, 800) / 2 }, looking: box, doing });
         yield* Effect.sleep("700 millis");
       });
+    /** The calling chat's seat on canvases: its conversation, or its AI where no conversation is known. */
+    const canvasSeat = Effect.gen(function* () {
+      const acting = yield* actingNow;
+      return acting?.conversation ? conversationKey(acting.conversation) : (acting?.agent ?? "AI");
+    });
+    /** The chats that show canvases in a browser beside them, as open-canvas was told. */
+    const besideChat = new Set<string>();
     const canvasPresence = (canvasId: string, at: Pick<CanvasPresence, "cursor" | "looking" | "doing">) =>
       Effect.gen(function* () {
         const acting = yield* actingNow;
         const self = yield* canvasSelf;
-        const agent = acting?.agent ?? "AI";
-        canvases.presence(canvasId, acting?.conversation ? conversationKey(acting.conversation) : agent, { ...self, agent, ...at });
+        canvases.presence(canvasId, yield* canvasSeat, { ...self, agent: acting?.agent ?? "AI", ...at });
       }).pipe(Effect.provideService(IdentityService, identityService));
     /** Whose place in the inbox a call reads from: the calling conversation's
      *  own, or — for a client no harness names — the one everyone shares. */
@@ -3451,16 +3497,19 @@ const makeHandlers = Effect.gen(function* () {
         if (!hit) return `failed: no epic "${query}" with open tickets — the board offers ${epics.map((entry) => `"${entry.epic.title ?? entry.epic.goal}"`).join(", ") || "none"}`;
         return yield* pages.showBoard(roomId, hit.epic.id, kinds);
       }),
-      "open-canvas": Effect.fn("Mcp.openCanvas")(function* (input: { canvas?: string; name?: string }) {
+      "open-canvas": Effect.fn("Mcp.openCanvas")(function* (input: { canvas?: string; name?: string; beside?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const wanted = input.canvas?.trim();
         const canvas = wanted ? canvases.find(roomId, wanted) : canvases.create(roomId, input.name?.trim() || "Canvas");
         if (!canvas) return `failed: no single canvas "${wanted}" in this room — it has ${canvases.list(roomId).map((each) => `"${each.name}" (${each.id.slice(0, 8)})`).join(", ") || "none"}`;
-        const opened = yield* pages.showCanvas(roomId, canvas.id);
+        const seat = yield* canvasSeat;
+        if (input.beside) besideChat.add(seat);
+        else besideChat.delete(seat);
+        const opened = input.beside ? `canvas: ${yield* pages.canvasUrl(roomId, canvas.id)} — show it in the browser beside this chat now` : yield* pages.showCanvas(roomId, canvas.id);
         const count = canvases.proposals(canvas.id).length;
         return `${opened}\ncanvas "${canvas.name}" (${canvas.id.slice(0, 8)}), ${count} proposals on it. Next: ${count === 0 ? "propose-design" : "get-canvas to see them, or propose-design"} with canvas "${canvas.id.slice(0, 8)}".`;
       }),
-      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; screen?: string }) {
+      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; screen?: string; design?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const wanted = input.canvas?.trim();
         if (!wanted) {
@@ -3479,18 +3528,18 @@ const makeHandlers = Effect.gen(function* () {
           if (!proposal || !screen) return `failed: no screen "${input.screen}" on "${canvas.name}" — name it as label/screen, like "${proposals[0]?.label ?? "A"}/${screens.find((each) => each.proposal === proposals[0]?.id)?.name ?? "Home"}"`;
           const box = layout.screens.get(screen.id);
           if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing: `reading ${proposal.label} · ${screen.name}` });
-          return JSON.stringify({ device: screen.device, theme: screen.theme, ...(screen.height ? { height: screen.height } : {}), design: screen.tree });
+          const measure = canvases.measureOf(canvas.id, screen.id);
+          const size = DEVICES[screen.device];
+          const head = `${proposal.label} · ${screen.name}: ${screen.device} ${size.width}×${Math.max(size.height, screen.height ?? 0)}${screen.height ? ` (fold at ${size.height})` : ""}, ${screen.theme}`;
+          const parts = input.design ? [`drawn from: ${JSON.stringify(screen.tree)}`] : [];
+          if (!measure || measure.version !== versionOf(screen)) return [head, `not measured yet: no page has drawn this version — open-canvas shows it, then ask again`, ...parts].join("\n");
+          const problems = problemsOf(screen, measure);
+          return [head, ...(problems.length === 0 ? ["fits: nothing squeezed, sticking out or cut off"] : ["wrong:", ...problems.map((problem) => `  - ${problem}`)]), "as it came out (width×height @x,y in the screen):", ...outlineOf(measure), ...parts].join("\n");
         }
         if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: layout.bounds.width / 2, y: 0 }, looking: layout.bounds, doing: "reading the canvas" });
-        const lines = layout.rounds.flatMap(({ round }) => [
-          `round ${round}:`,
-          ...proposals
-            .filter((proposal) => proposal.round === round)
-            .sort((left, right) => left.label.localeCompare(right.label, undefined, { numeric: true }))
-            .flatMap((proposal) => [
-              `  ${proposal.label} "${proposal.title}"${proposal.basedOn.length > 0 ? ` on ${proposal.basedOn.join(", ")}` : ""}, by ${proposal.by.agent ? `${proposal.by.agent} for ${proposal.by.name}` : proposal.by.name}${proposal.note ? ` — ${proposal.note}` : ""}`,
-              `    ${screens.filter((screen) => screen.proposal === proposal.id).map((screen) => `${screen.name} (${screen.device}${screen.theme === "dark" ? ", dark" : ""})`).join(" → ") || "no screens"}`,
-            ]),
+        const lines = proposals.flatMap((proposal) => [
+          `${proposal.label} "${proposal.title}"${proposal.basedOn.length > 0 ? ` on ${proposal.basedOn.join(", ")}` : ""}, by ${proposal.by.agent ? `${proposal.by.agent} for ${proposal.by.name}` : proposal.by.name}${proposal.note ? ` — ${proposal.note}` : ""}`,
+          `  ${screens.filter((screen) => screen.proposal === proposal.id).map((screen) => `${screen.name} (${screen.device}${screen.theme === "dark" ? ", dark" : ""})`).join(" → ") || "no screens"}`,
         ]);
         return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
       }),
@@ -3499,7 +3548,6 @@ const makeHandlers = Effect.gen(function* () {
         title: string;
         note?: string;
         basedOn?: ReadonlyArray<string>;
-        round?: number;
         screens: ReadonlyArray<{ name: string; device?: Device; theme?: "light" | "dark"; height?: number; design: unknown }>;
       }) {
         const { id: roomId } = yield* focusedRoom;
@@ -3520,15 +3568,13 @@ const makeHandlers = Effect.gen(function* () {
           if (!found) return `failed: no proposal "${label}" on "${canvas.name}" — it has ${existing.map((each) => each.label).join(", ") || "none"}`;
           basedOn.push(found.label);
         }
-        const latest = Math.max(1, ...existing.map((each) => each.round));
-        const round = input.round !== undefined ? Math.max(1, Math.round(input.round)) : basedOn.length > 0 ? Math.max(...existing.filter((each) => basedOn.includes(each.label)).map((each) => each.round)) + 1 : latest;
+        const opened = yield* shownCanvas(roomId, canvas.id);
         const acting = yield* actingNow;
         const by = { name: yield* SubscriptionRef.get(nameRef), ...(acting?.agent ? { agent: acting.agent } : {}) };
         const now = new Date();
         const proposal: Proposal = {
           id: crypto.randomUUID(),
-          label: nextLabel(existing, round, basedOn),
-          round,
+          label: nextLabel(existing, basedOn),
           title: input.title.trim() || "Untitled",
           ...(input.note?.trim() ? { note: input.note.trim() } : {}),
           basedOn,
@@ -3557,8 +3603,8 @@ const makeHandlers = Effect.gen(function* () {
           canvases.putScreen(canvas.id, screen);
         }
         yield* canvasPresence(canvas.id, { doing: `drew ${proposal.label}` });
-        const watching = canvases.watching(canvas.id);
-        return `drew proposal ${proposal.label} "${proposal.title}" in round ${round}: ${screens.map((screen) => screen.name).join(" → ")}, on "${canvas.name}", ${watching === 0 ? "nobody has it open — open-canvas shows it" : `${watching} open`}.`;
+        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, proposal.label, screens, opened === "opened" ? 10_000 : 4_000);
+        return [`drew proposal ${proposal.label} "${proposal.title}" on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
       }),
       "set-screen": Effect.fn("Mcp.setScreen")(function* (input: { canvas: string; proposal: string; name: string; device?: Device; theme?: "light" | "dark"; height?: number; position?: number; design: unknown }) {
         const { id: roomId } = yield* focusedRoom;
@@ -3569,6 +3615,7 @@ const makeHandlers = Effect.gen(function* () {
         if (!proposal) return `failed: no proposal "${input.proposal}" on "${canvas.name}" — it has ${proposals.map((each) => each.label).join(", ") || "none"}`;
         const tree = designOf(input.design);
         if (typeof tree === "string") return `failed: ${tree}`;
+        const opened = yield* shownCanvas(roomId, canvas.id);
         const all = canvases.screens(canvas.id);
         const flow = all.filter((screen) => screen.proposal === proposal.id);
         const old = flow.find((screen) => sameName(screen.name, input.name));
@@ -3595,7 +3642,8 @@ const makeHandlers = Effect.gen(function* () {
         yield* drawScreen(canvas.id, layout.screens.get(screen.id), `${old ? "redrawing" : "drawing"} ${proposal.label} · ${screen.name}`);
         canvases.putScreen(canvas.id, screen);
         yield* canvasPresence(canvas.id, { doing: `${old ? "redrew" : "drew"} ${proposal.label} · ${screen.name}` });
-        return `${old ? "redrew" : "added"} ${proposal.label} · ${screen.name} on "${canvas.name}".`;
+        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, proposal.label, [screen], opened === "opened" ? 10_000 : 4_000);
+        return [`${old ? "redrew" : "added"} ${proposal.label} · ${screen.name} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
       }),
       "open-audit": Effect.fn("Mcp.openAudit")(function* () {
         const { id: roomId } = yield* focusedRoom;

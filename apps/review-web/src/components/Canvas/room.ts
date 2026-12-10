@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen } from "~/canvasData";
+import { MEASURES, PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen, type ScreenMeasure } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
@@ -26,6 +26,10 @@ export interface CanvasRoom {
   /** Everyone else on the canvas, people and AIs. */
   readonly others: Accessor<ReadonlyArray<Present>>;
   readonly connected: Accessor<boolean>;
+  /** How a screen came out, as some page measured it. */
+  readonly measureOf: (screenId: string) => ScreenMeasure | undefined;
+  /** Says how a screen came out, for the AI that drew it and everyone else. */
+  readonly measure: (screenId: string, measure: ScreenMeasure) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
   readonly leave: () => void;
 }
@@ -35,6 +39,7 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const awareness = new awarenessProtocol.Awareness(doc);
   const proposalMap = doc.getMap<Proposal>(PROPOSALS);
   const screenMap = doc.getMap<Screen>(SCREENS);
+  const measureMap = doc.getMap<ScreenMeasure>(MEASURES);
   const [proposals, setProposals] = createSignal<ReadonlyArray<Proposal>>([]);
   const [screens, setScreens] = createSignal<ReadonlyArray<Screen>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
@@ -121,6 +126,8 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   return {
     proposals,
     screens,
+    measureOf: (screenId) => measureMap.get(screenId),
+    measure: (screenId, measure) => measureMap.set(screenId, measure),
     others,
     connected,
     pointer,

@@ -87,17 +87,19 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
         const url = yield* pageUrl(auditPath(roomId));
         return (yield* launch(url)) ? `audit page opened: ${url}` : `audit page: ${url} (could not open a browser — paste it into one)`;
       }),
+      /** A room's canvas's address (review-web, /room/<room>/canvas/<canvas>),
+       *  for a browser beside an AI's chat to show. */
+      canvasUrl: (roomId: string, canvasId: string) => pageUrl(canvasPath(roomId, canvasId)),
+      /** Open a room's canvas in the person's browser. Says what happened, url included. */
+      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string) {
+        const url = yield* pageUrl(canvasPath(roomId, canvasId));
+        return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
+      }),
       /** Open a project's merges page (review-web,
        *  /room/<room>/merges/<project>) in the person's browser — at one of
        *  its merges, its decisions open, when `at` names it; with no
        *  project, the room's, which goes on to the person's first. Says
        *  what happened, url included. */
-      /** Open a room's canvas (review-web, /room/<room>/canvas/<canvas>) in
-       *  the person's browser. Says what happened, url included. */
-      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string) {
-        const url = yield* pageUrl(canvasPath(roomId, canvasId));
-        return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
-      }),
       showMerges: Effect.fn("ReviewPages.showMerges")(function* (roomId: string, project?: string, at?: number) {
         const url = yield* pageUrl(mergesPath(roomId, project, at));
         return (yield* launch(url)) ? `merges page opened: ${url}` : `merges page: ${url} (could not open a browser — paste it into one)`;

@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { createParts } from "@ui-sdk/solid/primitive";
+import { Corner } from "~/components/Corner";
 import "@ui-sdk/core/web.css";
 import { layoutOf } from "~/canvasData";
 import { place } from "~/place";
@@ -11,8 +12,8 @@ import { Screen } from "./components/Screen";
 import { joinCanvas } from "./room";
 import "./canvas.css";
 
-// A design canvas: proposals in rounds, each a flow of device screens left
-// to right, everyone on it live. /room/<room>/canvas/<canvas>. People pan
+// A design canvas: proposals, each a flow of device screens left to right,
+// everyone on it live. /room/<room>/canvas/<canvas>. People pan
 // and zoom; AIs draw through collagen (propose-design), their cursors
 // gliding to the screen they draw. Loaded only on this page: web.css and
 // Yjs stay off the rest.
@@ -36,7 +37,6 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   document.title = `${props.place.name} — canvas`;
   const [zoom, setZoom] = createSignal(0.25);
   const layout = createMemo(() => layoutOf(room.proposals(), room.screens()));
-  const rounds = createMemo(() => layout().rounds);
   const proposals = createMemo(() => room.proposals().filter((proposal) => layout().proposals.has(proposal.id)));
   const screens = createMemo(() => room.screens().filter((screen) => layout().screens.has(screen.id)));
   // the whole canvas in view once it first has something on it
@@ -66,18 +66,13 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   return (
     <Board class="canvas" aria-label={props.place.name} bounds={layout().bounds} onViewportChange={(viewport) => setZoom(viewport.zoom)} onPointer={room.pointer}>
       <World>
-        <For each={rounds()}>
-          {(round) => (
-            <h2 class="canvas-round" style={{ transform: `translate(${round.box.x - 64}px, ${round.box.y}px)` }}>
-              Round {round.round}
-            </h2>
-          )}
-        </For>
         <For each={proposals()}>{(proposal) => <Proposal proposal={proposal} box={layout().proposals.get(proposal.id)!} />}</For>
-        <For each={screens()}>{(screen) => <Screen screen={screen} box={layout().screens.get(screen.id)!} />}</For>
+        <For each={screens()}>
+          {(screen) => <Screen screen={screen} box={layout().screens.get(screen.id)!} zoom={zoom()} measured={room.measureOf(screen.id)} onMeasure={(measure) => room.measure(screen.id, measure)} />}
+        </For>
         <Cursors others={room.others()} zoom={zoom()} />
       </World>
-      <div class="canvas-bar">
+      <div class="canvas-bar" data-no-pan>
         <h1 class="canvas-name">{props.place.name}</h1>
         <ul class="canvas-people" aria-label="Here">
           <li style={{ "--who": props.place.self.color }}>
@@ -102,6 +97,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
           <ZoomIn class="btn btn-sm btn-ghost" aria-label="Zoom in">+</ZoomIn>
           <Fit ref={fit} class="btn btn-sm">Fit</Fit>
         </div>
+        <Corner />
       </div>
       <Show when={room.connected() && room.proposals().length === 0}>
         <p class="canvas-empty">Nothing here yet</p>

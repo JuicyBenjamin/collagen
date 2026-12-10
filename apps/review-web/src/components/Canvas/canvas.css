@@ -90,24 +90,13 @@ body:has(.canvas) {
   pointer-events: none;
 }
 
-/* --- rounds and proposals: big enough to read with the whole canvas in view --- */
+/* --- proposals: big enough to read with the whole canvas in view --- */
 
-.canvas-round,
 .canvas-proposal,
 .canvas-screen {
   position: absolute;
   left: 0;
   top: 0;
-}
-
-.canvas-round {
-  margin: 0;
-  font-size: 112px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--color-base-content);
-  white-space: nowrap;
 }
 
 .canvas-proposal {
@@ -235,6 +224,46 @@ body:has(.canvas) {
   min-height: 100%;
 }
 
+.canvas-screen-view {
+  pointer-events: auto;
+}
+
+/* takes the pointer over the design: nothing in it is pressed, hover finds the part under it */
+.canvas-screen-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* the screen hovered paints over its neighbours: its tag may reach over them */
+.canvas-screen:has(.canvas-screen-hover) {
+  z-index: 1;
+}
+
+.canvas-screen-hover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  outline: calc(2px / var(--zoom)) solid #0d99ff;
+  pointer-events: none;
+}
+
+.canvas-screen-hover-tag {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  transform-origin: 0 100%;
+  scale: calc(1 / var(--zoom));
+  margin-bottom: 2px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #0d99ff;
+  color: white;
+  font: 500 12px/18px ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+}
+
 .canvas-screen-fold {
   position: absolute;
   inset: auto 0 auto 0;
@@ -346,6 +375,11 @@ body:has(.canvas) {
   border: 0;
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* web.css sizes a button whose one element is an svg as an icon button: its text is a text node, which :only-child skips */
+.canvas-screen-view [data-slot="button"]:not([data-icon-only]) {
+  width: auto;
 }
 
 .canvas-screen-view [data-slot="button"][data-icon-only] {

@@ -16,7 +16,6 @@ const ROOM = "room-1";
 const proposal = (id: string, title: string, at: string): Proposal => ({
   id,
   label: title.slice(0, 1),
-  round: 1,
   title,
   basedOn: [],
   by: { name: "Benjamin", agent: "Claude Code" },
