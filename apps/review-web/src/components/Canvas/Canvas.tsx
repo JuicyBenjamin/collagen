@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
-import { layoutOf, partKey, type AgentDoing, type Box, type CanvasAuthor } from "~/canvasData";
+import { CANVAS_AGENT, layoutOf, partKey, type AgentDoing, type Box, type CanvasAuthor } from "~/canvasData";
 import { canvasLines, draftPart, draftProposal, draftScreen, DRAW_HOW, findScreen, partSource, screenReadback, usesPart, type PartInput, type ProposalInput, type SetScreenInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
@@ -36,7 +36,6 @@ const { Root: Board, World, Fit, ZoomIn, ZoomOut } = createParts(board, {
 });
 
 /** Whoever runs in the browser the canvas is open in, drawing for its person. */
-const BROWSER_AGENT = "Agent";
 /** How long "drawing …" shows before it says it drew it. */
 const AGENT_DRAWS_MS = 1500;
 
@@ -97,14 +96,14 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     byName.delete(props.place.self.name);
     return [...byName].map(([name, person]) => ({ name, color: person.color, agents: [...person.agents] }));
   });
-  const by: CanvasAuthor = { name: props.place.self.name, agent: BROWSER_AGENT };
+  const by: CanvasAuthor = { name: props.place.self.name, agent: CANVAS_AGENT };
   // the browser's agent works where everyone can see it: its cursor goes to what it reads or draws
   let done: ReturnType<typeof setTimeout> | undefined;
   // the word goes once the action is done; the cursor stays where it was
   const agentAt = (box: Box | undefined, doing: AgentDoing) => {
     clearTimeout(done);
-    room.agentAt(BROWSER_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing } : { doing });
-    done = setTimeout(() => room.agentAt(BROWSER_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
+    room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing } : { doing });
+    done = setTimeout(() => room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
   };
   const tools: CanvasTools = {
     read: () => {

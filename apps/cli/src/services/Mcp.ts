@@ -52,6 +52,7 @@ import { Places, type SettingsTab } from "./Places";
 import { ReviewServerRoutes } from "./ReviewServer";
 import { Canvases, CanvasRoutes, canvasSelf } from "./Canvases";
 import {
+  CANVAS_AGENT,
   layoutOf,
   partKey,
   type Box,
@@ -1532,7 +1533,7 @@ const makeHandlers = Effect.gen(function* () {
       Effect.gen(function* () {
         const acting = yield* actingNow;
         const self = yield* canvasSelf;
-        canvases.presence(canvasId, yield* canvasSeat, { ...self, agent: acting?.agent ?? "AI", ...at });
+        canvases.presence(canvasId, yield* canvasSeat, { ...self, agent: CANVAS_AGENT, ...at });
       }).pipe(Effect.provideService(IdentityService, identityService));
     /** Whose place in the inbox a call reads from: the calling conversation's
      *  own, or — for a client no harness names — the one everyone shares. */
@@ -3535,7 +3536,7 @@ const makeHandlers = Effect.gen(function* () {
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const existing = canvases.proposals(canvas.id);
         const acting = yield* actingNow;
-        const by = { name: yield* SubscriptionRef.get(nameRef), ...(acting?.agent ? { agent: acting.agent } : {}) };
+        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftProposal(input, existing, by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { proposal, screens } = drafted;
@@ -3570,7 +3571,7 @@ const makeHandlers = Effect.gen(function* () {
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const proposals = canvases.proposals(canvas.id);
         const acting = yield* actingNow;
-        const by = { name: yield* SubscriptionRef.get(nameRef), ...(acting?.agent ? { agent: acting.agent } : {}) };
+        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftScreen(input, proposals, canvases.screens(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { proposal, screen, moved, redrawn: old } = drafted;
@@ -3588,7 +3589,7 @@ const makeHandlers = Effect.gen(function* () {
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const acting = yield* actingNow;
-        const by = { name: yield* SubscriptionRef.get(nameRef), ...(acting?.agent ? { agent: acting.agent } : {}) };
+        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
         const drafted = draftPart(input, canvases.parts(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { part, changed } = drafted;

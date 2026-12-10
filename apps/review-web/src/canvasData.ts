@@ -272,6 +272,9 @@ export function outlineOf(measure: ScreenMeasure, most = 200): ReadonlyArray<str
 }
 
 /** What canvas pages say about who is on them, through Yjs awareness. */
+/** What an AI is called on a canvas, however it reaches it: the page, or collagen's MCP tools. */
+export const CANVAS_AGENT = "Agent";
+
 /** What an AI on a canvas can be doing. */
 export type AgentDoing = "reading" | "drawing" | "looking";
 
