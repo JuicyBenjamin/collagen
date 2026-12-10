@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
-import { draftProposal, draftScreen, findScreen } from "./canvasDraw";
+import { draftPart, draftProposal, draftScreen, findScreen, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Browser agent" };
 const now = new Date("2026-12-10T12:00:00Z");
-const design = { type: "frame", children: [{ type: "heading", text: "Hi" }] };
+const html = "<h1>Hi</h1>";
 
 const drawn = (proposals: Proposal[], screens: Screen[], input: Parameters<typeof draftProposal>[0]) => {
   const result = draftProposal(input, proposals, by, now);
@@ -14,32 +14,64 @@ const drawn = (proposals: Proposal[], screens: Screen[], input: Parameters<typeo
 
 describe("drawing on a canvas", () => {
   test("a fresh proposal takes the next letter, one built on others is named from them", () => {
-    let canvas = drawn([], [], { title: "One", screens: [{ name: "Home", design }] });
-    canvas = drawn(canvas.proposals, canvas.screens, { title: "Two", screens: [{ name: "Home", design }] });
-    canvas = drawn(canvas.proposals, canvas.screens, { title: "Both", basedOn: ["b", "A"], screens: [{ name: "Home", design }] });
+    let canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Two", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Both", basedOn: ["b", "A"], screens: [{ name: "Home", html }] });
     expect(canvas.proposals.map((proposal) => proposal.label)).toEqual(["A", "B", "BA1"]);
   });
 
   test("building on a proposal that is not there is refused, naming the ones that are", () => {
-    const canvas = drawn([], [], { title: "One", screens: [{ name: "Home", design }] });
-    expect(draftProposal({ title: "Next", basedOn: ["Q"], screens: [{ name: "Home", design }] }, canvas.proposals, by, now)).toBe('no proposal "Q" — there are A');
+    const canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
+    expect(draftProposal({ title: "Next", basedOn: ["Q"], screens: [{ name: "Home", html }] }, canvas.proposals, by, now)).toBe('no proposal "Q" — there are A');
   });
 
   test("a screen added at a place in the flow moves the later ones along; a redraw keeps its place", () => {
-    const canvas = drawn([], [], { title: "Flow", screens: [{ name: "Home", design }, { name: "Watch", design }] });
-    const added = draftScreen({ proposal: "a", name: "Search", position: 1, design }, canvas.proposals, canvas.screens, by, now);
+    const canvas = drawn([], [], { title: "Flow", screens: [{ name: "Home", html }, { name: "Watch", html }] });
+    const added = draftScreen({ proposal: "a", name: "Search", position: 1, html }, canvas.proposals, canvas.screens, by, now);
     if (typeof added === "string") throw new Error(added);
     expect(added.screen.order).toBe(1);
     expect(added.moved.map((screen) => [screen.name, screen.order])).toEqual([["Watch", 2]]);
 
-    const redrawn = draftScreen({ proposal: "A", name: "watch", design }, canvas.proposals, canvas.screens, by, now);
+    const redrawn = draftScreen({ proposal: "A", name: "watch", html }, canvas.proposals, canvas.screens, by, now);
     if (typeof redrawn === "string") throw new Error(redrawn);
     expect([redrawn.redrawn, redrawn.screen.name, redrawn.screen.order, redrawn.moved.length]).toEqual([true, "Watch", 1, 0]);
   });
 
   test("a screen is found as label/name, whatever the case", () => {
-    const canvas = drawn([], [], { title: "Flow", screens: [{ name: "Watch · Comments", design }] });
+    const canvas = drawn([], [], { title: "Flow", screens: [{ name: "Watch · Comments", html }] });
     const found = findScreen("a/watch · comments", canvas.proposals, canvas.screens);
     expect(typeof found === "string" ? found : found.screen.name).toBe("Watch · Comments");
+  });
+
+  test("an edit changes the one place its text names; text found twice or not at all is refused", () => {
+    const canvas = drawn([], [], { title: "Flow", screens: [{ name: "Home", html: "<nav>Home</nav><button>Save</button><button>Save</button>", css: "nav { color: red }" }] });
+    const edited = draftScreen({ proposal: "A", name: "Home", edits: [{ find: "<nav>Home</nav>", replace: "<nav>Start</nav>" }, { find: "red", replace: "blue", in: "css" }] }, canvas.proposals, canvas.screens, by, now);
+    if (typeof edited === "string") throw new Error(edited);
+    expect([edited.screen.html, edited.screen.css]).toEqual(["<nav>Start</nav><button>Save</button><button>Save</button>", "nav { color: blue }"]);
+
+    expect(draftScreen({ proposal: "A", name: "Home", edits: [{ find: "<button>Save</button>", replace: "" }] }, canvas.proposals, canvas.screens, by, now)).toBe("edits[0]: its 'find' is 2 times in the html — make it text that occurs once");
+    expect(draftScreen({ proposal: "A", name: "Home", edits: [{ find: "Share", replace: "" }] }, canvas.proposals, canvas.screens, by, now)).toBe("edits[0]: its 'find' is not in the html — make it text that occurs once");
+  });
+
+  test("a part is kept by its name whatever the case, and edited in place", () => {
+    const written = draftPart({ name: "Top-Bar", html: "<header>WowTube</header>" }, [], by, now);
+    if (typeof written === "string") throw new Error(written);
+    const edited = draftPart({ name: "top-bar", edits: [{ find: "WowTube", replace: "WowTube Kids" }] }, [written.part], by, now);
+    if (typeof edited === "string") throw new Error(edited);
+    expect([edited.changed, edited.part.name, edited.part.html]).toEqual([true, "Top-Bar", "<header>WowTube Kids</header>"]);
+  });
+
+  test("a part put in through another part counts as used by the screen", () => {
+    const parts = [
+      { name: "masthead", html: '<header><part name="bell"></part></header>', by, at: now.toISOString() },
+      { name: "bell", html: "<svg></svg>", by, at: now.toISOString() },
+    ];
+    expect([usesPart('<part name="masthead"></part>', "bell", parts), usesPart("<main></main>", "bell", parts)]).toEqual([true, false]);
+  });
+
+  test("a <part> that says name twice is refused: the second would be lost", () => {
+    const { proposals } = drawn([], [], { title: "Library", screens: [{ name: "Home", html }] });
+    const refused = draftScreen({ proposal: "A", name: "Watch", html: '<part name="comment" name="ingrid"></part>' }, proposals, [], by, now);
+    expect(refused).toMatch(/says name twice/);
   });
 });

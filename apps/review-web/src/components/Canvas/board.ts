@@ -16,6 +16,8 @@ export interface CanvasTools {
   readonly readScreen: (screen: string, design: boolean) => string;
   readonly propose: (input: unknown) => string;
   readonly setScreen: (input: unknown) => string;
+  readonly setPart: (input: unknown) => string;
+  readonly readPart: (name: string) => string;
   /** Where a screen is, in canvas units, or what is wrong. */
   readonly boxOf: (screen: string) => Bounds | string;
   readonly howToDraw: () => string;
@@ -70,14 +72,18 @@ export const board = definePrimitive({
       pointer,
       /** What is on the canvas, and how to draw on it. */
       readCanvas: () => answer(tools().read()),
-      /** The parts a screen's design is made of. */
+      /** How a screen is written: HTML and CSS, and the parts screens share. */
       howToDraw: () => tools().howToDraw(),
-      /** How one screen came out ("A/Home"): what is wrong, then every part as measured. */
+      /** How one screen came out ("A/Home"): what is wrong, then its landmarks as measured; with design, its HTML and CSS. */
       readScreen: (screen: string, design?: boolean) => answer(tools().readScreen(screen, design === true)),
-      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, design }] }. */
+      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, html, css? }] }. */
       proposeDesign: (input: unknown) => answer(tools().propose(input)),
-      /** Draws or redraws one screen of a proposal: { proposal, name, device?, theme?, height?, position?, design }. */
+      /** Draws, redraws or edits one screen of a proposal: { proposal, name, device?, theme?, height?, position?, html?, css?, edits?: [{ find, replace, in? }] }. */
       setScreen: (input: unknown) => answer(tools().setScreen(input)),
+      /** Writes or changes a part the screens share: { name, html?, css?, edits? }. */
+      setPart: (input: unknown) => answer(tools().setPart(input)),
+      /** A shared part as it is written, and how many screens use it. */
+      readPart: (name: string) => answer(tools().readPart(name)),
       /** Brings a screen into view ("A/Home"). */
       showScreen: (screen: string) => {
         const box = tools().boxOf(screen);
@@ -110,5 +116,5 @@ export const board = definePrimitive({
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "showScreen", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "showScreen", "fitAll"] },
 });

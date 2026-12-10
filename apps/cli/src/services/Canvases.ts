@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MEASURES, PROPOSALS, SCREENS, type CanvasPresence, type Proposal, type Screen, type ScreenMeasure } from "@collagen/review-web/canvasData";
+import { MEASURES, PARTS, PROPOSALS, SCREENS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -213,13 +213,15 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       }),
     );
 
-    /** The designs on a canvas, in the order they were placed. */
     /** A canvas's proposals, oldest first. */
     const proposals = (id: string): ReadonlyArray<Proposal> =>
       [...roomOf(id).doc.getMap<Proposal>(PROPOSALS).values()].sort((left, right) => left.at.localeCompare(right.at));
     /** A canvas's screens, every proposal's, in flow order. */
     const screens = (id: string): ReadonlyArray<Screen> =>
       [...roomOf(id).doc.getMap<Screen>(SCREENS).values()].sort((left, right) => left.order - right.order || left.at.localeCompare(right.at));
+
+    /** The parts a canvas's screens share. */
+    const parts = (id: string): ReadonlyArray<DesignPart> => [...roomOf(id).doc.getMap<DesignPart>(PARTS).values()];
 
     /** How a screen came out, as a page measured it; undefined until one has. */
     const measureOf = (id: string, screenId: string): ScreenMeasure | undefined => roomOf(id).doc.getMap<ScreenMeasure>(MEASURES).get(screenId);
@@ -233,6 +235,12 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     const putScreen = (id: string, screen: Screen) => {
       const room = roomOf(id);
       room.doc.transact(() => room.doc.getMap<Screen>(SCREENS).set(screen.id, screen), "collagen");
+    };
+
+    /** Writes a shared part, or replaces the one of its name. */
+    const putPart = (id: string, part: DesignPart) => {
+      const room = roomOf(id);
+      room.doc.transact(() => room.doc.getMap<DesignPart>(PARTS).set(partKey(part.name), part), "collagen");
     };
 
     /** Where an AI is and what it does on a canvas, under its person's name.
@@ -373,7 +381,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
 
     const routes = HttpRouter.add("GET", "/_canvas/:id", socket);
 
-    return { list, get, find, create, proposals, screens, measureOf, propose, putScreen, presence, watching, met, parted, heard, routes } as const;
+    return { list, get, find, create, proposals, screens, parts, measureOf, propose, putScreen, putPart, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {
