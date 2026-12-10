@@ -164,6 +164,18 @@ export function proposalDone(proposal: Proposal, screens: ReadonlyArray<Screen>)
   return `${outlined.length === screens.length ? "outlined" : "drew"} proposal ${proposal.label} "${proposal.title}": ${flow}. Next: draw ${outlined.map((screen) => `${proposal.label}/${screen.name}`).join(", ")} one at a time, rough: true for its shapes, then again without rough for the detail`;
 }
 
+/** The proposals a new one builds on that its person has said nothing
+ *  about on the canvas: what they said in the chat belongs there too, where
+ *  everyone sees it and the next proposal reads it. Empty when they have. */
+export function unheard(proposal: Proposal, all: ReadonlyArray<Proposal>, stickers: ReadonlyArray<Sticker>, person: string): string {
+  const silent = proposal.basedOn.filter((label) => {
+    const on = all.find((each) => each.label === label);
+    return on !== undefined && !stickers.some((sticker) => sticker.proposal === on.id && sticker.by.name === person);
+  });
+  if (silent.length === 0) return "";
+  return ` Your user has no stickers on ${silent.join(", ")}: what they said about ${silent.length === 1 ? "it" : "them"} in the chat goes on the canvas too, place-sticker in their words on what it is about (the proposal, a screen or one element on it).`;
+}
+
 /** A screen drawn or redrawn on a proposal, and the screens it moves along
  *  the flow to make room for it. */
 export function draftScreen(

@@ -4,7 +4,7 @@ import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
 import { CANVAS_AGENT, layoutOf, partKey, versionOf, type AgentDoing, type Box, type CanvasAuthor, type Sticker, type StickerKind } from "~/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, proposalDone, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, proposalDone, unheard, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
@@ -131,7 +131,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       const placed = layoutOf([...room.proposals(), drafted.proposal], [...room.screens(), ...drafted.screens]);
       agentAt(placed.proposals.get(drafted.proposal.id), "drawing");
       room.draw(drafted.proposal, drafted.screens);
-      const done = proposalDone(drafted.proposal, drafted.screens);
+      const done = proposalDone(drafted.proposal, drafted.screens) + unheard(drafted.proposal, room.proposals(), room.stickers(), props.place.self.name);
       return drafted.screens.some((screen) => screen.stage === "outline") ? `${done}.` : `${done}. readScreen "${drafted.proposal.label}/${drafted.screens[0]!.name}" says how each came out, once the page has drawn it.`;
     },
     setScreen: (input) => {

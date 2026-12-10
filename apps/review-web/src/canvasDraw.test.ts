@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Proposal, Screen } from "./canvasData";
-import { draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, usesPart } from "./canvasDraw";
+import { draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, unheard, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -41,6 +41,18 @@ describe("drawing on a canvas", () => {
       "  A: the proposal: liked by Benjamin",
       '  A · Home: section.hero: liked by Kristian; not liked by Benjamin ("too loud"); Kristian says "what if it were half as tall?"',
     ]);
+  });
+
+  test("building on proposals your user has not stickered asks for what they said in the chat, only about those", () => {
+    let canvas = drawn([], [], { title: "One", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Two", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Both", basedOn: ["A", "B"], screens: [{ name: "Home", html }] });
+    const [first, , both] = canvas.proposals;
+    const liked = { id: "s", kind: "like" as const, by: { name: "Benjamin" }, color: "#000", proposal: first!.id, x: 0, y: 0, at: "1" };
+    expect(unheard(both!, canvas.proposals, [], "Benjamin")).toContain("no stickers on A, B");
+    expect(unheard(both!, canvas.proposals, [liked], "Benjamin")).toContain("no stickers on B:");
+    expect(unheard(both!, canvas.proposals, [liked], "Kristian")).toContain("no stickers on A, B");
+    expect(unheard(first!, canvas.proposals, [], "Benjamin")).toBe("");
   });
 
   test("building on a proposal that is not there is refused, naming the ones that are", () => {

@@ -61,7 +61,7 @@ import {
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, proposalDone, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1034,7 +1034,7 @@ const EDITS = Schema.optional(Schema.Array(Schema.Struct({ find: Schema.String, 
 
 export const ProposeDesign = Tool.make("propose-design", {
   description: [
-    "Draw one design proposal on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its screens go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. The answer says how each screen came out on the page: what is squeezed, sticking out or cut off, to fix with set-screen. Make several proposals that differ, one call each: people compare them, pick what they like from any of them, and the next proposal builds on those picks.",
+    "Draw one design proposal on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its screens go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. The answer says how each screen came out on the page: what is squeezed, sticking out or cut off, to fix with set-screen. Make several proposals that differ, one call each: people compare them, pick what they like from any of them, and the next proposal builds on those picks. When your user says in the chat what they think of a design, put it on the canvas before you draw on from it: place-sticker, in their words, on what it is about.",
     "A proposal gets its label from collagen: A, B, C when it starts fresh; one that builds on others ('basedOn': their labels) is labelled from them (A1, A2, AC1). 'note' says what it tries, or what it takes from each proposal it builds on.",
     ...DRAW_HOW,
   ].join("\n"),
@@ -3589,7 +3589,8 @@ const makeHandlers = Effect.gen(function* () {
         yield* canvasPresence(canvas.id, {});
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, screens.map((screen) => ({ proposal, screen })), opened === "opened" ? 10_000 : 4_000);
         const outlined = screens.every((screen) => screen.stage === "outline");
-        return [`${proposalDone(proposal, screens)} — on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}.${outlined ? "" : " How it came out:"}`, ...(outlined ? [] : report)].join("\n");
+        const ask = unheard(proposal, existing, canvases.stickers(canvas.id), by.name);
+        return [`${proposalDone(proposal, screens)} — on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}.${ask}${outlined ? "" : " How it came out:"}`, ...(outlined ? [] : report)].join("\n");
       }),
       "set-screen": Effect.fn("Mcp.setScreen")(function* (input: {
         canvas: string;

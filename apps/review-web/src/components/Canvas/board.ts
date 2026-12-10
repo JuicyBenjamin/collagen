@@ -78,7 +78,7 @@ export const board = definePrimitive({
       howToDraw: () => tools().howToDraw(),
       /** How one screen came out ("A/Home"): what is wrong, then its landmarks as measured; with design, its HTML and CSS. */
       readScreen: (screen: string, design?: boolean) => answer(tools().readScreen(screen, design === true)),
-      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, html?, css?, rough? }] }; a screen with no html is an outline, drawn after with setScreen. */
+      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, html?, css?, rough? }] }; a screen with no html is an outline, drawn after with setScreen. What your user said in the chat about a design goes on the canvas first: placeSticker, in their words. */
       proposeDesign: (input: unknown) => answer(tools().propose(input)),
       /** Draws, redraws or edits one screen of a proposal: { proposal, name, device?, theme?, height?, position?, html?, css?, edits?: [{ find, replace, in? }], rough?: its general shapes only, shown blurred until drawn without }. */
       setScreen: (input: unknown) => answer(tools().setScreen(input)),
