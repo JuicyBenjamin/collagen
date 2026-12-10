@@ -7,7 +7,8 @@ import { StickerMark } from "./Stickers";
 
 // The canvas's tools, in a column on its right: moving around, and stamping
 // likes and dislikes. A tool stays picked until another is, so one like
-// after another is a click each. Each has its key.
+// after another is a click each; picking it again, by key or press, goes
+// back to moving. Each has its key.
 
 export type CanvasTool = "move" | "like" | "dislike";
 
@@ -26,11 +27,12 @@ function MoveMark(): JSX.Element {
 }
 
 export function Tools(props: { readonly tool: CanvasTool; readonly onTool: (tool: CanvasTool) => void }): JSX.Element {
-  for (const each of TOOLS) useShortcut(each.key, () => props.onTool(each.tool));
+  const pick = (tool: CanvasTool) => props.onTool(tool === props.tool ? "move" : tool);
+  for (const each of TOOLS) useShortcut(each.key, () => pick(each.tool));
   useShortcut("escape", () => props.onTool("move"));
   return (
     <Toolbar orientation="vertical" aria-label="Tools" class="canvas-tools" data-no-pan>
-      <ToggleGroup value={[props.tool]} deselectable={false} orientation="vertical" aria-label="Tool" onValueChange={([value]) => value && props.onTool(value as CanvasTool)}>
+      <ToggleGroup value={[props.tool]} orientation="vertical" aria-label="Tool" onValueChange={([value]) => props.onTool((value as CanvasTool | undefined) ?? "move")}>
         <For each={TOOLS}>
           {(each) => {
             const hint = useShortcutHint(each.key);
