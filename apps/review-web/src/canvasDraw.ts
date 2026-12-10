@@ -193,7 +193,9 @@ export function draftScreen(
   const problem = sourceProblem(input.html, "html") ?? sourceProblem(input.css, "css");
   if (problem) return problem;
   if (!old && (input.edits?.length ?? 0) > 0) return `no screen "${input.name}" on ${proposal.label} to edit — its screens: ${flow.map((each) => each.name).join(", ") || "none"}`;
-  const source = { html: input.html ?? old?.html ?? "", css: input.css ?? old?.css ?? "" };
+  // a rough's CSS is the rough's: new HTML out of it starts its CSS afresh
+  const roughOut = old?.stage === "rough" && input.rough !== true && input.html !== undefined;
+  const source = { html: input.html ?? old?.html ?? "", css: input.css ?? (roughOut ? "" : (old?.css ?? "")) };
   const edited = editSource(source, input.edits ?? []);
   if (typeof edited === "string") return edited;
   if (edited.html.trim() === "") return "the screen needs its 'html'";

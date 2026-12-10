@@ -78,13 +78,18 @@ describe("drawing on a canvas", () => {
     expect(outlined.screens.map((screen) => [screen.name, screen.stage, screen.html])).toEqual([["Home", "outline", ""], ["Watch", "outline", ""]]);
     expect(proposalDone(outlined.proposal, outlined.screens)).toBe('outlined proposal A "Focus": Home → Watch. Next: draw A/Home, A/Watch one at a time, rough: true for its shapes, then again without rough for the detail');
 
-    const rough = draftScreen({ proposal: "A", name: "Home", html: "<main></main>", rough: true }, [outlined.proposal], outlined.screens, by, now);
+    const rough = draftScreen({ proposal: "A", name: "Home", html: "<main></main>", css: ".btn{background:grey}", rough: true }, [outlined.proposal], outlined.screens, by, now);
     if (typeof rough === "string") throw new Error(rough);
     expect([rough.screen.stage, rough.screen.order]).toEqual(["rough", 0]);
 
     const detailed = draftScreen({ proposal: "A", name: "Home", edits: [{ find: "<main></main>", replace: "<main>Saved for later</main>" }] }, [outlined.proposal], [rough.screen, outlined.screens[1]!], by, now);
     if (typeof detailed === "string") throw new Error(detailed);
     expect([detailed.screen.stage, detailed.screen.html]).toEqual([undefined, "<main>Saved for later</main>"]);
+
+    // new html for the detail leaves the rough's css behind
+    const redrawn = draftScreen({ proposal: "A", name: "Home", html: "<main><a class=btn>Save</a></main>" }, [outlined.proposal], [rough.screen, outlined.screens[1]!], by, now);
+    if (typeof redrawn === "string") throw new Error(redrawn);
+    expect(redrawn.screen.css ?? "").toBe("");
   });
 
   test("a screen is found as label/name, whatever the case", () => {
