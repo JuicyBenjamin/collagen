@@ -22,7 +22,7 @@ export function Card(props: { card: BoardCard; done: boolean }) {
         <span class="board-end">
           <Show when={props.card.design}>
             {(design) => (
-              <a class="board-design" href={design()} aria-label="Design" title="Design">
+              <a class="board-design" href={design()} aria-label="Canvas" title="Canvas">
                 <Palette size={14} />
               </a>
             )}

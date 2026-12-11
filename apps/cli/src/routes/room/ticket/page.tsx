@@ -255,7 +255,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
             return false;
           }}
         >
-          {(focused) => <SectionTitle title="design" note={`${design.name} · ${design.proposals} ${design.proposals === 1 ? "proposal" : "proposals"}`} focused={focused} />}
+          {(focused) => <SectionTitle title="canvas" note={`${design.name} · ${design.proposals} ${design.proposals === 1 ? "proposal" : "proposals"}`} focused={focused} />}
         </Focusable>
       ) : null}
 
