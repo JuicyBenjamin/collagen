@@ -12,7 +12,9 @@ import { labelOf, measurePage, nameOf, pageOf } from "../page";
 // AI that drew it to read back. A page measures a screen only when no
 // measure of this version of it is there yet. Hovering an element outlines
 // it with how it is written and its size; the frame takes no pointer, so
-// nothing in it is pressed and the canvas still pans.
+// nothing in it is pressed and the canvas still pans. While the person
+// plays, the page showing takes the pointer and the keys: its buttons press,
+// its fields take text, it scrolls, and nothing in it leaves the page.
 //
 // A screen being drawn in passes shows how far it has come: an outline is
 // its empty device, shimmering; a rough one is drawn blurred, and comes into
@@ -43,6 +45,8 @@ export function Screen(props: {
   readonly onMeasure: (measure: ScreenMeasure) => void;
   /** The frame the page is drawn in, for what is under a sticker put on it. */
   readonly onFrame: (frame: HTMLIFrameElement) => void;
+  /** Whether the person is using the screens rather than moving around them. */
+  readonly playing: boolean;
 }): JSX.Element {
   let view: HTMLDivElement | undefined;
   const frames: HTMLIFrameElement[] = [];
@@ -94,11 +98,27 @@ export function Screen(props: {
     setHeld((each) => each.map((old, at) => (at === index ? came : old)));
     setFront(index);
     props.onFrame(frame);
+    // a link would take the frame off its page: in play it goes nowhere, as nothing loads
+    frame.contentDocument?.addEventListener("click", (event) => {
+      // the frame's elements are of its own window: instanceof Element is false for them
+      const target = event.target as Element | null;
+      const link = typeof target?.closest === "function" ? target.closest("a[href]") : null;
+      if (link && !link.getAttribute("href")!.startsWith("#")) event.preventDefault();
+    });
+    // a key pressed in the page, outside its fields, is the canvas's: P, V, Esc still pick tools; Esc leaves a field too
+    frame.contentDocument?.addEventListener("keydown", (event) => {
+      const target = event.target as HTMLElement | null;
+      const typing = typeof target?.closest === "function" && target.closest("input, textarea, select, [contenteditable]") !== null;
+      if (typing && event.key !== "Escape") return;
+      if (typing) target!.blur();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, bubbles: true, cancelable: true }));
+    });
     settle = setTimeout(() => setUnder(null), FADE_MS + 50);
     // after fonts, so text is measured as it shows
     void frame.contentDocument?.fonts.ready.then(() => requestAnimationFrame(() => measure(frame, came.version)));
   };
   const hover = (event: PointerEvent) => {
+    if (props.playing) return setHovered(null);
     const document = shownFrame()?.contentDocument;
     if (!view || !document) return;
     const rect = view.getBoundingClientRect();
@@ -111,7 +131,7 @@ export function Screen(props: {
   };
 
   return (
-    <section class="canvas-screen" data-device={props.screen.device} data-stage={props.screen.stage} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
+    <section class="canvas-screen" data-playing={props.playing ? "" : undefined} data-device={props.screen.device} data-stage={props.screen.stage} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
       <h3 class="canvas-screen-name">{props.screen.name}</h3>
       {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
       <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
@@ -127,7 +147,7 @@ export function Screen(props: {
               class="canvas-screen-page"
               title={props.screen.name}
               sandbox="allow-same-origin"
-              tabindex={-1}
+              tabindex={props.playing && front() === index ? 0 : -1}
               aria-hidden={front() === index ? undefined : "true"}
               data-front={front() === index ? "" : undefined}
               data-under={under() === index ? "" : undefined}

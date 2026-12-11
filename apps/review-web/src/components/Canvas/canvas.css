@@ -310,6 +310,11 @@ body:has(.canvas) {
   pointer-events: none;
 }
 
+/* in play, the page showing is used as a page: pressed, typed in, scrolled */
+.canvas-screen[data-playing] .canvas-screen-page[data-front] {
+  pointer-events: auto;
+}
+
 /* the screen hovered paints over its neighbours: its tag may reach over them */
 .canvas-screen:has(.canvas-screen-hover) {
   z-index: 1;

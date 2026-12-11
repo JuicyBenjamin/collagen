@@ -257,7 +257,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     const handle = target?.closest<HTMLElement>("[data-sticker]");
     const moving = handle ? room.stickers().find((sticker) => sticker.id === handle.dataset.sticker) : undefined;
     const picked = tool();
-    const stamp = picked === "move" || target?.closest("[data-no-pan]") ? null : picked;
+    const stamp = picked === "move" || picked === "play" || target?.closest("[data-no-pan]") ? null : picked;
     const holds = moving?.kind ?? stamp;
     const at = pointer();
     if (!holds || !at) return;
@@ -289,7 +289,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     if (!at) return null;
     if (holding) return holding.moving && !holding.moved ? null : { kind: holding.kind, color: holding.moving?.color ?? props.place.self.color, held: true, at };
     const kind = tool();
-    return kind === "move" || overChrome() ? null : { kind, color: props.place.self.color, held: false, at };
+    return kind === "move" || kind === "play" || overChrome() ? null : { kind, color: props.place.self.color, held: false, at };
   });
 
   const mine = createMemo(() => [...new Set(room.others().filter((present) => present.agent && present.name === props.place.self.name).map((present) => present.agent!))]);
@@ -313,7 +313,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         <For each={proposals()}>{(proposal) => <Proposal proposal={proposal} box={layout().proposals.get(proposal.id)!} />}</For>
         {/* by id, so a redrawn screen keeps its frames and fades from its last pass to the new one */}
         <For each={screens()} keyed={(screen) => screen.id}>
-          {(screen) => <Screen screen={screen()} parts={room.parts()} box={layout().screens.get(screen().id)!} zoom={zoom()} measured={room.measureOf(screen().id)} onMeasure={(measure) => room.measure(screen().id, measure)} onFrame={(frame) => frames.set(screen().id, frame)} />}
+          {(screen) => <Screen screen={screen()} parts={room.parts()} box={layout().screens.get(screen().id)!} zoom={zoom()} measured={room.measureOf(screen().id)} onMeasure={(measure) => room.measure(screen().id, measure)} onFrame={(frame) => frames.set(screen().id, frame)} playing={tool() === "play"} />}
         </For>
         <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} onNote={write} />
         <Show when={writing()}>

@@ -5,19 +5,29 @@ import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
 import { Toolbar } from "@ui-sdk/solid/toolbar";
 import { StickerMark } from "./Stickers";
 
-// The canvas's tools, in a column on its right: moving around, stamping
+// The canvas's tools, in a column on its right: moving around, using the
+// screens as a person would (pressing, typing, scrolling in them), stamping
 // likes and dislikes, and pinning comments. A tool stays picked until another is, so one like
 // after another is a click each; picking it again, by key or press, goes
 // back to moving. Each has its key.
 
-export type CanvasTool = "move" | "like" | "dislike" | "comment";
+export type CanvasTool = "move" | "play" | "like" | "dislike" | "comment";
 
 const TOOLS: ReadonlyArray<{ readonly tool: CanvasTool; readonly label: string; readonly key: string }> = [
   { tool: "move", label: "Move", key: "v" },
+  { tool: "play", label: "Play", key: "p" },
   { tool: "like", label: "Like", key: "l" },
   { tool: "dislike", label: "Dislike", key: "d" },
   { tool: "comment", label: "Comment", key: "c" },
 ];
+
+function PlayMark(): JSX.Element {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+      <path d="M7 4.5v15a.5.5 0 0 0 .76.43l12.2-7.5a.5.5 0 0 0 0-.86L7.76 4.07A.5.5 0 0 0 7 4.5z" />
+    </svg>
+  );
+}
 
 function MoveMark(): JSX.Element {
   return (
@@ -39,7 +49,7 @@ export function Tools(props: { readonly tool: CanvasTool; readonly onTool: (tool
             const hint = useShortcutHint(each.key);
             return (
               <Toggle value={each.tool} class="canvas-tool" data-tool={each.tool} aria-label={each.label} aria-keyshortcuts={hint.ariaKeyshortcuts()} title={`${each.label} ${hint.text()}`}>
-                {each.tool === "move" ? <MoveMark /> : <StickerMark kind={each.tool} size={18} />}
+                {each.tool === "move" ? <MoveMark /> : each.tool === "play" ? <PlayMark /> : <StickerMark kind={each.tool} size={18} />}
                 <kbd class="canvas-tool-key" aria-hidden="true">
                   {hint.text()}
                 </kbd>
