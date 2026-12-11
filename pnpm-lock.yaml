@@ -120,8 +120,8 @@ importers:
         specifier: ^3.7.0
         version: 3.7.0(bare-events@2.9.1)(bare-url@2.4.5)
       hyperdht:
-        specifier: ^6.32.0
-        version: 6.33.2(bare-url@2.4.5)
+        specifier: 6.37.0
+        version: 6.37.0(bare-url@2.4.5)
       hyperswarm:
         specifier: ^4.17.0
         version: 4.17.0(bare-url@2.4.5)
@@ -275,8 +275,8 @@ importers:
         specifier: ^3.7.0
         version: 3.7.0(bare-events@2.9.1)(bare-url@2.4.5)
       hyperdht:
-        specifier: ^6.32.0
-        version: 6.33.2(bare-url@2.4.5)
+        specifier: 6.37.0
+        version: 6.37.0(bare-url@2.4.5)
       hyperswarm:
         specifier: ^4.17.0
         version: 4.17.0(bare-url@2.4.5)
@@ -3264,8 +3264,8 @@ packages:
   hyperdht-address@1.1.1:
     resolution: {integrity: sha512-Mu/+7SW2cwvHxMXswa5mOrhrS5BJyntViAuB25k8d8wNtA8eAPs4LaIq6TwN1SS/KQY02h1r+gM8cQeN/k360w==}
 
-  hyperdht@6.33.2:
-    resolution: {integrity: sha512-u7sj6qtHygAUNm9qjikZtqJt4Lvt4sNIVbjnV8tniqAgQXzLto/9UtlZe1G7Cz8Hl2JKxdwsEep0t+ELV4MrXQ==}
+  hyperdht@6.37.0:
+    resolution: {integrity: sha512-JWRcjdzygBJ8Gy9JZPanzTP0HW01yIpuyBXGKU/BjmAgE4FguPjbafAZkX3OGRzFpHXCNnX4Zx5+2sjohpw+Ag==}
     hasBin: true
 
   hyperschema@1.21.0:
@@ -7467,7 +7467,7 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  hyperdht@6.33.2(bare-url@2.4.5):
+  hyperdht@6.37.0(bare-url@2.4.5):
     dependencies:
       '@hyperswarm/secret-stream': 6.9.1(bare-events@2.9.1)(bare-url@2.4.5)
       b4a: 1.8.1
@@ -7510,7 +7510,7 @@ snapshots:
     dependencies:
       b4a: 1.8.1
       bare-events: 2.9.1
-      hyperdht: 6.33.2(bare-url@2.4.5)
+      hyperdht: 6.37.0(bare-url@2.4.5)
       safety-catch: 1.0.3
       shuffled-priority-queue: 2.1.0
       streamx: 2.28.0
