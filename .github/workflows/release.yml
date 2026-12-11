@@ -68,8 +68,17 @@ jobs:
           PR=$(printf '%s' "$PR_JSON" | jq -r .number)
           gh pr merge "$PR" --squash --auto --repo "$GITHUB_REPOSITORY" || gh pr merge "$PR" --squash --repo "$GITHUB_REPOSITORY"
 
-      # hop 2: the release commit landed → publish
+      # hop 2: the cli's version on main is not on npm yet → publish. Asked of
+      # npm, not of release-please: it tags a release only once, so a publish
+      # that failed (npm or sigstore down) is published by a rerun.
+      - name: unpublished?
+        id: npm
+        run: |
+          V=$(node -p "require('./apps/cli/package.json').version")
+          if [ -z "$(npm view "@collagen/cli@$V" version 2>/dev/null)" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
       - run: pnpm typecheck && pnpm test
-        if: ${{ steps.release.outputs['apps/cli--release_created'] == 'true' }}
+        if: ${{ steps.npm.outputs.publish == 'true' }}
       - run: pnpm release
-        if: ${{ steps.release.outputs['apps/cli--release_created'] == 'true' }}
+        if: ${{ steps.npm.outputs.publish == 'true' }}
