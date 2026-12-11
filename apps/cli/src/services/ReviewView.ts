@@ -601,16 +601,17 @@ export const ReviewRoutes = Layer.mergeAll(
         const handle = yield* roomByShort(room);
         const canvases = yield* Canvases;
         const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
-        if (!handle || found.length !== 1) return notFound("no such canvas in your rooms");
+        const opened = found.length === 1 ? found[0] : undefined;
+        if (!handle || !opened) return notFound("no such canvas in your rooms");
         // the ticket it designs, to go back to
-        const linked = canvases.ticketOf(found[0]!.id);
+        const linked = canvases.ticketOf(opened.id);
         const ticket = linked ? (yield* SubscriptionRef.get(handle.room.tickets)).get(linked) : undefined;
         return pageAt({
           page: "canvas",
           room: handle.id,
           roomShort: room!,
-          canvas: found[0]!.id,
-          name: found[0]!.name,
+          canvas: opened.id,
+          name: opened.name,
           self: yield* canvasSelf,
           ...(ticket ? { designs: { title: ticket.title ?? ticket.goal, path: ticketPath(handle.id, ticket.id) } } : {}),
         });

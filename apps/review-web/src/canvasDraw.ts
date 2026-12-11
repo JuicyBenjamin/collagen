@@ -123,18 +123,22 @@ export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Prop
     const problem = sourceProblem(screen.html, "html") ?? sourceProblem(screen.css, "css") ?? (typeof screen.html === "string" ? twiceNamed(screen.html) : null);
     if (problem) return `screens[${index}] "${screen.name}": ${problem}`;
   }
-  const basedOn: string[] = [];
+  const basedOn: Proposal[] = [];
   for (const label of input.basedOn ?? []) {
     const found = existing.find((each) => sameName(each.label, label));
     if (!found) return `no proposal "${label}" — there are ${existing.map((each) => each.label).join(", ") || "none"}`;
-    basedOn.push(found.label);
+    basedOn.push(found);
   }
   const proposal: Proposal = {
     id: crypto.randomUUID(),
-    label: nextLabel(existing, basedOn),
+    label: nextLabel(
+      existing,
+      basedOn.map((each) => each.label),
+    ),
     title: String(input.title ?? "").trim() || "Untitled",
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
-    basedOn,
+    // by id: a label can change when proposals drawn apart meet (canvasView)
+    basedOn: basedOn.map((each) => each.id),
     by,
     at: now.toISOString(),
   };
@@ -168,9 +172,9 @@ export function proposalDone(proposal: Proposal, screens: ReadonlyArray<Screen>)
  *  about on the canvas: what they said in the chat belongs there too, where
  *  everyone sees it and the next proposal reads it. Empty when they have. */
 export function unheard(proposal: Proposal, all: ReadonlyArray<Proposal>, stickers: ReadonlyArray<Sticker>, person: string): string {
-  const silent = proposal.basedOn.filter((label) => {
-    const on = all.find((each) => each.label === label);
-    return on !== undefined && !stickers.some((sticker) => sticker.proposal === on.id && sticker.by.name === person);
+  const silent = proposal.basedOn.flatMap((ref) => {
+    const on = all.find((each) => each.id === ref || each.label === ref);
+    return on !== undefined && !stickers.some((sticker) => sticker.proposal === on.id && sticker.by.name === person) ? [on.label] : [];
   });
   if (silent.length === 0) return "";
   return ` Your user has no stickers on ${silent.join(", ")}: what they said about ${silent.length === 1 ? "it" : "them"} in the chat goes on the canvas too, place-sticker in their words on what it is about (the proposal, a screen or one element on it).`;
@@ -234,7 +238,15 @@ export function draftPart(input: PartInput, parts: ReadonlyArray<DesignPart>, by
   if (!edited.html.trim() && !edited.css.trim()) return "a part needs its 'html', its 'css', or both";
   const named = twiceNamed(edited.html);
   if (named) return named;
-  const part: DesignPart = { name: old?.name ?? name, ...(edited.html.trim() ? { html: edited.html } : {}), ...ownCss(edited.css), by, at: now.toISOString() };
+  const part: DesignPart = {
+    id: old ? (old.id ?? partKey(old.name)) : crypto.randomUUID(),
+    name: old?.name ?? name,
+    ...(edited.html.trim() ? { html: edited.html } : {}),
+    ...ownCss(edited.css),
+    by,
+    at: now.toISOString(),
+    since: old?.since ?? old?.at ?? now.toISOString(),
+  };
   return { part, changed: old !== undefined };
 }
 

@@ -1,3 +1,4 @@
+import { Canvases } from "./Canvases";
 import { existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -139,11 +140,11 @@ const nextChanges = (ticketId: string): Stream.Stream<TicketNext, never, Rooms |
 /** The backend, on this instance's services. `definitions`: what each of
  *  collagen's tool definitions weighs, for the audit. */
 const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly chars: number }>) => Effect.gen(function* () {
-  const context = yield* Effect.context<Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs>();
+  const context = yield* Effect.context<Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs | Canvases>();
   const types = yield* ReviewTypes;
   const history = yield* MergeHistory;
   const store = yield* StateStore;
-  const on = <A, E>(effect: Effect.Effect<A, E, Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs>) => effect.pipe(Effect.provideContext(context), Effect.orDie);
+  const on = <A, E>(effect: Effect.Effect<A, E, Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs | Canvases>) => effect.pipe(Effect.provideContext(context), Effect.orDie);
   const chat = yield* ReviewChat;
   return {
     head: (ticketId) => (ticketIdOk(ticketId) ? on(reviewHead(ticketId)) : Effect.succeed(null)),

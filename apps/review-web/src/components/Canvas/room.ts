@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
+import { MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
@@ -57,9 +57,6 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const measureMap = doc.getMap<ScreenMeasure>(MEASURES);
   const partMap = doc.getMap<DesignPart>(PARTS);
   const stickerMap = doc.getMap<Sticker>(STICKERS);
-  const [proposals, setProposals] = createSignal<ReadonlyArray<Proposal>>([]);
-  const [screens, setScreens] = createSignal<ReadonlyArray<Screen>>([]);
-  const [parts, setParts] = createSignal<ReadonlyArray<DesignPart>>([]);
   const [stickers, setStickers] = createSignal<ReadonlyArray<Sticker>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
   const [connected, setConnected] = createSignal(false);
@@ -68,9 +65,19 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const seat = new awarenessProtocol.Awareness(new Y.Doc());
   seat.setLocalState(null);
 
-  proposalMap.observe(() => setProposals([...proposalMap.values()]));
-  screenMap.observe(() => setScreens([...screenMap.values()]));
-  partMap.observe(() => setParts([...partMap.values()]));
+  // what was drawn apart, as one canvas
+  const [view, setView] = createSignal(canvasView([], [], []));
+  const read = () =>
+    setView(
+      canvasView(
+        [...proposalMap.values()],
+        [...screenMap.values()],
+        [...partMap.entries()].map(([key, part]) => ({ ...part, id: part.id ?? key })),
+      ),
+    );
+  proposalMap.observe(read);
+  screenMap.observe(read);
+  partMap.observe(read);
   stickerMap.observe(() => setStickers([...stickerMap.values()]));
   awareness.on("change", () =>
     setOthers(
@@ -168,17 +175,17 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   connect();
 
   return {
-    proposals,
-    screens,
-    parts,
+    proposals: () => view().proposals,
+    screens: () => view().screens,
+    parts: () => view().parts,
     measureOf: (screenId) => measureMap.get(screenId),
     measure: (screenId, measure) => measureMap.set(screenId, measure),
     draw: (proposal, screens) =>
       doc.transact(() => {
         if (proposal) proposalMap.set(proposal.id, proposal);
-        for (const screen of screens) screenMap.set(screen.id, screen);
+        for (const screen of screens) screenMap.set(screen.id, boundScreen(screen, view().parts));
       }),
-    putPart: (part) => partMap.set(partKey(part.name), part),
+    putPart: (part) => partMap.set(part.id ?? partKey(part.name), part),
     stickers,
     putSticker: (sticker) => stickerMap.set(sticker.id, sticker),
     takeSticker: (id) => stickerMap.delete(id),

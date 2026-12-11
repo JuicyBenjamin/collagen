@@ -1007,7 +1007,7 @@ const notShown = (url: string) => `not measured: nobody has the canvas open — 
 
 export const OpenCanvas = Tool.make("open-canvas", {
   description:
-    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens the canvas that designs that ticket, making one named after it when there is none; with 'canvas' too, it links that canvas to the ticket. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens that ticket's canvas, one per ticket, making it when there is none; with 'canvas' too, that canvas goes into the ticket's canvas, everything on it kept. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
   parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String), ticket: Schema.optional(Schema.String), beside: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -3517,10 +3517,13 @@ const makeHandlers = Effect.gen(function* () {
         const tickets = ticketWanted ? [...all.values()].filter((each) => each.id.startsWith(ticketWanted) && visibleTo(each, all, identity.pubkey)) : [];
         if (ticketWanted && tickets.length !== 1) return `failed: ${tickets.length === 0 ? "no" : "more than one"} ticket "${input.ticket}" in this room — get-tickets lists them`;
         const ticket = tickets[0];
-        const designing = ticket && !wanted ? canvases.forTicket(roomId, ticket.id)[0] : undefined;
-        const canvas = wanted ? canvases.find(roomId, wanted) : (designing ?? canvases.create(roomId, input.name?.trim() || ticket?.title || "Canvas"));
-        if (!canvas) return `failed: no single canvas "${wanted}" in this room — it has ${canvases.list(roomId).map((each) => `"${each.name}" (${each.id.slice(0, 8)})`).join(", ") || "none"}`;
-        if (ticket && canvases.ticketOf(canvas.id) !== ticket.id) canvases.linkTicket(canvas.id, ticket.id);
+        const named = input.name?.trim() || ticket?.title || "Canvas";
+        const found = wanted ? canvases.find(roomId, wanted) : ticket ? canvases.forTicket(roomId, ticket.id, named) : canvases.create(roomId, named);
+        if (!found) return `failed: no single canvas "${wanted}" in this room — it has ${canvases.list(roomId).map((each) => `"${each.name}" (${each.id.slice(0, 8)})`).join(", ") || "none"}`;
+        const designs = canvases.ticketOf(found.id);
+        if (ticket && wanted && designs !== undefined && designs !== ticket.id) return `failed: canvas "${found.name}" designs ticket ${designs.slice(0, 8)}; a ticket has one canvas, and a canvas one ticket`;
+        // a canvas linked to a ticket goes into the ticket's canvas, one per ticket
+        const canvas = ticket && wanted && canvases.ticketOf(found.id) !== ticket.id ? canvases.linkTicket(found.id, ticket.id) : found;
         const seat = yield* canvasSeat;
         if (input.beside) besideChat.add(seat);
         else besideChat.delete(seat);
@@ -3954,8 +3957,8 @@ const makeHandlers = Effect.gen(function* () {
           const all = yield* SubscriptionRef.get(room.tickets);
           const ticket = all.get(input.ticketId);
           if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return `failed: no ticket ${input.ticketId} — check get-tickets`;
-          const designs = canvases.forTicket(roomId, ticket.id);
-          const designed = designs.length > 0 ? `\ndesigned on: ${designs.map((canvas) => `canvas "${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.proposals(canvas.id).length} proposals`).join("; ")} — get-canvas reads it, open-canvas with ticket opens it` : "";
+          const design = canvases.ofTicket(roomId, ticket.id);
+          const designed = design ? `\ndesigned on: canvas "${design.name}" (${design.id.slice(0, 8)}), ${canvases.proposals(design.id).length} proposals — get-canvas reads it, open-canvas with ticket opens it` : "";
           return toToon(yield* renderTicket(ticket)) + designed + (yield* notesFor(ticket));
         }).pipe(Effect.withSpan("Mcp.getTicket")),
     });

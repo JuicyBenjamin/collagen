@@ -1114,13 +1114,16 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .board-stacks { display: flex; flex-direction: column; gap: 10px; }
 /* a card on the page's panel, its edge the theme's line: DaisyUI's own base colours, which the page has no utilities for */
 .board-card { background: var(--color-base-100); border-color: var(--color-base-300); }
-.board-card-body { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; padding: 8px 12px; font-size: 14px; }
+.board-card-body { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 12px; font-size: 14px; }
 .board-kind { color: var(--faint); text-align: center; }
 .board-kind.epic { color: var(--kind-epic); }
 .board-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-quiet .board-title { color: var(--dim); }
 .board-who { color: var(--faint); font-size: 12.5px; white-space: nowrap; }
 .board-who.mine { color: var(--accent); }
+.board-end { display: flex; align-items: center; gap: 8px; align-self: center; }
+.board-design { display: inline-flex; color: var(--faint); }
+.board-design:hover { color: var(--fg); }
 /* a line of work, at rest: its latest card, the edges of those before it
    under it, and a line saying what they are; the pointer over it lights it
    a little. Clicked, it opens from the middle where it stands (its cards

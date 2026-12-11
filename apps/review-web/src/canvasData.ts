@@ -19,7 +19,7 @@ export const PROPOSALS = "proposals";
 export const SCREENS = "screens";
 /** How each screen came out, as a page measured it: what an AI reads back. */
 export const MEASURES = "measures";
-/** Parts the canvas's screens share, by name. */
+/** Parts the canvas's screens share, each under its own id. */
 export const PARTS = "parts";
 export const STICKERS = "stickers";
 
@@ -38,7 +38,8 @@ export interface Proposal {
   readonly title: string;
   /** What it tries, or what it takes from the proposals it builds on. */
   readonly note?: string;
-  /** Labels of the proposals it builds on. */
+  /** The proposals it builds on: their ids as kept, their labels as read
+   *  (canvasView); kept by label before labels could change. */
   readonly basedOn: ReadonlyArray<string>;
   readonly by: CanvasAuthor;
   /** UTC, ISO 8601. */
@@ -82,6 +83,9 @@ export interface Screen {
   readonly stage?: ScreenStage;
   /** The screen's own CSS, on top of the parts'. */
   readonly css?: string;
+  /** Which part each <part name="…"> in it was drawn with, by the part's
+   *  id: two parts of one name stay apart (canvasView). */
+  readonly parts?: Readonly<Record<string, string>>;
   readonly by: CanvasAuthor;
   readonly at: string;
 }
@@ -90,16 +94,121 @@ export interface Screen {
  *  <part name="…">. Its CSS applies to every screen on the canvas, so a part
  *  with CSS and no HTML is the canvas's stylesheet. */
 export interface DesignPart {
+  /** How it is kept; parts kept before ids are kept under partKey(name). */
+  readonly id?: string;
   readonly name: string;
   /** What <part name="…"> stands for; a <slot> in it takes what the <part> holds. */
   readonly html?: string;
   readonly css?: string;
   readonly by: CanvasAuthor;
+  /** When it was last written. */
   readonly at: string;
+  /** When it was first written: of two parts one name, the first keeps it. */
+  readonly since?: string;
 }
 
-/** How a part is kept: its name, whatever the case. */
+/** A part's name, whatever the case. */
 export const partKey = (name: string) => name.trim().toLowerCase();
+
+// --- one canvas out of what was drawn apart ---------------------------------
+//
+// Two people can draw on one canvas while apart, or two canvases can come
+// together (a ticket's canvas, Canvases). The document merges everything by
+// id; what people name stays theirs too: of two proposals given one label,
+// or two parts given one name, the first made keeps it and the other gets
+// the next free one, the same on every peer whatever order things arrive in.
+
+const madeFirst = (left: { readonly at: string; readonly id: string }, other: { readonly at: string; readonly id: string }) => left.at.localeCompare(other.at) || left.id.localeCompare(other.id);
+
+/** The label a proposal is made under: the next free letter when it starts
+ *  fresh, or what it builds on with the next number ("A1", "AC2"). */
+function freshLabel(basedOn: ReadonlyArray<string>, taken: ReadonlySet<string>): string {
+  if (basedOn.length === 0) {
+    for (let index = 0; ; index++) {
+      const label = index < 26 ? String.fromCharCode(65 + index) : `${String.fromCharCode(65 + (index % 26))}${Math.floor(index / 26)}`;
+      if (!taken.has(label)) return label;
+    }
+  }
+  // each letter once: on AB1, B and C is ABC, not ABBC
+  const stem = [...new Set(basedOn.flatMap((label) => [...label.replace(/\d+$/, "")]))].join("");
+  for (let number = 1; ; number++) if (!taken.has(`${stem}${number}`)) return `${stem}${number}`;
+}
+
+/** Proposals with a label each, and what they build on by label. In the
+ *  order they were made: the first keeps its label; one whose label is
+ *  taken, or that builds on one that had to change, is labelled afresh. */
+function labelled(proposals: ReadonlyArray<Proposal>): ReadonlyArray<Proposal> {
+  const ordered = [...proposals].sort(madeFirst);
+  // what they build on was kept by label once: the first under it
+  const keeper = new Map<string, string>();
+  for (const proposal of ordered) if (!keeper.has(proposal.label)) keeper.set(proposal.label, proposal.id);
+  const taken = new Set<string>();
+  const labels = new Map<string, string>();
+  const changed = new Set<string>();
+  for (const proposal of ordered) {
+    const basis = proposal.basedOn.map((ref) => (labels.has(ref) ? ref : (keeper.get(ref) ?? ref)));
+    const keeps = !taken.has(proposal.label) && !basis.some((id) => changed.has(id));
+    const label = keeps ? proposal.label : freshLabel(basis.map((id) => labels.get(id) ?? id), taken);
+    if (label !== proposal.label) changed.add(proposal.id);
+    taken.add(label);
+    labels.set(proposal.id, label);
+  }
+  return proposals.map((proposal) => ({
+    ...proposal,
+    label: labels.get(proposal.id)!,
+    basedOn: proposal.basedOn.map((ref) => labels.get(ref) ?? labels.get(keeper.get(ref) ?? "") ?? ref),
+  }));
+}
+
+/** Parts with a name each, and the names they had to give up, by id. */
+function named(parts: ReadonlyArray<DesignPart>): { parts: ReadonlyArray<DesignPart>; renamed: ReadonlyMap<string, string> } {
+  const ordered = [...parts].sort((left, other) => madeFirst({ at: left.since ?? left.at, id: left.id ?? "" }, { at: other.since ?? other.at, id: other.id ?? "" }));
+  const taken = new Set<string>();
+  const renamed = new Map<string, string>();
+  for (const part of ordered) {
+    let name = part.name;
+    for (let number = 2; taken.has(partKey(name)); number++) name = `${part.name}-${number}`;
+    taken.add(partKey(name));
+    if (name !== part.name) renamed.set(part.id ?? "", name);
+  }
+  return { parts: parts.map((part) => (renamed.has(part.id ?? "") ? { ...part, name: renamed.get(part.id ?? "")! } : part)), renamed };
+}
+
+const PART_TAG = /(<part\b[^>]*?\bname\s*=\s*["']?)([^"'\s>]+)/gi;
+
+/** A canvas as one: proposals and parts named apart, each screen drawn with
+ *  the parts it was drawn with. What both collagen and the page read. */
+export function canvasView(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): { proposals: ReadonlyArray<Proposal>; screens: ReadonlyArray<Screen>; parts: ReadonlyArray<DesignPart> } {
+  const apart = named(parts);
+  const nameOf = new Map(apart.parts.map((part) => [part.id ?? partKey(part.name), part.name]));
+  return {
+    proposals: labelled(proposals),
+    screens:
+      apart.renamed.size === 0
+        ? screens
+        : screens.map((screen) => {
+            const bound = screen.parts;
+            if (!bound) return screen;
+            const html = screen.html.replace(PART_TAG, (whole, head: string, name: string) => {
+              const id = bound[partKey(name)];
+              const now = id ? nameOf.get(id) : undefined;
+              return now && partKey(now) !== partKey(name) ? `${head}${now}` : whole;
+            });
+            return html === screen.html ? screen : { ...screen, html };
+          }),
+    parts: apart.parts,
+  };
+}
+
+/** A screen as it is kept: each part it uses tied to the part of that name now. */
+export function boundScreen(screen: Screen, parts: ReadonlyArray<DesignPart>): Screen {
+  const used = [...new Set([...screen.html.matchAll(PART_TAG)].map((match) => partKey(match[2]!)))];
+  const bound = Object.fromEntries(used.flatMap((name) => {
+    const part = parts.find((each) => partKey(each.name) === name);
+    return part ? [[name, part.id ?? partKey(part.name)]] : [];
+  }));
+  return Object.keys(bound).length === 0 ? screen : { ...screen, parts: bound };
+}
 
 // --- where everything goes ---------------------------------------------------
 
@@ -179,16 +288,10 @@ export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyAr
 /** The label a new proposal gets: the next free letter when it starts
  *  fresh, or what it builds on with the next number ("A1", "AC2"). */
 export function nextLabel(proposals: ReadonlyArray<Proposal>, basedOn: ReadonlyArray<string>): string {
-  const taken = new Set(proposals.map((proposal) => proposal.label));
-  if (basedOn.length === 0) {
-    for (let index = 0; ; index++) {
-      const label = index < 26 ? String.fromCharCode(65 + index) : `${String.fromCharCode(65 + (index % 26))}${Math.floor(index / 26)}`;
-      if (!taken.has(label)) return label;
-    }
-  }
-  // each letter once: on AB1, B and C is ABC, not ABBC
-  const stem = [...new Set(basedOn.flatMap((label) => [...label.replace(/\d+$/, "")]))].join("");
-  for (let number = 1; ; number++) if (!taken.has(`${stem}${number}`)) return `${stem}${number}`;
+  return freshLabel(
+    basedOn,
+    new Set(proposals.map((proposal) => proposal.label)),
+  );
 }
 
 // --- how a screen came out ---------------------------------------------------

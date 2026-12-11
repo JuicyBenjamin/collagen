@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schedule, Stream, SubscriptionRef } from "effect";
 import { diagnostics, type DiagnosticContext } from "../../../diagnostics";
 import { Attachments } from "../../../services/Attachments";
 import { Outbox } from "../../../services/Outbox";
@@ -9,6 +9,8 @@ import { runtimeAtom } from "../../../app/runtime";
 import { Harnesses } from "../../../services/Harness";
 import { Jobs } from "../../../services/Jobs";
 import { StateStore } from "../../../services/StateStore";
+import { Canvases } from "../../../services/Canvases";
+import { ReviewPages } from "../../../services/ReviewLive";
 
 /** Run one diagnostic from the registry with the params the page derived. */
 export const runDiagnosticAtom = runtimeAtom.fn(
@@ -31,5 +33,33 @@ export const runDiagnosticAtom = runtimeAtom.fn(
 export const takeStepAtom = runtimeAtom.fn(
   Effect.fnUntraced(function* ({ roomId, ticketId, stepId, title }: { roomId: string; ticketId: string; stepId: string; title: string }) {
     return yield* (yield* Outbox).tell({ roomId, to: "the room", title: `${title} · ${stepId} taken`, outgoing: { kind: "take", ticketId, stepId } });
+  }),
+);
+
+/** Each ticket's canvas, by the ticket's id: its name and how many
+ *  proposals it holds. A canvas is made from a chat, so it is read again. */
+export const designsAtom = runtimeAtom.atom(
+  Stream.unwrap(
+    Effect.gen(function* () {
+      const canvases = yield* Canvases;
+      const rooms = yield* Rooms;
+      const read = Effect.gen(function* () {
+        const designs: Record<string, { roomId: string; name: string; proposals: number }> = {};
+        for (const handle of yield* SubscriptionRef.get(rooms.handles)) {
+          for (const canvas of canvases.list(handle.id)) {
+            if (canvases.ticketOf(canvas.id) === canvas.id) designs[canvas.id] = { roomId: handle.id, name: canvas.name, proposals: canvases.proposals(canvas.id).length };
+          }
+        }
+        return designs;
+      });
+      return Stream.fromEffectSchedule(read, Schedule.spaced("2 seconds")).pipe(Stream.changesWith((first, second) => JSON.stringify(first) === JSON.stringify(second)));
+    }),
+  ),
+);
+
+/** A ticket's canvas, in the person's browser. */
+export const openDesignAtom = runtimeAtom.fn(
+  Effect.fnUntraced(function* ({ roomId, canvasId }: { roomId: string; canvasId: string }) {
+    yield* Effect.log(yield* (yield* ReviewPages).showCanvas(roomId, canvasId));
   }),
 );
