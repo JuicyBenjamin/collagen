@@ -91,6 +91,7 @@ export const boardChanges = (shortId: string): Stream.Stream<string, never, Room
       const handle = yield* roomNamed(shortId);
       if (!handle) return Stream.empty;
       const { room } = handle;
+      const canvases = yield* Canvases;
       const token = boardData(shortId).pipe(Effect.map((board) => createHash("sha1").update(JSON.stringify(board)).digest("hex")));
       const moved: Array<Stream.Stream<unknown>> = [
         SubscriptionRef.changes(room.tickets),
@@ -99,6 +100,7 @@ export const boardChanges = (shortId: string): Stream.Stream<string, never, Room
         SubscriptionRef.changes(room.members),
         SubscriptionRef.changes(room.meta),
         SubscriptionRef.changes(room.unseen),
+        SubscriptionRef.changes(canvases.kept),
       ];
       return Stream.mergeAll(moved, { concurrency: "unbounded" }).pipe(Stream.mapEffect(() => token), Stream.changes);
     }),

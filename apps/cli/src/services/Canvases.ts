@@ -119,6 +119,8 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
   Effect.gen(function* () {
     mkdirSync(dir, { recursive: true });
     const roomDir = (roomId: string) => join(dir, roomId);
+    /** Moves each time a canvas is kept, so what shows a ticket's canvas hears of a new one. */
+    const kept = yield* SubscriptionRef.make(0);
     // kept loose before rooms had folders: each goes into its room's
     for (const file of readdirSync(dir).filter((entry) => entry.endsWith(".json"))) {
       const canvas = readCanvas(join(dir, file));
@@ -166,6 +168,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       mkdirSync(roomDir(canvas.roomId), { recursive: true });
       writeAtomic(join(roomDir(canvas.roomId), `${canvas.id}.json`), JSON.stringify(canvas, null, 2));
       canvases.set(canvas.id, canvas);
+      Effect.runSync(SubscriptionRef.update(kept, (count) => count + 1));
     };
     /** A canvas's message, as the room carries it. */
     const frameOf = (canvas: Canvas, message: Uint8Array): Omit<CanvasFrame, "kind"> => ({
@@ -471,7 +474,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     // canvases linked to a ticket while collagen was not running
     for (const canvas of [...canvases.values()]) fold(canvas.id);
 
-    return { list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, presence, watching, met, parted, heard, routes } as const;
+    return { kept, list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {
