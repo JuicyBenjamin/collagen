@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.2-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.30.1-alpha...cli-v0.30.2-alpha) (2026-12-11)
+
+
+### Bug Fixes
+
+* **p2p:** peers on one LAN connect again ([1fffe97](https://github.com/JuicyBenjamin/collagen/commit/1fffe972c462754beb654d6322fd917c97bf0339))
+* **p2p:** pin hyperdht so it cannot bring a newer dht-rpc back ([ef55f1f](https://github.com/JuicyBenjamin/collagen/commit/ef55f1f5a0f2981594b1895ab6da45514549a06c))
+
 ## [0.30.1-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.30.0-alpha...cli-v0.30.1-alpha) (2026-12-08)
 
 
