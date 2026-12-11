@@ -784,6 +784,60 @@ export interface MergeProjects {
   readonly projects: ReadonlyArray<string>;
 }
 
+/** What an open pull request waits on, in one word. */
+export type PullState = "draft" | "changes requested" | "checks failing" | "approved" | "review" | "waiting";
+
+/** A collagen ticket an open pull request came from, or its review. */
+export interface PullTicket {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: MergeTicket["kind"];
+  readonly closed: boolean;
+}
+
+/** An open pull request: what it waits on, and its review tickets. */
+export interface OpenPull {
+  readonly number: number;
+  readonly url: string;
+  readonly title: string;
+  readonly branch: string;
+  /** its author's login on the host */
+  readonly author: string;
+  readonly mine: boolean;
+  readonly draft: boolean;
+  /** the reader is asked to review it */
+  readonly asked: boolean;
+  readonly state: PullState;
+  /** when it last moved, ISO */
+  readonly updated: string;
+  readonly reviews: ReadonlyArray<PullTicket>;
+}
+
+/** Open pull requests built on each other, as one: its parts bottom first,
+ *  the order they merge in — one, alone — and the collagen tickets they
+ *  came from, what each grew from first, reviews left out. */
+export interface PullStack {
+  readonly pulls: ReadonlyArray<OpenPull>;
+  readonly chain: ReadonlyArray<PullTicket>;
+  /** the address of the canvas one of its tickets is designed on, the first that has one */
+  readonly canvas?: string;
+}
+
+/** A project's open pull requests, newest stack first — or why they cannot be read. */
+export type ProjectPulls = { readonly project: string } & ({ readonly stacks: ReadonlyArray<PullStack> } | { readonly none: string });
+
+/** pullRequests(roomId, project, fresh) — one of a room's projects' open
+ *  pull requests, as the TUI's pull requests tab has them: the host's and
+ *  the room's tickets, read together. */
+export interface PullRequests {
+  readonly room: string;
+  /** the room's projects held here, in the reader's order: the page's tabs */
+  readonly projects: ReadonlyArray<string>;
+  readonly pulls: ProjectPulls;
+  /** when it was read, ISO */
+  readonly readAt: string;
+}
+
 /** A finding as the investigation page draws it: the kind the run picked. */
 export type AnswerBlockView =
   | { readonly kind: "verdict"; readonly verdict: "yes" | "no" | "partly"; readonly text: string }

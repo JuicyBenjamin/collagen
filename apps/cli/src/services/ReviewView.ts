@@ -501,6 +501,7 @@ const TYPES: Record<string, string> = {
 type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
+  | { readonly page: "pulls"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
 
@@ -552,6 +553,30 @@ export const ReviewRoutes = Layer.mergeAll(
         const { room } = yield* HttpRouter.params;
         const handle = yield* roomByShort(room);
         return handle ? pageAt({ page: "audit", room: handle.id, roomShort: room! }) : notFound("no such room");
+      }),
+    ),
+  ),
+  // a room's pull requests, which go on to a project's, and a project's
+  HttpRouter.add(
+    "GET",
+    "/room/:room/pulls",
+    local(() =>
+      Effect.gen(function* () {
+        const { room } = yield* HttpRouter.params;
+        const handle = yield* roomByShort(room);
+        return handle ? pageAt({ page: "pulls", room: handle.id, roomShort: room!, project: null }) : notFound("no such room");
+      }),
+    ),
+  ),
+  HttpRouter.add(
+    "GET",
+    "/room/:room/pulls/:project",
+    local(() =>
+      Effect.gen(function* () {
+        const { room, project } = yield* HttpRouter.params;
+        const handle = yield* roomByShort(room);
+        if (!handle || !projectNameOk(project)) return notFound("no such project");
+        return pageAt({ page: "pulls", room: handle.id, roomShort: room!, project });
       }),
     ),
   ),

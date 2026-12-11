@@ -5,6 +5,7 @@ import { githubLightTheme } from "@tanstack/highlight/themes/github-light";
 import { oneDarkProTheme } from "@tanstack/highlight/themes/one-dark-pro";
 import { App } from "./App";
 import { MergesApp, mergesPlace, MergesRoom } from "./Merges";
+import { PullsApp, pullsPlace, PullsRoom } from "./Pulls";
 import { Investigation, investigationPlace } from "./components/Investigation";
 import { Audit, auditPlace } from "./components/Audit";
 import { BoardApp, boardPlace } from "./components/Board";
@@ -32,16 +33,17 @@ themeNow.start();
 // one document for every page, under its room: /room/<room>/ticket/<ticket>
 // (the review or the investigation page, by the ticket's kind), /room/<room>/audit,
 // /room/<room>/merges/<project>, the room's /room/<room>/merges, which goes on
-// to a project's, and its board, /room/<room>/board — what it is, collagen
+// to a project's — the same for /room/<room>/pulls — and its board, /room/<room>/board — what it is, collagen
 // wrote into it (place.ts)
 const merges = mergesPlace;
+const pulls = pullsPlace;
 const investigation = investigationPlace;
 const audit = auditPlace;
 const board = boardPlace;
 // the canvas page alone brings Yjs and ui-sdk's look: loaded only there
 const CanvasApp = lazy(() => import("./components/Canvas").then((module) => ({ default: module.CanvasApp })));
 const canvas = place?.page === "canvas" ? place : null;
-if (merges === null && investigation === null && audit === null && board === null && canvas === null) {
+if (merges === null && pulls === null && investigation === null && audit === null && board === null && canvas === null) {
   startHandoff();
   settingsNow.start();
 }
@@ -59,6 +61,12 @@ render(
       <Audit roomId={audit} />
     ) : board !== null ? (
       <BoardApp roomShort={board} />
+    ) : pulls !== null ? (
+      pulls.project === null ? (
+        <PullsRoom roomId={pulls.room} />
+      ) : (
+        <PullsApp roomId={pulls.room} project={pulls.project} />
+      )
     ) : merges === null ? (
       <App />
     ) : merges.project === null ? (

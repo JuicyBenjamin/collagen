@@ -7,7 +7,7 @@ export interface TicketRoute {
   readonly ticketId: string;
   /** Where esc / ← go when it was opened from another ticket's page — an
    *  epic's — or from the merges tab or the board; from the list, the list. */
-  readonly back?: TicketRoute | "room/merges" | "room/board";
+  readonly back?: TicketRoute | "room/pulls" | "room/merges" | "room/board";
 }
 export interface TranscriptsRoute {
   readonly name: "room/transcripts";
@@ -68,7 +68,7 @@ export interface TranscriptRoute {
 /** Where the configured app can be. Plain routes are strings; a route with
  *  parameters is an object. `room/*` routes render inside the room layout
  *  (see routes/index.tsx for the table that maps each to its page). */
-export type Route = "settings" | SettingsRoute | GlobalSettingsRoute | "you" | "rename-room" | "new-room" | "room/overview" | "room/messages" | "room/outbox" | "room/merges" | "room/projects" | "room/board" | TicketRoute | TranscriptsRoute | TranscriptRoute | AttachRoute | ReviewRoute | PeopleRoute | WaitingRoute | LogRoute;
+export type Route = "settings" | SettingsRoute | GlobalSettingsRoute | "you" | "rename-room" | "new-room" | "room/overview" | "room/messages" | "room/outbox" | "room/pulls" | "room/merges" | "room/projects" | "room/board" | TicketRoute | TranscriptsRoute | TranscriptRoute | AttachRoute | ReviewRoute | PeopleRoute | WaitingRoute | LogRoute;
 
 export type RouteName = Route extends infer R ? (R extends string ? R : R extends { readonly name: infer N } ? N : never) : never;
 
@@ -79,7 +79,7 @@ const aside = (from: Route): Route => (typeof from === "object" && (from.name ==
 
 /** Constructors for the routes that carry parameters. */
 export const to = {
-  ticket: (ticketId: string, back?: TicketRoute | "room/merges" | "room/board"): Route => ({ name: "room/ticket", ticketId, ...(back ? { back } : {}) }),
+  ticket: (ticketId: string, back?: TicketRoute | "room/pulls" | "room/merges" | "room/board"): Route => ({ name: "room/ticket", ticketId, ...(back ? { back } : {}) }),
   transcripts: (subject: string, back: Route): Route => ({ name: "room/transcripts", subject, back }),
   transcript: (path: string, file: string, back: Route): Route => ({ name: "room/transcript", path, file, back }),
   attach: (ticketId: string, back: Route): Route => ({ name: "room/attach", ticketId, back }),

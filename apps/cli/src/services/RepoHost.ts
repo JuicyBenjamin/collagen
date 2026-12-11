@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { repoWebUrl } from "../lib/gitInfo";
 import { Data, Effect, Schema } from "effect";
 import type { CommentSpot, HostNote, HostReview, HostUser, HostWrite, LineComment, PullRequest, Verdict } from "@collagen/review-web/data";
-import { defaultMergeMethod, githubRepo, MergesAnswer, mergesPage, MERGES_QUERY, type MergesPage, parse, pickPull, PULL_FIELDS, pullNumberIn, READINESS_FIELDS, readComment, readComments, readConversation, readOutdated, readPull, readReadiness, readReviewComments, readReviews, readUser, refusal } from "../lib/github";
+import { defaultMergeMethod, githubRepo, MergesAnswer, mergesPage, MERGES_QUERY, type MergesPage, OPEN_FIELDS, parse, pickPull, PULL_FIELDS, pullNumberIn, READINESS_FIELDS, readComment, readComments, readConversation, readOpenPull, readOutdated, readPull, readReadiness, readReviewComments, readReviews, readUser, refusal } from "../lib/github";
 import type { HostReadiness } from "../lib/merging";
 import { HostAllowed } from "../lib/steering";
 
@@ -21,6 +21,15 @@ export type HostPull = PullRequest & {
   readonly fork?: true;
   /** once merged: the commit it went into its base as */
   readonly merged?: string;
+};
+
+/** An open pull request, as the pull requests list shows it: its checks
+ *  together, whether the person signed in is asked to review it, and when it
+ *  last moved. */
+export type HostOpenPull = HostPull & {
+  readonly checks: "passing" | "pending" | "failing" | "none";
+  readonly asked: boolean;
+  readonly updated: string;
 };
 
 /** A pull request merged into a branch: how it landed — a merge commit, a
@@ -90,6 +99,10 @@ export interface RepoHost {
   readonly conversation: (link: string, pull: number) => Effect.Effect<ReadonlyArray<HostNote>>;
   /** the repository's open pull requests, for the stack a branch sits in */
   readonly openPulls: (link: string) => Effect.Effect<ReadonlyArray<HostPull>>;
+  /** the repository's open pull requests for the pull requests list, as
+   *  `viewer` (the login signed in) sees them: theirs, and those they are
+   *  asked to review */
+  readonly openList: (link: string, viewer: string | undefined) => Effect.Effect<ReadonlyArray<HostOpenPull>, HostCliMissing | HostRefused>;
   /** one page of the pull requests merged into `base`, whatever kind of
    *  merge each was: the first, or the one after `after` */
   readonly mergesPage: (link: string, base: string, after: string | null) => Effect.Effect<MergesPage, HostCliMissing | HostRefused>;
@@ -238,6 +251,15 @@ export const github: RepoHost = {
       const ran = yield* runGh(["pr", "list", "--repo", `${repository.owner}/${repository.repo}`, "--state", "open", "--json", PULL_FIELDS, "--limit", "200"]);
       const list = ran.ok ? parse(ran.out) : null;
       return (Array.isArray(list) ? list : []).flatMap((item) => readPull(item, undefined) ?? []);
+    }),
+  openList: (link, viewer) =>
+    Effect.gen(function* () {
+      const repository = githubRepo(link)!;
+      const ran = yield* runGh(["pr", "list", "--repo", `${repository.owner}/${repository.repo}`, "--state", "open", "--json", OPEN_FIELDS, "--limit", "200"], 30_000);
+      if (ran.missing) return yield* new HostCliMissing();
+      if (!ran.ok) return yield* new HostRefused({ reason: refusal(ran.error) });
+      const list = parse(ran.out);
+      return (Array.isArray(list) ? list : []).flatMap((item) => readOpenPull(item, viewer) ?? []);
     }),
   mergesPage: (link, base, after) => {
     const repository = githubRepo(link)!;

@@ -1163,3 +1163,45 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .assistant-form .textarea { width: 100%; min-height: 0; resize: none; }
 .assistant-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .assistant-pick { width: auto; margin-right: auto; }
+
+/* the pull requests page: a card a stack, its parts' layers showing under
+   it as a deck while it is folded */
+.pulls-filter { display: flex; gap: 4px; margin-top: 20px; }
+.pulls-count { margin-left: 6px; color: var(--dim); font-size: 12px; }
+.pulls-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 14px; }
+.pulls-stack { position: relative; }
+.pulls-stack.deck { padding-bottom: 6px; }
+.pulls-stack.deck-3 { padding-bottom: 12px; }
+.pulls-stack.deck::before, .pulls-stack.deck-3::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 14px; border: 1px solid color-mix(in oklab, var(--color-base-content) 24%, var(--color-base-100)); border-top: 0; border-radius: 0 0 10px 10px; background: var(--color-base-100); }
+.pulls-stack.deck-3::before { left: 10px; right: 10px; bottom: 6px; }
+.pulls-stack.deck-3::after { left: 20px; right: 20px; bottom: 0; z-index: -1; }
+.pulls-card { position: relative; z-index: 1; background: var(--color-base-100); border-color: var(--color-base-300); }
+.pulls-card-body { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 14px; align-items: start; padding: 14px 16px; min-height: 104px; }
+.pulls-initial { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--dim); font-size: 12px; font-weight: 600; }
+.pulls-main { min-width: 0; }
+.pulls-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.pulls-title a, .pulls-fold { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; text-align: left; }
+.pulls-fold { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.pulls-title a:hover, .pulls-fold:hover { color: var(--accent); }
+.pulls-size { gap: 4px; }
+.pulls-meta { margin: 2px 0 0; color: var(--dim); font-size: 13px; }
+.pulls-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.pulls-ticket { gap: 5px; text-decoration: none; color: var(--fg); max-width: 100%; }
+.pulls-ticket:hover { color: var(--accent); }
+.pulls-ticket.closed { color: var(--dim); }
+.pulls-to { color: var(--dim); font-size: 12px; }
+.pulls-design { display: inline-flex; color: var(--dim); margin-left: 2px; }
+.pulls-design:hover { color: var(--fg); }
+.pulls-end { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; align-self: stretch; gap: 8px; }
+/* the page's own link colour is not a button's */
+.pulls-page a.btn-primary { color: var(--color-primary-content); }
+.pulls-state { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.pulls-sub { font-size: 12px; color: var(--dim); white-space: nowrap; }
+.pulls-parts { list-style: none; margin: 0; padding: 0 16px 8px 58px; }
+.pulls-part { display: grid; grid-template-columns: minmax(0, 1fr) 220px 140px; column-gap: 14px; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.pulls-part-title { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.pulls-part-title:hover { color: var(--accent); }
+.pulls-num { margin-left: 8px; color: var(--dim); font-size: 13px; }
+.pulls-part-review { min-width: 0; }
+.pulls-part-state { justify-self: end; }
+.pulls-drafts { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--dim); }
