@@ -72,6 +72,11 @@ const encodeEnvelope = Schema.encodeEffect(EnvelopeFromJson);
  * connection carrying frames for each. (Two DHT nodes announcing the same
  * key made the relayed handshakes land on the wrong node and connections
  * time out — see the 2026-09-07 entry in the docs' status page.)
+ *
+ * dht-rpc is pinned to 6.28.0 (package.json): from 6.29.0 peers on one LAN
+ * never connect — every dial between them fails, while peers elsewhere
+ * still connect. Bisected on 2026-12-11 against the office network; check
+ * two machines on one LAN before lifting the pin.
  */
 /** How the swarm stands now — what a person or an AI asking why a room is
  *  quiet needs (cli room-connection): its connections, whether this machine
