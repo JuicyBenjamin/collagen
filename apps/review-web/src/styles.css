@@ -150,14 +150,7 @@ section h2 { font-size: 19px; line-height: 1.35; margin: 0 0 14px; max-width: 72
    out right to left so the ellipsis falls on the left, the <bdi> inside keeping
    the characters in reading order; the whole path is in the title on hover */
 .hunk .file .path { direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.whole-toggle { font: 12px -apple-system, sans-serif; color: var(--dim); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
-.whole-toggle:hover { color: var(--accent); border-color: var(--accent); }
 /* a Markdown file's two readings, side by side: the one shown filled */
-.view-switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.view-switch button { font: 12px -apple-system, sans-serif; color: var(--dim); background: none; border: 0; padding: 1px 8px; cursor: pointer; white-space: nowrap; }
-.view-switch button + button { border-left: 1px solid var(--line); }
-.view-switch button:hover { color: var(--accent); }
-.view-switch button.on { color: var(--fg); background: color-mix(in srgb, var(--accent) 18%, transparent); cursor: default; }
 .whole-failed { margin: 0; padding: 6px 12px; font-size: 12.5px; color: var(--warn); border-bottom: 1px solid var(--line); }
 .since-note { margin: 0; padding: 6px 12px; font-size: 12.5px; color: var(--warn); border-bottom: 1px solid var(--line); }
 .since-add { color: var(--sign-add); font-weight: 600; }
@@ -205,8 +198,7 @@ section h2 { font-size: 19px; line-height: 1.35; margin: 0 0 14px; max-width: 72
 .unit-size { margin: 6px 0 0; font-size: 12.5px; color: var(--faint); }
 /* a group of repeated uses: one shown, the matching rest folded, one that differs flagged */
 .uses-of { margin: 6px 0 0; font-size: 13px; color: var(--dim); }
-.mark-uses { margin-left: 12px; font: 12px -apple-system, sans-serif; color: var(--accent); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 1px 8px; cursor: pointer; }
-.mark-uses:hover { border-color: var(--accent); }
+.mark-uses { margin-left: 12px; }
 .uses-rest { margin-bottom: 16px; }
 .uses-rest > summary { margin-bottom: 12px; font-size: 13px; color: var(--dim); cursor: pointer; user-select: none; }
 .differs { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--warn); }
@@ -277,8 +269,7 @@ td.t.asks.on-word { cursor: pointer; }
 
 tr.peek-row td { padding: 0; white-space: normal; background: var(--bg); }
 .peek { margin: 10px 12px; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--panel); font-size: 13.5px; }
-.peek-close { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: var(--faint); font-size: 18px; line-height: 1; cursor: pointer; }
-.peek-close:hover { color: var(--fg); }
+.peek-close { position: absolute; top: 6px; right: 6px; }
 .peek-one + .peek-one { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .peek-file { font: 12px ui-monospace, monospace; color: var(--faint); margin-bottom: 8px; padding-right: 24px; }
 .peek-where { font-family: -apple-system, sans-serif; }
@@ -287,15 +278,12 @@ tr.peek-row td { padding: 0; white-space: normal; background: var(--bg); }
 .peek-note { color: var(--dim); }
 .peek-code { margin: 0; font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow-x: auto; color: var(--th-token, var(--fg)); }
 .peek-n { display: inline-block; width: 3.5em; padding-right: 1em; text-align: right; color: var(--faint); user-select: none; }
-.peek-toggle { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--accent); font: 12.5px -apple-system, sans-serif; cursor: pointer; }
-.peek-toggle:hover { text-decoration: underline; }
+.peek-toggle { margin-top: 6px; font-size: 12.5px; }
 .peek-toggle:disabled { color: var(--faint); cursor: default; text-decoration: none; }
 .peek-rest { display: block; margin-top: 12px; }
 
 .banner { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--dim); font-size: 13.5px; }
 .banner span { flex: 1; }
-.banner-close { border: 0; background: none; color: var(--faint); font-size: 18px; line-height: 1; cursor: pointer; }
-.banner-close:hover { color: var(--fg); }
 .banner-notice { display: block; }
 
 /* the review on its host (GitHub): top right, beside where the code is */
@@ -365,7 +353,7 @@ button.reviewed:hover, .reviewed.on { background: color-mix(in srgb, var(--tone)
 /* GitHub's +: on the line under the pointer, at the code's left edge; press
    and drag (or shift-click another) for a block of lines, which stays marked */
 td.t { position: relative; }
-.add-comment { position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; padding: 0; border: 0; border-radius: 5px; background: var(--accent); color: var(--color-primary-content); font: 700 15px/20px -apple-system, sans-serif; text-align: center; cursor: pointer; opacity: 0; transition: opacity 80ms, transform 80ms; z-index: 1; }
+.add-comment { position: absolute; left: -11px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; min-height: 0; font-size: 15px; opacity: 0; transition: opacity 80ms, transform 80ms; z-index: 1; }
 tr:hover > td.t > .add-comment, tr.picked > td.t > .add-comment:focus-visible { opacity: 1; }
 .add-comment:hover { transform: translateY(-50%) scale(1.12); }
 /* asking the reader's AI about a line: beside the +, further out */
@@ -420,12 +408,7 @@ a.stack-step:hover { color: var(--accent); text-decoration: underline; }
 .strength-mark { font-size: 11px; font-weight: 600; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
 .strength-mark.wish { color: var(--accent); border-color: var(--accent); }
 .strength-mark.must { color: var(--sign-del); border-color: var(--sign-del); }
-.strengths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.strength-pick { font: 12px -apple-system, sans-serif; color: var(--dim); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; cursor: pointer; }
-.strength-pick:hover { color: var(--fg); }
-.strength-pick.on { color: var(--panel); background: var(--dim); border-color: var(--dim); }
-.strength-pick.wish.on { background: var(--accent); border-color: var(--accent); }
-.strength-pick.must.on { background: var(--sign-del); border-color: var(--sign-del); }
+.strengths { margin-top: 6px; }
 .translation-was { display: block; color: var(--dim); font-size: 0.9em; }
 .next-bar { display: grid; gap: 6px; margin-top: 14px; }
 .drafts-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); font-size: 13.5px; color: var(--fg); }
@@ -452,8 +435,6 @@ a.stack-step:hover { color: var(--accent); text-decoration: underline; }
 /* the approve button's colour, as its outline and words on a faint tint of it */
 .btn.accept-go { background: color-mix(in srgb, var(--kind-review) 14%, var(--panel)); border-color: var(--kind-review); color: var(--kind-review); }
 .btn.accept-go:hover { background: color-mix(in srgb, var(--kind-review) 24%, var(--panel)); border-color: var(--kind-review); }
-.accept-all { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
-.accept-all:hover { text-decoration: underline; }
 /* branches from the review's icon down to each ticket it grew from */
 .accept-parents { list-style: none; margin: 0 0 0 7px; padding: 0; display: grid; }
 .accept-parents > li { position: relative; padding: 4px 0 0 18px; }
@@ -725,8 +706,8 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .sk .hunk-group { background: var(--sk-block); }
 /* a pill or a button: its shape alone says something is there, its words
    are not drawn */
-.sk .chip, .sk .pull-chip, .sk .whole-toggle, .sk .sk-button { background: var(--sk-word); animation: sk-breathe 1.6s ease-in-out infinite; }
-.sk .chip .sk-w, .sk .pull-chip .sk-w, .sk .whole-toggle .sk-w, .sk .sk-button .sk-w { background: none; animation: none; }
+.sk .chip, .sk .pull-chip, .sk .sk-button { background: var(--sk-word); animation: sk-breathe 1.6s ease-in-out infinite; }
+.sk .chip .sk-w, .sk .pull-chip .sk-w, .sk .sk-button .sk-w { background: none; animation: none; }
 /* a box a part sits in (the host's section): the fainter shade */
 .host-activity.sk { background: var(--sk-block); }
 .sk .hunk .file, .sk tr td { background: none; }
@@ -736,7 +717,7 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .sk-icon { display: inline-block; width: 15px; height: 12px; }
 .sk a { pointer-events: none; }
 @keyframes sk-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sk .sk-w, .sk .bar, .sk .sk-avatar, .sk .chip, .sk .pull-chip, .sk .whole-toggle, .sk .sk-button { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sk .sk-w, .sk .bar, .sk .sk-avatar, .sk .chip, .sk .pull-chip, .sk .sk-button { animation: none; } }
 /* a part arriving (components/Arrives): its placeholder lies over it and is
    swept away, top left to bottom right — over the part's own box, no
    taller than the screen, so the sweep is seen on a long part too */
@@ -762,10 +743,10 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .arrives-ghost { display: none; } }
 
 /* the code, how it works and the tests: tabs under the header */
-.diff-tabs { display: flex; gap: 4px; margin: 28px 0 -20px; border-bottom: 1px solid var(--line); }
-.diff-tabs button { font: 14px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--dim); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 8px 14px; cursor: pointer; }
-.diff-tabs button:hover { color: var(--fg); }
-.diff-tabs button.on { color: var(--fg); border-bottom-color: var(--accent); font-weight: 600; }
+.diff-tabs { margin: 28px 0 -20px; border-bottom: 1px solid var(--line); }
+/* the pages load no reset: a tab that is a button drops the browser's own face, DaisyUI's tab gives it its look */
+button.tab { background: none; font: inherit; cursor: pointer; }
+button.link { background: none; border: 0; padding: 0; font: inherit; }
 .tab-count { margin-left: 4px; font-size: 12px; color: var(--faint); font-weight: 400; }
 
 /* how it works: a machine drawn once, the things running it moving through
@@ -776,11 +757,7 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .machine-title { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
 .machine-summary { margin: 0; font-size: 14px; color: var(--dim); }
 .machine-controls { flex: none; display: flex; gap: 8px; align-items: center; }
-.machine-modes { display: flex; padding: 2px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
-.machine-modes button, .machine-button { font: 13px -apple-system, BlinkMacSystemFont, sans-serif; color: var(--fg); background: none; border: 0; border-radius: 7px; padding: 6px 13px; cursor: pointer; }
-.machine-modes button.on { background: var(--accent); color: var(--bg); }
-.machine-button { border: 1px solid var(--line); border-radius: 9px; padding: 7px 13px; }
-.machine-button:hover { border-color: var(--accent); }
+
 .machine-scroll { overflow-x: auto; }
 .machine-stage { position: relative; }
 .machine-stage > * { position: absolute; }
@@ -1100,8 +1077,14 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .board-head > .header-corner { margin-left: auto; }
 /* the epic picker as wide as an epic's name, its menu under it on the page's raised surface, which has no utilities for it */
 .board-epic > .input { width: 20rem; }
-.board-epic-list { width: 20rem; max-height: 22rem; overflow-y: auto; flex-wrap: nowrap; margin-top: 4px; background: var(--color-base-200); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45); }
-.board-epic-list li > div { display: flex; gap: 10px; box-sizing: border-box; max-width: 100%; }
+.board-epic-list { width: 20rem; max-height: 22rem; overflow-y: auto; flex-wrap: nowrap; z-index: 20; background: var(--color-base-200); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45); }
+.board-epic-list[data-closed] { display: none; }
+/* ui-sdk's items are not the menu's li, so the menu's own item look is given them here */
+.board-epic-item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: var(--radius-field); cursor: pointer; }
+.board-epic-item[data-highlighted] { background: color-mix(in oklab, var(--color-base-content) 10%, transparent); }
+.board-epic-item[data-selected] { font-weight: 600; }
+.board-epic-none { padding: 6px 12px; color: var(--dim); }
+.board-epic-none:not([data-empty]) { display: none; }
 .board-epic-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 .board-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
 .board-kind-count { color: var(--faint); font-weight: 400; }

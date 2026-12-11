@@ -102,7 +102,7 @@ export function Accept(props: { head: ReviewPageHead; onDone: () => void }) {
             {/* the boxes' own column: "all" sits centred over them */}
             <span class="accept-slot">
               <Show when={parents().length > 1}>
-                <button type="button" class="accept-all" onClick={tickAll}>
+                <button type="button" class="link link-primary" onClick={tickAll}>
                   {allTicked() ? "none" : "all"}
                 </button>
               </Show>

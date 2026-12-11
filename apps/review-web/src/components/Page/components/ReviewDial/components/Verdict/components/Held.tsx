@@ -64,7 +64,7 @@ function Row(props: { comment: DraftView }) {
   };
   return (
     <li ref={row}>
-      <button type="button" class="link" onClick={go} title="Go to it">
+      <button type="button" class="link link-primary" onClick={go} title="Go to it">
         <code>{where(props.comment)}</code>
       </button>
       <span class="held-body" title={readStrength(props.comment.body).text}>{readStrength(props.comment.body).text}</span>

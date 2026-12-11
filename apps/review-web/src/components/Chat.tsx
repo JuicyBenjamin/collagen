@@ -201,7 +201,7 @@ function Panel(props: { placed: (element: HTMLElement) => void }) {
             New chat
           </button>
         </Show>
-        <button type="button" class="banner-close" aria-label="Close" onClick={() => chatNow.close()}>
+        <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Close" onClick={() => chatNow.close()}>
           ×
         </button>
       </div>

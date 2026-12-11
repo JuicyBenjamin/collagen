@@ -1,4 +1,5 @@
-import { createMemo, createSignal, For } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
+import { Choice } from "~/components/Choice";
 import { defineChart, dot, lineY } from "@tanstack/charts";
 import { decorative } from "@tanstack/charts/mark/decorative";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
@@ -112,19 +113,7 @@ export function PerCall(props: { calls: AuditPage["calls"] }) {
     <section class="audit-panel">
       <div class="audit-panel-head">
         <h2>Tokens per call</h2>
-        <div class="join">
-          <For each={tools()}>
-            {(tool) => (
-              <button
-                type="button"
-                class={["btn btn-xs join-item", { "btn-primary": tool === shown() }]}
-                onClick={() => setPicked(tool)}
-              >
-                {tool}
-              </button>
-            )}
-          </For>
-        </div>
+        <Choice label="Tool" size="xs" value={shown() ?? null} onChange={setPicked} options={tools().map((tool) => ({ value: tool, label: tool }))} />
       </div>
       <dl class="audit-facts">
         <div>

@@ -118,7 +118,7 @@ function Moved(props: { comment: DraftView }) {
     <Show when={!props.comment.outdated && hostNow.moved(props.comment)}>
       <p class="moved-note">
         Written at {props.comment.commit.slice(0, 7)} — the code has moved since, so these lines may not be the ones it meant.
-        <button type="button" class="link" onClick={() => void hostNow.keep(props.comment.id)} title="Keep it where its code stands now">
+        <button type="button" class="link link-primary" onClick={() => void hostNow.keep(props.comment.id)} title="Keep it where its code stands now">
           Keep it here
         </button>
       </p>
@@ -138,7 +138,7 @@ function OutdatedNote(props: { comment: LineComment | DraftView; keep?: boolean 
           <p class="moved-note">
             Outdated: it was on {outdated().was}, and {outdated().why}.
             <Show when={props.keep}>
-              <button type="button" class="link" onClick={() => void hostNow.keep(props.comment.id)} title="Keep it as a comment on the whole file">
+              <button type="button" class="link link-primary" onClick={() => void hostNow.keep(props.comment.id)} title="Keep it as a comment on the whole file">
                 Keep on the file
               </button>
             </Show>

@@ -178,7 +178,7 @@ export function Unit(props: {
               <p class="unit-size">
                 {usesCount(uses().differs)}
                 <Show when={unread().length > 0}>
-                  <button type="button" class="mark-uses" onClick={markSame}>
+                  <button type="button" class="btn btn-xs mark-uses" onClick={markSame}>
                     Mark {unread().length} viewed
                   </button>
                 </Show>
@@ -313,7 +313,7 @@ Unit.Skeleton = function Skeleton() {
                     <Masked>src/the/file.ts</Masked>
                   </span>
                   <span class="file-side">
-                    <span class="whole-toggle">
+                    <span class="btn btn-xs sk-button">
                       <Masked>Whole file</Masked>
                     </span>
                     <span class="mark-viewed">
