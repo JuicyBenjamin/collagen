@@ -1,7 +1,7 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { ago } from "~/when";
 import type { HostNote, HostReview, HostUser } from "~/data";
-import { enter, leave } from "~/fold";
+import { Fold } from "~/components/Fold";
 import { hostNow } from "~/hostNow";
 import { lastActivity } from "../lastActivity";
 import { Appear } from "~/components/Appear";
@@ -47,18 +47,6 @@ const AVATARS = 5;
 export function Said() {
   const host = hostNow.host;
   const [all, setAll] = createSignal(false);
-  // open is what the reader asked; shown keeps the conversation placed while it closes
-  const [open, setOpen] = createSignal(false);
-  const [shown, setShown] = createSignal(false);
-  let body: HTMLDivElement | undefined;
-  let toggled = false;
-  const toggle = async () => {
-    toggled = true;
-    if (!open()) return void (setOpen(true), setShown(true));
-    setOpen(false);
-    await leave(body);
-    if (!open()) setShown(false);
-  };
   const items = (): ReadonlyArray<Item> => {
     const activity = host();
     if (!activity) return [];
@@ -104,8 +92,8 @@ export function Said() {
             </button>
           </div>
           <Show when={items().length > 0}>
-            <button type="button" class="host-fold" aria-expanded={open() ? "true" : "false"} onClick={() => void toggle()}>
-              <span class="host-fold-mark">{open() ? "▾" : "▸"}</span>
+          <Fold>
+            <Fold.Trigger class="host-fold">
               <span class="host-avatars">
                 <For each={speakers().slice(0, AVATARS)}>
                   {(speaker) =>
@@ -123,15 +111,8 @@ export function Said() {
                 </Show>
               </span>
               <span>{counts()}</span>
-            </button>
-          </Show>
-          <Show when={shown()}>
-            <div
-              ref={(element) => {
-                body = element;
-                if (toggled) enter(element);
-              }}
-            >
+            </Fold.Trigger>
+            <Fold.Panel>
           <Show when={items().length > LATEST}>
             <button type="button" class="btn btn-xs host-earlier" onClick={() => setAll(!all())}>
               {all() ? "Show only the latest" : `Show ${items().length - LATEST} earlier`}
@@ -171,7 +152,8 @@ export function Said() {
                 )}
               </For>
             </ol>
-            </div>
+            </Fold.Panel>
+          </Fold>
           </Show>
         </section>
       )}

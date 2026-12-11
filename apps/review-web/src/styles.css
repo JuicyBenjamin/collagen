@@ -384,8 +384,6 @@ tr.thread-row td { padding: 0; white-space: normal; background: var(--bg); }
 .line-comment-link { margin-left: auto; color: var(--faint); font-size: 12px; }
 .line-comment .md { margin-top: 4px; }
 /* a comment in full, as its AI wrote it: one click away */
-.detail-toggle { margin-top: 4px; background: none; border: 0; padding: 0; font: 12px -apple-system, sans-serif; color: var(--faint); cursor: pointer; }
-.detail-toggle:hover { color: var(--fg); }
 .detail-body { padding-top: 4px; color: var(--dim); }
 .line-composer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
@@ -659,10 +657,6 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .lineage-item.review .lineage-name { font-weight: 600; }
 .lineage-item.closed:not(.review) .lineage-name { color: var(--dim); }
 .lineage-by { color: var(--dim); font-size: 13px; white-space: nowrap; }
-.lineage-why { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--dim); cursor: pointer; white-space: nowrap; }
-.lineage-why:hover { color: var(--accent); }
-.lineage-why svg { transition: transform 0.15s; }
-.lineage-why[aria-expanded="true"] svg { transform: rotate(90deg); }
 .lineage-item.review .lineage-why { color: var(--kind-review); }
 .lineage-decisions { display: grid; gap: 12px; padding: 4px 10px 10px 35px; }
 .lineage-decision p { margin: 0; overflow-wrap: anywhere; font-size: 14px; color: var(--dim); }
@@ -670,9 +664,7 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .lineage-decision blockquote { margin: 6px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--accent); color: var(--fg); font-size: 14px; font-style: italic; }
 .lineage-decision .lineage-decision-agent { margin-top: 4px; }
 /* the conversation folded: who said it, and how much */
-.host-fold { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 2px 0; font: 13px -apple-system, sans-serif; color: var(--dim); background: none; border: 0; cursor: pointer; }
-.host-fold:hover { color: var(--fg); }
-.host-fold-mark { font-size: 11px; width: 10px; }
+.host-fold { margin-top: 10px; }
 .host-avatars { display: inline-flex; align-items: center; }
 .host-avatars .avatar { margin-left: -5px; box-shadow: 0 0 0 2px var(--panel); background: var(--panel); }
 .host-avatars .avatar:first-child { margin-left: 0; }
@@ -937,9 +929,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .inv-sources > span { color: var(--faint); }
 .inv-sources a, .inv-sources code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
 .inv-more { border-top: 1px solid var(--line); padding-top: 10px; }
-.inv-more-toggle { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 14px; cursor: pointer; }
-.inv-caret { transition: transform 200ms; }
-.inv-caret.open { transform: rotate(180deg); }
 .inv-plain { white-space: pre-line; font-size: 14.5px; line-height: 1.7; margin-top: 8px; }
 .inv-questions { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-box); }
 .inv-questions .list-row { align-items: start; }
@@ -1165,7 +1154,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .pulls-main { min-width: 0; }
 .pulls-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
 .pulls-title a, .pulls-fold { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; text-align: left; }
-.pulls-fold { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.pulls-fold { font: inherit; }
 .pulls-title a:hover, .pulls-fold:hover { color: var(--accent); }
 .pulls-size { gap: 4px; }
 .pulls-meta { margin: 2px 0 0; color: var(--dim); font-size: 13px; }
@@ -1190,3 +1179,12 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .pulls-part-review { min-width: 0; }
 .pulls-part-state { justify-self: end; }
 .pulls-drafts { margin: 14px 0 0; text-align: center; font-size: 13px; color: var(--dim); }
+
+/* a fold (components/Fold): its chevron turns down open, its panel grows
+   open and shrinks closed; clipped only past its edge, so a focus ring shows */
+.fold-trigger { gap: 4px; }
+.fold-chevron { flex: none; transition: transform 150ms; }
+.fold-trigger[data-open] .fold-chevron { transform: rotate(90deg); }
+.fold-panel { height: var(--collapsible-panel-height); overflow: clip; overflow-clip-margin: 4px; transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms; }
+.fold-panel:is([data-starting-style], [data-ending-style]) { height: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .fold-chevron, .fold-panel { transition: none; } }
