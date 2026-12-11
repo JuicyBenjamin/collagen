@@ -10,7 +10,7 @@ import { showTab, tab } from "~/testsNow";
  *  when it has them. */
 export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyArray<TestFile>; lockfiles: ReadonlyArray<LockFile>; generated: ReadonlyArray<GeneratedFile>; translations: ReadonlyArray<TranslationSet>; migrations: ReadonlyArray<MigrationFile>; files: number; machine: boolean }) {
   return (
-    <div class="tabs" role="tablist">
+    <div class="diff-tabs" role="tablist">
       <button type="button" role="tab" aria-selected={tab() === "code" ? "true" : "false"} class={{ on: tab() === "code" }} onClick={() => showTab("code")}>
         Code <span class="tab-count">{props.files}</span>
       </button>

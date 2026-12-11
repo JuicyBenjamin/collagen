@@ -1,8 +1,10 @@
 import { createEffect, createMemo, createSignal, Errored, For, isPending, Loading, Show } from "solid-js";
 import { ago } from "./when";
+import { Choice } from "./components/Choice";
 import { Corner } from "./components/Corner";
 import { KindIcon } from "./components/KindIcon";
 import { Palette } from "./components/Icons";
+import { ProjectTabs } from "./components/ProjectTabs";
 import { place, pullsHref, ticketHref } from "./place";
 import { mergeProjects, pullRequests } from "./api";
 import { pullsShown, stackState, type PullFilter } from "./pullsShown";
@@ -127,31 +129,23 @@ function Page(props: { data: PullRequests; refreshing: boolean; refresh: () => v
         <p class="meta">
           {props.data.room}
           {"none" in props.data.pulls ? ` · ${props.data.pulls.none}` : ` · ${stacks().reduce((sum, stack) => sum + stack.pulls.length, 0)} open`}
-          {" · "}
-          <button type="button" class="btn btn-xs" disabled={props.refreshing} onClick={() => props.refresh()}>
-            {props.refreshing ? "refreshing…" : "refresh"}
-          </button>
         </p>
       </header>
-      <nav class="merges-projects" aria-label="Projects">
-        <For each={props.data.projects}>
-          {(project) => (
-            <a href={pullsHref(project)} class={{ on: project === props.data.pulls.project }} aria-current={project === props.data.pulls.project ? "page" : undefined}>
-              {project}
-            </a>
-          )}
-        </For>
-      </nav>
+      <ProjectTabs projects={props.data.projects} current={props.data.pulls.project} href={pullsHref}>
+        <ProjectTabs.Refresh refreshing={props.refreshing} refresh={props.refresh} />
+      </ProjectTabs>
       <Show when={"stacks" in props.data.pulls}>
-        <div role="group" aria-label="Show" class="pulls-filter">
-          <For each={[["all", "All"], ["asked", "Review requested"], ["mine", "Mine"]] as const}>
-            {([which, label]) => (
-              <button type="button" class={{ "btn btn-sm": true, "btn-ghost": filter() !== which, "btn-active": filter() === which }} aria-pressed={filter() === which ? "true" : "false"} onClick={() => setFilter(which)}>
-                {label}
-                <span class="pulls-count">{count(which)}</span>
-              </button>
-            )}
-          </For>
+        <div class="pulls-filter">
+          <Choice
+            label="Show"
+            value={filter()}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "All", count: count("all") },
+              { value: "asked", label: "Review requested", count: count("asked") },
+              { value: "mine", label: "Mine", count: count("mine") },
+            ]}
+          />
         </div>
         <Show when={shown().stacks.length > 0} fallback={<p class="merges-none">None open</p>}>
           <ul class="pulls-list">
@@ -220,7 +214,7 @@ function Stack(props: { stack: PullStack }) {
               <Chain tickets={size() === 1 ? [...props.stack.chain, ...bottom().reviews] : props.stack.chain} canvas={props.stack.canvas} />
             </Show>
           </div>
-          <div class="pulls-end">
+          <div class={{ "pulls-end": true, "pulls-end-split": !open() && size() > 1 }}>
             <Show when={!open()}>
               <State state={state()} url={(props.stack.pulls.find((pull) => pull.state === "review") ?? bottom()).url} />
               <Show when={size() > 1}>

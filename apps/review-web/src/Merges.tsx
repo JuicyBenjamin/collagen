@@ -10,6 +10,7 @@ import {
   Show,
 } from "solid-js";
 import { ago } from "./when";
+import { ProjectTabs } from "./components/ProjectTabs";
 import { Corner } from "./components/Corner";
 import { mergesHref, place, ticketHref } from "./place";
 import { KindIcon } from "./components/KindIcon";
@@ -188,30 +189,11 @@ function Page(props: {
               </>
             );
           })()}
-          {" · "}
-          <button
-            type="button"
-            class="btn btn-xs"
-            disabled={props.refreshing}
-            onClick={() => props.refresh()}
-          >
-            {props.refreshing ? "refreshing…" : "refresh"}
-          </button>
         </p>
       </header>
-      <nav class="merges-projects" aria-label="Projects">
-        <For each={props.data.projects}>
-          {(project) => (
-            <a
-              href={mergesHref(project)}
-              class={{ on: project === props.data.history.project }}
-              aria-current={project === props.data.history.project ? "page" : undefined}
-            >
-              {project}
-            </a>
-          )}
-        </For>
-      </nav>
+      <ProjectTabs projects={props.data.projects} current={props.data.history.project} href={mergesHref}>
+        <ProjectTabs.Refresh refreshing={props.refreshing} refresh={props.refresh} />
+      </ProjectTabs>
       <Project project={props.data.history} more={props.more} />
     </main>
   );
