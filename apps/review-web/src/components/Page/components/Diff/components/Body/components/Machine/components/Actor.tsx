@@ -16,9 +16,9 @@ export function Actor(props: {
     <div
       class={{ "machine-actor": true, moving: props.moving }}
       style={{
-        left: `calc(${columnLeft(props.stage, props.column)} + 10px)`,
+        "margin-left": `calc(${columnLeft(props.stage, props.column)} + 10px)`,
         width: `calc(${columnWidth(props.stage)} - 20px)`,
-        top: `${TOP + HEAD + props.row * ROW}px`,
+        "margin-top": `${TOP + HEAD + props.row * ROW}px`,
       }}
     >
       <span class="machine-actor-name">{props.name}</span>

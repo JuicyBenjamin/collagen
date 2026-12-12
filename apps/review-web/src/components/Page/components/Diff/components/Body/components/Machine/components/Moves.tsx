@@ -22,13 +22,13 @@ export function Moves(props: { moves: ReadonlyArray<Move>; columnOf: ReadonlyMap
       <For each={next()}>
         {(move) => (
           <>
-            <span class={{ "machine-move-label": true, ...kind(move) }} style={{ left: `calc(${gapLeft(props.stage, column(move.from))} + ${GAP / 2}px)`, top: "4px" }}>
+            <span class={{ "machine-move-label": true, ...kind(move) }} style={{ "margin-left": `calc(${gapLeft(props.stage, column(move.from))} + ${GAP / 2}px)`, "margin-top": "4px" }}>
               {move.on}
               <Show when={move.change === "new"}>
                 <span class="machine-tag new">new</span>
               </Show>
             </span>
-            <span class={{ "machine-arrow": true, ...kind(move) }} style={{ left: gapLeft(props.stage, column(move.from)), top: `${TOP + 24}px`, width: `${GAP - 4}px` }} />
+            <span class={{ "machine-arrow": true, ...kind(move) }} style={{ "margin-left": gapLeft(props.stage, column(move.from)), "margin-top": `${TOP + 24}px`, width: `${GAP - 4}px` }} />
           </>
         )}
       </For>
@@ -40,12 +40,12 @@ export function Moves(props: { moves: ReadonlyArray<Move>; columnOf: ReadonlyMap
           const left = () => Math.min(from(), to());
           return (
             <>
-              <span class={{ "machine-route down": true, ...kind(move) }} style={{ left: columnMiddle(props.stage, from()), top: `${props.bottom}px`, height: `${low() - props.bottom}px` }} />
-              <span class={{ "machine-route across": true, ...kind(move) }} style={{ left: columnMiddle(props.stage, left()), top: `${low()}px`, width: across(props.stage, Math.abs(to() - from())) }} />
-              <span class={{ "machine-route up": true, ...kind(move) }} style={{ left: columnMiddle(props.stage, to()), top: `${props.bottom + 2}px`, height: `${low() - props.bottom - 2}px` }} />
+              <span class={{ "machine-route down": true, ...kind(move) }} style={{ "margin-left": `calc(${columnMiddle(props.stage, from())} - 1px)`, "margin-top": `${props.bottom}px`, height: `${low() - props.bottom}px` }} />
+              <span class={{ "machine-route across": true, ...kind(move) }} style={{ "margin-left": columnMiddle(props.stage, left()), "margin-top": `${low()}px`, width: across(props.stage, Math.abs(to() - from())) }} />
+              <span class={{ "machine-route up": true, ...kind(move) }} style={{ "margin-left": `calc(${columnMiddle(props.stage, to())} - 1px)`, "margin-top": `${props.bottom + 2}px`, height: `${low() - props.bottom - 2}px` }} />
               <span
                 class={{ "machine-move-label": true, ...kind(move) }}
-                style={{ left: `calc(${columnMiddle(props.stage, left())} + ${across(props.stage, Math.abs(to() - from()))} / 2)`, top: `${low() - 19}px` }}
+                style={{ "margin-left": `calc(${columnMiddle(props.stage, left())} + ${across(props.stage, Math.abs(to() - from()))} / 2)`, "margin-top": `${low() - 19}px` }}
               >
                 {move.on}
                 <Show when={move.change}>

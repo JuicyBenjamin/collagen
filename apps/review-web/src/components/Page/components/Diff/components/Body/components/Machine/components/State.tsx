@@ -13,7 +13,7 @@ export function State(props: {
   return (
     <div
       class={{ "machine-state": true, removed: props.change === "removed" }}
-      style={{ left: columnLeft(props.stage, props.column), width: columnWidth(props.stage), top: `${TOP}px`, height: `${props.height}px` }}
+      style={{ "margin-left": columnLeft(props.stage, props.column), width: columnWidth(props.stage), "margin-top": `${TOP}px`, height: `${props.height}px` }}
     >
       <span class="machine-state-name">
         {props.state.name}
