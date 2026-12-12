@@ -5,8 +5,8 @@ import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
 // Everyone on the canvas, once: who is here and whose designs are on it.
 // Each is a daisyUI toggle button that shows or hides their column, their
 // count beside their name; one with nothing to show is disabled. The dot is
-// filled while they are here, a ring while they are away. Their agents
-// follow their name.
+// their colour, as on their cursor and their column. Their agents follow
+// their name.
 
 export interface Person {
   readonly key: string;
@@ -14,7 +14,6 @@ export interface Person {
   readonly color: string;
   /** their designs on the canvas */
   readonly designs: number;
-  readonly here: boolean;
   readonly agents: ReadonlyArray<string>;
 }
 
@@ -41,9 +40,8 @@ export function People(props: {
           <Toggle
             value={person.key}
             disabled={!props.toggles || person.designs === 0}
-            class={["btn btn-sm btn-ghost canvas-person", { away: !person.here }]}
+            class="btn btn-sm btn-ghost canvas-person"
             style={{ "--who": person.color }}
-            title={person.here ? undefined : "Away"}
           >
             {Name(person)}
           </Toggle>

@@ -76,8 +76,6 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const hide = (keys: ReadonlySet<string>) => {
     setTurnedOff(keys);
     localStorage.setItem(hiddenKey, JSON.stringify([...keys]));
-    // the view follows what is left in it
-    requestAnimationFrame(() => fit?.click());
   };
   /** Out of view: what the person turned off, and while a focus goes on, everyone else's. */
   const hidden = createMemo((): ReadonlySet<string> => (focusing() ? new Set(layout().columns.map((column) => column.drawer.key).filter((key) => key !== mineKey())) : turnedOff()));
@@ -104,6 +102,15 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const screens = createMemo(() => {
     const byId = new Map(room.screens().map((screen) => [screen.id, screen]));
     return [...layout().screens.keys()].flatMap((id) => byId.get(id) ?? []).filter((screen) => shownIds().has(screen.proposal));
+  });
+  /** The picks' row under the picks in view only: one turned off takes its stretch of the row with it. */
+  const picksRow = createMemo((): Box | undefined => {
+    const row = layout().picksRow;
+    if (!row) return undefined;
+    const boxes = [...layout().picks].filter(([key]) => !hidden().has(key)).flatMap(([, id]) => layout().proposals.get(id) ?? []);
+    if (boxes.length === 0) return undefined;
+    const left = Math.min(...boxes.map((box) => box.x));
+    return { ...row, x: left, width: Math.max(...boxes.map((box) => box.x + box.width)) - left };
   });
   /** What Fit brings into view: the columns showing. */
   const shownBounds = createMemo((): Box => {
@@ -372,14 +379,14 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   const everyone = createMemo((): ReadonlyArray<Person> => {
     const here = new Map(people().map((person) => [person.name, person]));
     const designs = (key: string) => room.proposals().filter((proposal) => whose()(proposal.by) === key).length;
-    const listed: Person[] = [{ key: mineKey(), name: props.place.self.name, color: props.place.self.color, designs: designs(mineKey()), here: true, agents: mine() }];
+    const listed: Person[] = [{ key: mineKey(), name: props.place.self.name, color: props.place.self.color, designs: designs(mineKey()), agents: mine() }];
     for (const column of layout().columns) {
       if (column.drawer.key === mineKey()) continue;
       const present = here.get(column.drawer.name);
       here.delete(column.drawer.name);
-      listed.push({ key: column.drawer.key, name: column.drawer.name, color: colorOf(column.drawer), designs: designs(column.drawer.key), here: present !== undefined, agents: present?.agents ?? [] });
+      listed.push({ key: column.drawer.key, name: column.drawer.name, color: colorOf(column.drawer), designs: designs(column.drawer.key), agents: present?.agents ?? [] });
     }
-    for (const [name, person] of here) listed.push({ key: name, name, color: person.color, designs: 0, here: true, agents: person.agents });
+    for (const [name, person] of here) listed.push({ key: name, name, color: person.color, designs: 0, agents: person.agents });
     return listed;
   });
 
@@ -399,19 +406,19 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       }}
     >
       <World>
-        {/* in a focus, the others' columns are out of sight, names and all */}
-        <For each={focusing() ? layout().columns.filter((column) => column.drawer.key === mineKey()) : layout().columns}>
+        {/* a column out of view, by a focus or turned off, goes names and all; the rest stay where they stand */}
+        <For each={layout().columns.filter((column) => !hidden().has(column.drawer.key))}>
           {(column) => (
-            <header class="canvas-column-head" data-hidden={hidden().has(column.drawer.key) ? "" : undefined} style={{ transform: `translate(${column.box.x}px, ${column.box.y}px)`, width: `${column.box.width}px`, height: `${COLUMN_HEAD}px`, "--who": colorOf(column.drawer), "--zoom": String(zoom()) }}>
+            <header class="canvas-column-head" style={{ transform: `translate(${column.box.x}px, ${column.box.y}px)`, width: `${column.box.width}px`, height: `${COLUMN_HEAD}px`, "--who": colorOf(column.drawer), "--zoom": String(zoom()) }}>
               <h2 class="canvas-column-name">{column.drawer.name}</h2>
-              <span class="canvas-column-count">{hidden().has(column.drawer.key) ? "hidden" : (() => {
+              <span class="canvas-column-count">{(() => {
                   const count = room.proposals().filter((proposal) => whose()(proposal.by) === column.drawer.key).length;
                   return count === 1 ? "1 design" : `${count} designs`;
                 })()}</span>
             </header>
           )}
         </For>
-        <Show when={layout().picksRow}>
+        <Show when={picksRow()}>
           {(row) => (
             <div class="canvas-picks-row" style={{ transform: `translate(${row().x - 160}px, ${row().y - 96}px)`, width: `${row().width + 320}px`, height: `${row().height + 208}px`, "--zoom": String(zoom()) }}>
               <span class="canvas-picks-row-name">Picks</span>

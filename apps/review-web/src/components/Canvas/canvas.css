@@ -99,19 +99,14 @@ body:has(.canvas) {
   white-space: nowrap;
 }
 
-/* the dot before a name: filled while they are here, a ring while away */
+/* the dot before a name: their colour */
 .canvas-person::before {
   content: "";
   flex: none;
-  box-sizing: border-box;
   width: calc(var(--spacing) * 2.25);
   height: calc(var(--spacing) * 2.25);
   border-radius: calc(infinity * 1px);
-  border: calc(var(--border) * 2) solid var(--who);
   background: var(--who);
-}
-.canvas-person.away::before {
-  background: none;
 }
 .canvas-person-count {
   color: var(--dim);
@@ -915,9 +910,6 @@ button.canvas-sticker-chip {
   padding-bottom: calc(var(--spacing) * 15);
   font-size: max(var(--text-7xl), calc(var(--text-xl) / var(--zoom)));
   pointer-events: none;
-}
-.canvas-column-head[data-hidden] {
-  opacity: 0.45;
 }
 .canvas-column-name {
   margin: 0;

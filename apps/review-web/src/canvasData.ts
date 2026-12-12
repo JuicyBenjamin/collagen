@@ -379,7 +379,8 @@ export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyAr
       top += height + PROPOSAL_GAP;
     }
     const height = top - PROPOSAL_GAP - shift;
-    columns.push({ drawer, box: { x: left, y: shift, width, height } });
+    // its name at the top of the canvas with everyone else's, however far down its pick moved its designs
+    columns.push({ drawer, box: { x: left, y: 0, width, height: shift + height } });
     bottom = Math.max(bottom, shift + height);
     left += width + COLUMN_GAP;
   }
