@@ -10,7 +10,7 @@ import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
 import { Proposal } from "./components/Proposal";
 import { Screen, type Source } from "./components/Screen";
-import { Drawers } from "./components/Drawers";
+import { People, type Person } from "./components/People";
 import { StickerGhost, Stickers, type Placed } from "./components/Stickers";
 import { Note } from "./components/Note";
 import { Tools, type CanvasTool } from "./components/Tools";
@@ -367,6 +367,20 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   });
 
   const mine = createMemo(() => [...new Set(room.others().filter((present) => present.agent && present.name === props.place.self.name).map((present) => present.agent!))]);
+  // you first, then whose columns stand next, then whoever is here without a design
+  const everyone = createMemo((): ReadonlyArray<Person> => {
+    const here = new Map(people().map((person) => [person.name, person]));
+    const designs = (key: string) => room.proposals().filter((proposal) => whose()(proposal.by) === key).length;
+    const listed: Person[] = [{ key: mineKey(), name: props.place.self.name, color: props.place.self.color, designs: designs(mineKey()), here: true, agents: mine() }];
+    for (const column of layout().columns) {
+      if (column.drawer.key === mineKey()) continue;
+      const present = here.get(column.drawer.name);
+      here.delete(column.drawer.name);
+      listed.push({ key: column.drawer.key, name: column.drawer.name, color: colorOf(column.drawer), designs: designs(column.drawer.key), here: present !== undefined, agents: present?.agents ?? [] });
+    }
+    for (const [name, person] of here) listed.push({ key: name, name, color: person.color, designs: 0, here: true, agents: person.agents });
+    return listed;
+  });
 
   return (
     <Board
@@ -459,27 +473,12 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             </a>
           )}
         </Show>
-        <Show when={layout().columns.length > 1 && !focusing()}>
-          <Drawers
-            drawers={layout().columns.map((column) => ({ key: column.drawer.key, name: column.drawer.name, color: colorOf(column.drawer), count: room.proposals().filter((proposal) => whose()(proposal.by) === column.drawer.key).length }))}
-            shown={layout().columns.map((column) => column.drawer.key).filter((key) => !hidden().has(key))}
-            onChange={(shown) => hide(new Set(layout().columns.map((column) => column.drawer.key).filter((key) => !shown.includes(key))))}
-          />
-        </Show>
-        <ul class="canvas-people" aria-label="Here">
-          <li style={{ "--who": props.place.self.color }}>
-            {props.place.self.name}
-            <For each={mine()}>{(agent) => <span class="canvas-agent">{agent}</span>}</For>
-          </li>
-          <For each={people()}>
-            {(person) => (
-              <li style={{ "--who": person.color }}>
-                {person.name}
-                <For each={person.agents}>{(agent) => <span class="canvas-agent">{agent}</span>}</For>
-              </li>
-            )}
-          </For>
-        </ul>
+        <People
+          people={everyone()}
+          toggles={layout().columns.length > 1 && !focusing()}
+          shown={layout().columns.map((column) => column.drawer.key).filter((key) => !hidden().has(key))}
+          onChange={(shown) => hide(new Set(layout().columns.map((column) => column.drawer.key).filter((key) => !shown.includes(key))))}
+        />
         <Show when={!room.connected()}>
           <span class="badge badge-warning">offline</span>
         </Show>

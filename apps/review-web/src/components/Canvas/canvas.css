@@ -94,26 +94,46 @@ body:has(.canvas) {
 
 .canvas-people {
   display: flex;
-  gap: 12px;
-  white-space: nowrap;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
-}
-
-.canvas-people li {
-  display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  white-space: nowrap;
 }
 
-.canvas-people li::before {
+/* a name and its dot: a toggle is a button only under the pointer, the bar's other buttons' size */
+.canvas-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--size, 2rem);
+  padding-inline: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.canvas-person::before {
   content: "";
-  width: 10px;
-  height: 10px;
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
+  border: 2px solid var(--who);
   background: var(--who);
+}
+.canvas-person.away::before {
+  background: none;
+}
+.canvas-person.btn:not(:hover, :focus-visible) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.canvas-person[aria-pressed="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.canvas-person-count {
+  color: var(--dim);
+  font-weight: 400;
 }
 
 .canvas-agent {
@@ -988,34 +1008,3 @@ button.canvas-sticker-chip {
   white-space: nowrap;
 }
 
-/* whose designs show */
-.canvas-drawers {
-  display: flex;
-  gap: 4px;
-}
-/* a name and its dot, a button only under the pointer: the bar's other buttons' size */
-.canvas-drawer {
-  gap: 8px;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-.canvas-drawer:not(:hover, :focus-visible) {
-  background: none;
-  border-color: transparent;
-  box-shadow: none;
-}
-.canvas-drawer::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--who);
-}
-.canvas-drawer[aria-pressed="false"] {
-  opacity: 0.5;
-  text-decoration: line-through;
-}
-.canvas-drawer-count {
-  color: var(--dim);
-  font-weight: 400;
-}
