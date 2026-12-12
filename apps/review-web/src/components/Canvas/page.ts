@@ -18,8 +18,8 @@ const BASE_CSS = `
 html, body { margin: 0; }
 body { min-height: 100vh; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; line-height: 1.4; background: Canvas; color: CanvasText; }
 [data-part] { display: contents; }
-[data-ph] { position: relative; display: block; overflow: hidden; background: linear-gradient(135deg, hsl(var(--ph-hue) 55% 62%), hsl(calc(var(--ph-hue) + 40) 58% 40%)); }
-[data-ph]::after { content: attr(data-ph); position: absolute; left: 8px; right: 8px; bottom: 6px; font: 500 11px/1.3 ui-sans-serif, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-ph] { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; background: linear-gradient(135deg, hsl(var(--ph-hue) 55% 62%), hsl(calc(var(--ph-hue) + 40) 58% 40%)); }
+[data-ph]::after { content: attr(data-ph); grid-area: 1 / 1; align-self: end; margin: 0 8px 6px; font: 500 11px/1.3 ui-sans-serif, system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 `;
 
 const escaped = (value: string) => value.replace(/[&<>"']/g, (letter) => `&#${letter.charCodeAt(0)};`);

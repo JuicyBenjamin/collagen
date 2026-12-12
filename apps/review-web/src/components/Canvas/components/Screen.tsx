@@ -205,21 +205,20 @@ export function Screen(props: {
           )}
         </For>
         <Show when={props.box.height > fold()}>
-          <div class="canvas-screen-fold" style={{ top: `${fold()}px` }}>
+          <div class="canvas-screen-fold" style={{ "margin-top": `${fold()}px` }}>
             <span>fold</span>
           </div>
         </Show>
+        <Show when={hovered()}>
+          {(element) => (
+            <div class="canvas-screen-hover" style={{ transform: `translate(${element().box.x}px, ${element().box.y}px)`, width: `${element().box.width}px`, height: `${element().box.height}px`, "--zoom": String(props.zoom) }}>
+              <span class="canvas-screen-hover-tag">
+                {element().name} · {Math.round(element().box.width)}×{Math.round(element().box.height)}
+              </span>
+            </div>
+          )}
+        </Show>
       </div>
-      {/* outside the viewport, which clips: its tag may reach past the screen's edge */}
-      <Show when={hovered()}>
-        {(element) => (
-          <div class="canvas-screen-hover" style={{ transform: `translate(${element().box.x}px, ${element().box.y + SCREEN_HEAD}px)`, width: `${element().box.width}px`, height: `${element().box.height}px`, "--zoom": String(props.zoom) }}>
-            <span class="canvas-screen-hover-tag">
-              {element().name} · {Math.round(element().box.width)}×{Math.round(element().box.height)}
-            </span>
-          </div>
-        )}
-      </Show>
     </section>
   );
 }

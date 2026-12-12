@@ -118,7 +118,7 @@ export const board = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({
-      attrs: () => ({ tabindex: "0", role: "application", style: css({ position: "relative", overflow: "clip", "touch-action": "none" }) }),
+      attrs: () => ({ tabindex: "0", role: "application", style: css({ overflow: "clip", "touch-action": "none" }) }),
       on: {
         wheel: (event, { api }) => api.viewport.wheel(event),
         // anywhere on the surface pans, screens included: they are pictures; buttons and what is marked data-no-pan are used
@@ -132,7 +132,7 @@ export const board = definePrimitive({
       bind: (element, { api }) => api.viewport.bindPan(element),
     }),
     world: slot({
-      attrs: () => ({ style: css({ position: "absolute", left: "0", top: "0", "pointer-events": "none" }) }),
+      attrs: () => ({ class: "canvas-world", style: css({ "pointer-events": "none" }) }),
       live: live((state, { api }) => ({ style: api.viewport.style(state) })),
     }),
     fit: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.fitAll() }),

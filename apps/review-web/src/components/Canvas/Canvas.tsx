@@ -421,6 +421,10 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
           {(screen) => <Screen screen={screen()} parts={room.parts()} box={layout().screens.get(screen().id)!} zoom={zoom()} measured={room.measureOf(screen().id)} onMeasure={(measure) => room.measure(screen().id, measure)} onFrame={(frame) => frames.set(screen().id, frame)} playing={tool() === "play"} sourceOf={sourceOf} />}
         </For>
         <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} onNote={write} />
+        <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
+        {/* in a focus, only your own: the others draw out of sight */}
+        <Cursors others={focusing() ? room.others().filter((present) => present.name === props.place.self.name) : room.others()} zoom={zoom()} />
+        {/* last: what you are writing is drawn over everything */}
         <Show when={writing()}>
           {(open) => (
             <>
@@ -445,9 +449,6 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             </>
           )}
         </Show>
-        <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
-        {/* in a focus, only your own: the others draw out of sight */}
-        <Cursors others={focusing() ? room.others().filter((present) => present.name === props.place.self.name) : room.others()} zoom={zoom()} />
       </World>
       <div class="canvas-bar" data-no-pan>
         <h1 class="canvas-name">{props.place.name}</h1>
