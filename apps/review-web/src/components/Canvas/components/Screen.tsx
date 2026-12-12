@@ -16,6 +16,9 @@ import { labelOf, measurePage, nameOf, pageOf } from "../page";
 // plays, the page showing takes the pointer and the keys: its buttons press,
 // its fields take text, it scrolls, and nothing in it leaves the page.
 //
+// What a screen took from someone else's proposal (data-from="K1") is
+// outlined in that person's colour and tagged with where it came from.
+//
 // A screen being drawn in passes shows how far it has come: an outline is
 // its empty device, shimmering; a rough one is drawn blurred, and comes into
 // focus when it is drawn in detail. Each new pass is drawn in a second frame
@@ -36,6 +39,18 @@ interface Hovered {
   readonly name: string;
 }
 
+/** A proposal something was taken from: its label, its maker and their colour. */
+export interface Source {
+  readonly label: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+interface Taken {
+  readonly box: Box;
+  readonly source: Source;
+}
+
 export function Screen(props: {
   readonly screen: ScreenData;
   readonly parts: ReadonlyArray<DesignPart>;
@@ -47,11 +62,24 @@ export function Screen(props: {
   readonly onFrame: (frame: HTMLIFrameElement) => void;
   /** Whether the person is using the screens rather than moving around them. */
   readonly playing: boolean;
+  /** The proposal a data-from names; none for one not on the canvas. */
+  readonly sourceOf: (label: string) => Source | undefined;
 }): JSX.Element {
   let view: HTMLDivElement | undefined;
   const frames: HTMLIFrameElement[] = [];
   const fold = () => DEVICES[props.screen.device].height;
   const [hovered, setHovered] = createSignal<Hovered | null>(null);
+  const [taken, setTaken] = createSignal<ReadonlyArray<Taken>>([]);
+  const findTaken = (frame: HTMLIFrameElement) => {
+    const marked = frame.contentDocument?.querySelectorAll<HTMLElement>("[data-from]") ?? [];
+    setTaken(
+      [...marked].flatMap((element) => {
+        const source = props.sourceOf(element.dataset.from ?? "");
+        const box = element.getBoundingClientRect();
+        return source && box.width > 0 ? [{ box: { x: box.left, y: box.top, width: box.width, height: box.height }, source }] : [];
+      }),
+    );
+  };
   const version = () => versionOf(props.screen, props.parts);
   // the frame showing, the one it is fading in over, and what each holds
   const [front, setFront] = createSignal<number | null>(null);
@@ -113,9 +141,20 @@ export function Screen(props: {
       if (typing) target!.blur();
       document.body.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, bubbles: true, cancelable: true }));
     });
+    // what it took moves with the page as it scrolls in play
+    let looking = 0;
+    frame.contentDocument?.addEventListener("scroll", () => {
+      cancelAnimationFrame(looking);
+      looking = requestAnimationFrame(() => findTaken(frame));
+    }, { capture: true });
     settle = setTimeout(() => setUnder(null), FADE_MS + 50);
     // after fonts, so text is measured as it shows
-    void frame.contentDocument?.fonts.ready.then(() => requestAnimationFrame(() => measure(frame, came.version)));
+    void frame.contentDocument?.fonts.ready.then(() =>
+      requestAnimationFrame(() => {
+        measure(frame, came.version);
+        findTaken(frame);
+      }),
+    );
   };
   const hover = (event: PointerEvent) => {
     if (props.playing) return setHovered(null);
@@ -154,6 +193,15 @@ export function Screen(props: {
               data-stage={held()[index]?.stage}
               onLoad={() => loaded(index)}
             />
+          )}
+        </For>
+        <For each={taken()}>
+          {(each) => (
+            <div class="canvas-screen-from" style={{ transform: `translate(${each.box.x}px, ${each.box.y}px)`, width: `${each.box.width}px`, height: `${each.box.height}px`, "--who": each.source.color, "--zoom": String(props.zoom) }}>
+              <span class="canvas-screen-from-tag" title={`From ${each.source.name}'s ${each.source.label}`}>
+                {each.source.label}
+              </span>
+            </div>
           )}
         </For>
         <Show when={props.box.height > fold()}>

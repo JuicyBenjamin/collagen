@@ -1,4 +1,4 @@
-import { DEVICES, NOTE_MAX, nextLabel, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
+import { DEVICES, NOTE_MAX, nextLabel, whoseOf, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
 
 // Drawing on a canvas and reading it back, the same wherever an AI does it:
 // through collagen's MCP tools (cli services/Mcp) or through the canvas
@@ -19,6 +19,7 @@ export const DRAW_HOW: ReadonlyArray<string> = [
   "Shared parts: set-part writes a part once (a top bar, a sidebar, a video card, a tab bar), and any screen puts it in with <part name=\"top-bar\"></part>. Attributes on <part> land on a wrapper around it (display: contents), so a part's CSS can vary on them ([data-part=sidebar][selected=history] .history); {{title}} in a part's HTML is the title attribute of the <part> that puts it in, so one card part draws every card (<part name=\"card\" title=\"…\" channel=\"…\"></part>); a <slot></slot> in a part takes what the <part> holds. Every part's CSS applies to every screen on the canvas: a part with only CSS is the canvas's stylesheet. Change a part and every screen using it changes.",
   "Draw the whole screen the way a designer would: its bars, navigation and real-looking content (names, titles, counts), not a few controls. People can also play it, pressing, typing and scrolling in it the way they would the real page: :hover, :focus, :checked, <details> and fields work, so give what can be pressed its states; no scripts run, nothing loads from the network. Inline SVG for icons; data-ph=\"Building a cabin\" on any box draws a picture placeholder with that label (give it a size or aspect-ratio).",
   "Small changes: 'edits' on set-screen and set-part, each { find, replace, in?: \"html\" | \"css\" }, where 'find' is text that occurs exactly once, rather than sending it all again.",
+  "A proposal is its maker's: B1, B2 for Benjamin, K1 for Kristian, each person's down a column of their own. To take from someone else's, propose your own on it (basedOn [\"K1\"]) and put data-from=\"K1\" on each element you took from it, so people see where it came from; you change only your own.",
   "Draw in passes, so people watch it come instead of waiting for all of it: first propose-design with each screen's name and device and no html, which puts up empty, named frames at once; then set-screen one screen at a time with rough: true, its general shapes (the blocks where its bars, navigation, cards and content sit, in their colours, hardly any text), shown blurred; then set-screen it again, or edits, without rough: the detail, and it comes into focus.",
 ];
 
@@ -109,6 +110,17 @@ export function usesPart(html: string, name: string, parts: ReadonlyArray<Design
   return reaches(html);
 }
 
+const FROM = /\bdata-from\s*=\s*["']?([^"'\s>]+)/gi;
+
+/** What a page says it took from other proposals: the labels its data-from name. */
+export const takenFrom = (html: string): ReadonlyArray<string> => [...new Set([...html.matchAll(FROM)].map((match) => match[1]!))];
+
+/** A data-from naming no proposal: what is wrong with it. */
+function fromProblem(html: string | undefined, proposals: ReadonlyArray<Proposal>): string | null {
+  const unknown = takenFrom(html ?? "").filter((label) => !proposals.some((proposal) => sameName(proposal.label, label)));
+  return unknown.length === 0 ? null : `data-from="${unknown[0]}": no such proposal — there are ${proposals.map((proposal) => proposal.label).join(", ")}`;
+}
+
 export const missingParts = (html: string, parts: ReadonlyArray<DesignPart>) => partsUsed(html).filter((name) => !parts.some((part) => partKey(part.name) === name));
 
 const stageOf = (screen: ScreenInput): { stage?: ScreenStage } => (!screen.html?.trim() ? { stage: "outline" } : screen.rough === true ? { stage: "rough" } : {});
@@ -120,7 +132,7 @@ export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Prop
   if (!Array.isArray(input.screens) || input.screens.length === 0) return "a proposal needs at least one screen";
   if (input.screens.length > MAX_FLOW) return `more than ${MAX_FLOW} screens — split the flow over proposals`;
   for (const [index, screen] of input.screens.entries()) {
-    const problem = sourceProblem(screen.html, "html") ?? sourceProblem(screen.css, "css") ?? (typeof screen.html === "string" ? twiceNamed(screen.html) : null);
+    const problem = sourceProblem(screen.html, "html") ?? sourceProblem(screen.css, "css") ?? (typeof screen.html === "string" ? (twiceNamed(screen.html) ?? fromProblem(screen.html, existing)) : null);
     if (problem) return `screens[${index}] "${screen.name}": ${problem}`;
   }
   const basedOn: Proposal[] = [];
@@ -131,10 +143,7 @@ export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Prop
   }
   const proposal: Proposal = {
     id: crypto.randomUUID(),
-    label: nextLabel(
-      existing,
-      basedOn.map((each) => each.label),
-    ),
+    label: nextLabel(existing, by, now.toISOString()),
     title: String(input.title ?? "").trim() || "Untitled",
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
     // by id: a label can change when proposals drawn apart meet (canvasView)
@@ -191,6 +200,8 @@ export function draftScreen(
 ): { proposal: Proposal; screen: Screen; moved: ReadonlyArray<Screen>; redrawn: boolean } | string {
   const proposal = proposals.find((each) => sameName(each.label, String(input.proposal ?? "")));
   if (!proposal) return `no proposal "${input.proposal}" — there are ${proposals.map((each) => each.label).join(", ") || "none"}`;
+  const whose = whoseOf(proposals);
+  if (whose(proposal.by) !== whose(by)) return `${proposal.label} is ${proposal.by.name}'s: propose your own on it (basedOn ["${proposal.label}"]), with data-from="${proposal.label}" on what you take`;
   const flow = screens.filter((screen) => screen.proposal === proposal.id);
   const old = flow.find((screen) => sameName(screen.name, String(input.name ?? "")));
   if (!old && flow.length >= MAX_FLOW) return `${proposal.label} has ${MAX_FLOW} screens already`;
@@ -203,7 +214,7 @@ export function draftScreen(
   const edited = editSource(source, input.edits ?? []);
   if (typeof edited === "string") return edited;
   if (edited.html.trim() === "") return "the screen needs its 'html'";
-  const named = twiceNamed(edited.html);
+  const named = twiceNamed(edited.html) ?? fromProblem(edited.html, proposals);
   if (named) return named;
   const position = input.position === undefined ? undefined : Math.max(0, Math.min(flow.length, Math.round(input.position)));
   // a new place in the flow moves the screens from there on along by one
@@ -290,17 +301,22 @@ export function screenVerdict(proposal: Proposal, screen: Screen, parts: Readonl
   return problems.length === 0 ? `${proposal.label} · ${screen.name}: fits` : [`${proposal.label} · ${screen.name}:`, ...problems].join("\n");
 }
 
-/** The proposal made last: what a person's feedback is about unless they say otherwise. */
-export function newestProposal(proposals: ReadonlyArray<Proposal>): Proposal | undefined {
-  return [...proposals].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
+/** The proposal made last: what a person's feedback is about unless they
+ *  say otherwise. Theirs, when 'reader' has any, since that is what they build on. */
+export function newestProposal(proposals: ReadonlyArray<Proposal>, reader?: CanvasAuthor): Proposal | undefined {
+  const whose = whoseOf(proposals);
+  const theirs = reader ? proposals.filter((proposal) => whose(proposal.by) === whose(reader)) : [];
+  return [...(theirs.length > 0 ? theirs : proposals)].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
 }
 
 /** What is on a canvas: its shared parts, then its proposals in the order
- *  they were made, each with its screens in flow order, then the stickers on
- *  the newest proposal; the older ones only counted, unless 'allStickers'. */
-export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>, allStickers = false): ReadonlyArray<string> {
-  const newest = newestProposal(proposals);
-  const shown = allStickers ? stickers : stickers.filter((sticker) => sticker.proposal === newest?.id);
+ *  they were made, each with its screens in flow order, then the stickers put
+ *  down since the reader's newest proposal, on it or on anyone's (what they
+ *  liked of others' is what they take); the older ones only counted, unless
+ *  'allStickers'. */
+export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>, reader: CanvasAuthor, allStickers = false): ReadonlyArray<string> {
+  const newest = newestProposal(proposals, reader);
+  const shown = allStickers || !newest ? stickers : stickers.filter((sticker) => sticker.proposal === newest.id || sticker.at > newest.at);
   const older = stickers.length - shown.length;
   const shared = [...parts].sort((left, other) => left.name.localeCompare(other.name));
   return [
@@ -310,7 +326,7 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
     ...[...proposals]
       .sort((left, other) => left.at.localeCompare(other.at))
       .flatMap((proposal) => [
-        `${proposal.label} "${proposal.title}"${proposal.basedOn.length > 0 ? ` on ${proposal.basedOn.join(", ")}` : ""}, by ${proposal.by.agent ? `${proposal.by.agent} for ${proposal.by.name}` : proposal.by.name}${proposal.note ? ` — ${proposal.note}` : ""}`,
+        `${proposal.label} "${proposal.title}"${proposal.basedOn.length > 0 ? ` on ${proposal.basedOn.join(", ")}` : ""}${takesLine(proposal, screens)}, by ${proposal.by.agent ? `${proposal.by.agent} for ${proposal.by.name}` : proposal.by.name}${proposal.note ? ` — ${proposal.note}` : ""}`,
         `  ${
           screens
             .filter((screen) => screen.proposal === proposal.id)
@@ -320,8 +336,14 @@ export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: Readonl
         }`,
       ]),
     ...stickerLines(shown, proposals, screens, parts),
-    ...(older > 0 ? [`${older} older stickers on earlier proposals: asked about ${newest?.label ?? "the newest"} unless your user names another; get-canvas with allStickers reads them`] : []),
+    ...(older > 0 ? [`${older} older stickers, from before ${newest?.label ?? "the newest"}: asked about since unless your user names another; get-canvas with allStickers reads them`] : []),
   ];
+}
+
+/** What a proposal's screens mark as taken from others: ", takes from K1". */
+function takesLine(proposal: Proposal, screens: ReadonlyArray<Screen>): string {
+  const taken = [...new Set(screens.filter((screen) => screen.proposal === proposal.id).flatMap((screen) => takenFrom(screen.html)))];
+  return taken.length > 0 ? `, takes from ${taken.join(", ")}` : "";
 }
 
 /** A part as it is written, for get-canvas with 'part'. */

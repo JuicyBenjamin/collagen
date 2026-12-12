@@ -2,11 +2,13 @@
 // document (cli services/Canvases) and drawn by the canvas page
 // (components/Canvas). This is what both sides agree on.
 //
-// A proposal is one take on a design: A, B, C when it starts fresh, or
-// named from the proposals it takes from when it builds on them (A1, A2 on
-// A; AC1 on A and C). That is all the history a canvas keeps: people look,
-// pick what they like from any of them, and the next take builds on that,
-// whenever it was made. Its screens are a flow: each a viewport of a
+// A proposal is one take on a design, by one person: theirs are a column of
+// their own on the canvas, labelled with their initial in the order they
+// made them (B1, B2 for Benjamin; K1 for Kristian). A take can build on any
+// others, anyone's, and mark what it took from them (data-from="K1"): that
+// is all the history a canvas keeps. People look, pick what they like from
+// any of them, and the next take builds on that, whenever it was made. Its
+// screens are a flow: each a viewport of a
 // device, left to right in the order a person meets them, no arrows: the
 // screens say how they follow on. A screen is HTML and CSS, the way a web
 // page is; parts a canvas shares (a top bar, a card) are written once and
@@ -28,12 +30,18 @@ export interface CanvasAuthor {
   readonly name: string;
   /** The AI that did it for them, as collagen names it ("Claude Code"). */
   readonly agent?: string;
+  /** The person's key: who they are, whatever they are called. Missing on
+   *  what was drawn before keys were kept. */
+  readonly key?: string;
+  /** Their colour, as their cursor has it. */
+  readonly color?: string;
 }
 
 /** One take on the design. */
 export interface Proposal {
   readonly id: string;
-  /** "A", "B" when it starts fresh; "A1", "AC1" when it builds on others. */
+  /** Its author's initial and its place among theirs: "B2". Kept as it was
+   *  made; read as canvasView labels it. */
   readonly label: string;
   readonly title: string;
   /** What it tries, or what it takes from the proposals it builds on. */
@@ -114,44 +122,72 @@ export const partKey = (name: string) => name.trim().toLowerCase();
 //
 // Two people can draw on one canvas while apart, or two canvases can come
 // together (a ticket's canvas, Canvases). The document merges everything by
-// id; what people name stays theirs too: of two proposals given one label,
-// or two parts given one name, the first made keeps it and the other gets
-// the next free one, the same on every peer whatever order things arrive in.
+// id; what people name stays theirs too: a proposal's label comes from whose
+// it is and when it came, and of two parts given one name the first made
+// keeps it and the other gets the next free one, the same on every peer
+// whatever order things arrive in.
 
 const madeFirst = (left: { readonly at: string; readonly id: string }, other: { readonly at: string; readonly id: string }) => left.at.localeCompare(other.at) || left.id.localeCompare(other.id);
 
-/** The label a proposal is made under: the next free letter when it starts
- *  fresh, or what it builds on with the next number ("A1", "AC2"). */
-function freshLabel(basedOn: ReadonlyArray<string>, taken: ReadonlySet<string>): string {
-  if (basedOn.length === 0) {
-    for (let index = 0; ; index++) {
-      const label = index < 26 ? String.fromCharCode(65 + index) : `${String.fromCharCode(65 + (index % 26))}${Math.floor(index / 26)}`;
-      if (!taken.has(label)) return label;
-    }
-  }
-  // each letter once: on AB1, B and C is ABC, not ABBC
-  const stem = [...new Set(basedOn.flatMap((label) => [...label.replace(/\d+$/, "")]))].join("");
-  for (let number = 1; ; number++) if (!taken.has(`${stem}${number}`)) return `${stem}${number}`;
+// --- whose it is ----------------------------------------------------------
+
+/** Who each thing is by, as one key: their key, or for what was drawn before
+ *  keys were kept, the key their name has elsewhere on the canvas. */
+export function whoseOf(proposals: ReadonlyArray<Proposal>): (by: CanvasAuthor) => string {
+  const keyOfName = new Map<string, string>();
+  for (const proposal of [...proposals].sort(madeFirst)) if (proposal.by.key && !keyOfName.has(proposal.by.name)) keyOfName.set(proposal.by.name, proposal.by.key);
+  return (by) => by.key ?? keyOfName.get(by.name) ?? `name:${by.name}`;
 }
 
-/** Proposals with a label each, and what they build on by label. In the
- *  order they were made: the first keeps its label; one whose label is
- *  taken, or that builds on one that had to change, is labelled afresh. */
+/** A person with proposals on a canvas. */
+export interface Drawer {
+  readonly key: string;
+  /** What they were called on their newest proposal. */
+  readonly name: string;
+  readonly color?: string;
+  /** What their proposals' labels start with: their initial, or as much of
+   *  their name as sets them apart from those who drew before them. */
+  readonly prefix: string;
+}
+
+const capital = (letters: string) => letters.charAt(0).toUpperCase() + letters.slice(1).toLowerCase();
+
+/** The people with proposals on a canvas, in the order they first drew. */
+export function drawersOf(proposals: ReadonlyArray<Proposal>): ReadonlyArray<Drawer> {
+  const whose = whoseOf(proposals);
+  const found = new Map<string, { name: string; color?: string }>();
+  for (const proposal of [...proposals].sort(madeFirst)) {
+    const key = whose(proposal.by);
+    const known = found.get(key);
+    found.set(key, { name: proposal.by.name, ...((proposal.by.color ?? known?.color) ? { color: proposal.by.color ?? known?.color } : {}) });
+  }
+  const taken = new Set<string>();
+  return [...found].map(([key, person]) => {
+    const letters = [...person.name].filter((char) => /\p{L}/u.test(char)).join("") || "X";
+    let prefix = "";
+    for (let length = 1; length <= letters.length && (prefix === "" || taken.has(prefix)); length++) prefix = capital(letters.slice(0, length));
+    while (taken.has(prefix)) prefix += "x";
+    taken.add(prefix);
+    return { key, ...person, prefix };
+  });
+}
+
+/** Proposals labelled by whose they are and when they came (B1, B2, K1),
+ *  and what they build on by those labels. */
 function labelled(proposals: ReadonlyArray<Proposal>): ReadonlyArray<Proposal> {
+  const whose = whoseOf(proposals);
+  const prefix = new Map(drawersOf(proposals).map((drawer) => [drawer.key, drawer.prefix]));
   const ordered = [...proposals].sort(madeFirst);
-  // what they build on was kept by label once: the first under it
+  // what they build on was once kept by label: the first made under it
   const keeper = new Map<string, string>();
   for (const proposal of ordered) if (!keeper.has(proposal.label)) keeper.set(proposal.label, proposal.id);
-  const taken = new Set<string>();
+  const counts = new Map<string, number>();
   const labels = new Map<string, string>();
-  const changed = new Set<string>();
   for (const proposal of ordered) {
-    const basis = proposal.basedOn.map((ref) => (labels.has(ref) ? ref : (keeper.get(ref) ?? ref)));
-    const keeps = !taken.has(proposal.label) && !basis.some((id) => changed.has(id));
-    const label = keeps ? proposal.label : freshLabel(basis.map((id) => labels.get(id) ?? id), taken);
-    if (label !== proposal.label) changed.add(proposal.id);
-    taken.add(label);
-    labels.set(proposal.id, label);
+    const key = whose(proposal.by);
+    const number = (counts.get(key) ?? 0) + 1;
+    counts.set(key, number);
+    labels.set(proposal.id, `${prefix.get(key)}${number}`);
   }
   return proposals.map((proposal) => ({
     ...proposal,
@@ -228,70 +264,74 @@ export interface Box {
   readonly height: number;
 }
 
+/** A person's column: their name above, their proposals down it. */
+export interface Column {
+  readonly drawer: Drawer;
+  readonly box: Box;
+}
+
 export interface Layout {
   readonly proposals: ReadonlyMap<string, Box>;
   /** The screen's viewport; its name sits SCREEN_HEAD above it. */
   readonly screens: ReadonlyMap<string, Box>;
+  readonly columns: ReadonlyArray<Column>;
   readonly bounds: Box;
 }
 
-/** How wide a row of proposals runs before the next one starts a row of
- *  its own: about four desktop screens, or the widest flow if that is wider. */
-export const ROW_WIDTH = 4 * DEVICES.desktop.width + 3 * SCREEN_GAP;
+/** Above a person's column: their name. */
+export const COLUMN_HEAD = 260;
+/** Between one person's column and the next. */
+export const COLUMN_GAP = 720;
 
-/** Where every proposal and screen of a canvas goes: proposals in the order
- *  they were made, side by side while a row has room, each one's screens
- *  left to right. */
+/** Where every proposal and screen of a canvas goes: a column per person,
+ *  in the order they first drew, their proposals down it in the order they
+ *  made them, each one's screens left to right. */
 export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>): Layout {
   const flows = new Map<string, Screen[]>();
   for (const screen of screens) flows.set(screen.proposal, [...(flows.get(screen.proposal) ?? []), screen]);
-  const sized = [...proposals]
-    .sort((left, other) => left.at.localeCompare(other.at) || left.id.localeCompare(other.id))
-    .map((proposal) => {
-      const flow = (flows.get(proposal.id) ?? []).sort((left, other) => left.order - other.order || left.at.localeCompare(other.at));
-      const widths = flow.map((screen) => DEVICES[screen.device].width);
-      const tallest = Math.max(0, ...flow.map((screen) => Math.max(DEVICES[screen.device].height, screen.height ?? 0)));
-      return {
-        proposal,
-        flow,
-        width: Math.max(widths.reduce((sum, width) => sum + width, 0) + SCREEN_GAP * Math.max(0, widths.length - 1), DEVICES.desktop.width),
-        height: PROPOSAL_HEAD + SCREEN_HEAD + (tallest || DEVICES.desktop.height / 2),
-      };
-    });
-  const rowWidth = Math.max(ROW_WIDTH, ...sized.map((each) => each.width));
+  const whose = whoseOf(proposals);
+  const sizedOf = (proposal: Proposal) => {
+    const flow = (flows.get(proposal.id) ?? []).sort((left, other) => left.order - other.order || left.at.localeCompare(other.at));
+    const widths = flow.map((screen) => DEVICES[screen.device].width);
+    const tallest = Math.max(0, ...flow.map((screen) => Math.max(DEVICES[screen.device].height, screen.height ?? 0)));
+    return {
+      proposal,
+      flow,
+      width: Math.max(widths.reduce((sum, width) => sum + width, 0) + SCREEN_GAP * Math.max(0, widths.length - 1), DEVICES.desktop.width),
+      height: PROPOSAL_HEAD + SCREEN_HEAD + (tallest || DEVICES.desktop.height / 2),
+    };
+  };
   const proposalBoxes = new Map<string, Box>();
   const screenBoxes = new Map<string, Box>();
-  let top = 0;
+  const columns: Column[] = [];
   let left = 0;
-  let rowHeight = 0;
-  let right = 0;
-  for (const { proposal, flow, width, height } of sized) {
-    if (left > 0 && left + width > rowWidth) {
-      top += rowHeight + PROPOSAL_GAP;
-      left = 0;
-      rowHeight = 0;
+  let bottom = 0;
+  for (const drawer of drawersOf(proposals)) {
+    const theirs = proposals.filter((proposal) => whose(proposal.by) === drawer.key).sort(madeFirst).map(sizedOf);
+    const width = Math.max(DEVICES.desktop.width, ...theirs.map((each) => each.width));
+    let top = COLUMN_HEAD;
+    for (const { proposal, flow, width: proposalWidth, height } of theirs) {
+      proposalBoxes.set(proposal.id, { x: left, y: top, width: proposalWidth, height });
+      let screenLeft = left;
+      for (const screen of flow) {
+        const size = DEVICES[screen.device];
+        screenBoxes.set(screen.id, { x: screenLeft, y: top + PROPOSAL_HEAD + SCREEN_HEAD, width: size.width, height: Math.max(size.height, screen.height ?? 0) });
+        screenLeft += size.width + SCREEN_GAP;
+      }
+      top += height + PROPOSAL_GAP;
     }
-    proposalBoxes.set(proposal.id, { x: left, y: top, width, height });
-    let screenLeft = left;
-    for (const screen of flow) {
-      const size = DEVICES[screen.device];
-      screenBoxes.set(screen.id, { x: screenLeft, y: top + PROPOSAL_HEAD + SCREEN_HEAD, width: size.width, height: Math.max(size.height, screen.height ?? 0) });
-      screenLeft += size.width + SCREEN_GAP;
-    }
-    right = Math.max(right, left + width);
-    rowHeight = Math.max(rowHeight, height);
-    left += width + PROPOSAL_GAP;
+    const height = top - PROPOSAL_GAP;
+    columns.push({ drawer, box: { x: left, y: 0, width, height } });
+    bottom = Math.max(bottom, height);
+    left += width + COLUMN_GAP;
   }
-  return { proposals: proposalBoxes, screens: screenBoxes, bounds: { x: 0, y: 0, width: right, height: sized.length ? top + rowHeight : 0 } };
+  return { proposals: proposalBoxes, screens: screenBoxes, columns, bounds: { x: 0, y: 0, width: columns.length > 0 ? left - COLUMN_GAP : 0, height: bottom } };
 }
 
-/** The label a new proposal gets: the next free letter when it starts
- *  fresh, or what it builds on with the next number ("A1", "AC2"). */
-export function nextLabel(proposals: ReadonlyArray<Proposal>, basedOn: ReadonlyArray<string>): string {
-  return freshLabel(
-    basedOn,
-    new Set(proposals.map((proposal) => proposal.label)),
-  );
+/** The label a new proposal by them gets: their initial and its place among theirs. */
+export function nextLabel(proposals: ReadonlyArray<Proposal>, by: CanvasAuthor, at: string): string {
+  const coming: Proposal = { id: "\uffff", label: "", title: "", basedOn: [], by, at };
+  return labelled([...proposals, coming]).at(-1)!.label;
 }
 
 // --- how a screen came out ---------------------------------------------------

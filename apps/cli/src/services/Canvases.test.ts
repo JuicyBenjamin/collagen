@@ -13,12 +13,12 @@ import { makeCanvases, type CanvasNet } from "./Canvases";
 
 const ROOM = "room-1";
 
-const proposal = (id: string, title: string, at: string): Proposal => ({
+const proposal = (id: string, title: string, at: string, who: "Alice" | "Bob"): Proposal => ({
   id,
-  label: title.slice(0, 1),
+  label: `${who.slice(0, 1)}1`,
   title,
   basedOn: [],
-  by: { name: "Benjamin", agent: "Claude Code" },
+  by: { name: who, agent: "Claude Code", key: who.toLowerCase() },
   at,
 });
 
@@ -70,7 +70,7 @@ describe("canvases between members", () => {
         Effect.gen(function* () {
           const { alice, bob, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
-          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z"));
+          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z", "Alice"));
           meet();
           expect(bob.get(canvas.id)).toMatchObject({ roomId: ROOM, name: "Login ideas" });
           expect(titles(bob.proposals(canvas.id))).toEqual(["Classic"]);
@@ -86,8 +86,8 @@ describe("canvases between members", () => {
           const canvas = alice.create(ROOM, "Login ideas");
           meet();
           wire.setConnected(false);
-          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z"));
-          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z"));
+          alice.propose(canvas.id, proposal("d1", "Classic", "2026-12-10T10:00:00Z", "Alice"));
+          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z", "Bob"));
           expect(titles(bob.proposals(canvas.id))).toEqual(["Passwordless"]);
           meet();
           expect(titles(alice.proposals(canvas.id))).toEqual(["Classic", "Passwordless"]);
@@ -103,7 +103,7 @@ describe("canvases between members", () => {
           const { alice, bob, wire, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
           meet();
-          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z"));
+          bob.propose(canvas.id, proposal("d2", "Passwordless", "2026-12-10T10:01:00Z", "Bob"));
           wire.flush();
           expect(titles(alice.proposals(canvas.id))).toEqual(["Passwordless"]);
         }),
@@ -117,7 +117,7 @@ describe("canvases between members", () => {
           const { alice, bob, meet } = yield* twoMembers;
           const canvas = alice.create(ROOM, "Login ideas");
           const elsewhere = bob.create("room-2", "Not yours");
-          bob.propose(elsewhere.id, proposal("d9", "Secret", "2026-12-10T10:02:00Z"));
+          bob.propose(elsewhere.id, proposal("d9", "Secret", "2026-12-10T10:02:00Z", "Bob"));
           meet();
           expect(alice.get(elsewhere.id)).toBeUndefined();
           bob.heard(ROOM, "alice", { canvas: elsewhere.id, name: "Not yours", createdAt: elsewhere.createdAt, message: "AAA=" });
@@ -154,17 +154,17 @@ describe("a ticket's canvas", () => {
           const { alice, bob, meet } = yield* twoMembers;
           alice.forTicket(ROOM, TICKET, "Pull requests");
           alice.putPart(TICKET, card("card-alice", "<b>alice</b>", "2026-12-10T10:00:00Z"));
-          alice.propose(TICKET, { ...proposal("d1", "Decks", "2026-12-10T10:00:00Z"), label: "A" });
+          alice.propose(TICKET, proposal("d1", "Decks", "2026-12-10T10:00:00Z", "Alice"));
           alice.putScreen(TICKET, screen("s1", "d1", "2026-12-10T10:00:00Z"));
           bob.forTicket(ROOM, TICKET, "Pull requests");
           bob.putPart(TICKET, card("card-bob", "<b>bob</b>", "2026-12-10T10:00:30Z"));
-          bob.propose(TICKET, { ...proposal("d2", "Rows", "2026-12-10T10:00:30Z"), label: "A" });
+          bob.propose(TICKET, proposal("d2", "Rows", "2026-12-10T10:00:30Z", "Bob"));
           bob.putScreen(TICKET, screen("s2", "d2", "2026-12-10T10:00:30Z"));
-          bob.propose(TICKET, { ...proposal("d3", "Rows, calmer", "2026-12-10T10:01:00Z"), label: "A1", basedOn: ["d2"] });
+          bob.propose(TICKET, { ...proposal("d3", "Rows, calmer", "2026-12-10T10:01:00Z", "Bob"), basedOn: ["d2"] });
           meet();
           for (const side of [alice, bob]) {
             expect(side.list(ROOM).map((canvas) => canvas.id)).toEqual([TICKET]);
-            expect(labels(side.proposals(TICKET))).toEqual(["A Decks", "B Rows", "B1 Rows, calmer on B"]);
+            expect(labels(side.proposals(TICKET))).toEqual(["A1 Decks", "B1 Rows", "B2 Rows, calmer on B1"]);
             expect(side.parts(TICKET).map((part) => `${part.name} ${part.html}`).sort()).toEqual(["card <b>alice</b>", "card-2 <b>bob</b>"]);
             const html = new Map(side.screens(TICKET).map((each) => [each.id, each.html]));
             expect(html.get("s1")).toBe('<part name="card"></part>');
@@ -180,17 +180,17 @@ describe("a ticket's canvas", () => {
         Effect.gen(function* () {
           const { alice, bob, meet } = yield* twoMembers;
           const loose = alice.create(ROOM, "Pull requests");
-          alice.propose(loose.id, { ...proposal("d1", "Decks", "2026-12-10T10:00:00Z"), label: "A" });
+          alice.propose(loose.id, proposal("d1", "Decks", "2026-12-10T10:00:00Z", "Alice"));
           bob.forTicket(ROOM, TICKET, "Pull requests");
-          bob.propose(TICKET, { ...proposal("d2", "Rows", "2026-12-10T10:00:30Z"), label: "A" });
+          bob.propose(TICKET, proposal("d2", "Rows", "2026-12-10T10:00:30Z", "Bob"));
           expect(alice.linkTicket(loose.id, TICKET).id).toBe(TICKET);
           // drawn on the old one after: it follows
-          alice.propose(loose.id, { ...proposal("d3", "Decks, calmer", "2026-12-10T10:01:00Z"), label: "A1", basedOn: ["d1"] });
+          alice.propose(loose.id, { ...proposal("d3", "Decks, calmer", "2026-12-10T10:01:00Z", "Alice"), basedOn: ["d1"] });
           meet();
           for (const side of [alice, bob]) {
             expect(side.list(ROOM).map((canvas) => canvas.id)).toEqual([TICKET]);
             expect(side.find(ROOM, loose.id.slice(0, 8))?.id).toBe(TICKET);
-            expect(labels(side.proposals(TICKET))).toEqual(["A Decks", "B Rows", "A1 Decks, calmer on A"]);
+            expect(labels(side.proposals(TICKET))).toEqual(["A1 Decks", "B1 Rows", "A2 Decks, calmer on A1"]);
           }
         }),
       ),

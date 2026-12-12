@@ -546,5 +546,5 @@ export const CanvasRoutes = Layer.unwrap(
 /** The person's name and colour as a canvas page shows them. */
 export const canvasSelf = Effect.gen(function* () {
   const { identity, nameRef } = yield* IdentityService;
-  return { name: yield* SubscriptionRef.get(nameRef), color: colorOf(identity.pubkey) };
+  return { key: identity.pubkey, name: yield* SubscriptionRef.get(nameRef), color: colorOf(identity.pubkey) };
 });

@@ -502,7 +502,7 @@ type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
-  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
 
 /** The one document every page is, with its place in it. */
 const pageAt = (place: Place) => {

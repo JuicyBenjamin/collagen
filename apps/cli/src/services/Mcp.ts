@@ -1014,7 +1014,7 @@ export const OpenCanvas = Tool.make("open-canvas", {
 
 export const GetCanvas = Tool.make("get-canvas", {
   description:
-    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'design' adds its HTML and CSS, to edit it with set-screen. Stickers are read on the newest proposal only, since feedback is about the design just made; 'allStickers' reads every proposal's, for when your user points back at an older one. 'part' (its name) answers how a shared part is written and how many screens use it.",
+    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'design' adds its HTML and CSS, to edit it with set-screen. Stickers are read from your user's newest proposal on, on it or on anyone's (what they liked of others' is what to take); 'allStickers' reads every proposal's, for when your user points back at an older one. 'part' (its name) answers how a shared part is written and how many screens use it.",
   parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String), design: Schema.optional(Schema.Boolean), part: Schema.optional(Schema.String), allStickers: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -1035,7 +1035,7 @@ const EDITS = Schema.optional(Schema.Array(Schema.Struct({ find: Schema.String, 
 export const ProposeDesign = Tool.make("propose-design", {
   description: [
     "Draw one design proposal on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its screens go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. The answer says how each screen came out on the page: what is squeezed, sticking out or cut off, to fix with set-screen. Make several proposals that differ, one call each: people compare them, pick what they like from any of them, and the next proposal builds on those picks. When your user says in the chat what they think of a design, put it on the canvas before you draw on from it: place-sticker, in their words, on what it is about.",
-    "A proposal gets its label from collagen: A, B, C when it starts fresh; one that builds on others ('basedOn': their labels) is labelled from them (A1, A2, AC1). 'note' says what it tries, or what it takes from each proposal it builds on.",
+    "A proposal is your user's, in their column of the canvas, labelled by collagen with their initial and its number among theirs (B1, B2; K1 is Kristian's). 'basedOn' names the ones it builds on, anyone's, by label; put data-from=\"K1\" on each element taken from one, so people see where it came from. 'note' says what it tries, or what it takes from each proposal it builds on.",
     ...DRAW_HOW,
   ].join("\n"),
   parameters: Schema.Struct({
@@ -3561,10 +3561,11 @@ const makeHandlers = Effect.gen(function* () {
           return screenReadback(proposal, screen, parts, canvases.measureOf(canvas.id, screen.id), input.design === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
         }
         // reading looks at what the feedback is about: the newest proposal, or all of them when asked
-        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(proposals)?.id ?? "");
+        const reader = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
+        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(proposals, reader)?.id ?? "");
         const reading = newestBox ?? layout.bounds;
         if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
-        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), input.allStickers === true);
+        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), reader, input.allStickers === true);
         return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
       }),
       "propose-design": Effect.fn("Mcp.proposeDesign")(function* (input: {
@@ -3578,7 +3579,7 @@ const makeHandlers = Effect.gen(function* () {
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const existing = canvases.proposals(canvas.id);
-        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
+        const by = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
         const drafted = draftProposal(input, existing, by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { proposal, screens } = drafted;
@@ -3615,7 +3616,7 @@ const makeHandlers = Effect.gen(function* () {
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const proposals = canvases.proposals(canvas.id);
-        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
+        const by = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
         const drafted = draftScreen(input, proposals, canvases.screens(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { proposal, screen, moved, redrawn: old } = drafted;
@@ -3632,7 +3633,7 @@ const makeHandlers = Effect.gen(function* () {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
-        const by = { name: yield* SubscriptionRef.get(nameRef), agent: CANVAS_AGENT };
+        const by = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
         const drafted = draftPart(input, canvases.parts(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { part, changed } = drafted;
@@ -3662,7 +3663,7 @@ const makeHandlers = Effect.gen(function* () {
         const screens = canvases.screens(canvas.id);
         const parts = canvases.parts(canvas.id);
         const layout = layoutOf(proposals, screens);
-        const drafted = draftSticker(input, { proposals, screens, parts, stickers: canvases.stickers(canvas.id), proposalBoxes: layout.proposals }, (screenId) => canvases.measureOf(canvas.id, screenId), { name: self.name, agent: CANVAS_AGENT }, self.color, new Date());
+        const drafted = draftSticker(input, { proposals, screens, parts, stickers: canvases.stickers(canvas.id), proposalBoxes: layout.proposals }, (screenId) => canvases.measureOf(canvas.id, screenId), { ...self, agent: CANVAS_AGENT }, self.color, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const origin = drafted.screen === undefined ? layout.proposals.get(drafted.proposal) : layout.screens.get(drafted.screen);
         if (origin) yield* canvasPresence(canvas.id, { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y }, doing: "looking" });
