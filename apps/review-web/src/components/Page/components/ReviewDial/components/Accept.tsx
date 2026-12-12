@@ -138,7 +138,7 @@ export function Accept(props: { head: ReviewPageHead; onDone: () => void }) {
         <button type="button" class="btn btn-sm" onClick={() => props.onDone()}>
           Cancel
         </button>
-        <button type="button" class="btn btn-sm accept-go" disabled={sending()} onClick={() => void accept()}>
+        <button type="button" class="btn btn-sm btn-soft btn-success" disabled={sending()} onClick={() => void accept()}>
           {sending() ? "Accepting…" : DOES[effect()]}
         </button>
       </div>

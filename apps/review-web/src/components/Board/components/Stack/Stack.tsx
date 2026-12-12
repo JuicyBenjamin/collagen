@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import type { BoardCard } from "~/data";
 import { Card } from "./components/Card";
 import { lift, spread, STEP } from "./fan";
+import { space } from "~/lengths";
 
 /** What came before the latest in a line of work, in a few words. */
 const earlierLine = (earlier: ReadonlyArray<BoardCard>): string =>
@@ -61,7 +62,7 @@ export function Stack(props: { cards: ReadonlyArray<BoardCard>; done: boolean })
   return (
     <div
       class={["board-stack", { stacked: many(), open: open() }]}
-      style={{ "--mid": String((props.cards.length - 1) / 2), "--step": `${STEP}px` }}
+      style={{ "--mid": String((props.cards.length - 1) / 2), "--step": space(STEP) }}
       onClick={(event) => {
         // a review's or an investigation's title is a link: it opens its page, not the stack
         if (!(event.target as Element).closest("a")) toggle();

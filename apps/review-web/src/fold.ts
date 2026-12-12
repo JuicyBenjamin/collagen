@@ -1,5 +1,6 @@
 import { animate, cubicBezier } from "motion";
 import { inTopLayer } from "./topLayer";
+import { spacePx } from "~/lengths";
 
 // A file folding to its header — marked viewed, or folded again by its
 // chevron — closes over a quarter of a second instead of vanishing, so what
@@ -160,7 +161,7 @@ export function glideToTop(section: Element | undefined): Promise<void> {
     let frame = 0;
     const place = (now: number) => {
       const done = still.matches ? 1 : Math.min(1, (now - start) / (FOLDS * 1000));
-      const off = section.getBoundingClientRect().top - (from + (RESTS_AT - from) * curve(done));
+      const off = section.getBoundingClientRect().top - (from + (restsAt() - from) * curve(done));
       // at once: the page's smooth scrolling is for the reader's jumps, not for this
       if (section.isConnected && Math.abs(off) > 0.5) window.scrollBy({ top: off, behavior: "instant" });
     };
@@ -358,16 +359,16 @@ export function animateDetails(details: HTMLDetailsElement): void {
 }
 
 /** Where a file's top comes to rest when the page goes to it: under the
- *  window's edge by as much as its header stands off it once stuck (24px in
- *  styles.css), so the header sits where it stays while reading on. */
-const RESTS_AT = 24;
+ *  window's edge by as much as its header stands off it once stuck (six
+ *  spacing steps in styles.css), so the header sits where it stays while reading on. */
+const restsAt = (): number => spacePx(6);
 
 /** Take the reader to a section: its top snapped to the top of the window,
  *  not merely brought into view somewhere — the pointer stays on what they
  *  asked for, not on the section above it. */
 export function snapToTop(section: Element | null): void {
   if (!section) return;
-  const top = section.getBoundingClientRect().top + scrollY - RESTS_AT;
+  const top = section.getBoundingClientRect().top + scrollY - restsAt();
   scrollTo({ top: Math.max(0, top), behavior: still.matches ? "instant" : "smooth" });
 }
 

@@ -125,7 +125,7 @@ export function ThemePicker() {
                 Powered by daisyUI
               </a>
               <Appear when={unread()}>{() => <span class="theme-unread">No theme variables in it</span>}</Appear>
-              <button type="button" class="btn btn-xs theme-delete" onClick={remove}>
+              <button type="button" class="btn btn-xs btn-soft btn-error theme-delete" onClick={remove}>
                 Delete
               </button>
               <button type="button" class="btn btn-xs" disabled={pasted().trim() === ""} onClick={() => void paste()}>

@@ -34,13 +34,14 @@ type CanvasPlace = Extract<NonNullable<typeof place>, { readonly page: "canvas" 
 /** This page's canvas; null on any other page. */
 export const canvasPlace: CanvasPlace | null = place?.page === "canvas" ? place : null;
 
-const { Root: Board, World, Fit, ShowPicks, ZoomIn, ZoomOut } = createParts(board, {
+const { Root: Board, World, Fit, ShowPicks, ZoomIn, ZoomOut, ZoomReset } = createParts(board, {
   root: "div",
   world: "div",
   fit: "button",
   showPicks: "button",
   zoomIn: "button",
   zoomOut: "button",
+  zoomReset: "button",
 });
 
 /** Whoever runs in the browser the canvas is open in, drawing for its person. */
@@ -510,9 +511,12 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         </Show>
         </div>
         <div class="canvas-zoom">
-          <ZoomOut class="btn btn-sm btn-ghost" aria-label="Zoom out">−</ZoomOut>
-          <span class="canvas-zoom-level">{Math.round(zoom() * 100)}%</span>
-          <ZoomIn class="btn btn-sm btn-ghost" aria-label="Zoom in">+</ZoomIn>
+          {/* one control: out, the zoom (pressed, back to 100%), in */}
+          <div class="join">
+            <ZoomOut class="btn btn-sm join-item" aria-label="Zoom out">−</ZoomOut>
+            <ZoomReset class="btn btn-sm join-item canvas-zoom-level" aria-label="Zoom to 100%">{Math.round(zoom() * 100)}%</ZoomReset>
+            <ZoomIn class="btn btn-sm join-item" aria-label="Zoom in">+</ZoomIn>
+          </div>
           <Fit ref={fit} class="btn btn-sm">Fit</Fit>
         </div>
         <Corner />

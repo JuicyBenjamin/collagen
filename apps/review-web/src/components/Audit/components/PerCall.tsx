@@ -10,6 +10,7 @@ import { dateOf, dateTimeOf } from "~/when";
 import { compact } from "../numbers";
 import { PanelSkeleton } from "./PanelSkeleton";
 import { Pending } from "./Pending";
+import { space } from "~/lengths";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 /** The tools worth a pick: the ones with the most tokens, called often enough to have a trend. */
@@ -153,6 +154,6 @@ PerCall.Skeleton = () => (
         </dd>
       </div>
     </dl>
-    <div class="audit-sk-body" style={{ height: "278px" }} />
+    <div class="audit-sk-body" style={{ height: space(69.5) }} />
   </PanelSkeleton>
 );

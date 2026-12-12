@@ -1,4 +1,5 @@
 import { animate } from "motion";
+import { spacePx } from "~/lengths";
 
 // A line of work opening, with Motion: from the middle where the stack
 // stands, as many cards above as below, the board shaded back behind it.
@@ -7,8 +8,8 @@ import { animate } from "motion";
 // the line flows from card to card. None at all when the reader asks their
 // system for less.
 
-/** How far apart the cards stand when the stack is open, in pixels. */
-export const STEP = 46;
+/** How far apart the cards stand when the stack is open, in spacing steps. */
+export const STEP = 11.5;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 /** A stack's parts that move: its front card, the edges of those under it, the fan of every card, and the shade over the board behind. */
@@ -44,7 +45,7 @@ export function spread({ face, fan, shade }: Parts, open: boolean, focus: number
     animate(
       item,
       open
-        ? { y: (index - mid) * STEP, rotateX: focused ? 0 : 6, scale: focused ? 1.02 : 1, filter: `brightness(${focused ? 1 : 0.92})` }
+        ? { y: (index - mid) * spacePx(STEP), rotateX: focused ? 0 : 6, scale: focused ? 1.02 : 1, filter: `brightness(${focused ? 1 : 0.92})` }
         : { y: 0, rotateX: 0, scale: 1, filter: "brightness(1)" },
       moves,
     );
