@@ -4,6 +4,7 @@ import { readSoFar, stillReading, type HoverResult } from "../data";
 import { brief, inline } from "../hoverText";
 import { popover, toolNameFor } from "../intel";
 import { CodeLine } from "./Code";
+import { inTopLayer } from "../topLayer";
 
 /** Prose from a hover, its little markdown as elements (hoverText.inline).
  *  Text stays text. */
@@ -35,7 +36,7 @@ export function Popover() {
   return (
     <Show when={popover()}>
       {(hovered) => (
-        <div class="hint" style={style()} role="tooltip">
+        <div class="hint" ref={inTopLayer} style={style()} role="tooltip">
           <Show when={hovered().state === "ready" && hovered().result} fallback={<p class="hint-text">Starting {toolNameFor(hovered().file)}…</p>}>
             {(result) => (
               <Show when={"markdown" in result() ? (result() as { markdown: string }).markdown : null} fallback={

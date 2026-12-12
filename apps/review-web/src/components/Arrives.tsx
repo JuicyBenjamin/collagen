@@ -53,16 +53,17 @@ export function Arrives(props: {
   };
   return (
     <div class={["arrives", { inline: props.inline }]}>
-      <Loading fallback={<Reading />}>
-        <Show when={props.ready ?? true} fallback={<Standing />}>
-          <Ready />
-        </Show>
-      </Loading>
+      {/* first: it stands where the part begins */}
       <Show when={sweeping()}>
         <div class="arrives-ghost" aria-hidden="true" onAnimationEnd={() => setSweeping(false)}>
           {props.skeleton()}
         </div>
       </Show>
+      <Loading fallback={<Reading />}>
+        <Show when={props.ready ?? true} fallback={<Standing />}>
+          <Ready />
+        </Show>
+      </Loading>
     </div>
   );
 }

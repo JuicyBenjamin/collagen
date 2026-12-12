@@ -43,7 +43,9 @@
    while it loads does not move sideways when it grows long enough to */
 html { scrollbar-gutter: stable; }
 /* how far down the review: fills from the left, never moves the page */
-.reading-bar { position: fixed; inset: 0 0 auto 0; height: 2px; background: var(--accent); transform-origin: left; z-index: 50; pointer-events: none; transition: transform 80ms linear; }
+/* put in the top layer by code (topLayer.ts): none of a popover's own look */
+:where(.top-layer) { margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.reading-bar { position: fixed; inset: 0 0 auto 0; height: 2px; background: var(--accent); transform-origin: left; pointer-events: none; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .reading-bar { transition: none; } }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 a { color: var(--accent); }
@@ -248,7 +250,7 @@ tr.changed td.t .went, tr.changed td.t .went * { color: var(--sign-del); }
 /* words that only moved: underlined where they are now; pointing at the line shows where they were */
 .moved { text-decoration: underline dotted var(--sign-chg); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 /* the line as it was, over the lines above it, pushing nothing aside */
-.before { position: fixed; z-index: 20; box-sizing: border-box; padding: 6px 10px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+.before { inset: auto; margin: 0; box-sizing: border-box; padding: 6px 10px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); pointer-events: none; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--dim); white-space: pre-wrap; overflow-wrap: anywhere; }
 .before-label { display: block; font: 11px -apple-system, sans-serif; color: var(--faint); margin-bottom: 2px; }
 .before mark { background: var(--moved-bg); color: var(--fg); border-radius: 3px; padding: 0 1px; }
 /* beneath a line that only changed order */
@@ -262,7 +264,7 @@ section.unexplained h2 { color: var(--warn); }
 /* type hints and peeks (any language a server reads) */
 td.t.asks.on-word { cursor: pointer; }
 ::highlight(word) { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-.hint { position: fixed; z-index: 10; max-width: 520px; padding: 8px 12px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 13px; pointer-events: none; }
+.hint { inset: auto; margin: 0; max-width: 520px; padding: 8px 12px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 13px; pointer-events: none; }
 .hint-code { margin: 0; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; color: var(--th-token, var(--fg)); }
 .hint-label { margin: 0 0 4px; font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--faint); overflow-wrap: anywhere; }
 .hint-text { margin: 6px 0 0; color: var(--dim); line-height: 1.5; }
@@ -302,7 +304,7 @@ tr.peek-row td { padding: 0; white-space: normal; background: var(--bg); }
 .pull-line .host-note { max-width: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* no gap: the panel under the pill floats, and its wrapper, empty in the
    flow, would push the page down by the gap each time it opens */
-.host-bar { position: relative; display: flex; flex-direction: column; align-items: flex-end; }
+.host-bar { anchor-name: --dial-bar; display: flex; flex-direction: column; align-items: flex-end; }
 .host-note { color: var(--faint); font-size: 12.5px; max-width: 36ch; text-align: right; }
 .pull-chip { color: var(--dim); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .pull-chip:hover { color: var(--accent); border-color: var(--accent); }
@@ -330,7 +332,9 @@ tr.peek-row td { padding: 0; white-space: normal; background: var(--bg); }
 .dial:hover, .dial.on { background: color-mix(in srgb, var(--tone) 16%, var(--panel)); }
 .dial > * { grid-area: 1 / 1; }
 .dial-count { place-self: start end; margin: -6px -6px 0 0; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: var(--tone); color: var(--panel); font: 600 10.5px/16px -apple-system, sans-serif; }
-.dial-panel.in-bar { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; width: min(440px, 92vw); }
+/* under the bar, its right edge on the bar's */
+.appear:has(> .dial-panel.in-bar) { position-anchor: --dial-bar; position-area: bottom span-left; inset: auto; margin-top: 6px; }
+.dial-panel.in-bar { width: min(440px, 92vw); }
 .dial-panel.in-corner { width: min(440px, calc(100vw - 36px)); }
 /* a review the reader finished: what they gave and when, in the colour of its button */
 .reviewed { --tone: var(--tone-say); display: inline-flex; align-items: center; gap: 6px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1.5px solid var(--tone); border-radius: 999px; background: color-mix(in srgb, var(--tone) 12%, var(--panel)); color: var(--tone); font: 600 13px -apple-system, sans-serif; white-space: nowrap; transition: background 0.15s, padding 0.22s; }
@@ -491,7 +495,8 @@ a.stack-step:hover { color: var(--accent); text-decoration: underline; }
 /* the progress, kept in view once the header's has scrolled away — at the
    right edge of the page's content, beside the reasons, not lost in a big
    window's corner; the why beside the code stops above it (--float-room) */
-.corner { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; z-index: 6; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+/* the corner's parts, the chat and the assistant: a z-index, over the sticky file headers, which have one */
+.corner { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 
 
 /* a unit: its head (and the why's toggle, top right, where the why opens),
@@ -721,8 +726,11 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .arrives { position: relative; }
 .arrives.inline { display: inline-flex; align-items: center; }
 .arrives-ghost {
-  /* above the part's sticky file headers */
-  position: absolute; top: 0; left: 0; right: 0; height: 100%; max-height: 100vh; overflow: hidden; z-index: 4; pointer-events: none; background: var(--bg);
+  /* absolute, not a cell shared with the part: a grid would stop the part's
+     first and last margins folding through to the page. No offsets: first in
+     the part, it stands where the part begins. A z-index: over the part's
+     sticky file headers, which have one */
+  position: absolute; width: 100%; height: 100%; max-height: 100vh; overflow: hidden; z-index: 1; pointer-events: none; background: var(--bg);
   animation: wipe-away 0.6s cubic-bezier(0.65, 0, 0.35, 1) both;
   -webkit-mask-image: linear-gradient(135deg, transparent calc(var(--wipe) - 14%), #000 var(--wipe));
   mask-image: linear-gradient(135deg, transparent calc(var(--wipe) - 14%), #000 var(--wipe));
@@ -844,17 +852,16 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .running-where.local { color: var(--warn); }
 
 /* top right on every page (Corner), beside who is signed in on a review; the editor drops down under it, over the page */
-.header-corner { position: relative; display: flex; align-items: center; gap: 12px; }
+.header-corner { anchor-name: --corner; display: flex; align-items: center; gap: 12px; }
 .theme-pick { display: flex; align-items: center; gap: 8px; }
-.theme-select { position: relative; display: inline-flex; }
+.theme-select { display: inline-flex; align-items: center; gap: 8px; }
 /* one width whatever is picked; a long name of the reader's own is shortened to fit (ThemePicker) */
 .theme-select > .select { width: 8rem; }
-.theme-select > .appear { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
 /* Edit and Done one width, so the button does not move as it says the other */
 .theme-select > .appear .btn { min-width: 3.5rem; }
 
 /* anchored to the corner's right edge, never wider than the screen */
-.theme-pick > .appear:has(.theme-editor) { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; width: min(520px, calc(100vw - 32px)); }
+.theme-pick > .appear:has(.theme-editor) { position-anchor: --corner; position-area: bottom span-left; inset: auto; margin-top: 6px; width: min(520px, calc(100vw - 32px)); }
 /* on a narrow screen it is one column: where it is on, then the theme and who is
    signed in, its pull request, the pill — each a line of its own, nothing squeezed */
 @media (max-width: 640px) { .header-top { grid-template-columns: minmax(0, 1fr); } }
@@ -1041,15 +1048,15 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .audit-steering .audit-grid-row { min-height: 37px; }
 /* asking the reader's own AI: an offer under selected code, and the
    conversation in a panel in the corner, above the floating progress */
-.ask-offer { position: absolute; z-index: 8; transform: translateX(-100%); padding: 3px 10px; border: 0; border-radius: 6px; background: var(--accent); color: var(--bg); font: 600 12.5px -apple-system, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.ask-offer { transform: translateX(-100%); padding: 3px 10px; border: 0; border-radius: 6px; background: var(--accent); color: var(--bg); font: 600 12.5px -apple-system, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 /* in the window's corner while the review's pill is up in the header; stacked above it (bottom 18px,
    about 44px tall) once it floats down there, moving as it flies (floating.ts), its right edge with it */
-.chat-pill { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 7; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: 13px -apple-system, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); }
-.chat-panel { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 7; width: min(440px, calc(100vw - 36px)); max-height: min(70vh, 680px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); font: 13.5px/1.5 -apple-system, sans-serif; transform-origin: bottom right; }
+.chat-pill { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 1; padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--fg); font: 13px -apple-system, sans-serif; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); }
+.chat-panel { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 1; width: min(440px, calc(100vw - 36px)); max-height: min(70vh, 680px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); font: 13.5px/1.5 -apple-system, sans-serif; transform-origin: bottom right; }
 .chat-pill.lifted, .chat-panel.lifted, .assistant.lifted { bottom: 74px; }
 /* An Office assistant (Assistant.tsx) where the pill would stand, its balloon above it, its tip at its head */
-.assistant { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 7; }
-.assistant > .assistant-balloon { position: absolute; right: 0; bottom: calc(100% + 15px); }
+.assistant { position: fixed; right: max(18px, calc((100% - 1640px) / 2 + 24px)); bottom: 18px; transition: bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 1; }
+.assistant { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; }
 .chat-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); }
 .chat-ai { flex: 1; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
 /* the earlier chats' menu as wide as its words, not daisyUI's 20rem */
@@ -1071,7 +1078,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .board-head > .header-corner { margin-left: auto; }
 /* the epic picker as wide as an epic's name, its menu under it on the page's raised surface, which has no utilities for it */
 .board-epic > .input { width: 20rem; }
-.board-epic-list { width: 20rem; max-height: 22rem; overflow-y: auto; flex-wrap: nowrap; z-index: 20; background: var(--color-base-200); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45); }
+.board-epic-list { width: 20rem; max-height: 22rem; overflow-y: auto; flex-wrap: nowrap; background: var(--color-base-200); border: 1px solid var(--color-base-300); border-radius: var(--radius-box); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45); }
 .board-epic-list[data-closed] { display: none; }
 /* ui-sdk's items are not the menu's li, so the menu's own item look is given them here */
 .board-epic-item { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: var(--radius-field); cursor: pointer; }
@@ -1111,22 +1118,27 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    The fan is one box over every card and the gaps between, so the pointer
    goes card to card without leaving the stack; it folds once the pointer
    leaves. The card in focus is marked by the accent */
-.board-stack { position: relative; display: flex; flex-direction: column; }
+.board-stack { display: flex; flex-direction: column; }
 .board-stack.stacked { cursor: pointer; }
-.board-stack.open { z-index: 10; }
-.board-stack-front { position: relative; z-index: 4; }
-.board-stack-shade { position: fixed; inset: 0; z-index: 3; background: color-mix(in oklab, var(--color-base-200) 72%, transparent); opacity: 0; pointer-events: none; }
-.board-stack-face { position: relative; z-index: 1; border-radius: var(--radius-box); }
+/* its card and the fan over it share one cell; open, it is drawn over the shade that comes before it */
+.board-stack-front { display: grid; }
+.board-stack-front > * { grid-area: 1 / 1; }
+.board-stack.open .board-stack-front { position: relative; }
+.board-stack-shade { position: fixed; inset: 0; background: color-mix(in oklab, var(--color-base-200) 72%, transparent); opacity: 0; pointer-events: none; }
+.board-stack-face { border-radius: var(--radius-box); }
 .board-stack-face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .board-stack.stacked:not(.open):hover .board-stack-face > .board-card { border-color: color-mix(in oklab, var(--accent) 40%, var(--color-base-300)); }
 /* the cards under the front one, a deck seen from the front: each behind the one before, narrower, and showing a little further down */
-.board-stack-edges { display: flex; flex-direction: column; align-items: stretch; }
-.board-stack-edges > span { position: relative; z-index: 2; height: 7px; margin: -1px 10px 0; border: 1px solid var(--color-base-300); border-top: 0; border-radius: 0 0 8px 8px; background: var(--color-base-100); filter: brightness(0.9); }
-.board-stack-edges > span + span { z-index: 1; margin: -3px 20px 0; filter: brightness(0.8); }
+/* bottom one first, so the one nearest the card is drawn over the next */
+.board-stack-edges { display: flex; flex-direction: column-reverse; align-items: stretch; }
+.board-stack-edges > span { height: 7px; margin: -1px 10px 0; border: 1px solid var(--color-base-300); border-top: 0; border-radius: 0 0 8px 8px; background: var(--color-base-100); filter: brightness(0.9); }
+.board-stack-edges > span:not(:last-child) { margin: -3px 20px 0; filter: brightness(0.8); }
 .board-stack-more { margin: 4px 0 0 10px; font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-stack-fan { position: absolute; left: 0; right: 0; z-index: 5; top: calc(var(--mid) * var(--step) * -1); bottom: calc(var(--mid) * var(--step) * -1); perspective: 900px; opacity: 0; pointer-events: none; }
+.board-stack-fan { display: grid; align-self: stretch; margin-block: calc(var(--mid) * var(--step) * -1); perspective: 900px; opacity: 0; pointer-events: none; }
 .board-stack.open .board-stack-fan { pointer-events: auto; }
-.board-stack-item { position: absolute; left: 0; right: 0; top: calc(var(--mid) * var(--step)); }
+/* the card in focus drawn over the rest */
+.board-stack-item { grid-area: 1 / 1; align-self: start; margin-top: calc(var(--mid) * var(--step)); }
+.board-stack-item.focused { order: 1; }
 .board-stack.open .board-stack-item > .board-card { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3); }
 .board-stack.open .board-stack-item.focused > .board-card { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 18px 40px rgba(0, 0, 0, 0.45); }
 

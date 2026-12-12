@@ -54,7 +54,7 @@ export function Assistant(props: { id: AssistantId; name: string }) {
   const [box, setBox] = createSignal<HTMLDivElement | null>(null);
   let gone = false;
   // where it stands: a wrapper in the corner that CSS places (.assistant),
-  // it and its balloon inside, the balloon above it (.assistant-balloon)
+  // its balloon and it inside, one above the other
   let home: HTMLDivElement | undefined;
   void (async () => {
     const [{ initAgent: start }, { default: drawn }] = await Promise.all([import("clippyjs"), AGENTS[props.id].load()]);
@@ -69,7 +69,8 @@ export function Assistant(props: { id: AssistantId; name: string }) {
     for (const placed of [made._el, balloon]) for (const property of ["position", "top", "left", "z-index"]) placed.style.removeProperty(property);
     balloon.classList.add("assistant-balloon");
     made._balloon._positionTip("top-left");
-    home!.append(made._el, balloon);
+    // the balloon above it, in that order
+    home!.append(balloon, made._el);
     made._el.addEventListener("click", () => (chatNow.open() ? chatNow.close() : chatNow.openUp()));
     made._el.title = `Ask ${props.name}`;
     const chat = document.createElement("div");

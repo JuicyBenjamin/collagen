@@ -59,8 +59,8 @@ export function ThemePicker() {
   return (
     <div class="theme-pick">
       <span class="theme-select">
-        {/* hung left of the select, out of the line: it comes and goes, Edit or Done, and nothing moves */}
-        <Appear when={own()}>
+        {/* left of the select, opening across: the select stays where it is */}
+        <Appear when={own()} way="across">
           {() => (
             <button type="button" class="btn btn-xs" aria-expanded={editing() ? "true" : "false"} onClick={() => setEditing(!editing())}>
               {editing() ? "Done" : "Edit"}
@@ -87,7 +87,7 @@ export function ThemePicker() {
         </optgroup>
         </select>
       </span>
-      <Appear when={editing() && own()}>
+      <Appear when={editing() && own()} over>
         {(theme) => (
           <div class="theme-editor">
             <label class="theme-name">

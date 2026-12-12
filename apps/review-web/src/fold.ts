@@ -1,4 +1,5 @@
 import { animate, cubicBezier } from "motion";
+import { inTopLayer } from "./topLayer";
 
 // A file folding to its header — marked viewed, or folded again by its
 // chevron — closes over a quarter of a second instead of vanishing, so what
@@ -79,18 +80,18 @@ function carry(card: HTMLElement, headed: number, carried: ReadonlyArray<HTMLEle
   const bottom = Number.parseFloat(spacing.marginBottom) || 0;
   const cardBox = card.getBoundingClientRect();
   const border = Number.parseFloat(getComputedStyle(card).borderLeftWidth) || 0;
-  const position = card.style.position;
-  card.style.position = "relative";
   let at = headed - border + top;
   const copies = carried.map((comment) => {
     const box = comment.getBoundingClientRect();
-    // in a thread of its own, so it reads as it did there
+    // in a thread of its own, so it reads as it did there; in the card, so
+    // the card's styles reach it, and drawn over the page from where it stood
     const copy = document.createElement("div");
     copy.className = "thread";
     copy.setAttribute("aria-hidden", "true");
-    Object.assign(copy.style, { position: "absolute", margin: "0", left: `${box.left - cardBox.left - border}px`, top: `${box.top - cardBox.top - border}px`, width: `${box.width}px`, pointerEvents: "none", zIndex: "1" });
+    Object.assign(copy.style, { inset: "auto", margin: "0", translate: `${box.left}px ${box.top}px`, width: `${box.width}px`, pointerEvents: "none" });
     copy.append(comment.cloneNode(true));
     card.append(copy);
+    inTopLayer(copy);
     comment.style.visibility = "hidden";
     const to = at - (box.top - cardBox.top - border);
     at += box.height + gap;
@@ -104,7 +105,6 @@ function carry(card: HTMLElement, headed: number, carried: ReadonlyArray<HTMLEle
         copy.remove();
         comment.style.removeProperty("visibility");
       }
-      card.style.position = position;
     },
   };
 }

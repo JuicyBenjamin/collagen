@@ -25,7 +25,8 @@ export interface Parts {
 export function lift(face: HTMLElement, edges: HTMLElement | undefined, on: boolean): void {
   const moves = still.matches ? { duration: 0 } : ({ type: "spring", visualDuration: 0.22, bounce: 0.25 } as const);
   animate(face, { scale: on ? 1.015 : 1 }, moves);
-  [...(edges?.children ?? [])].forEach((edge, index) => animate(edge, { y: on ? (index + 1) * 2 : 0 }, moves));
+  // drawn bottom first, so the one nearest the card is drawn over the next: nearest first here
+  [...(edges?.children ?? [])].reverse().forEach((edge, index) => animate(edge, { y: on ? (index + 1) * 2 : 0 }, moves));
 }
 
 /** Move a stack to where it is now: open around `focus`, or folded back
@@ -40,7 +41,6 @@ export function spread({ face, fan, shade }: Parts, open: boolean, focus: number
   animate(shade, { opacity: open ? 1 : 0 }, { duration: still.matches ? 0 : 0.2 });
   items.forEach((item, index) => {
     const focused = index === focus;
-    item.style.zIndex = focused ? "2" : "1";
     animate(
       item,
       open

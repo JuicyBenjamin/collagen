@@ -111,7 +111,7 @@ export function DialButtons(props: { head: ReviewPageHead }) {
 export function DialPanel(props: { head: ReviewPageHead; where: "bar" | "corner" }) {
   const here = () => (props.where === "corner") === floating();
   return (
-    <Appear when={here() && open()}>
+    <Appear when={here() && open()} over={props.where === "bar"}>
       {(verdict) => (
         <div class={["dial-panel", `in-${props.where}`]}>
           <Show when={props.head.ticket.mine && verdict() === "approve"} fallback={<Verdict verdict={verdict()} onDone={() => setOpen(null)} />}>

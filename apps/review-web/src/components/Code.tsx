@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import { Portal } from "@solidjs/web";
 import type { Span } from "../highlight";
+import { inTopLayer } from "../topLayer";
 import { spansIn, type Segment, type Was } from "../inline";
 
 /** One line of coloured code: the spans as the page's own elements, each
@@ -92,7 +93,7 @@ export function ChangedLine(props: {
       <Show when={before()}>
         {(preview) => (
           <Portal>
-            <div class="before" style={{ left: `${preview().left}px`, bottom: `${preview().bottom}px`, "max-width": `${preview().width}px` }}>
+            <div class="before" ref={inTopLayer} style={{ left: `${preview().left}px`, bottom: `${preview().bottom}px`, "max-width": `${preview().width}px` }}>
               <span class="before-label">before</span>
               <code>
                 <Show when={preview().lit} fallback={props.old.text}>

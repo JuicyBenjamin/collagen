@@ -1,5 +1,6 @@
 import { createEffect, createSignal, Loading, Show, type Accessor, type Element } from "solid-js";
 import { enter, enterSideways, leave, leaveSideways } from "~/fold";
+import { inTopLayer } from "~/topLayer";
 
 // What a condition shows and hides: it opens into place as it comes and
 // closes before it is taken away, so what follows it slides rather than
@@ -29,6 +30,8 @@ export function Appear<Value>(props: {
   when: Value | undefined | null | false;
   /** how it opens: down by default, across in a row of things side by side */
   way?: Way;
+  /** drawn over the page, in the top layer, where its CSS anchors it */
+  over?: boolean;
   children: (value: Accessor<Value>) => Element;
 }) {
   // made after the page was drawn: it came with a part that arrived, and
@@ -36,7 +39,7 @@ export function Appear<Value>(props: {
   const quiet = drawn;
   return (
     <Loading>
-      <Toggled when={props.when} quiet={quiet} way={WAYS[props.way ?? "down"]}>
+      <Toggled when={props.when} quiet={quiet} way={WAYS[props.way ?? "down"]} over={props.over ?? false}>
         {props.children}
       </Toggled>
     </Loading>
@@ -49,6 +52,7 @@ function Toggled<Value>(props: {
   /** what it shows at first came with an arriving part: no entrance of its own */
   quiet: boolean;
   way: (typeof WAYS)[Way];
+  over: boolean;
   children: (value: Accessor<Value>) => Element;
 }) {
   // boxed: a value may itself be a function, which a signal would call
@@ -84,6 +88,7 @@ function Toggled<Value>(props: {
           class="appear"
           ref={(placed) => {
             element = placed;
+            if (props.over) inTopLayer(placed);
             if (drawn && !(first && props.quiet)) props.way.enter(placed);
             first = false;
           }}
