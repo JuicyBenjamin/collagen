@@ -18,7 +18,7 @@ export function Drawers(props: { readonly drawers: ReadonlyArray<Shown>; readonl
     <ToggleGroup multiple class="canvas-drawers" aria-label="Whose designs" value={[...props.shown]} onValueChange={(shown) => props.onChange(shown as ReadonlyArray<string>)}>
       <For each={props.drawers}>
         {(drawer) => (
-          <Toggle value={drawer.key} class="btn btn-xs btn-ghost canvas-drawer" style={{ "--who": drawer.color }}>
+          <Toggle value={drawer.key} class="btn btn-sm btn-ghost canvas-drawer" style={{ "--who": drawer.color }}>
             {drawer.name}
             <span class="canvas-drawer-count">{drawer.count}</span>
           </Toggle>

@@ -991,10 +991,18 @@ button.canvas-sticker-chip {
 /* whose designs show */
 .canvas-drawers {
   display: flex;
-  gap: 2px;
+  gap: 4px;
 }
+/* a name and its dot, a button only under the pointer: the bar's other buttons' size */
 .canvas-drawer {
-  gap: 6px;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.canvas-drawer:not(:hover, :focus-visible) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 .canvas-drawer::before {
   content: "";
