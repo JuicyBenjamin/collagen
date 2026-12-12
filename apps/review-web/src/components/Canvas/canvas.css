@@ -115,6 +115,22 @@ body:has(.canvas) {
   font-size: 0.75rem;
 }
 
+.canvas-moments {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.canvas-focus {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.canvas-moments + .canvas-zoom {
+  margin-left: 8px;
+}
+
 .canvas-zoom {
   margin-left: auto;
   display: flex;
@@ -172,6 +188,54 @@ body:has(.canvas) {
   line-height: 88px;
   font-weight: 700;
   text-align: center;
+}
+
+/* the pick: a star beside the label, filled in its maker's colour */
+.canvas-proposal-star {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  font-size: 72px;
+  line-height: 88px;
+  text-align: center;
+  pointer-events: auto;
+}
+button.canvas-proposal-star {
+  cursor: pointer;
+}
+button.canvas-proposal-star:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  color: var(--color-base-content);
+}
+.canvas-proposal-star[data-picked] {
+  color: var(--who);
+}
+
+/* the row the picks stand on, side by side */
+.canvas-picks-row {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 48px;
+  background: color-mix(in oklab, var(--color-primary) 6%, transparent);
+  border: 4px dashed color-mix(in oklab, var(--color-primary) 35%, transparent);
+  pointer-events: none;
+}
+.canvas-picks-row-name {
+  position: absolute;
+  right: 100%;
+  top: 96px;
+  margin-right: 24px;
+  transform-origin: right top;
+  scale: max(1, calc(0.4 / var(--zoom)));
+  color: var(--color-primary);
+  font-size: 48px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .canvas-proposal-text {

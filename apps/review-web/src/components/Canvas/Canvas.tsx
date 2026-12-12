@@ -3,8 +3,8 @@ import type { JSX } from "@solidjs/web";
 import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
 import { Corner } from "~/components/Corner";
-import { CANVAS_AGENT, COLUMN_HEAD, layoutOf, partKey, versionOf, whoseOf, type AgentDoing, type Box, type CanvasAuthor, type Drawer, type Sticker, type StickerKind } from "~/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, findScreen, newestProposal, proposalDone, unheard, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
+import { CANVAS_AGENT, COLUMN_HEAD, focusAt, layoutOf, picksShown, partKey, versionOf, whoseOf, type AgentDoing, type Box, type CanvasAuthor, type Drawer, type Sticker, type StickerKind } from "~/canvasData";
+import { canvasLines, draftPick, draftPart, draftProposal, focusFor, seenBy, draftScreen, draftSticker, DRAW_HOW, findScreen, newestProposal, proposalDone, unheard, stickerDone, partSource, screenReadback, stickersAt, stickerWhere, usesPart, type PartInput, type ProposalInput, type SetScreenInput, type StickerInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { board, type CanvasTools } from "./board";
 import { Cursors } from "./components/Cursors";
@@ -34,10 +34,11 @@ type CanvasPlace = Extract<NonNullable<typeof place>, { readonly page: "canvas" 
 /** This page's canvas; null on any other page. */
 export const canvasPlace: CanvasPlace | null = place?.page === "canvas" ? place : null;
 
-const { Root: Board, World, Fit, ZoomIn, ZoomOut } = createParts(board, {
+const { Root: Board, World, Fit, ShowPicks, ZoomIn, ZoomOut } = createParts(board, {
   root: "div",
   world: "div",
   fit: "button",
+  showPicks: "button",
   zoomIn: "button",
   zoomOut: "button",
 });
@@ -55,17 +56,37 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
   Object.assign(window, { agent });
   document.title = `${props.place.name} — canvas`;
   const [zoom, setZoom] = createSignal(0.25);
-  const layout = createMemo(() => layoutOf(room.proposals(), room.screens()));
+  // a clock for the focus: it ticks while one goes on
+  const [now, setNow] = createSignal(new Date());
+  const ticking = setInterval(() => {
+    if (room.focus() && Date.parse(room.focus()!.until) > now().getTime() - 1000) setNow(new Date());
+  }, 1000);
+  onCleanup(() => clearInterval(ticking));
+  const focusing = createMemo(() => focusAt(room.focus(), now()));
+  const layout = createMemo(() => layoutOf(room.proposals(), room.screens(), picksShown(room.picks(), focusing(), now())));
   const whose = createMemo(() => whoseOf(room.proposals()));
+  // each person's pick, shown on its star even while a focus keeps the row away
+  const pickedIds = createMemo(() => new Set(layoutOf(room.proposals(), [], room.picks()).picks.values()));
+  const by: CanvasAuthor = { name: props.place.self.name, agent: CANVAS_AGENT, key: props.place.self.key, color: props.place.self.color };
+  const mineKey = () => whose()(by);
   // whose designs are out of view here, kept for this canvas in this browser
   const hiddenKey = `collagen.canvas.${props.place.canvas}.hidden`;
-  const [hidden, setHidden] = createSignal<ReadonlySet<string>>(new Set(JSON.parse(localStorage.getItem(hiddenKey) ?? "[]") as string[]));
+  const [turnedOff, setTurnedOff] = createSignal<ReadonlySet<string>>(new Set(JSON.parse(localStorage.getItem(hiddenKey) ?? "[]") as string[]));
   const hide = (keys: ReadonlySet<string>) => {
-    setHidden(keys);
+    setTurnedOff(keys);
     localStorage.setItem(hiddenKey, JSON.stringify([...keys]));
     // the view follows what is left in it
     requestAnimationFrame(() => fit?.click());
   };
+  /** Out of view: what the person turned off, and while a focus goes on, everyone else's. */
+  const hidden = createMemo((): ReadonlySet<string> => (focusing() ? new Set(layout().columns.map((column) => column.drawer.key).filter((key) => key !== mineKey())) : turnedOff()));
+  // a focus starting or ending changes what is in view: the view follows
+  createEffect(
+    () => focusing() !== undefined,
+    () => {
+      requestAnimationFrame(() => fit?.click());
+    },
+  );
   const shownIds = createMemo(() => new Set(room.proposals().filter((proposal) => !hidden().has(whose()(proposal.by))).map((proposal) => proposal.id)));
   /** A person's colour: theirs as kept, or as their cursor has it, for what was drawn before colours were kept. */
   const colorOf = (drawer: Pick<Drawer, "name" | "color">) =>
@@ -89,7 +110,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     if (boxes.length === 0) return layout().bounds;
     const left = Math.min(...boxes.map((box) => box.x));
     const right = Math.max(...boxes.map((box) => box.x + box.width));
-    return { x: left, y: 0, width: right - left, height: Math.max(...boxes.map((box) => box.y + box.height)) };
+    const top = Math.min(...boxes.map((box) => box.y));
+    return { x: left, y: top, width: right - left, height: Math.max(...boxes.map((box) => box.y + box.height)) - top };
   });
   // the whole canvas in view once it has something on it, and again as the
   // window takes its size (a pane beside a chat opens hidden), until the
@@ -133,7 +155,6 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     byName.delete(props.place.self.name);
     return [...byName].map(([name, person]) => ({ name, color: person.color, agents: [...person.agents] }));
   });
-  const by: CanvasAuthor = { name: props.place.self.name, agent: CANVAS_AGENT, key: props.place.self.key, color: props.place.self.color };
   // the browser's agent works where everyone can see it: its cursor goes to what it reads or draws
   let done: ReturnType<typeof setTimeout> | undefined;
   // the word goes once the action is done; the cursor stays where it was
@@ -142,15 +163,22 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing } : { doing });
     done = setTimeout(() => room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
   };
+  const pickDone = (pick: ReturnType<typeof draftPick>) => {
+    if (pick === null) return "took back your person's pick";
+    if (typeof pick === "string") return pick;
+    const label = room.proposals().find((proposal) => proposal.id === pick.proposal)?.label;
+    const others = room.proposals().filter((proposal) => [...layout().picks.values()].includes(proposal.id) && proposal.id !== pick.proposal);
+    return `${label} is your person's pick${others.length > 0 ? `, on one row with ${others.map((proposal) => `${proposal.label} (${proposal.by.name})`).join(", ")}` : ""}`;
+  };
   const tools: CanvasTools = {
     read: (allStickers) => {
-      const newestBox = allStickers ? undefined : layout().proposals.get(newestProposal(room.proposals(), by)?.id ?? "");
+      const newestBox = allStickers ? undefined : layout().proposals.get(newestProposal(seenBy(room.proposals(), by, room.focus(), new Date()), by)?.id ?? "");
       agentAt(newestBox ?? (layout().bounds.width > 0 ? layout().bounds : undefined), "reading");
-      return [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens(), room.parts(), room.stickers(), by, allStickers) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once: how a screen is written, and the parts screens share."].join("\n");
+      return [`"${props.place.name}":`, ...(room.proposals().length > 0 ? canvasLines(room.proposals(), room.screens(), room.parts(), room.stickers(), by, { allStickers, picks: layout().picks, focus: room.focus(), now: new Date() }) : ["nothing yet — proposeDesign draws a proposal"]), "", "To draw, call howToDraw once: how a screen is written, and the parts screens share."].join("\n");
     },
     howToDraw: () => DRAW_HOW.join("\n"),
     readScreen: (ref, design) => {
-      const found = findScreen(ref, room.proposals(), room.screens());
+      const found = findScreen(ref, seenBy(room.proposals(), by, room.focus(), new Date()), room.screens());
       if (typeof found === "string") return `failed: ${found}`;
       agentAt(layout().screens.get(found.screen.id), "reading");
       return screenReadback(found.proposal, found.screen, room.parts(), room.measureOf(found.screen.id), design, "not measured yet: the page is still drawing it — ask again in a moment");
@@ -158,7 +186,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     propose: (input) => {
       const drafted = draftProposal(input as ProposalInput, room.proposals(), by, new Date());
       if (typeof drafted === "string") return `failed: ${drafted}`;
-      const placed = layoutOf([...room.proposals(), drafted.proposal], [...room.screens(), ...drafted.screens]);
+      const placed = layoutOf([...room.proposals(), drafted.proposal], [...room.screens(), ...drafted.screens], picksShown(room.picks(), room.focus(), new Date()));
       agentAt(placed.proposals.get(drafted.proposal.id), "drawing");
       room.draw(drafted.proposal, drafted.screens);
       const done = `${proposalDone(drafted.proposal, drafted.screens)}.${unheard(drafted.proposal, room.proposals(), room.stickers(), props.place.self.name)}`;
@@ -169,7 +197,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       if (typeof drafted === "string") return `failed: ${drafted}`;
       const ref = `${drafted.proposal.label}/${drafted.screen.name}`;
       const changed = new Set([...drafted.moved, drafted.screen].map((screen) => screen.id));
-      const placed = layoutOf(room.proposals(), [...room.screens().filter((screen) => !changed.has(screen.id)), ...drafted.moved, drafted.screen]);
+      const placed = layoutOf(room.proposals(), [...room.screens().filter((screen) => !changed.has(screen.id)), ...drafted.moved, drafted.screen], picksShown(room.picks(), room.focus(), new Date()));
       agentAt(placed.screens.get(drafted.screen.id), "drawing");
       room.draw(null, [...drafted.moved, drafted.screen]);
       return `${drafted.redrawn ? "redrew" : "added"} ${ref}. readScreen "${ref}" says how it came out, once the page has drawn it.`;
@@ -203,6 +231,22 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       for (const sticker of mine) room.takeSticker(sticker.id);
       return `took off ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`}`;
     },
+    pick: (label) => {
+      const drafted = draftPick(label, room.proposals(), by, new Date());
+      if (typeof drafted === "string") return `failed: ${drafted}`;
+      room.putPick(mineKey(), drafted);
+      return pickDone(drafted);
+    },
+    focus: (minutes) => {
+      if (minutes === null) {
+        room.setFocus(null);
+        return "ended the focus: everyone's designs show again";
+      }
+      const focus = focusFor(minutes, by, new Date());
+      room.setFocus(focus);
+      return `focus until ${focus.until}: each person sees only their own designs till then`;
+    },
+    picksBox: () => layout().picksRow ?? "no picks yet — pickDesign picks one of your person's own",
     boxOf: (ref) => {
       const found = findScreen(ref, room.proposals(), room.screens());
       if (typeof found === "string") return found;
@@ -340,7 +384,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       }}
     >
       <World>
-        <For each={layout().columns}>
+        {/* in a focus, the others' columns are out of sight, names and all */}
+        <For each={focusing() ? layout().columns.filter((column) => column.drawer.key === mineKey()) : layout().columns}>
           {(column) => (
             <header class="canvas-column-head" data-hidden={hidden().has(column.drawer.key) ? "" : undefined} style={{ transform: `translate(${column.box.x}px, ${column.box.y}px)`, width: `${column.box.width}px`, height: `${COLUMN_HEAD}px`, "--who": colorOf(column.drawer), "--zoom": String(zoom()) }}>
               <h2 class="canvas-column-name">{column.drawer.name}</h2>
@@ -351,7 +396,26 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             </header>
           )}
         </For>
-        <For each={proposals()}>{(proposal) => <Proposal proposal={proposal} box={layout().proposals.get(proposal.id)!} color={colorOf(layout().columns.find((column) => column.drawer.key === whose()(proposal.by))?.drawer ?? proposal.by)} sourceOf={sourceOf} />}</For>
+        <Show when={layout().picksRow}>
+          {(row) => (
+            <div class="canvas-picks-row" style={{ transform: `translate(${row().x - 160}px, ${row().y - 96}px)`, width: `${row().width + 320}px`, height: `${row().height + 208}px`, "--zoom": String(zoom()) }}>
+              <span class="canvas-picks-row-name">Picks</span>
+            </div>
+          )}
+        </Show>
+        <For each={proposals()}>
+          {(proposal) => (
+            <Proposal
+              proposal={proposal}
+              box={layout().proposals.get(proposal.id)!}
+              color={colorOf(layout().columns.find((column) => column.drawer.key === whose()(proposal.by))?.drawer ?? proposal.by)}
+              sourceOf={sourceOf}
+              picked={pickedIds().has(proposal.id)}
+              mine={whose()(proposal.by) === mineKey()}
+              onPick={(picked) => room.putPick(mineKey(), picked ? { proposal: proposal.id, by, at: new Date().toISOString() } : null)}
+            />
+          )}
+        </For>
         {/* by id, so a redrawn screen keeps its frames and fades from its last pass to the new one */}
         <For each={screens()} keyed={(screen) => screen.id}>
           {(screen) => <Screen screen={screen()} parts={room.parts()} box={layout().screens.get(screen().id)!} zoom={zoom()} measured={room.measureOf(screen().id)} onMeasure={(measure) => room.measure(screen().id, measure)} onFrame={(frame) => frames.set(screen().id, frame)} playing={tool() === "play"} sourceOf={sourceOf} />}
@@ -382,7 +446,8 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
           )}
         </Show>
         <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
-        <Cursors others={room.others()} zoom={zoom()} />
+        {/* in a focus, only your own: the others draw out of sight */}
+        <Cursors others={focusing() ? room.others().filter((present) => present.name === props.place.self.name) : room.others()} zoom={zoom()} />
       </World>
       <div class="canvas-bar" data-no-pan>
         <h1 class="canvas-name">{props.place.name}</h1>
@@ -393,7 +458,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             </a>
           )}
         </Show>
-        <Show when={layout().columns.length > 1}>
+        <Show when={layout().columns.length > 1 && !focusing()}>
           <Drawers
             drawers={layout().columns.map((column) => ({ key: column.drawer.key, name: column.drawer.name, color: colorOf(column.drawer), count: room.proposals().filter((proposal) => whose()(proposal.by) === column.drawer.key).length }))}
             shown={layout().columns.map((column) => column.drawer.key).filter((key) => !hidden().has(key))}
@@ -417,6 +482,33 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         <Show when={!room.connected()}>
           <span class="badge badge-warning">offline</span>
         </Show>
+        <div class="canvas-moments">
+        <Show
+          when={focusing()}
+          fallback={
+            <button type="button" class="btn btn-sm btn-ghost" title="Everyone sees only their own designs for 10 minutes" onClick={() => room.setFocus(focusFor(undefined, by, new Date()))}>
+              Focus
+            </button>
+          }
+        >
+          {(focus) => {
+            const left = () => Math.max(0, Math.ceil((Date.parse(focus().until) - now().getTime()) / 1000));
+            return (
+              <span class="canvas-focus" title={`Started by ${focus().by}`}>
+                <span class="badge badge-primary badge-soft">
+                  Focus {Math.floor(left() / 60)}:{String(left() % 60).padStart(2, "0")}
+                </span>
+                <button type="button" class="btn btn-xs btn-ghost" onClick={() => room.setFocus(null)}>
+                  End
+                </button>
+              </span>
+            );
+          }}
+        </Show>
+        <Show when={layout().picksRow && !focusing()}>
+          <ShowPicks class="btn btn-sm btn-ghost">Picks</ShowPicks>
+        </Show>
+        </div>
         <div class="canvas-zoom">
           <ZoomOut class="btn btn-sm btn-ghost" aria-label="Zoom out">−</ZoomOut>
           <span class="canvas-zoom-level">{Math.round(zoom() * 100)}%</span>

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ABOUT, MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "@collagen/review-web/canvasData";
+import { ABOUT, MEASURES, PARTS, PICKS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Focus, type DesignPick, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -332,6 +332,28 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       const room = roomOf(id);
       room.doc.transact(() => room.doc.getMap<Sticker>(STICKERS).delete(stickerId), "collagen");
     };
+    /** Each person's pick on a canvas. */
+    const picks = (id: string): ReadonlyArray<DesignPick> => [...roomOf(id).doc.getMap<DesignPick>(PICKS).values()];
+    /** A person's pick, under their key; null takes it back. */
+    const putPick = (id: string, who: string, pick: DesignPick | null) => {
+      const room = roomOf(id);
+      room.doc.transact(() => (pick ? room.doc.getMap<DesignPick>(PICKS).set(who, pick) : room.doc.getMap<DesignPick>(PICKS).delete(who)), "collagen");
+    };
+    /** The focus on a canvas, as it was last set: going on or over. */
+    const focus = (id: string): Focus | undefined => {
+      const about = roomOf(id).doc.getMap<string>(ABOUT);
+      const until = about.get("focusUntil");
+      return until ? { until, by: about.get("focusBy") ?? "" } : undefined;
+    };
+    /** Starts a focus, or ends it with null. */
+    const setFocus = (id: string, next: Focus | null) => {
+      const room = roomOf(id);
+      const about = room.doc.getMap<string>(ABOUT);
+      room.doc.transact(() => {
+        about.set("focusUntil", next?.until ?? new Date().toISOString());
+        if (next) about.set("focusBy", next.by);
+      }, "collagen");
+    };
 
     /** Where an AI is and what it does on a canvas, under its person's name.
      *  Its cursor goes after a while with nothing new. */
@@ -474,7 +496,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     // canvases linked to a ticket while collagen was not running
     for (const canvas of [...canvases.values()]) fold(canvas.id);
 
-    return { kept, list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, presence, watching, met, parted, heard, routes } as const;
+    return { kept, list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, picks, putPick, focus, setFocus, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {

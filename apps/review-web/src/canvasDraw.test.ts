@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { canvasView, layoutOf, type CanvasAuthor, type Proposal, type Screen } from "./canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, unheard, usesPart } from "./canvasDraw";
+import { canvasLines, draftPick, focusFor, draftPart, draftProposal, draftScreen, findScreen, proposalDone, stickerLines, unheard, usesPart } from "./canvasDraw";
 
 const by = { name: "Benjamin", agent: "Agent" };
 const now = new Date("2026-12-10T12:00:00Z");
@@ -28,6 +28,37 @@ describe("drawing on a canvas", () => {
     expect(layout.columns.map((column) => column.drawer.name)).toEqual(["Benjamin", "Kristian", "Bob"]);
     const [oneBox, theirsBox, bothBox, bobsBox] = [one, theirs, both, bobs].map((proposal) => layout.proposals.get(proposal!.id)!);
     expect([bothBox!.x === oneBox!.x, bothBox!.y > oneBox!.y, theirsBox!.x > oneBox!.x, bobsBox!.x > theirsBox!.x]).toEqual([true, true, true, true]);
+  });
+
+  test("each person's pick stands on one row with everyone else's, and is one of their own", () => {
+    const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
+    let canvas = drawn([], [], { title: "First", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Second", screens: [{ name: "Home", html }] }, by, later(1));
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Third", screens: [{ name: "Home", html }] }, by, later(2));
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Only", screens: [{ name: "Home", html }] }, kristian, later(3));
+    canvas = { ...canvas, proposals: canvasView(canvas.proposals, canvas.screens, []).proposals as Proposal[] };
+    expect(draftPick("K1", canvas.proposals, by, now)).toBe("K1 is Kristian's: your user picks one of their own");
+    const mine = draftPick("B3", canvas.proposals, by, later(4));
+    const theirs = draftPick("K1", canvas.proposals, kristian, later(5));
+    if (!mine || typeof mine === "string" || !theirs || typeof theirs === "string") throw new Error("no pick");
+    const layout = layoutOf(canvas.proposals, canvas.screens, [mine, theirs]);
+    const [, , third, only] = canvas.proposals;
+    expect(layout.proposals.get(third!.id)!.y).toBe(layout.proposals.get(only!.id)!.y);
+    expect(layout.picksRow?.y).toBe(layout.proposals.get(only!.id)!.y);
+    // a pick on someone else's proposal, written by hand, counts for nothing
+    expect(layoutOf(canvas.proposals, canvas.screens, [{ ...theirs, by }]).picks.size).toBe(0);
+  });
+
+  test("in a focus, each reads only their own designs, and everyone's again once it ends", () => {
+    let canvas = drawn([], [], { title: "Mine", screens: [{ name: "Home", html }] });
+    canvas = drawn(canvas.proposals, canvas.screens, { title: "Theirs", screens: [{ name: "Home", html }] }, kristian, new Date(now.getTime() + 60_000));
+    const proposals = canvasView(canvas.proposals, canvas.screens, []).proposals;
+    const focus = focusFor(10, kristian, now);
+    const during = canvasLines(proposals, canvas.screens, [], [], by, { focus, now: new Date(now.getTime() + 5 * 60_000) }).join("\n");
+    expect(during).toContain("focus, 5 min left (started by Kristian)");
+    expect([during.includes('"Mine"'), during.includes('"Theirs"')]).toEqual([true, false]);
+    const after = canvasLines(proposals, canvas.screens, [], [], by, { focus, now: new Date(now.getTime() + 11 * 60_000) }).join("\n");
+    expect([after.includes("focus,"), after.includes('"Theirs"')]).toEqual([false, true]);
   });
 
   test("you change only your own; what you take from someone else's is marked, and has to name one there", () => {
@@ -81,7 +112,7 @@ describe("drawing on a canvas", () => {
     const stickers = [on(first!.id, "old thought", "2026-12-10T12:30:00Z"), on(second!.id, "new thought", "2026-12-10T13:30:00Z"), on(theirs!.id, "take their header", "2026-12-10T15:00:00Z")];
     const fresh = canvasLines(canvas.proposals, canvas.screens, [], stickers, by).join("\n");
     expect([fresh.includes("new thought"), fresh.includes("take their header"), fresh.includes("old thought"), fresh.includes("1 older stickers")]).toEqual([true, true, false, true]);
-    expect(canvasLines(canvas.proposals, canvas.screens, [], stickers, by, true).join("\n")).toContain("old thought");
+    expect(canvasLines(canvas.proposals, canvas.screens, [], stickers, by, { allStickers: true }).join("\n")).toContain("old thought");
   });
 
   test("building on a proposal that is not there is refused, naming the ones that are", () => {

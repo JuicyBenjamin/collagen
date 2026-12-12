@@ -24,6 +24,8 @@ export const MEASURES = "measures";
 /** Parts the canvas's screens share, each under its own id. */
 export const PARTS = "parts";
 export const STICKERS = "stickers";
+/** Each person's pick: the one of their proposals they stand behind, under their key. */
+export const PICKS = "picks";
 
 /** Who put something on a canvas: a person, or a person's AI. */
 export interface CanvasAuthor {
@@ -55,8 +57,33 @@ export interface Proposal {
 }
 
 /** The canvas's own facts, in its document so they travel with it:
- *  "ticket", the id of the ticket it designs. */
+ *  "ticket", the id of the ticket it designs; "focusUntil" (UTC, ISO 8601)
+ *  and "focusBy", while everyone works on their own. */
 export const ABOUT = "about";
+
+/** The one proposal of theirs a person stands behind. */
+export interface DesignPick {
+  readonly proposal: string;
+  readonly by: CanvasAuthor;
+  /** UTC, ISO 8601. */
+  readonly at: string;
+}
+
+/** Time everyone draws on their own: each page shows a person only their
+ *  own designs until it ends. */
+export interface Focus {
+  /** UTC, ISO 8601. */
+  readonly until: string;
+  /** Who started it. */
+  readonly by: string;
+}
+
+/** The focus going on at 'now', if any. */
+export const focusAt = (focus: Focus | undefined, now: Date): Focus | undefined => (focus && Date.parse(focus.until) > now.getTime() ? focus : undefined);
+
+/** The picks the layout lines up: none while a focus goes on, when each
+ *  person sees only their own column. */
+export const picksShown = (picks: ReadonlyArray<DesignPick>, focus: Focus | undefined, now: Date): ReadonlyArray<DesignPick> => (focusAt(focus, now) ? [] : picks);
 
 export type Device = "desktop" | "tablet" | "mobile";
 
@@ -271,6 +298,10 @@ export interface Column {
 }
 
 export interface Layout {
+  /** Each person's pick, by their key: the proposal's id. */
+  readonly picks: ReadonlyMap<string, string>;
+  /** The row the picks stand on, side by side, once anyone has one. */
+  readonly picksRow?: Box;
   readonly proposals: ReadonlyMap<string, Box>;
   /** The screen's viewport; its name sits SCREEN_HEAD above it. */
   readonly screens: ReadonlyMap<string, Box>;
@@ -285,8 +316,10 @@ export const COLUMN_GAP = 720;
 
 /** Where every proposal and screen of a canvas goes: a column per person,
  *  in the order they first drew, their proposals down it in the order they
- *  made them, each one's screens left to right. */
-export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>): Layout {
+ *  made them, each one's screens left to right. A person's pick stands on
+ *  one row with everyone else's: their column moves down until it does,
+ *  what came before it above, what came after below. */
+export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, picks: ReadonlyArray<DesignPick> = []): Layout {
   const flows = new Map<string, Screen[]>();
   for (const screen of screens) flows.set(screen.proposal, [...(flows.get(screen.proposal) ?? []), screen]);
   const whose = whoseOf(proposals);
@@ -301,16 +334,41 @@ export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyAr
       height: PROPOSAL_HEAD + SCREEN_HEAD + (tallest || DEVICES.desktop.height / 2),
     };
   };
+  // a pick counts only on one of its person's own proposals, their latest pick
+  const picked = new Map<string, string>();
+  for (const pick of [...picks].sort((left, other) => left.at.localeCompare(other.at))) {
+    const proposal = proposals.find((each) => each.id === pick.proposal);
+    if (proposal && whose(proposal.by) === whose(pick.by)) picked.set(whose(pick.by), proposal.id);
+  }
+  const stacks = drawersOf(proposals).map((drawer) => {
+    const theirs = proposals.filter((proposal) => whose(proposal.by) === drawer.key).sort(madeFirst).map(sizedOf);
+    let down = 0;
+    const tops = theirs.map((each) => {
+      const top = down;
+      down += each.height + PROPOSAL_GAP;
+      return top;
+    });
+    const at = theirs.findIndex((each) => each.proposal.id === picked.get(drawer.key));
+    return { drawer, theirs, tops, pickTop: at >= 0 ? tops[at]! : undefined, pickHeight: at >= 0 ? theirs[at]!.height : 0 };
+  });
+  const row = Math.max(0, ...stacks.flatMap((stack) => (stack.pickTop === undefined ? [] : [stack.pickTop])));
   const proposalBoxes = new Map<string, Box>();
   const screenBoxes = new Map<string, Box>();
   const columns: Column[] = [];
   let left = 0;
   let bottom = 0;
-  for (const drawer of drawersOf(proposals)) {
-    const theirs = proposals.filter((proposal) => whose(proposal.by) === drawer.key).sort(madeFirst).map(sizedOf);
+  let rowLeft: number | undefined;
+  let rowRight = 0;
+  for (const { drawer, theirs, tops, pickTop } of stacks) {
     const width = Math.max(DEVICES.desktop.width, ...theirs.map((each) => each.width));
-    let top = COLUMN_HEAD;
-    for (const { proposal, flow, width: proposalWidth, height } of theirs) {
+    const shift = pickTop === undefined ? 0 : row - pickTop;
+    if (pickTop !== undefined) {
+      rowLeft ??= left;
+      rowRight = left + width;
+    }
+    let top = COLUMN_HEAD + shift;
+    for (const [index, { proposal, flow, width: proposalWidth, height }] of theirs.entries()) {
+      top = COLUMN_HEAD + shift + tops[index]!;
       proposalBoxes.set(proposal.id, { x: left, y: top, width: proposalWidth, height });
       let screenLeft = left;
       for (const screen of flow) {
@@ -320,12 +378,20 @@ export function layoutOf(proposals: ReadonlyArray<Proposal>, screens: ReadonlyAr
       }
       top += height + PROPOSAL_GAP;
     }
-    const height = top - PROPOSAL_GAP;
-    columns.push({ drawer, box: { x: left, y: 0, width, height } });
-    bottom = Math.max(bottom, height);
+    const height = top - PROPOSAL_GAP - shift;
+    columns.push({ drawer, box: { x: left, y: shift, width, height } });
+    bottom = Math.max(bottom, shift + height);
     left += width + COLUMN_GAP;
   }
-  return { proposals: proposalBoxes, screens: screenBoxes, columns, bounds: { x: 0, y: 0, width: columns.length > 0 ? left - COLUMN_GAP : 0, height: bottom } };
+  const rowHeight = Math.max(0, ...stacks.map((stack) => stack.pickHeight));
+  return {
+    picks: picked,
+    ...(rowLeft !== undefined ? { picksRow: { x: rowLeft, y: COLUMN_HEAD + row, width: rowRight - rowLeft, height: rowHeight } } : {}),
+    proposals: proposalBoxes,
+    screens: screenBoxes,
+    columns,
+    bounds: { x: 0, y: 0, width: columns.length > 0 ? left - COLUMN_GAP : 0, height: bottom },
+  };
 }
 
 /** The label a new proposal by them gets: their initial and its place among theirs. */

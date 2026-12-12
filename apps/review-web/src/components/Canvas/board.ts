@@ -20,6 +20,12 @@ export interface CanvasTools {
   readonly readPart: (name: string) => string;
   readonly placeSticker: (input: unknown) => string;
   readonly removeSticker: (input: unknown) => string;
+  /** Makes the person's pick ("B2"), or takes it back with null. */
+  readonly pick: (label: string | null) => string;
+  /** Starts a focus for some minutes, or ends it with null. */
+  readonly focus: (minutes: number | null) => string;
+  /** Where the picks stand, in canvas units, or why there is no row. */
+  readonly picksBox: () => Bounds | string;
   /** Where a screen is, in canvas units, or what is wrong. */
   readonly boxOf: (screen: string) => Bounds | string;
   readonly howToDraw: () => string;
@@ -90,6 +96,17 @@ export const board = definePrimitive({
       placeSticker: (input: unknown) => answer(tools().placeSticker(input)),
       /** Takes off the person's stickers at a place: { on, element?, kind? }. */
       removeSticker: (input: unknown) => answer(tools().removeSticker(input)),
+      /** Makes your person's pick: one of their own proposals ("B2"), the one they stand behind; null takes it back. Picks stand side by side on one row. */
+      pickDesign: (proposal: string | null) => answer(tools().pick(proposal)),
+      /** Starts a focus: for 'minutes' (10 if not given), every page shows each person only their own designs. null ends it. Only when your person says so. */
+      focusCanvas: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
+      /** Brings the picks into view, side by side. */
+      showPicks: () => {
+        const box = tools().picksBox();
+        if (typeof box === "string") throw new Error(box);
+        viewport.fit({ left: box.x - 160, top: box.y - 96, right: box.x + box.width + 160, bottom: box.y + box.height + 112 }, { padding: { top: 72, right: 48, bottom: 48, left: 48 } });
+        return "showing the picks";
+      },
       /** Brings a screen into view ("A/Home"). */
       showScreen: (screen: string) => {
         const box = tools().boxOf(screen);
@@ -119,8 +136,9 @@ export const board = definePrimitive({
       live: live((state, { api }) => ({ style: api.viewport.style(state) })),
     }),
     fit: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.fitAll() }),
+    showPicks: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.showPicks() }),
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "placeSticker", "removeSticker", "showScreen", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "placeSticker", "removeSticker", "pickDesign", "focusCanvas", "showPicks", "showScreen", "fitAll"] },
 });

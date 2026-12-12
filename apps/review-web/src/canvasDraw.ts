@@ -1,4 +1,4 @@
-import { DEVICES, NOTE_MAX, nextLabel, whoseOf, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
+import { DEVICES, NOTE_MAX, focusAt, nextLabel, whoseOf, type Focus, type DesignPick, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
 
 // Drawing on a canvas and reading it back, the same wherever an AI does it:
 // through collagen's MCP tools (cli services/Mcp) or through the canvas
@@ -309,17 +309,67 @@ export function newestProposal(proposals: ReadonlyArray<Proposal>, reader?: Canv
   return [...(theirs.length > 0 ? theirs : proposals)].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
 }
 
+/** The proposals a reader sees: everyone's, or while a focus goes on, their own. */
+export function seenBy(proposals: ReadonlyArray<Proposal>, reader: CanvasAuthor, focus: Focus | undefined, now: Date): ReadonlyArray<Proposal> {
+  if (!focusAt(focus, now)) return proposals;
+  const whose = whoseOf(proposals);
+  return proposals.filter((proposal) => whose(proposal.by) === whose(reader));
+}
+
+const MINUTE = 60_000;
+
+/** How long a focus goes on for when no one says: ten minutes. */
+export const FOCUS_MINUTES = 10;
+
+/** A focus from now, for 'minutes' (1 to 120). */
+export const focusFor = (minutes: number | undefined, by: CanvasAuthor, now: Date): Focus => ({
+  until: new Date(now.getTime() + Math.max(1, Math.min(120, Math.round(minutes ?? FOCUS_MINUTES))) * MINUTE).toISOString(),
+  by: by.name,
+});
+
+/** What a focus going on means for the reader, in one line. */
+export function focusLine(focus: Focus, now: Date): string {
+  const left = Math.max(1, Math.ceil((Date.parse(focus.until) - now.getTime()) / MINUTE));
+  return `focus, ${left} min left (started by ${focus.by}): your user sees only their own designs, and you read only theirs, until it ends`;
+}
+
+/** The pick a person makes, or takes back with null: one of their own proposals, by label. */
+export function draftPick(label: string | null, proposals: ReadonlyArray<Proposal>, by: CanvasAuthor, now: Date): DesignPick | null | string {
+  if (label === null) return null;
+  const proposal = proposals.find((each) => sameName(each.label, String(label)));
+  if (!proposal) return `no proposal "${label}" — there are ${proposals.map((each) => each.label).join(", ") || "none"}`;
+  const whose = whoseOf(proposals);
+  if (whose(proposal.by) !== whose(by)) return `${proposal.label} is ${proposal.by.name}'s: your user picks one of their own`;
+  return { proposal: proposal.id, by, at: now.toISOString() };
+}
+
+export interface ReadOptions {
+  /** Every sticker, not only those since the reader's newest proposal. */
+  readonly allStickers?: boolean;
+  /** Each person's pick, by their key (Layout.picks). */
+  readonly picks?: ReadonlyMap<string, string>;
+  readonly focus?: Focus;
+  readonly now?: Date;
+}
+
 /** What is on a canvas: its shared parts, then its proposals in the order
  *  they were made, each with its screens in flow order, then the stickers put
  *  down since the reader's newest proposal, on it or on anyone's (what they
  *  liked of others' is what they take); the older ones only counted, unless
- *  'allStickers'. */
-export function canvasLines(proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, stickers: ReadonlyArray<Sticker>, reader: CanvasAuthor, allStickers = false): ReadonlyArray<string> {
+ *  'allStickers'. While a focus goes on, only the reader's own. */
+export function canvasLines(all: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, everyones: ReadonlyArray<Sticker>, reader: CanvasAuthor, options: ReadOptions = {}): ReadonlyArray<string> {
+  const now = options.now ?? new Date();
+  const focus = focusAt(options.focus, now);
+  const proposals = seenBy(all, reader, focus, now);
+  const stickers = everyones.filter((sticker) => proposals.some((proposal) => proposal.id === sticker.proposal));
   const newest = newestProposal(proposals, reader);
-  const shown = allStickers || !newest ? stickers : stickers.filter((sticker) => sticker.proposal === newest.id || sticker.at > newest.at);
+  const shown = options.allStickers || !newest ? stickers : stickers.filter((sticker) => sticker.proposal === newest.id || sticker.at > newest.at);
+  const picked = proposals.filter((proposal) => [...(options.picks?.values() ?? [])].includes(proposal.id));
   const older = stickers.length - shown.length;
   const shared = [...parts].sort((left, other) => left.name.localeCompare(other.name));
   return [
+    ...(focus ? [focusLine(focus, now)] : []),
+    ...(picked.length > 0 ? [`picks, side by side on one row: ${picked.map((proposal) => `${proposal.label} (${proposal.by.name})`).join(", ")}`] : []),
     ...(shared.length > 0
       ? [`parts: ${shared.map((part) => `${part.name}${part.html ? "" : " (css)"} (in ${screens.filter((screen) => usesPart(screen.html, part.name, parts)).length} screens)`).join(", ")}`]
       : []),

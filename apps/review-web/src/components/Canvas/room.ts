@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { MEASURES, PARTS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
+import { ABOUT, MEASURES, PARTS, PICKS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Focus, type DesignPick, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
@@ -42,6 +42,14 @@ export interface CanvasRoom {
   readonly stickers: Accessor<ReadonlyArray<Sticker>>;
   readonly putSticker: (sticker: Sticker) => void;
   readonly takeSticker: (id: string) => void;
+  /** Each person's pick. */
+  readonly picks: Accessor<ReadonlyArray<DesignPick>>;
+  /** A person's pick, under their key; null takes it back. */
+  readonly putPick: (who: string, pick: DesignPick | null) => void;
+  /** The focus as last set: going on or over. */
+  readonly focus: Accessor<Focus | undefined>;
+  /** Starts a focus, or ends it with null. */
+  readonly setFocus: (focus: Focus | null) => void;
   readonly pointer: (point: { readonly x: number; readonly y: number } | null) => void;
   /** Where the browser's agent is and what it does, under the person's name:
    *  its own cursor, like an AI drawing through collagen. */
@@ -57,6 +65,10 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const measureMap = doc.getMap<ScreenMeasure>(MEASURES);
   const partMap = doc.getMap<DesignPart>(PARTS);
   const stickerMap = doc.getMap<Sticker>(STICKERS);
+  const pickMap = doc.getMap<DesignPick>(PICKS);
+  const aboutMap = doc.getMap<string>(ABOUT);
+  const [picks, setPicks] = createSignal<ReadonlyArray<DesignPick>>([]);
+  const [focus, setFocusSeen] = createSignal<Focus | undefined>(undefined);
   const [stickers, setStickers] = createSignal<ReadonlyArray<Sticker>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
   const [connected, setConnected] = createSignal(false);
@@ -79,6 +91,11 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   screenMap.observe(read);
   partMap.observe(read);
   stickerMap.observe(() => setStickers([...stickerMap.values()]));
+  pickMap.observe(() => setPicks([...pickMap.values()]));
+  aboutMap.observe(() => {
+    const until = aboutMap.get("focusUntil");
+    setFocusSeen(until ? { until, by: aboutMap.get("focusBy") ?? "" } : undefined);
+  });
   awareness.on("change", () =>
     setOthers(
       [...awareness.getStates()]
@@ -189,6 +206,14 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
     stickers,
     putSticker: (sticker) => stickerMap.set(sticker.id, sticker),
     takeSticker: (id) => stickerMap.delete(id),
+    picks,
+    putPick: (who, pick) => (pick ? pickMap.set(who, pick) : pickMap.delete(who)),
+    focus,
+    setFocus: (next) =>
+      doc.transact(() => {
+        aboutMap.set("focusUntil", next?.until ?? new Date().toISOString());
+        if (next) aboutMap.set("focusBy", next.by);
+      }),
     others,
     connected,
     pointer,

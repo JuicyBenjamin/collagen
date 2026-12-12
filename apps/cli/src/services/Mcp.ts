@@ -55,13 +55,15 @@ import {
   CANVAS_AGENT,
   layoutOf,
   partKey,
+  picksShown,
+  whoseOf,
   type Box,
   type CanvasPresence,
   type Device,
   type Proposal,
   type Screen,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, newestProposal, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, draftPick, focusFor, seenBy, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, newestProposal, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { askWhy } from "./AskWhy";
 import { ReviewQuestions, WHYS_QUESTION, type WhyGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
@@ -1091,6 +1093,20 @@ export const PlaceSticker = Tool.make("place-sticker", {
   success: Schema.String,
 });
 
+export const PickDesign = Tool.make("pick-design", {
+  description:
+    "Star your user's pick on a canvas, as they would with the star by a proposal's label: the one of their own proposals ('proposal', its label) they stand behind. One per person; picking another moves it, and 'proposal' left out takes it back. Everyone's picks stand side by side on one row of the canvas, each person's column shifted so they line up. Only when your user says which.",
+  parameters: Schema.Struct({ canvas: Schema.String, proposal: Schema.optional(Schema.String) }),
+  success: Schema.String,
+});
+
+export const FocusCanvas = Tool.make("focus-canvas", {
+  description:
+    "Start a focus on a canvas, as the Focus button does: for 'minutes' (10 if not given, at most 120), every page shows each person only their own designs and their own AI, and get-canvas reads you only your user's, so nobody is drawn after someone else's idea. 'end' ends it for everyone. Only when your user asks for one.",
+  parameters: Schema.Struct({ canvas: Schema.String, minutes: Schema.optional(Schema.Number), end: Schema.optional(Schema.Boolean) }),
+  success: Schema.String,
+});
+
 export const RemoveSticker = Tool.make("remove-sticker", {
   description: "Take your user's stickers off a place on a canvas: the ones 'on' that proposal or screen ('element' for one thing on it), of 'kind' if given. Only theirs.",
   parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["like", "dislike", "comment"])) }),
@@ -1360,6 +1376,8 @@ export const CollagenToolkit = Toolkit.make(
   SetScreen,
   SetPart,
   PlaceSticker,
+  PickDesign,
+  FocusCanvas,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
@@ -1452,6 +1470,8 @@ export const DevCollagenToolkit = Toolkit.make(
   SetScreen,
   SetPart,
   PlaceSticker,
+  PickDesign,
+  FocusCanvas,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
@@ -3547,13 +3567,14 @@ const makeHandlers = Effect.gen(function* () {
         const proposals = canvases.proposals(canvas.id);
         const screens = canvases.screens(canvas.id);
         const parts = canvases.parts(canvas.id);
-        const layout = layoutOf(proposals, screens);
+        const layout = layoutOf(proposals, screens, picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
         if (input.part) {
           const part = parts.find((each) => partKey(each.name) === partKey(input.part!));
           return part ? partSource(part, screens, parts) : `failed: no part "${input.part}" on "${canvas.name}" — it has ${parts.map((each) => each.name).join(", ") || "none"}`;
         }
         if (input.screen) {
-          const found = findScreen(input.screen, proposals, screens);
+          const self = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
+          const found = findScreen(input.screen, seenBy(proposals, self, canvases.focus(canvas.id), new Date()), screens);
           if (typeof found === "string") return `failed: ${found} on "${canvas.name}"`;
           const { proposal, screen } = found;
           const box = layout.screens.get(screen.id);
@@ -3562,10 +3583,10 @@ const makeHandlers = Effect.gen(function* () {
         }
         // reading looks at what the feedback is about: the newest proposal, or all of them when asked
         const reader = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(proposals, reader)?.id ?? "");
+        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(seenBy(proposals, reader, canvases.focus(canvas.id), new Date()), reader)?.id ?? "");
         const reading = newestBox ?? layout.bounds;
         if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
-        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), reader, input.allStickers === true);
+        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), reader, { allStickers: input.allStickers === true, picks: layout.picks, focus: canvases.focus(canvas.id), now: new Date() });
         return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
       }),
       "propose-design": Effect.fn("Mcp.proposeDesign")(function* (input: {
@@ -3585,7 +3606,7 @@ const makeHandlers = Effect.gen(function* () {
         const { proposal, screens } = drafted;
         const opened = yield* shownCanvas(roomId, canvas.id);
         // where it all lands, worked out the way every page works it out
-        const layout = layoutOf([...existing, proposal], [...canvases.screens(canvas.id), ...screens]);
+        const layout = layoutOf([...existing, proposal], [...canvases.screens(canvas.id), ...screens], picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
         const head = layout.proposals.get(proposal.id);
         if (head) yield* canvasPresence(canvas.id, { cursor: { x: head.x, y: head.y }, looking: head, doing: "drawing" });
         canvases.propose(canvas.id, proposal);
@@ -3622,7 +3643,7 @@ const makeHandlers = Effect.gen(function* () {
         const { proposal, screen, moved, redrawn: old } = drafted;
         const opened = yield* shownCanvas(roomId, canvas.id);
         for (const each of moved) canvases.putScreen(canvas.id, each);
-        const layout = layoutOf(proposals, [...canvases.screens(canvas.id).filter((each) => each.id !== screen.id), screen]);
+        const layout = layoutOf(proposals, [...canvases.screens(canvas.id).filter((each) => each.id !== screen.id), screen], picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
         yield* drawScreen(canvas.id, layout.screens.get(screen.id));
         canvases.putScreen(canvas.id, screen);
         yield* canvasPresence(canvas.id, {});
@@ -3644,7 +3665,7 @@ const makeHandlers = Effect.gen(function* () {
           const proposal = proposals.find((each) => each.id === screen.proposal);
           return proposal && (!part.html || usesPart(screen.html, part.name, after)) ? [{ proposal, screen }] : [];
         });
-        const layout = layoutOf(proposals, canvases.screens(canvas.id));
+        const layout = layoutOf(proposals, canvases.screens(canvas.id), picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
         const first = using[0] && layout.screens.get(using[0].screen.id);
         yield* canvasPresence(canvas.id, { ...(first ? { cursor: { x: first.x + first.width / 2, y: first.y }, looking: first } : {}), doing: "drawing" });
         canvases.putPart(canvas.id, part);
@@ -3662,7 +3683,7 @@ const makeHandlers = Effect.gen(function* () {
         const proposals = canvases.proposals(canvas.id);
         const screens = canvases.screens(canvas.id);
         const parts = canvases.parts(canvas.id);
-        const layout = layoutOf(proposals, screens);
+        const layout = layoutOf(proposals, screens, picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
         const drafted = draftSticker(input, { proposals, screens, parts, stickers: canvases.stickers(canvas.id), proposalBoxes: layout.proposals }, (screenId) => canvases.measureOf(canvas.id, screenId), { ...self, agent: CANVAS_AGENT }, self.color, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const origin = drafted.screen === undefined ? layout.proposals.get(drafted.proposal) : layout.screens.get(drafted.screen);
@@ -3670,6 +3691,37 @@ const makeHandlers = Effect.gen(function* () {
         canvases.putSticker(canvas.id, drafted);
         yield* canvasPresence(canvas.id, origin ? { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y } } : {});
         return `${stickerDone(drafted)}: ${stickerWhere(drafted, proposals, screens, parts)} on "${canvas.name}"`;
+      }),
+      "pick-design": Effect.fn("Mcp.pickDesign")(function* (input: { canvas: string; proposal?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        const self = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
+        const proposals = canvases.proposals(canvas.id);
+        const pick = draftPick(input.proposal ?? null, proposals, self, new Date());
+        if (typeof pick === "string") return `failed: ${pick} on "${canvas.name}"`;
+        canvases.putPick(canvas.id, whoseOf(proposals)(self), pick);
+        if (!pick) return `took back your user's pick on "${canvas.name}"`;
+        const layout = layoutOf(proposals, canvases.screens(canvas.id), picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
+        const box = layout.proposals.get(pick.proposal);
+        if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x, y: box.y }, looking: box, doing: "looking" });
+        const others = proposals.filter((proposal) => proposal.id !== pick.proposal && [...layout.picks.values()].includes(proposal.id));
+        const label = proposals.find((proposal) => proposal.id === pick.proposal)!.label;
+        return `${label} is your user's pick on "${canvas.name}"${others.length > 0 ? `, on one row with ${others.map((proposal) => `${proposal.label} (${proposal.by.name})`).join(", ")}` : ""}`;
+      }),
+      "focus-canvas": Effect.fn("Mcp.focusCanvas")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        if (input.end) {
+          canvases.setFocus(canvas.id, null);
+          return `ended the focus on "${canvas.name}": everyone's designs show again`;
+        }
+        const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
+        const focus = focusFor(input.minutes, { ...self, agent: CANVAS_AGENT }, new Date());
+        canvases.setFocus(canvas.id, focus);
+        const minutes = Math.round((Date.parse(focus.until) - Date.now()) / 60_000);
+        return `focus on "${canvas.name}" for ${minutes} min: each person sees only their own designs till ${focus.until}; draw your user's with propose-design as usual`;
       }),
       "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "like" | "dislike" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;
