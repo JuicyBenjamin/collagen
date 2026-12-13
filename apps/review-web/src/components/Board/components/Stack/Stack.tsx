@@ -2,6 +2,7 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import type { BoardCard } from "~/data";
 import { Card } from "./components/Card";
 import { lift, spread, STEP } from "./fan";
+import { space } from "~/lengths";
 
 /** What came before the latest in a line of work, in a few words. */
 const earlierLine = (earlier: ReadonlyArray<BoardCard>): string =>
@@ -61,7 +62,7 @@ export function Stack(props: { cards: ReadonlyArray<BoardCard>; done: boolean })
   return (
     <div
       class={["board-stack", { stacked: many(), open: open() }]}
-      style={{ "--mid": String((props.cards.length - 1) / 2), "--step": `${STEP}px` }}
+      style={{ "--mid": String((props.cards.length - 1) / 2), "--step": space(STEP) }}
       onClick={(event) => {
         // a review's or an investigation's title is a link: it opens its page, not the stack
         if (!(event.target as Element).closest("a")) toggle();
@@ -77,6 +78,11 @@ export function Stack(props: { cards: ReadonlyArray<BoardCard>; done: boolean })
         if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)) close();
       }}
     >
+      <Show when={many()}>
+        {/* the board shaded back while the stack is open; the pointer goes through it, so leaving the stack still folds it.
+            First: the open stack's front comes after it, and is drawn over it */}
+        <div ref={shade} class="board-stack-shade" aria-hidden="true" />
+      </Show>
       <div class="board-stack-front">
         <div ref={face} class="board-stack-face" role={many() ? "button" : undefined} tabindex={many() ? "0" : undefined} aria-expanded={many() ? (open() ? "true" : "false") : undefined}>
           <Card card={props.cards[0]!} done={props.done} />
@@ -94,8 +100,6 @@ export function Stack(props: { cards: ReadonlyArray<BoardCard>; done: boolean })
         </Show>
       </div>
       <Show when={many()}>
-        {/* the board shaded back while the stack is open; the pointer goes through it, so leaving the stack still folds it */}
-        <div ref={shade} class="board-stack-shade" aria-hidden="true" />
         <div ref={edges} class="board-stack-edges" aria-hidden="true">
           <For each={props.cards.slice(1, 3)}>{() => <span />}</For>
         </div>

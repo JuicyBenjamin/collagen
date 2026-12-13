@@ -139,6 +139,7 @@ export const board = definePrimitive({
     showPicks: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.showPicks() }),
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
+    zoomReset: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomTo(1) }),
   }),
   agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "placeSticker", "removeSticker", "pickDesign", "focusCanvas", "showPicks", "showScreen", "fitAll"] },
 });

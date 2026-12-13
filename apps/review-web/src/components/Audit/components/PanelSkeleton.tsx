@@ -1,5 +1,6 @@
 import { For, Show, type Element } from "solid-js";
 import { Pending } from "./Pending";
+import { space } from "~/lengths";
 
 /** A panel before its numbers are in: what is known shown as it will be —
  *  its title, a subtitle that does not depend on the numbers, its legend —
@@ -40,7 +41,7 @@ export function PanelSkeleton(props: {
       </Show>
       {props.children}
       <Show when={props.height}>
-        {(height) => <div class="audit-sk-body" style={{ height: `${height()}px` }} />}
+        {(height) => <div class="audit-sk-body" style={{ height: space(height() / 4) }} />}
       </Show>
     </section>
   );

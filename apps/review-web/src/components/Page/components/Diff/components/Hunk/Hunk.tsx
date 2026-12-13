@@ -1,4 +1,6 @@
 import { createEffect, createMemo, createSignal, flush, For, onCleanup, Show } from "solid-js";
+import { Toggle } from "@ui-sdk/solid/toggle";
+import { Choice } from "~/components/Choice";
 import type { DiffLine, Hunk as HunkData, WholeFileResult } from "~/data";
 import { diffNow } from "~/diffNow";
 import { ticketId } from "~/ticket";
@@ -309,35 +311,37 @@ export function Hunk(props: {
         </Show>
         <span class="file-side">
           <Show when={!props.continued && !folded() && hostNow.canComment()}>
-            <button type="button" class="whole-toggle" onClick={() => setWriting(!writing())} aria-pressed={writing() ? "true" : "false"} title="Comment on the file itself, not a line of it">
+            <Toggle class={["btn btn-xs", { "btn-active": writing() }]} pressed={writing()} onPressedChange={setWriting} title="Comment on the file itself, not a line of it">
               Comment
-            </button>
+            </Toggle>
           </Show>
           <Show when={mine() !== null && props.whole.shown() === null}>
-            <button type="button" class="whole-toggle" onClick={() => setFull(!full())} title="Switch between what changed since you viewed it and the whole change against the base">
+            <button type="button" class="btn btn-xs" onClick={() => setFull(!full())} title="Switch between what changed since you viewed it and the whole change against the base">
               {full() ? "Since you viewed" : "Whole change"}
             </button>
           </Show>
           <Show when={!props.continued && !folded() && asDocument()}>
-            <button type="button" class="whole-toggle" onClick={() => mdView.toggleWhole(props.hunk.file)} title="The whole file rendered, this diff's changes marked">
+            <button type="button" class="btn btn-xs" onClick={() => mdView.toggleWhole(props.hunk.file)} title="The whole file rendered, this diff's changes marked">
               {mdView.whole(props.hunk.file) ? "Just the changes" : "Whole file"}
             </button>
           </Show>
           <Show when={canWhole()}>
-            <button type="button" class="whole-toggle" onClick={toggleWhole} title="The whole file as the branch has it, with this diff's added and removed lines">
+            <button type="button" class="btn btn-xs" onClick={toggleWhole} title="The whole file as the branch has it, with this diff's added and removed lines">
               {props.whole.loading() ? "Reading…" : props.whole.shown() !== null ? (props.whole.count > 1 ? "Just the changes" : "Just the change") : "Whole file"}
             </button>
           </Show>
           {/* both ways side by side, next to Viewed: the switch never moves under the pointer */}
           <Show when={!props.continued && isMarkdown(props.hunk.file) && diffNow.canReadWhole() && props.whole.readable && !folded()}>
-            <span class="view-switch" role="group" aria-label="How this file reads">
-              <button type="button" class={{ on: asDocument() }} aria-pressed={asDocument() ? "true" : "false"} onClick={() => mdView.raw(props.hunk.file) && mdView.toggle(props.hunk.file)} title="The file as it reads: what this diff adds and takes out">
-                Rendered
-              </button>
-              <button type="button" class={{ on: !asDocument() }} aria-pressed={asDocument() ? "false" : "true"} onClick={() => !mdView.raw(props.hunk.file) && mdView.toggle(props.hunk.file)} title="The file's lines as written, with this diff's changes">
-                Raw
-              </button>
-            </span>
+            <Choice
+              label="How this file reads"
+              size="xs"
+              value={asDocument() ? "rendered" : "raw"}
+              onChange={(reads) => (reads === "rendered") === mdView.raw(props.hunk.file) && mdView.toggle(props.hunk.file)}
+              options={[
+                { value: "rendered", label: "Rendered", title: "The file as it reads: what this diff adds and takes out" },
+                { value: "raw", label: "Raw", title: "The file's lines as written, with this diff's changes" },
+              ]}
+            />
           </Show>
           <Show when={!props.continued}>
           <label class={["mark-viewed", { changed: state() === "changed" }]} title="Fold this file everywhere on the page, as read; it opens again if its changes move, showing what moved">
@@ -584,7 +588,7 @@ export function Lines(props: {
                   {/* ask the reader's AI about this line — drag, or shift-click another, for several */}
                   <button
                     type="button"
-                    class="add-comment ask-line"
+                    class="btn btn-primary btn-xs btn-square add-comment ask-line"
                     title="Ask your AI about this line — drag, or shift-click another line, for several"
                     aria-label="Ask your AI about this line"
                     onMouseDown={(event) => {
@@ -600,7 +604,7 @@ export function Lines(props: {
                   <Show when={talks() && (props.talkOn?.(line) ?? true)}>
                     <button
                       type="button"
-                      class="add-comment"
+                      class="btn btn-primary btn-xs btn-square add-comment"
                       title="Comment on this line — drag, or shift-click another line, for several"
                       aria-label="Comment on this line"
                       onMouseDown={(event) => {

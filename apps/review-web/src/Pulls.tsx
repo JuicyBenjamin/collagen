@@ -4,6 +4,7 @@ import { Choice } from "./components/Choice";
 import { Corner } from "./components/Corner";
 import { KindIcon } from "./components/KindIcon";
 import { Palette } from "./components/Icons";
+import { Fold } from "./components/Fold";
 import { ProjectTabs } from "./components/ProjectTabs";
 import { place, pullsHref, ticketHref } from "./place";
 import { mergeProjects, pullRequests } from "./api";
@@ -180,7 +181,7 @@ function Stack(props: { stack: PullStack }) {
   const latest = () => props.stack.pulls.reduce((last, pull) => (pull.updated > last ? pull.updated : last), "");
   return (
     <li class={{ "pulls-stack": true, deck: size() > 1 && !open(), "deck-3": size() > 2 && !open(), open: open() }}>
-      <div class="card card-border pulls-card">
+      <Fold class="card card-border pulls-card" open={open()} onOpenChange={setOpen}>
         <div class="card-body pulls-card-body">
           <span class="pulls-initial" aria-hidden="true">
             {who(bottom()).slice(0, 1).toUpperCase()}
@@ -195,9 +196,9 @@ function Stack(props: { stack: PullStack }) {
                   </a>
                 }
               >
-                <button type="button" class="pulls-fold" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
+                <Fold.Trigger look="link" class="pulls-fold">
                   {bottom().title}
-                </button>
+                </Fold.Trigger>
                 <span class="badge badge-ghost badge-sm pulls-size" title={`${size()} pull requests`}>
                   <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path d="M2 6l6-3 6 3-6 3zM2 10l6 3 6-3" />
@@ -225,12 +226,12 @@ function Stack(props: { stack: PullStack }) {
             </Show>
           </div>
         </div>
-        <Show when={open()}>
+        <Fold.Panel>
           <ol class="pulls-parts">
             <For each={props.stack.pulls}>{(pull) => <Part pull={pull} />}</For>
           </ol>
-        </Show>
-      </div>
+        </Fold.Panel>
+      </Fold>
     </li>
   );
 }

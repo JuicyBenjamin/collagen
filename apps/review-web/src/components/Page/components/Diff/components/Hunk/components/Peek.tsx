@@ -32,7 +32,7 @@ function Declaration(props: { peek: PeekData }) {
               <p class="peek-doc-full">{doc()}</p>
             </Show>
             <Show when={summary(doc()) !== doc().replace(/\s*\n\s*/g, " ").trim()}>
-              <button type="button" class="peek-toggle" onClick={() => setDocOpen(!docOpen())}>
+              <button type="button" class="link link-primary peek-toggle" onClick={() => setDocOpen(!docOpen())}>
                 {docOpen() ? "Less" : "More"}
               </button>
             </Show>
@@ -51,7 +51,7 @@ function Declaration(props: { peek: PeekData }) {
           </For>
         </pre>
         <Show when={hidden() > 0 || props.peek.more > 0}>
-          <button type="button" class="peek-toggle" onClick={() => setAllLines(true)} disabled={hidden() === 0}>
+          <button type="button" class="link link-primary peek-toggle" onClick={() => setAllLines(true)} disabled={hidden() === 0}>
             {hidden() > 0 ? `Show all ${lines().length + props.peek.more} lines` : `${props.peek.more} more lines in the file`}
           </button>
         </Show>
@@ -62,7 +62,7 @@ function Declaration(props: { peek: PeekData }) {
 
 /** Ask again, after a failure. */
 const Retry = () => (
-  <button type="button" class="peek-toggle" onClick={() => retryPeek()}>
+  <button type="button" class="link link-primary peek-toggle" onClick={() => retryPeek()}>
     Try again
   </button>
 );
@@ -84,7 +84,7 @@ export function Peek(props: { result: DefinitionResult | null }) {
   const overloads = () => others().every((other) => other.file === peeks()[0]?.file);
   return (
     <div class="peek">
-      <button class="peek-close" type="button" aria-label="Close" onClick={() => closePeek()}>
+      <button class="btn btn-ghost btn-xs btn-square peek-close" type="button" aria-label="Close" onClick={() => closePeek()}>
         ×
       </button>
       <Show when={props.result} fallback={<p class="peek-note">Finding the definition…</p>}>
@@ -114,7 +114,7 @@ export function Peek(props: { result: DefinitionResult | null }) {
                 <Show
                   when={rest()}
                   fallback={
-                    <button type="button" class="peek-toggle peek-rest" onClick={() => setRest(true)}>
+                    <button type="button" class="link link-primary peek-toggle peek-rest" onClick={() => setRest(true)}>
                       {others().length} more {overloads() ? (others().length === 1 ? "overload" : "overloads") : others().length === 1 ? "definition" : "definitions"}
                     </button>
                   }

@@ -6,6 +6,7 @@ import { Moves } from "./components/Moves";
 import { Sources } from "./components/Sources";
 import { State } from "./components/State";
 import { GAP, HEAD, LANE, ROW, TOP, type Stage } from "./stage";
+import { space } from "~/lengths";
 
 /** How long each beat of the walk-through holds. */
 const BEAT_MS = 2400;
@@ -93,7 +94,7 @@ export function Machine(props: { machine: MachineData }) {
       <div class="machine-scroll">
         <div
           class={{ "machine-stage": true, still: still() }}
-          style={{ height: `${tall()}px`, "min-width": `${stage().start + stage().columns * 150 + (stage().columns - 1) * GAP}px` }}
+          style={{ height: `${space((tall()) / 4)}`, "min-width": `${space((stage().start + stage().columns * 150 + (stage().columns - 1) * GAP) / 4)}` }}
         >
           <Sources sources={props.machine.sources} giving={giving()} width={SOURCES} />
           <For each={version().states}>

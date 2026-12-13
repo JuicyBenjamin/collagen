@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 import { columnLeft, columnWidth, TOP, type Stage } from "../stage";
+import { space } from "~/lengths";
 
 /** One state's box: its name, what a person sees of a thing in it, and
  *  whether this change put it in or took it out. */
@@ -13,7 +14,7 @@ export function State(props: {
   return (
     <div
       class={{ "machine-state": true, removed: props.change === "removed" }}
-      style={{ left: columnLeft(props.stage, props.column), width: columnWidth(props.stage), top: `${TOP}px`, height: `${props.height}px` }}
+      style={{ "margin-left": columnLeft(props.stage, props.column), width: columnWidth(props.stage), "margin-top": `${space((TOP) / 4)}`, height: `${space((props.height) / 4)}` }}
     >
       <span class="machine-state-name">
         {props.state.name}

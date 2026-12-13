@@ -1,5 +1,6 @@
 import { For } from "solid-js";
 import { TOP } from "../stage";
+import { space } from "~/lengths";
 
 /** Where what moves things comes from, stacked down the left, the one
  *  giving now lit. */
@@ -9,7 +10,7 @@ export function Sources(props: {
   width: number;
 }) {
   return (
-    <div class="machine-sources" style={{ top: `${TOP}px`, width: `${props.width}px` }}>
+    <div class="machine-sources" style={{ "margin-top": `${space((TOP) / 4)}`, width: `${space((props.width) / 4)}` }}>
       <For each={props.sources}>
         {(source) => (
           <div class={{ "machine-source": true, lit: props.giving === source.id }}>

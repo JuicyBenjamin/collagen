@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
+import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { GeneratedFile, LockFile, MigrationFile, TestFile, TranslationSet } from "~/data";
 import { Masked } from "~/components/Masked";
-import { showTab, tab } from "~/testsNow";
 
 /** The code, how it works, the tests, the stories and the lockfiles: tabs under the header,
  *  always there — the code's alone when there is nothing else — so what comes
@@ -10,48 +10,48 @@ import { showTab, tab } from "~/testsNow";
  *  when it has them. */
 export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyArray<TestFile>; lockfiles: ReadonlyArray<LockFile>; generated: ReadonlyArray<GeneratedFile>; translations: ReadonlyArray<TranslationSet>; migrations: ReadonlyArray<MigrationFile>; files: number; machine: boolean }) {
   return (
-    <div class="diff-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected={tab() === "code" ? "true" : "false"} class={{ on: tab() === "code" }} onClick={() => showTab("code")}>
+    <TabsList class="tabs tabs-border diff-tabs" aria-label="Review">
+      <TabsTab class="tab" value="code">
         Code <span class="tab-count">{props.files}</span>
-      </button>
+      </TabsTab>
       <Show when={props.machine}>
-        <button type="button" role="tab" aria-selected={tab() === "machine" ? "true" : "false"} class={{ on: tab() === "machine" }} onClick={() => showTab("machine")}>
+        <TabsTab class="tab" value="machine">
           How it works
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.tests.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "tests" ? "true" : "false"} class={{ on: tab() === "tests" }} onClick={() => showTab("tests")}>
+        <TabsTab class="tab" value="tests">
           Tests <span class="tab-count">{props.tests.reduce((count, file) => count + file.tests.length, 0)}</span>
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.stories.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "stories" ? "true" : "false"} class={{ on: tab() === "stories" }} onClick={() => showTab("stories")}>
+        <TabsTab class="tab" value="stories">
           Stories <span class="tab-count">{props.stories.reduce((count, file) => count + file.tests.length, 0)}</span>
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.lockfiles.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "lockfiles" ? "true" : "false"} class={{ on: tab() === "lockfiles" }} onClick={() => showTab("lockfiles")}>
+        <TabsTab class="tab" value="lockfiles">
           {/* counted by the packages they move; a lockfile not read as packages counts as one */}
           Lockfiles <span class="tab-count">{props.lockfiles.reduce((count, file) => count + (file.packages?.length ?? 1), 0)}</span>
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.generated.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "generated" ? "true" : "false"} class={{ on: tab() === "generated" }} onClick={() => showTab("generated")}>
+        <TabsTab class="tab" value="generated">
           Generated <span class="tab-count">{props.generated.length}</span>
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.translations.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "translations" ? "true" : "false"} class={{ on: tab() === "translations" }} onClick={() => showTab("translations")}>
+        <TabsTab class="tab" value="translations">
           {/* counted by the keys they move; a set not read as keys counts as one */}
           Translations <span class="tab-count">{props.translations.reduce((count, set) => count + (set.keys?.length ?? 1), 0)}</span>
-        </button>
+        </TabsTab>
       </Show>
       <Show when={props.migrations.length > 0}>
-        <button type="button" role="tab" aria-selected={tab() === "migrations" ? "true" : "false"} class={{ on: tab() === "migrations" }} onClick={() => showTab("migrations")}>
+        <TabsTab class="tab" value="migrations">
           Migrations <span class="tab-count">{props.migrations.length}</span>
-        </button>
+        </TabsTab>
       </Show>
-    </div>
+    </TabsList>
   );
 }
 
@@ -59,19 +59,19 @@ export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyA
  *  review has a machine, and the tests — each counted as last time. */
 Tabs.Skeleton = function Skeleton(props: { machine: boolean; tests: number; files: number }) {
   return (
-    <div class="tabs sk" aria-hidden="true">
-      <button type="button" tabindex={-1} class="on">
+    <div class="tabs tabs-border diff-tabs sk" aria-hidden="true">
+      <span class="tab tab-active">
         <Masked>{props.files > 0 ? `Code ${props.files}` : "Code"}</Masked>
-      </button>
+      </span>
       <Show when={props.machine}>
-        <button type="button" tabindex={-1}>
+        <span class="tab">
           <Masked>How it works</Masked>
-        </button>
+        </span>
       </Show>
       <Show when={props.tests > 0}>
-        <button type="button" tabindex={-1}>
+        <span class="tab">
           <Masked>{`Tests ${props.tests}`}</Masked>
-        </button>
+        </span>
       </Show>
     </div>
   );

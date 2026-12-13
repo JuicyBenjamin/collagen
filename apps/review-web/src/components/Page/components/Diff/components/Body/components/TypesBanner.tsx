@@ -76,7 +76,7 @@ export function TypesBanner(props: { tool: ToolId }) {
                   <button type="button" class="btn btn-primary btn-sm" onClick={() => void installTool(props.tool)}>
                     {tool().error ? "Try again" : "Install"}
                   </button>
-                  <button type="button" class="banner-close" aria-label="Not now" onClick={dismiss}>
+                  <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Not now" onClick={dismiss}>
                     ×
                   </button>
                 </>
@@ -95,7 +95,7 @@ export function TypesBanner(props: { tool: ToolId }) {
             <span>
               <For each={unseen()}>{(notice) => <span class="banner-notice">{tool().name}: {notice}</span>}</For>
             </span>
-            <button type="button" class="banner-close" aria-label="Got it" onClick={() => setSeen((acknowledged) => new Set([...acknowledged, ...unseen()]))}>
+            <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Got it" onClick={() => setSeen((acknowledged) => new Set([...acknowledged, ...unseen()]))}>
               ×
             </button>
           </div>

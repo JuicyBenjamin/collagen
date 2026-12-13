@@ -7,6 +7,7 @@ import { Chart } from "~/components/Chart";
 import type { AuditPage } from "~/data";
 import { PanelSkeleton } from "./PanelSkeleton";
 import { Pending } from "./Pending";
+import { space } from "~/lengths";
 
 const SUB = "When a session's window filled up, how much of it was collagen's";
 /** How much of the full window was collagen's, in steps a reader can name. */
@@ -147,7 +148,7 @@ Compactions.Skeleton = () => (
           )}
         </For>
       </dl>
-      <div class="audit-sk-body" style={{ height: "220px" }} />
+      <div class="audit-sk-body" style={{ height: space(55) }} />
     </div>
   </PanelSkeleton>
 );

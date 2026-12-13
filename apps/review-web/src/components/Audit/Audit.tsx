@@ -1,4 +1,5 @@
-import { createEffect, createMemo, createSignal, Errored, For } from "solid-js";
+import { createEffect, createMemo, createSignal, Errored } from "solid-js";
+import { Choice } from "~/components/Choice";
 import { Corner } from "~/components/Corner";
 import { place } from "~/place";
 import { lasting } from "~/lasting";
@@ -49,19 +50,7 @@ export function Audit(props: { roomId: string }) {
     <main class="audit">
       <header class="audit-head">
         <h1>Audit</h1>
-        <div class="join">
-          <For each={PERIODS}>
-            {(period) => (
-              <button
-                type="button"
-                class={["btn btn-sm join-item", { "btn-primary": days() === period }]}
-                onClick={() => setDays(period)}
-              >
-                {period} days
-              </button>
-            )}
-          </For>
-        </div>
+        <Choice label="Period" value={String(days())} onChange={(period) => setDays(Number(period) as (typeof PERIODS)[number])} options={PERIODS.map((period) => ({ value: String(period), label: `${period} days` }))} />
         <Corner />
       </header>
       <Errored
