@@ -23,6 +23,9 @@ from deletion and force pushes — and only ever moves by a merge.
    that branch's code, or the two conflict (resolve the conflict in the
    stack: skill gitbutler). Never stack to put branches "in release order".
 3. **Merging is the person's call, one branch at a time.** On their OK:
+   `pnpm lint` first — it also lints every commit message not yet in
+   `release` (`scripts/check-commits.mjs`), the check the release pull
+   request will run; reword what fails before pushing. Then
    `but push <branch>`, then merge it into `release` on the host
    (`gh api -X POST repos/<owner>/<repo>/merges -f base=release -f head=<branch>`),
    then `but pull`: GitButler sees it landed, clears it, and moves the other
@@ -60,9 +63,15 @@ from deletion and force pushes — and only ever moves by a merge.
   and the repository's delete-on-merge removed `release` outright. Now it is
   protected and merged with a merge commit.
 
+- A whole batch of `feat(canvas):` commits reached the release pull request
+  and failed its commitlint check: `canvas` was not an allowed scope, and
+  nothing linted commit messages before the push. Now the commit-msg hook
+  refuses such a message, and `pnpm lint` checks what is unshipped.
+
 ## Checklist
 
 - [ ] `but config target` is `origin/release`.
+- [ ] `pnpm lint` passes before a push, commit messages included.
 - [ ] Each piece of work is its own branch off `release`, stacked only when it must be.
 - [ ] A branch goes into `release` by a merge, on its person's OK, then `but pull`.
 - [ ] `release` reaches `main` by one pull request, merged with a merge commit.

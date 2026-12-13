@@ -1,0 +1,4 @@
+#!/bin/sh
+# Every commit is a release-notes line: a message commitlint refuses is not made.
+ROOT=$(git rev-parse --show-toplevel)
+exec "$ROOT/node_modules/.bin/commitlint" --cwd "$ROOT" --edit "$1"
