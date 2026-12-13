@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.31.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.30.2-alpha...cli-v0.31.0-alpha) (2026-12-13)
+
+
+### Features
+
+* **canvas:** a browser's agent draws on the canvas over WebMCP ([a25141b](https://github.com/JuicyBenjamin/collagen/commit/a25141b538f3348e2aa743c7357052bedccc18c8))
+* **canvas:** a canvas designs a ticket ([eab929a](https://github.com/JuicyBenjamin/collagen/commit/eab929a61e50eb6903c486179706d3a47cd4f991))
+* **canvas:** a canvas for designs, with AI cursors ([e8fe4ab](https://github.com/JuicyBenjamin/collagen/commit/e8fe4ab7102ce049f8761a56516f60279d669acc))
+* **canvas:** a column per person, labelled by initial, with what each took from whom ([f343a7b](https://github.com/JuicyBenjamin/collagen/commit/f343a7b83ce6d9f25834657d10149aedceba7ad1))
+* **canvas:** a design drawn in passes, outline then rough then detail ([bbf2fe1](https://github.com/JuicyBenjamin/collagen/commit/bbf2fe15e3a6d1e8e3a4c83257e6641b186b9087))
+* **canvas:** a pick per person on one row, and a focus to draw on your own ([dd4f265](https://github.com/JuicyBenjamin/collagen/commit/dd4f2657c0c887da1c229bc3b6963da00b0c1a1d))
+* **canvas:** an AI reads back how its screens came out ([93ff60d](https://github.com/JuicyBenjamin/collagen/commit/93ff60deace06813f1ef3256c6301f2e9b9cf516))
+* **canvas:** canvases between machines, over the collagen room ([3905f77](https://github.com/JuicyBenjamin/collagen/commit/3905f7790335afa00c33a3242ba5829925581bfa))
+* **canvas:** comments, and a reason on a like or dislike ([3519ce4](https://github.com/JuicyBenjamin/collagen/commit/3519ce4722e57b172030df32617a50adf6bf8970))
+* **canvas:** feedback is read on the newest proposal ([4554123](https://github.com/JuicyBenjamin/collagen/commit/45541237fdc8a71b1cd94b487a800a99a2ce696c))
+* **canvas:** like and dislike stickers on proposals, screens and their parts ([b1296a6](https://github.com/JuicyBenjamin/collagen/commit/b1296a630a04b4c62356b9a74b057c725b69d228))
+* **canvas:** one canvas per ticket, what was drawn apart merged into it ([b3b027c](https://github.com/JuicyBenjamin/collagen/commit/b3b027c8a7099a3b3f94049f19183286cb15194a))
+* **canvas:** proposals in rounds, each a flow of device screens ([4bc1952](https://github.com/JuicyBenjamin/collagen/commit/4bc19522c108209d56169010ba9d4c742f0a5873))
+* **canvas:** screens are HTML and CSS, with shared parts ([97f4bdd](https://github.com/JuicyBenjamin/collagen/commit/97f4bddba04b2061feb090738c035fc0962a5bc5))
+* **canvas:** what a person says about a design in the chat goes on the canvas ([0b159c4](https://github.com/JuicyBenjamin/collagen/commit/0b159c4ef48628b39b40af9e64fba943d0a46ac8))
+* **pulls:** a pull requests tab and page per project, stacks as one ([2cbf4a3](https://github.com/JuicyBenjamin/collagen/commit/2cbf4a39fed006ae2650ba5a848d73e43a60e07c))
+
+
+### Bug Fixes
+
+* **canvas:** a ticket's canvas is labelled Canvas ([dcb7682](https://github.com/JuicyBenjamin/collagen/commit/dcb7682529468d9ef2230c2eac1729a92c9abb66))
+* **canvas:** an AI is Agent on a canvas, through the page or MCP ([025fa88](https://github.com/JuicyBenjamin/collagen/commit/025fa8828760429f5dd1b5a72635996cfe58149a))
+* **canvas:** an open board shows a ticket's new canvas without a reload ([0c7102c](https://github.com/JuicyBenjamin/collagen/commit/0c7102c4461ead22d0d49eabc909a1f137cf983b))
+
 ## [0.30.2-alpha](https://github.com/JuicyBenjamin/collagen/compare/cli-v0.30.1-alpha...cli-v0.30.2-alpha) (2026-12-11)
 
 
