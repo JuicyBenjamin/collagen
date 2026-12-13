@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.0-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.30.2-alpha...p2p-v0.31.0-alpha) (2026-12-13)
+
+
+### Features
+
+* **canvas:** canvases between machines, over the collagen room ([3905f77](https://github.com/JuicyBenjamin/collagen/commit/3905f7790335afa00c33a3242ba5829925581bfa))
+
 ## [0.30.2-alpha](https://github.com/JuicyBenjamin/collagen/compare/p2p-v0.30.1-alpha...p2p-v0.30.2-alpha) (2026-12-11)
 
 
