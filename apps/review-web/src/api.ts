@@ -1,5 +1,5 @@
 import { GET } from "@solidjs/web/server-functions";
-import type { AssistantId, BoardData, BoardKind, ChatAsked, ChatSelection, CommentSpot, MergeFor, MergeView, DefinitionResult, DraftsResult, Finish, HostView, HostWrite, HoverResult, MergeHistory, MergeProjects, ReviewPageData, ReviewPageHead, SinceResult, Parents, SubmitResult, TalkView, TicketRef, ToolId, ToolState, Verdict, WholeFileResult } from "./data";
+import type { AssistantId, BoardData, BoardKind, ChatAsked, ChatSelection, CommentSpot, MergeFor, MergeView, DefinitionResult, DraftsResult, Finish, HostView, HostWrite, HoverResult, MergeHistory, MergeProjects, PullRequests, ReviewPageData, ReviewPageHead, SinceResult, Parents, SubmitResult, TalkView, TicketRef, ToolId, ToolState, Verdict, WholeFileResult } from "./data";
 import type { Mark, Marks } from "./marks";
 import type { PageThemes } from "./themeData";
 import { run, stream } from "./server/backend";
@@ -147,6 +147,14 @@ export const keepDraft = async (ticketId: string, id: string): Promise<DraftsRes
 export const mergeHistory = GET(async (roomId: string, project: string, shown: number, fresh: boolean): Promise<MergeHistory | null> => {
   "use server";
   return run((backend) => backend.merges(roomId, project, shown, fresh));
+});
+
+/** The pull requests page's read: one of a room's projects' open pull
+ *  requests and the tickets each came from, from one moment — read from the
+ *  host again when `fresh` (the reader's refresh). */
+export const pullRequests = GET(async (roomId: string, project: string, fresh: boolean): Promise<PullRequests | null> => {
+  "use server";
+  return run((backend) => backend.pulls(roomId, project, fresh));
 });
 
 /** A room's projects held here, in the reader's order: where /room/<room>/merges goes. */

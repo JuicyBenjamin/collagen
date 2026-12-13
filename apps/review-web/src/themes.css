@@ -1,3 +1,4 @@
+@layer ui-sdk;
 /* The page's themes: daisyUI's, each a block of variables under a
    data-theme on <html> (theme.ts swaps it), and collagen's own — the TUI's
    palette, Tokyo Night in the dark — when none is chosen. Only the
@@ -14,6 +15,7 @@
 @import "daisyui/components/input.css";
 @import "daisyui/components/card.css";
 @import "daisyui/components/badge.css";
+@import "daisyui/components/tab.css";
 @import "daisyui/components/progress.css";
 @import "daisyui/components/alert.css";
 @import "daisyui/components/list.css";

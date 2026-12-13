@@ -90,6 +90,8 @@ const roomsStub = (sent: Array<Sent>) =>
         fetchAttachment: () => Effect.succeed(undefined),
         attachmentsIn: Stream.empty,
         sendAttachment: () => Effect.succeed(undefined),
+        canvasIn: Stream.empty,
+        sendCanvas: () => Effect.succeed(undefined),
         tickets,
         shareTicket: (ticket: Ticket) => Effect.succeed(ticket),
         reviews,

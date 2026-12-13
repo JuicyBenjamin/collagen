@@ -10,10 +10,11 @@ import {
   Show,
 } from "solid-js";
 import { ago } from "./when";
+import { ProjectTabs } from "./components/ProjectTabs";
 import { Corner } from "./components/Corner";
 import { mergesHref, place, ticketHref } from "./place";
 import { KindIcon } from "./components/KindIcon";
-import { enter, leave } from "./fold";
+import { Fold } from "./components/Fold";
 import { mergeHistory, mergeProjects } from "./api";
 import type { MergeEntry, MergeHistory, MergeProjects, MergeTicket, ProjectHistory } from "./data";
 
@@ -188,30 +189,11 @@ function Page(props: {
               </>
             );
           })()}
-          {" · "}
-          <button
-            type="button"
-            class="btn btn-xs"
-            disabled={props.refreshing}
-            onClick={() => props.refresh()}
-          >
-            {props.refreshing ? "refreshing…" : "refresh"}
-          </button>
         </p>
       </header>
-      <nav class="merges-projects" aria-label="Projects">
-        <For each={props.data.projects}>
-          {(project) => (
-            <a
-              href={mergesHref(project)}
-              class={{ on: project === props.data.history.project }}
-              aria-current={project === props.data.history.project ? "page" : undefined}
-            >
-              {project}
-            </a>
-          )}
-        </For>
-      </nav>
+      <ProjectTabs projects={props.data.projects} current={props.data.history.project} href={mergesHref}>
+        <ProjectTabs.Refresh refreshing={props.refreshing} refresh={props.refresh} />
+      </ProjectTabs>
       <Project project={props.data.history} more={props.more} />
     </main>
   );
@@ -308,21 +290,11 @@ function Merge(props: { merge: MergeEntry }) {
  *  why, folded under it. */
 function Lineage(props: { ticket: MergeTicket; open: boolean }) {
   const ticket = () => props.ticket;
-  // open is what the reader asked; shown keeps the why placed while it closes
   const [open, setOpen] = createSignal(props.open);
-  const [shown, setShown] = createSignal(props.open);
-  let box: HTMLDivElement | undefined;
-  let toggled = false;
-  const toggle = async () => {
-    toggled = true;
-    if (!open()) return void (setOpen(true), setShown(true));
-    setOpen(false);
-    await leave(box);
-    if (!open()) setShown(false);
-  };
   const count = () => ticket().decisions.length;
   return (
     <li class={["lineage-item", ticket().kind, { closed: ticket().closed, open: open() }]}>
+      <Fold open={open()} onOpenChange={setOpen}>
       <div class="lineage-row">
         <KindIcon kind={ticket().kind} />
         <Show when={ticket().kind === "review"} fallback={<span class="lineage-name">{ticket().name}</span>}>
@@ -334,37 +306,11 @@ function Lineage(props: { ticket: MergeTicket; open: boolean }) {
           <span class="lineage-by">{ticket().author}</span>
         </Show>
         <Show when={count() > 0}>
-          <button
-            type="button"
-            class="lineage-why"
-            aria-expanded={open() ? "true" : "false"}
-            onClick={() => void toggle()}
-          >
-            {count() === 1 ? "why" : `${count()} decisions`}
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </button>
+          <Fold.Trigger class="lineage-why">{count() === 1 ? "why" : `${count()} decisions`}</Fold.Trigger>
         </Show>
       </div>
-      <Show when={shown() && count() > 0}>
-        <div
-          class="lineage-open"
-          ref={(element) => {
-            box = element;
-            if (toggled) enter(element);
-          }}
-        >
+      <Show when={count() > 0}>
+        <Fold.Panel class="lineage-open">
           <div class="lineage-decisions">
             <For each={ticket().decisions}>
               {(decision) => (
@@ -381,8 +327,9 @@ function Lineage(props: { ticket: MergeTicket; open: boolean }) {
               )}
             </For>
           </div>
-        </div>
+        </Fold.Panel>
       </Show>
+      </Fold>
     </li>
   );
 }

@@ -1,4 +1,5 @@
 import { animate } from "motion";
+import { spacePx } from "~/lengths";
 
 // The why beside a unit opens and folds in place: on a wide window it is a
 // column on the right that grows from nothing — across, as the code eases
@@ -10,7 +11,7 @@ import { animate } from "motion";
 /** How wide the why's column is open. */
 export const WHY_WIDTH = 280;
 /** The space under it on a narrow window. */
-const WHY_BELOW = 14;
+const WHY_BELOW = 3.5;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,7 +43,7 @@ export async function placeWhy(panel: HTMLElement, inner: HTMLElement, open: boo
   const reasons = animate(inner, { opacity: open ? 1 : 0, x: open || !wide ? 0 : 16, y: open || wide ? 0 : -6 }, { duration: open ? duration : duration * 0.6, ease: EASE, delay: open ? duration * 0.25 : 0 });
   const box = wide
     ? animate(panel, { width: open ? WHY_WIDTH : 0, height: open ? Math.min(inner.offsetHeight, room(panel)) : 0 }, { duration, ease: EASE })
-    : animate(panel, { height: open ? inner.offsetHeight : 0, marginBottom: open ? WHY_BELOW : 0 }, { duration, ease: EASE });
+    : animate(panel, { height: open ? inner.offsetHeight : 0, marginBottom: open ? spacePx(WHY_BELOW) : 0 }, { duration, ease: EASE });
   await Promise.all([box, reasons]);
   panel.removeAttribute("data-moving");
   // open, it follows its content's height from here on

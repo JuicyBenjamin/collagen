@@ -8,6 +8,7 @@ import { roomAtom } from "../../../atoms";
 import { rosterAtom } from "../../atoms";
 import { boardEpicAtom, boardKindsAtom, openBoardPageAtom } from "../../board/atoms";
 import { mergesShownAtom, openMergesPageAtom } from "../../merges/atoms";
+import { openPullsPageAtom, pullsShownAtom } from "../../pulls/atoms";
 import { TAB_LABEL, TABS, useTabs } from "../../tabs";
 
 /** The tab bar is a section: hover it and ←→ switch tabs (← past the first
@@ -23,6 +24,8 @@ export function TabBar() {
   const peers = AsyncResult.getOrElse(useAtomValue(rosterAtom), () => [] as const);
   const openMergesPage = useAtomSet(openMergesPageAtom);
   const mergesShown = useAtomValue(mergesShownAtom).shown;
+  const openPullsPage = useAtomSet(openPullsPageAtom);
+  const pullsShown = useAtomValue(pullsShownAtom).shown;
   const openBoardPage = useAtomSet(openBoardPageAtom);
   const boardEpic = useAtomValue(boardEpicAtom);
   const boardKinds = useAtomValue(boardKindsAtom);
@@ -36,12 +39,13 @@ export function TabBar() {
       // one row, always: a page that grows must not push the bar off its line
       flexShrink={0}
       // o first on the merges tab: a long hint loses its middle
-      hint={`${active === "room/merges" || active === "room/board" ? "o in browser · " : ""}←→ switch tab · ↓ into the tab · 1-6 jump · l log · A audit · c copy invite · s settings · S global · i you · q quit`}
+      hint={`${active === "room/pulls" || active === "room/merges" || active === "room/board" ? "o in browser · " : ""}←→ switch tab · ↓ into the tab · 1-7 jump · l log · A audit · c copy invite · s settings · S global · i you · q quit`}
       onKey={(key) => {
         const index = TABS.indexOf(active);
         if (key.name === "left" && index > 0) return jump(TABS[index - 1]!), true;
         if (key.name === "right" && index < TABS.length - 1) return jump(TABS[index + 1]!), true;
         // o on the merges tab: the shown project's merges as a web page, the latest first
+        if (key.name === "o" && active === "room/pulls") return openPullsPage(pullsShown === undefined ? {} : { project: pullsShown }), true;
         if (key.name === "o" && active === "room/merges") return openMergesPage(mergesShown === undefined ? {} : { project: mergesShown }), true;
         // …and on the board's, the board as it is read there
         if (key.name === "o" && active === "room/board" && roomId) return openBoardPage({ roomId, epic: boardEpic, kinds: boardKinds }), true;

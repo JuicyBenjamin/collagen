@@ -15,14 +15,19 @@
     "@solidjs/web": "2.0.0-rc.13",
     "@tanstack/charts": "1.1.0",
     "@tanstack/highlight": "1.0.0",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
     "clippyjs": "0.1.0",
     "d3-shape": "3.2.0",
     "daisyui": "5.7.47",
     "effect": "4.0.0",
     "gemoji": "8.1.0",
+    "lib0": "^0.2.120",
     "marked": "17.0.1",
     "motion": "14.0.0",
-    "solid-js": "2.0.0-rc.13"
+    "solid-js": "2.0.0-rc.13",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@collagen/p2p": "workspace:*",
@@ -35,11 +40,14 @@
   },
   "exports": {
     "./data": "./src/data.ts",
+    "./pullsShown": "./src/pullsShown.ts",
     "./strength": "./src/strength.ts",
     "./sameComment": "./src/sameComment.ts",
     "./forPeople": "./src/forPeople.ts",
     "./themeData": "./src/themeData.ts",
     "./marks": "./src/marks.ts",
+    "./canvasData": "./src/canvasData.ts",
+    "./canvasDraw": "./src/canvasDraw.ts",
     "./backend": "./src/server/backend.ts"
   }
 }

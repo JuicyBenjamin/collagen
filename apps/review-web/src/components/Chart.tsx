@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
 import { mountChart, type ChartHost, type ChartHostOptions, type ChartValue } from "@tanstack/charts";
+import { space } from "~/lengths";
 
 /** A TanStack chart on the page. Its own Solid adapter is written for Solid
  *  1 (solid-js/web), so the framework-free host is mounted here instead: the
@@ -30,7 +31,7 @@ export function Chart<TDatum, TXValue extends ChartValue, TYValue extends ChartV
   return (
     <div
       class="chart"
-      style={{ height: `${props.height}px` }}
+      style={{ height: space(props.height / 4) }}
       ref={(placed) => {
         element = placed;
         observer.observe(placed);

@@ -102,7 +102,7 @@ export function Accept(props: { head: ReviewPageHead; onDone: () => void }) {
             {/* the boxes' own column: "all" sits centred over them */}
             <span class="accept-slot">
               <Show when={parents().length > 1}>
-                <button type="button" class="accept-all" onClick={tickAll}>
+                <button type="button" class="link link-primary" onClick={tickAll}>
                   {allTicked() ? "none" : "all"}
                 </button>
               </Show>
@@ -138,7 +138,7 @@ export function Accept(props: { head: ReviewPageHead; onDone: () => void }) {
         <button type="button" class="btn btn-sm" onClick={() => props.onDone()}>
           Cancel
         </button>
-        <button type="button" class="btn btn-sm accept-go" disabled={sending()} onClick={() => void accept()}>
+        <button type="button" class="btn btn-sm btn-soft btn-success" disabled={sending()} onClick={() => void accept()}>
           {sending() ? "Accepting…" : DOES[effect()]}
         </button>
       </div>

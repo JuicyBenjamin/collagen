@@ -19,8 +19,14 @@ export const ticketPath = (roomId: string, ticketId: string): string => `${roomP
 /** A room's board: its tickets in to do, in progress and done. */
 export const boardPath = (roomId: string): string => `${roomPath(roomId)}/board`;
 
+/** A room's canvas: designs side by side. */
+export const canvasPath = (roomId: string, canvasId: string): string => `${roomPath(roomId)}/canvas/${encodeURIComponent(canvasId.slice(0, TICKET_SHORT))}`;
+
 /** A room's audit. */
 export const auditPath = (roomId: string): string => `${roomPath(roomId)}/audit`;
+
+/** A room's open pull requests — a project's. */
+export const pullsPath = (roomId: string, project?: string): string => `${roomPath(roomId)}/pulls${project === undefined ? "" : `/${encodeURIComponent(project)}`}`;
 
 /** A room's merges — a project's, at one of its merges when `at` names it. */
 export const mergesPath = (roomId: string, project?: string, at?: number): string =>

@@ -38,7 +38,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
   // the trail of names above a route: overview › ticket › transcripts › …
   const trailOf = (destination: Route): ReadonlyArray<string> =>
     typeof destination === "string"
-      ? [destination === "room/merges" ? "merges" : destination === "room/board" ? "board" : "overview"]
+      ? [destination === "room/pulls" ? "pull requests" : destination === "room/merges" ? "merges" : destination === "room/board" ? "board" : "overview"]
       : destination.name === "room/ticket"
         ? [...trailOf(destination.back ?? "room/overview"), goalOf(destination.ticketId)]
         : destination.name === "room/transcripts"
@@ -63,7 +63,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
       ? null
       : page.name === "room/ticket"
         ? // opened from an epic's page, back to it — its list under the cursor; from the merges or the board, back to them
-          { trail: trailOf(page.back ?? "room/overview"), label: goalOf(page.ticketId), back: page.back ?? ("room/overview" as const), focus: page.back === "room/merges" ? "merges" : page.back === "room/board" ? "board" : page.back ? "ticket-parts" : "tickets" }
+          { trail: trailOf(page.back ?? "room/overview"), label: goalOf(page.ticketId), back: page.back ?? ("room/overview" as const), focus: page.back === "room/pulls" ? "pulls" : page.back === "room/merges" ? "merges" : page.back === "room/board" ? "board" : page.back ? "ticket-parts" : "tickets" }
         : page.name === "room/transcripts"
           ? { trail: trailOf(page.back), label: "transcripts", back: page.back, focus: typeof page.back === "object" ? "ticket-diagnostics" : "tickets" }
           : page.name === "room/attach"

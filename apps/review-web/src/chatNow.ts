@@ -13,7 +13,7 @@ import { ticketId } from "./ticket";
 const [view, setView] = createSignal<ChatView | null>(null);
 const [open, setOpen] = createSignal(false);
 const [attached, setAttached] = createSignal<ChatSelection | null>(null);
-/** Selected code and where to offer asking about it: under the selection's end, on the page. */
+/** Selected code and where to offer asking about it: under the selection's end, in the window. */
 const [offer, setOffer] = createSignal<{ readonly selection: ChatSelection; readonly x: number; readonly y: number } | null>(null);
 const [refused, setRefused] = createSignal<string | null>(null);
 const [sending, setSending] = createSignal(false);
@@ -111,13 +111,16 @@ export const chatNow = {
     if (watching || typeof document === "undefined") return;
     watching = true;
     let soon = 0;
-    document.addEventListener("selectionchange", () => {
+    // it stands in the window: scrolling moves the selection, and it with it
+    const follow = () => {
       cancelAnimationFrame(soon);
       soon = requestAnimationFrame(() => {
         const got = selectedCode();
-        setOffer(got ? { selection: got.selection, x: got.end.right + scrollX, y: got.end.bottom + scrollY } : null);
+        setOffer(got ? { selection: got.selection, x: got.end.right, y: got.end.bottom } : null);
       });
-    });
+    };
+    document.addEventListener("selectionchange", follow);
+    addEventListener("scroll", follow, { passive: true });
   },
   /** Ask about the offered lines: they go with the next question, and the panel opens on it. */
   take(): void {

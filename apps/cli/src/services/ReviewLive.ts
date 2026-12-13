@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Stream, SubscriptionRef } from "effect"
 import { ChildProcessSpawner } from "effect/process";
 import { focusTab } from "../lib/focusTab";
 import { openerOverride, openInBrowser } from "../lib/opener";
-import { auditPath, boardPath, mergesPath, ticketPath } from "../lib/pageAddress";
+import { auditPath, boardPath, canvasPath, mergesPath, pullsPath, ticketPath } from "../lib/pageAddress";
 import { settingOf } from "../lib/settings";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
@@ -87,6 +87,14 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
         const url = yield* pageUrl(auditPath(roomId));
         return (yield* launch(url)) ? `audit page opened: ${url}` : `audit page: ${url} (could not open a browser — paste it into one)`;
       }),
+      /** A room's canvas's address (review-web, /room/<room>/canvas/<canvas>),
+       *  for a browser beside an AI's chat to show. */
+      canvasUrl: (roomId: string, canvasId: string) => pageUrl(canvasPath(roomId, canvasId)),
+      /** Open a room's canvas in the person's browser. Says what happened, url included. */
+      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string) {
+        const url = yield* pageUrl(canvasPath(roomId, canvasId));
+        return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
+      }),
       /** Open a project's merges page (review-web,
        *  /room/<room>/merges/<project>) in the person's browser — at one of
        *  its merges, its decisions open, when `at` names it; with no
@@ -95,6 +103,14 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
       showMerges: Effect.fn("ReviewPages.showMerges")(function* (roomId: string, project?: string, at?: number) {
         const url = yield* pageUrl(mergesPath(roomId, project, at));
         return (yield* launch(url)) ? `merges page opened: ${url}` : `merges page: ${url} (could not open a browser — paste it into one)`;
+      }),
+      /** Open a project's pull requests page (review-web,
+       *  /room/<room>/pulls/<project>) in the person's browser; with no
+       *  project, the room's, which goes on to the person's first. Says what
+       *  happened, url included. */
+      showPulls: Effect.fn("ReviewPages.showPulls")(function* (roomId: string, project?: string) {
+        const url = yield* pageUrl(pullsPath(roomId, project));
+        return (yield* launch(url)) ? `pull requests page opened: ${url}` : `pull requests page: ${url} (could not open a browser — paste it into one)`;
       }),
       /** The person's agent has started on a review: its page opens, unless
        *  they switched that off, it is open already, or it opened once

@@ -27,12 +27,12 @@ export function Chat() {
   chatNow.watch();
   return (
     <>
-      <Appear when={chatNow.offer()}>
+      <Appear when={chatNow.offer()} over>
         {(offer) => (
           <button
             type="button"
             class="ask-offer"
-            style={{ left: `${offer().x}px`, top: `${offer().y + 6}px` }}
+            style={{ translate: `${offer().x}px ${offer().y + 6}px` }}
             // the selection must outlive the press: it is what is asked about
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => chatNow.take()}
@@ -201,7 +201,7 @@ function Panel(props: { placed: (element: HTMLElement) => void }) {
             New chat
           </button>
         </Show>
-        <button type="button" class="banner-close" aria-label="Close" onClick={() => chatNow.close()}>
+        <button type="button" class="btn btn-ghost btn-xs btn-square" aria-label="Close" onClick={() => chatNow.close()}>
           ×
         </button>
       </div>

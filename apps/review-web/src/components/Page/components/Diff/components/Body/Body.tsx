@@ -8,7 +8,8 @@ import {
 } from "~/data";
 import { assumedNow } from "~/assumedNow";
 import { diffNow } from "~/diffNow";
-import { tab } from "~/testsNow";
+import { Tabs as TabsRoot, TabsPanel } from "@ui-sdk/solid/tabs";
+import { showTab, tab, type Tab } from "~/testsNow";
 import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
@@ -117,29 +118,30 @@ export function Body(props: { data: ReviewPageData }) {
       >
         {(tool) => <TypesBanner tool={tool} />}
       </For>
+      <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
       <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} />
-      <Show when={shown() === "tests"}>
+      <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
-      </Show>
-      <Show when={shown() === "stories"}>
+      </TabsPanel>
+      <TabsPanel value="stories">
         <Tests files={stories()} kind="story" hunks={hunks()} decisions={decisions()} />
-      </Show>
-      <Show when={shown() === "lockfiles"}>
+      </TabsPanel>
+      <TabsPanel value="lockfiles">
         <Lockfiles files={lockfiles()} hunks={hunks()} />
-      </Show>
-      <Show when={shown() === "generated"}>
+      </TabsPanel>
+      <TabsPanel value="generated">
         <Generated files={generated()} hunks={hunks()} />
-      </Show>
-      <Show when={shown() === "translations"}>
+      </TabsPanel>
+      <TabsPanel value="translations">
         <Translations sets={translations()} hunks={hunks()} />
-      </Show>
-      <Show when={shown() === "migrations"}>
+      </TabsPanel>
+      <TabsPanel value="migrations">
         <Migrations files={migrations()} hunks={hunks()} />
-      </Show>
-      <Show when={shown() === "machine" && props.data.review.machine}>
-        {(machine) => <Machine machine={machine()} />}
-      </Show>
-      <Show when={shown() === "code"}>
+      </TabsPanel>
+      <TabsPanel value="machine">
+        <Show when={props.data.review.machine}>{(machine) => <Machine machine={machine()} />}</Show>
+      </TabsPanel>
+      <TabsPanel value="code">
       <Show
         when={props.data.grouped}
         fallback={
@@ -178,7 +180,8 @@ export function Body(props: { data: ReviewPageData }) {
           </>
         )}
       </Show>
-      </Show>
+      </TabsPanel>
+      </TabsRoot>
       <footer class="note">
         <p>
           A review or comment sent from here goes to the pull request on its host, in your name,

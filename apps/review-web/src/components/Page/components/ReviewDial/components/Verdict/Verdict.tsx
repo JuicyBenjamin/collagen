@@ -115,7 +115,7 @@ export function Verdict(props: { verdict: VerdictValue; onDone: () => void }) {
       <Show when={said()}>{(why) => <p class="host-error">{why()}</p>}</Show>
       <div class="composer-actions">
         <Show when={count() > 0}>
-          <button type="button" class="btn btn-sm discard" onClick={() => void hostNow.unpend(null)} title="Take every pending comment out of the review — said nowhere">
+          <button type="button" class="btn btn-sm btn-soft btn-error discard" onClick={() => void hostNow.unpend(null)} title="Take every pending comment out of the review — said nowhere">
             Discard review
           </button>
         </Show>

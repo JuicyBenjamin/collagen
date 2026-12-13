@@ -1,3 +1,4 @@
+import { Canvases } from "./Canvases";
 import { createHash } from "node:crypto";
 import { Clock, Effect, Stream, SubscriptionRef } from "effect";
 import { BOARD_LABEL, closedAs, shortRoomId } from "@collagen/p2p";
@@ -36,6 +37,7 @@ export const boardData = Effect.fn("BoardView.data")(function* (shortId: string,
   if (!handle) return null;
   const { room } = handle;
   const me = (yield* IdentityService).identity.pubkey;
+  const canvases = yield* Canvases;
   const [tickets, trace, roster, members, meta, unseen] = [
     yield* SubscriptionRef.get(room.tickets),
     yield* SubscriptionRef.get(room.trace),
@@ -57,6 +59,7 @@ export const boardData = Effect.fn("BoardView.data")(function* (shortId: string,
     mine: summary.mine,
     yours: summary.state === "needs-you",
     dropped: closedAs(ticket) === "dropped",
+    design: canvases.ofTicket(handle.id, ticket.id) ? `/room/${shortId}/canvas/${ticket.id.slice(0, 8)}` : null,
   });
   const epics = boardEpics([...tickets.values()], me);
   const chosen = epic ? (epics.find((entry) => entry.epic.id === epic || entry.epic.id.startsWith(epic))?.epic.id ?? null) : null;
@@ -82,12 +85,13 @@ export const boardData = Effect.fn("BoardView.data")(function* (shortId: string,
 /** The board as a token for an open page — a hash of what it shows —
  *  current first, then each time that moves: a ticket, a message (the
  *  order within a column follows activity), a name, a ticket unread. */
-export const boardChanges = (shortId: string): Stream.Stream<string, never, Rooms | IdentityService> =>
+export const boardChanges = (shortId: string): Stream.Stream<string, never, Rooms | IdentityService | Canvases> =>
   Stream.unwrap(
     Effect.gen(function* () {
       const handle = yield* roomNamed(shortId);
       if (!handle) return Stream.empty;
       const { room } = handle;
+      const canvases = yield* Canvases;
       const token = boardData(shortId).pipe(Effect.map((board) => createHash("sha1").update(JSON.stringify(board)).digest("hex")));
       const moved: Array<Stream.Stream<unknown>> = [
         SubscriptionRef.changes(room.tickets),
@@ -96,6 +100,7 @@ export const boardChanges = (shortId: string): Stream.Stream<string, never, Room
         SubscriptionRef.changes(room.members),
         SubscriptionRef.changes(room.meta),
         SubscriptionRef.changes(room.unseen),
+        SubscriptionRef.changes(canvases.kept),
       ];
       return Stream.mergeAll(moved, { concurrency: "unbounded" }).pipe(Stream.mapEffect(() => token), Stream.changes);
     }),

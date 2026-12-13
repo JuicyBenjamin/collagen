@@ -30,7 +30,7 @@ export type AiStatus = typeof AiStatus.Type;
  *  Once per release: it is main's (the released) version, or one past it —
  *  every change on the way to the next release shares that one bump, however
  *  many there are. `pnpm lint` checks it (scripts/check-protocol.mjs). */
-export const PROTOCOL_VERSION = "14";
+export const PROTOCOL_VERSION = "15";
 
 /** A job collagen runs for someone on a ticket of the room, as the sender
  *  shares it while it runs: what kind, how far it says it is, since when.
@@ -398,6 +398,20 @@ export const AttachmentFrame = Schema.Struct({
 });
 export type AttachmentFrame = typeof AttachmentFrame.Type;
 
+/** One of a canvas's live messages, member to member: a Yjs sync or
+ *  awareness message as y-websocket frames them (cli services/Canvases),
+ *  base64. Each collagen keeps its own copy of the room's canvases and
+ *  syncs it with every member present; the canvas's name rides along, so
+ *  a canvas made elsewhere is known by the first message that names it. */
+export const CanvasFrame = Schema.Struct({
+  kind: Schema.Literal("canvas"),
+  canvas: Schema.String,
+  name: Schema.String,
+  createdAt: Schema.String,
+  message: Schema.String,
+});
+export type CanvasFrame = typeof CanvasFrame.Type;
+
 /** Ephemeral frames — what is said connection-to-connection and not
  *  remembered: presence, log bootstrap, remote control, transcripts.
  *  Everything that must outlive a connection (messages, tickets, the room
@@ -426,7 +440,7 @@ export const PersonJoinFrame = Schema.Struct({ kind: Schema.Literal("person-join
  *  no invite: an invite made for them, to use as if it had been sent. */
 export const InviteFrame = Schema.Struct({ kind: Schema.Literal("invite"), text: Schema.String });
 
-export const Frame = Schema.Union([InviteFrame, IdentityWantFrame, IdentityOfferFrame, IdentityTakeFrame, IdentityKeysFrame, PersonJoinFrame, ProfileFrame, LogInfoFrame, JoinLogFrame, RedeemFrame, KeysFrame, RefusedFrame, WaitingFrame, DriveFrame, TranscriptRequestFrame, TranscriptFrame, FetchAttachmentFrame, AttachmentFrame]);
+export const Frame = Schema.Union([InviteFrame, IdentityWantFrame, IdentityOfferFrame, IdentityTakeFrame, IdentityKeysFrame, PersonJoinFrame, ProfileFrame, LogInfoFrame, JoinLogFrame, RedeemFrame, KeysFrame, RefusedFrame, WaitingFrame, DriveFrame, TranscriptRequestFrame, TranscriptFrame, FetchAttachmentFrame, AttachmentFrame, CanvasFrame]);
 export type TranscriptRequestFrame = typeof TranscriptRequestFrame.Type;
 export type TranscriptFrame = typeof TranscriptFrame.Type;
 export type Frame = typeof Frame.Type;

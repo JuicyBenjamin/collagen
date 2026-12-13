@@ -1,5 +1,5 @@
 import { Context, Effect, Stream } from "effect";
-import type { AuditPage, BoardData, BoardKind, TicketNext, ChatAsked, ChatSelection, ChatView, CommentSpot, InvestigationPage, MergeFor, MergeView, DefinitionResult, DraftsResult, Finish, HostView, HostWrite, HoverResult, MergeHistory, MergeProjects, ReviewPageData, ReviewPageHead, SinceResult, PageSettings, Parents, SubmitResult, TalkView, TicketRef, ToolId, ToolState, Verdict, WholeFileResult } from "../data";
+import type { AuditPage, BoardData, BoardKind, TicketNext, ChatAsked, ChatSelection, ChatView, CommentSpot, InvestigationPage, MergeFor, MergeView, DefinitionResult, DraftsResult, Finish, HostView, HostWrite, HoverResult, MergeHistory, MergeProjects, PullRequests, ReviewPageData, ReviewPageHead, SinceResult, PageSettings, Parents, SubmitResult, TalkView, TicketRef, ToolId, ToolState, Verdict, WholeFileResult } from "../data";
 import type { PageThemes } from "../themeData";
 import type { Marks } from "../marks";
 
@@ -66,6 +66,8 @@ export class ReviewBackend extends Context.Service<
     readonly mergeView: (ticketId: string) => Effect.Effect<MergeView | null>;
     /** set a review's own merge setting; null gives it back to its room's */
     readonly setMerge: (ticketId: string, level: MergeFor | null) => Effect.Effect<MergeView | null>;
+    /** one of a room's projects' open pull requests, stacks as one, with the tickets each came from; null for a room not here */
+    readonly pulls: (roomId: string, project: string, fresh: boolean) => Effect.Effect<PullRequests | null>;
     /** what was merged into one of a room's projects, `shown` of them, with the tickets each came from; null for a room not here */
     readonly merges: (roomId: string, project: string, shown: number, fresh: boolean) => Effect.Effect<MergeHistory | null>;
     /** an investigation as its page reads it — now, then each time it moves
