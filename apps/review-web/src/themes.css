@@ -1,3 +1,4 @@
+@layer ui-sdk;
 /* The page's themes: daisyUI's, each a block of variables under a
    data-theme on <html> (theme.ts swaps it), and collagen's own — the TUI's
    palette, Tokyo Night in the dark — when none is chosen. Only the

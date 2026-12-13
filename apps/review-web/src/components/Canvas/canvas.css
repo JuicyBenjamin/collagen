@@ -1,0 +1,1010 @@
+html:has(.canvas),
+body:has(.canvas) {
+  margin: 0;
+  overflow: hidden;
+}
+
+/* everything on the canvas shares one cell, drawn in the order it comes:
+   the world, then the bar over it, then the tools */
+.canvas {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 100vw;
+  height: 100dvh;
+  background-color: var(--color-base-200);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-base-content) 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  outline: none;
+}
+
+.canvas > * {
+  grid-area: 1 / 1;
+}
+
+/* the endless surface: its proposals, screens, stickers and cursors share one
+   cell at its origin, each moved to its place by its own translate */
+.canvas-world {
+  display: grid;
+  place-self: start;
+  place-items: start;
+  transform-origin: 0 0;
+}
+.canvas-world > * {
+  grid-area: 1 / 1;
+}
+
+.canvas[data-panning] {
+  cursor: grabbing;
+}
+
+.canvas-bar {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* whole pixels all the way down: a line centered at a fractional height draws its tops soft */
+  box-sizing: border-box;
+  height: 49px;
+  padding: 0 16px;
+  line-height: 20px;
+  border-bottom: 1px solid var(--color-base-300);
+  background: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.canvas-name {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 24px;
+  margin: 0;
+}
+
+/* the ticket the canvas designs */
+.canvas-ticket {
+  max-width: 280px;
+  overflow: hidden;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+  font-size: 13px;
+  line-height: 24px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-ticket:hover {
+  background: var(--color-base-300);
+}
+
+/* a narrow window (a pane beside a chat) gives up who is here before the controls */
+.canvas-bar > * {
+  flex: none;
+}
+
+.canvas-bar > .canvas-people {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.canvas-people {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* a name and its dot: a toggle is a button only under the pointer, the bar's other buttons' size */
+.canvas-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--size, 2rem);
+  padding-inline: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.canvas-person::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--who);
+  background: var(--who);
+}
+.canvas-person.away::before {
+  background: none;
+}
+.canvas-person.btn:not(:hover, :focus-visible) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.canvas-person[aria-pressed="false"] {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.canvas-person-count {
+  color: var(--dim);
+  font-weight: 400;
+}
+
+.canvas-agent {
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--who);
+  color: var(--who);
+  font-size: 0.75rem;
+}
+
+.canvas-moments {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.canvas-focus {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.canvas-moments + .canvas-zoom {
+  margin-left: 8px;
+}
+
+.canvas-zoom {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.canvas-zoom-level {
+  min-width: 3.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+
+.canvas-empty {
+  place-self: center;
+  margin: 0;
+  color: var(--dim);
+  pointer-events: none;
+}
+
+/* --- proposals: big enough to read with the whole canvas in view --- */
+
+.canvas-proposal {
+  border-radius: 48px;
+  background: color-mix(in oklab, var(--color-base-100) 70%, transparent);
+  border: 2px solid var(--color-base-300);
+}
+
+.canvas-proposal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 40px 64px 0;
+}
+
+.canvas-proposal-label {
+  flex: none;
+  min-width: 96px;
+  padding: 0 24px;
+  border-radius: 24px;
+  border: 4px solid var(--who);
+  background: color-mix(in oklab, var(--who) 20%, var(--color-base-100));
+  color: var(--color-base-content);
+  font-size: 64px;
+  line-height: 88px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* the pick: a star beside the label, filled in its maker's colour */
+.canvas-proposal-star {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  border: 0;
+  background: transparent;
+  color: color-mix(in oklab, var(--color-base-content) 45%, transparent);
+  font-size: 72px;
+  line-height: 88px;
+  text-align: center;
+  pointer-events: auto;
+}
+button.canvas-proposal-star {
+  cursor: pointer;
+}
+button.canvas-proposal-star:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+  color: var(--color-base-content);
+}
+.canvas-proposal-star[data-picked] {
+  color: var(--who);
+}
+
+/* the row the picks stand on, side by side */
+.canvas-picks-row {
+  display: grid;
+  place-items: start;
+  border-radius: 48px;
+  background: color-mix(in oklab, var(--color-primary) 6%, transparent);
+  border: 4px dashed color-mix(in oklab, var(--color-primary) 35%, transparent);
+  pointer-events: none;
+}
+/* to the row's left, its right edge 24px off it */
+.canvas-picks-row-name {
+  translate: calc(-100% - 24px) 96px;
+  transform-origin: right top;
+  scale: max(1, calc(0.4 / var(--zoom)));
+  color: var(--color-primary);
+  font-size: 48px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.canvas-proposal-text {
+  min-width: 0;
+}
+
+.canvas-proposal-title {
+  margin: 0;
+  font-size: 44px;
+  line-height: 56px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.canvas-proposal-note {
+  margin: 4px 0 0;
+  max-width: 1400px;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.canvas-proposal-by {
+  margin: 12px 0 0 auto;
+  display: flex;
+  gap: 24px;
+  font-size: 24px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* --- screens: a device's viewport, the design inside it --- */
+
+.canvas-screen-name {
+  margin: 0;
+  height: 56px;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-base-content);
+  white-space: nowrap;
+}
+
+.canvas-screen[data-device="desktop"] .canvas-screen-name {
+  /* the browser's bar takes the room under the name */
+  height: 56px;
+  translate: 0 -44px;
+}
+
+/* the viewport: the outline, both frames and what is drawn over them share
+   one cell, in the order they come */
+.canvas-screen-view {
+  display: grid;
+  grid-template: 100% / 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--screen-bg);
+  color: var(--screen-fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  box-shadow:
+    0 0 0 1px var(--color-base-300),
+    0 24px 48px -16px rgb(0 0 0 / 0.35);
+}
+
+.canvas-screen[data-device="desktop"] .canvas-screen-view {
+  border-radius: 0 0 10px 10px;
+  overflow: visible;
+  clip-path: inset(-44px 0 0 0 round 10px);
+}
+
+.canvas-screen-view > *,
+.canvas-screen-view::before {
+  grid-area: 1 / 1;
+}
+
+/* a browser's bar, above the viewport */
+.canvas-screen[data-device="desktop"] .canvas-screen-view::before {
+  content: "";
+  align-self: start;
+  margin-top: -44px;
+  height: 44px;
+  background:
+    radial-gradient(circle at 24px 22px, #ff5f57 6px, transparent 7px),
+    radial-gradient(circle at 46px 22px, #febc2e 6px, transparent 7px),
+    radial-gradient(circle at 68px 22px, #28c840 6px, transparent 7px),
+    linear-gradient(var(--screen-chrome-pill), var(--screen-chrome-pill)) 50% 50% / 40% 26px
+      no-repeat,
+    var(--screen-chrome);
+  border-bottom: 1px solid var(--screen-line);
+}
+
+.canvas-screen[data-device="tablet"] .canvas-screen-view,
+.canvas-screen[data-device="mobile"] .canvas-screen-view {
+  border-radius: 40px;
+  box-shadow:
+    0 0 0 12px #1b1b1f,
+    0 0 0 13px #3a3a40,
+    0 24px 48px -12px rgb(0 0 0 / 0.4);
+}
+
+/* the page itself: sandboxed, sized to the device, the pointer left to the canvas */
+/* drawn in passes: an outline shimmers, a rough screen is blurred until its detail comes */
+.canvas-screen-outline {
+  border-radius: inherit;
+  background:
+    linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--screen-fg) 7%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+    color-mix(in oklab, var(--screen-fg) 4%, var(--screen-bg));
+  animation: canvas-outline 1.8s linear infinite;
+}
+
+@keyframes canvas-outline {
+  from {
+    background-position: 100% 0, 0 0;
+  }
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-screen-outline {
+    animation: none;
+  }
+}
+
+/* two frames: the pass showing, and the next one loading behind it; it fades
+   in on top of the one before, which stays as it was until it is covered.
+   They swap roles, and moving a frame reloads it: 'order' says which is on top */
+.canvas-screen-page {
+  opacity: 0;
+  visibility: hidden;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* in play, the page showing is used as a page: pressed, typed in, scrolled */
+.canvas-screen[data-playing] .canvas-screen-page[data-front] {
+  pointer-events: auto;
+}
+
+/* the element under the pointer, its name and size in its corner */
+.canvas-screen-hover {
+  order: 3;
+  place-self: start;
+  display: grid;
+  place-items: start;
+  outline: calc(2px / var(--zoom)) solid #0d99ff;
+  outline-offset: calc(-1px / var(--zoom));
+  pointer-events: none;
+}
+
+.canvas-screen-hover-tag {
+  transform-origin: 0 0;
+  scale: calc(1 / var(--zoom));
+  padding: 1px 6px;
+  border-radius: 0 0 4px 0;
+  background: #0d99ff;
+  color: white;
+  font:
+    500 12px/18px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+
+.canvas-screen-fold {
+  order: 3;
+  align-self: start;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 2px dashed color-mix(in oklab, var(--screen-fg) 35%, transparent);
+  pointer-events: none;
+}
+
+.canvas-screen-fold span {
+  margin: 4px 8px 0 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: var(--screen-fg);
+  color: var(--screen-bg);
+}
+
+/* each screen's own light or dark, for ui-sdk's parts as much as ours */
+.canvas-screen-view[data-theme="light"] {
+  color-scheme: light;
+  --screen-bg: #ffffff;
+  --screen-fg: #0f0f0f;
+  --screen-muted: #606060;
+  --screen-line: #e5e5e5;
+  --screen-fill: #f2f2f2;
+  --screen-chrome: #ececef;
+  --screen-chrome-pill: #ffffff;
+}
+
+.canvas-screen-view[data-theme="dark"] {
+  color-scheme: dark;
+  --screen-bg: #0f0f0f;
+  --screen-fg: #f1f1f1;
+  --screen-muted: #aaaaaa;
+  --screen-line: #303030;
+  --screen-fill: #272727;
+  --screen-chrome: #202124;
+  --screen-chrome-pill: #35363a;
+}
+
+.canvas-cursor,
+.canvas-looking {
+  pointer-events: none;
+}
+
+.canvas-cursor {
+  transition: transform 80ms linear;
+}
+
+.canvas-cursor[data-agent] {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.canvas-cursor-mark {
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.canvas-cursor-mark svg {
+  fill: var(--who);
+  stroke: white;
+  stroke-width: 1;
+}
+
+.canvas-cursor-sparkle {
+  translate: -9px -9px;
+  filter: drop-shadow(0 0 4px var(--who));
+  animation: canvas-sparkle 1.6s ease-in-out infinite;
+}
+
+@keyframes canvas-sparkle {
+  50% {
+    scale: 1.2;
+    rotate: 20deg;
+  }
+}
+
+.canvas-cursor-name,
+.canvas-cursor-doing {
+  margin-left: 12px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.canvas-cursor-name {
+  background: var(--who);
+  color: white;
+}
+
+.canvas-cursor-doing {
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  border: 1px solid var(--who);
+}
+
+.canvas-looking {
+  border: 2px dashed var(--who);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--who) 6%, transparent);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-cursor,
+  .canvas-cursor[data-agent],
+  .canvas-looking {
+    transition: none;
+  }
+  .canvas-cursor-sparkle {
+    animation: none;
+  }
+}
+
+/* stickers: a like or dislike where a person put it, in their colour, the same size at any zoom */
+/* only the chip and its buttons take the pointer: the rest of its box is the canvas's */
+.canvas-sticker {
+  pointer-events: none;
+}
+.canvas-sticker:not(.canvas-sticker-ghost) .canvas-sticker-chip,
+.canvas-sticker-actions::before,
+.canvas-sticker-actions button {
+  pointer-events: auto;
+}
+
+/* its buttons, its chip and what it says share the face's one cell at its point */
+.canvas-sticker-face {
+  transform-origin: 0 0;
+  display: grid;
+  place-items: start;
+}
+.canvas-sticker-face > * {
+  grid-area: 1 / 1;
+}
+
+/* inside the face's scale, so screen pixels: centred on its point, one sticker left for each before it on the spot */
+.canvas-sticker-chip {
+  translate: calc(-50% - var(--nth, 0) * 34px) -50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 2.5px solid var(--who);
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  cursor: default;
+}
+
+.canvas-sticker[data-kind="like"] .canvas-sticker-mark {
+  fill: #1a8f4c;
+}
+
+.canvas-sticker[data-kind="dislike"] .canvas-sticker-mark {
+  fill: #d03b3b;
+}
+
+.canvas-sticker[data-kind="comment"] .canvas-sticker-chip .canvas-sticker-mark {
+  fill: var(--who);
+}
+
+.canvas-sticker-chip > *,
+.canvas-sticker-chip::after {
+  grid-area: 1 / 1;
+}
+
+/* a sticker that says why carries a dot */
+.canvas-sticker[data-noted]:not([data-kind="comment"]) .canvas-sticker-chip::after {
+  content: "";
+  place-self: start end;
+  margin: -3px -3px 0 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--who);
+}
+
+/* on hover, your own sticker's buttons burst out around it on an arc, the way
+   daisyUI's fab-flower places them: each at its --degree, --reach from the centre */
+.canvas-sticker-actions {
+  display: grid;
+  place-items: start;
+  translate: calc(var(--nth, 0) * -34px) 0;
+  visibility: hidden;
+  transition: visibility 0s 220ms;
+}
+
+.canvas-sticker-actions > *,
+.canvas-sticker-actions::before {
+  grid-area: 1 / 1;
+}
+
+/* the half ring over the arc, so the pointer keeps the buttons out on its way
+   to them; open in its middle, where the chip is, so the chip is still grabbed */
+.canvas-sticker-actions::before {
+  content: "";
+  translate: -52px -52px;
+  clip-path: path("M0 52 A52 52 0 0 1 104 52 L70 52 A18 18 0 0 0 34 52 Z");
+  width: 104px;
+  height: 52px;
+  border-radius: 52px 52px 0 0;
+}
+
+.canvas .canvas-sticker-actions button {
+  --reach: 0px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  box-shadow: 0 0 0 1px var(--color-base-300), 0 2px 6px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  opacity: 0;
+  scale: 0.5;
+  transform: translate(-50%, -50%) translate(calc(cos(var(--degree)) * var(--reach)), calc(sin(var(--degree)) * -1 * var(--reach)));
+  transition:
+    transform 180ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 140ms ease-out,
+    scale 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.canvas .canvas-sticker-actions button[data-why] {
+  --degree: 125deg;
+}
+
+.canvas .canvas-sticker-actions button[data-take] {
+  --degree: 55deg;
+  transition-delay: 30ms;
+}
+
+.canvas-sticker:hover .canvas-sticker-actions,
+.canvas-sticker:focus-within .canvas-sticker-actions {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.canvas-sticker:hover .canvas-sticker-actions button,
+.canvas-sticker:focus-within .canvas-sticker-actions button {
+  --reach: 34px;
+  opacity: 1;
+  scale: 1;
+}
+
+.canvas .canvas-sticker-actions button:hover {
+  background: var(--color-base-200);
+}
+
+.canvas .canvas-sticker-actions button[data-take]:hover {
+  color: #ef5b5b;
+}
+
+.canvas-sticker-actions .canvas-sticker-mark {
+  fill: currentColor;
+}
+
+.canvas-sticker-says {
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 10px;
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font: 13px/18px ui-sans-serif, system-ui, sans-serif;
+  white-space: pre-wrap;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  translate: calc(24px + var(--nth, 0) * -34px) 2px;
+  transition:
+    opacity 120ms ease-out,
+    translate 120ms ease-out;
+}
+
+.canvas-sticker-says-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+.canvas-sticker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--who);
+}
+
+/* the sticker in hand is drawn after the rest: what it says reaches over them */
+.canvas-sticker:hover,
+.canvas-sticker:focus-within {
+  order: 1;
+}
+
+
+
+.canvas-sticker:hover .canvas-sticker-says,
+.canvas-sticker:focus-within .canvas-sticker-says {
+  opacity: 1;
+  translate: calc(24px + var(--nth, 0) * -34px) -2px;
+}
+
+/* writing what a sticker says, where it sits: over a sticker in hand too */
+.canvas-note {
+  order: 1;
+  pointer-events: auto;
+}
+
+.canvas-note-card {
+  transform-origin: 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 260px;
+  margin: 20px 0 0 -12px;
+  padding: 8px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 10px;
+  background: var(--color-base-100);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.canvas-note-field {
+  width: 100%;
+  resize: none;
+  padding: 6px 8px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 6px;
+  background: var(--color-base-200);
+  color: var(--color-base-content);
+  font: 13px/18px ui-sans-serif, system-ui, sans-serif;
+}
+
+.canvas-note-field:focus {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.canvas-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.canvas-note-grow {
+  flex: 1;
+}
+
+/* the tools: a column on the right, the tool picked held down; its key in the corner */
+.canvas-tools {
+  place-self: center end;
+  margin-right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--color-base-300);
+  border-radius: 12px;
+  background: var(--color-base-100);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
+}
+
+.canvas-tools [data-slot="toggle-group"] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* its mark and its key share one cell: the key in the corner */
+.canvas-tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-base-content);
+  cursor: pointer;
+}
+
+.canvas-tool:hover {
+  background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
+}
+
+.canvas-tool:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.canvas-tool[data-pressed] {
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  color: var(--color-primary);
+}
+
+.canvas-tool[data-pressed][data-tool="like"] {
+  background: color-mix(in oklab, #2fbf6b 20%, transparent);
+  color: #2fbf6b;
+}
+
+.canvas-tool[data-pressed][data-tool="dislike"] {
+  background: color-mix(in oklab, #ef5b5b 20%, transparent);
+  color: #ef5b5b;
+}
+
+.canvas-tool .canvas-sticker-mark {
+  fill: currentColor;
+}
+
+.canvas-tool > * {
+  grid-area: 1 / 1;
+}
+
+.canvas-tool-key {
+  place-self: end;
+  margin: 0 3px 1px 0;
+  font: 600 9px/1 ui-sans-serif, system-ui, sans-serif;
+  color: color-mix(in oklab, currentColor 60%, transparent);
+  text-transform: uppercase;
+}
+
+/* placing a sticker: a screen takes the pointer, to outline what it lands on */
+.canvas:is([data-tool="like"], [data-tool="dislike"], [data-tool="comment"]) .canvas-screen-view {
+  pointer-events: auto;
+}
+
+/* stamping: the sticker is the pointer */
+.canvas[data-tool="like"],
+.canvas[data-tool="dislike"],
+.canvas[data-tool="like"] .canvas-screen-view,
+.canvas[data-tool="dislike"] .canvas-screen-view {
+  cursor: none;
+}
+
+.canvas [data-no-pan] {
+  cursor: default;
+}
+
+button.canvas-sticker-chip {
+  cursor: grab;
+}
+
+.canvas-sticker[data-kind="comment"] button.canvas-sticker-chip {
+  cursor: pointer;
+}
+
+.canvas[data-holding],
+.canvas[data-holding] * {
+  cursor: grabbing;
+}
+
+.canvas-sticker-ghost {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.canvas-sticker-ghost[data-held] {
+  opacity: 1;
+}
+
+.canvas-sticker-ghost[data-held] .canvas-sticker-chip {
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.45);
+}
+
+.canvas-screen-page[data-front] {
+  order: 2;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 450ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.canvas-screen-page[data-under] {
+  order: 1;
+  opacity: 1;
+  visibility: visible;
+}
+
+.canvas-screen-page[data-stage="rough"] {
+  filter: blur(5px) saturate(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-screen-page[data-front] {
+    transition: none;
+  }
+}
+
+/* a person's column: their name above their proposals */
+/* readable however far out: never under 20px on screen, grown up from the column's top */
+.canvas-column-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4em;
+  padding-bottom: 60px;
+  font-size: max(120px, calc(20px / var(--zoom)));
+  pointer-events: none;
+}
+.canvas-column-head[data-hidden] {
+  opacity: 0.45;
+}
+.canvas-column-name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 1em;
+  line-height: 1;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.canvas-column-name::before {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--who);
+}
+.canvas-column-count {
+  font-size: 0.45em;
+  line-height: 1.6;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* what a proposal builds on, each in its maker's colour */
+.canvas-proposal-on {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.canvas-proposal-source {
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 2px solid var(--who);
+  color: var(--color-base-content);
+  font-weight: 600;
+}
+
+/* what a screen took from someone else's proposal */
+.canvas-screen-from {
+  order: 3;
+  place-self: start;
+  display: grid;
+  place-items: start;
+  outline: calc(2px / var(--zoom)) dashed var(--who);
+  outline-offset: calc(-1px / var(--zoom));
+  pointer-events: none;
+}
+.canvas-screen-from-tag {
+  transform-origin: 0 0;
+  scale: calc(1 / var(--zoom));
+  padding: 0 6px;
+  border-radius: 0 0 4px 0;
+  background: var(--who);
+  color: white;
+  font:
+    600 11px/16px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+

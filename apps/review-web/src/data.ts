@@ -1070,6 +1070,8 @@ export interface BoardCard {
   readonly yours: boolean;
   /** closed as dropped */
   readonly dropped: boolean;
+  /** its canvas's address, when it has one */
+  readonly design: string | null;
 }
 
 /** boardData(roomId) — a room's tickets in to do, in progress and done, as

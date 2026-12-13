@@ -19,7 +19,7 @@ import { reviewHeadline } from "../../../lib/review";
 import { Arrow } from "../components/Arrow/Arrow";
 import { wrap } from "../../../lib/wrap";
 import { ticketsAtom } from "../overview/components/Tickets/atoms";
-import { runDiagnosticAtom, takeStepAtom } from "./atoms";
+import { designsAtom, openDesignAtom, runDiagnosticAtom, takeStepAtom } from "./atoms";
 import { openInvestigationPageAtom, openReviewPageAtom } from "../review/atoms";
 import { EpicPage } from "./EpicPage";
 import { via } from "../../../lib/agents";
@@ -80,6 +80,8 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   const run = useAtomSet(runDiagnosticAtom);
   const openReviewPage = useAtomSet(openReviewPageAtom);
   const openInvestigationPage = useAtomSet(openInvestigationPageAtom);
+  const openDesign = useAtomSet(openDesignAtom);
+  const designs = AsyncResult.getOrElse(useAtomValue(designsAtom), () => ({}) as Record<string, { roomId: string; name: string; proposals: number }>);
   const outcome = useAtomValue(runDiagnosticAtom);
   const take = useAtomSet(takeStepAtom);
   const taking = useAtomValue(takeStepAtom);
@@ -147,6 +149,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   });
   const firstLineOf = (row: number) => lines.findIndex((line) => line.row === row);
   const context = { roomId, ticketId };
+  const design = designs[ticketId];
   const available = diagnostics.flatMap((diagnostic) => {
     const params = diagnostic.fromContext(context);
     return params === null ? [] : [{ diagnostic, params }];
@@ -237,6 +240,22 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
               </text>
             </>
           )}
+        </Focusable>
+      ) : null}
+
+      {/* its design: the ticket's canvas, in the browser */}
+      {design ? (
+        <Focusable
+          id="ticket-design"
+          hint="o in browser · esc back"
+          flexDirection="column"
+          flexShrink={0}
+          onKey={(key) => {
+            if (key.name === "o" || isEnter(key)) return openDesign({ roomId: design.roomId, canvasId: ticketId }), true;
+            return false;
+          }}
+        >
+          {(focused) => <SectionTitle title="canvas" note={`${design.name} · ${design.proposals} ${design.proposals === 1 ? "proposal" : "proposals"}`} focused={focused} />}
         </Focusable>
       ) : null}
 
