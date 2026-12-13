@@ -1,4 +1,4 @@
 {
-  "apps/cli": "0.30.2-alpha",
-  "packages/p2p": "0.30.2-alpha"
+  "apps/cli": "0.31.0-alpha",
+  "packages/p2p": "0.31.0-alpha"
 }
