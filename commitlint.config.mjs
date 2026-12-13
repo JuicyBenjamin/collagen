@@ -9,6 +9,8 @@
 // shouting are still refused.
 export default {
   extends: ["@commitlint/config-conventional"],
+  // GitButler's own commit on top of the workspace is never pushed
+  ignores: [(message) => message.startsWith("GitButler Workspace Commit")],
   rules: {
     "scope-enum": [2, "always", ["cli", "p2p", "review-web", "docs", "e2e", "deps", "release", "main", "ci", "review", "tui", "board", "canvas", "pulls", "pages", "mcp", "steering"]],
     "subject-case": [2, "never", ["start-case", "pascal-case", "upper-case"]],

@@ -10,12 +10,12 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "oxlint && node scripts/check-protocol.mjs",
+    "lint": "oxlint && node scripts/check-protocol.mjs && node scripts/check-commits.mjs",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "clean": "turbo run clean && rm -rf node_modules",
     "format": "oxfmt",
-    "prepare": "effect-tsgo patch --typescript --no-oxlint",
+    "prepare": "effect-tsgo patch --typescript --no-oxlint && node scripts/install-hooks.mjs",
     "release": "pnpm --filter @collagen/cli publish --access public --no-git-checks",
     "release-please": "node scripts/release.mjs"
   },
