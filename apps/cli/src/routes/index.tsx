@@ -4,6 +4,7 @@ import { NewRoomPage } from "./new-room/page";
 import { RoomLayout } from "./room/layout";
 import { MessagesPage } from "./room/messages/page";
 import { MergesPage } from "./room/merges/page";
+import { PullsPage } from "./room/pulls/page";
 import { OutboxPage } from "./room/outbox/page";
 import { PeoplePage } from "./room/people/page";
 import { WaitingPage } from "./room/waiting/page";
@@ -32,6 +33,7 @@ const pages: { readonly [N in RouteName]: (route: Extract<Route, N | { readonly 
   "room/overview": () => <OverviewPage />,
   "room/messages": () => <MessagesPage />,
   "room/outbox": () => <OutboxPage />,
+  "room/pulls": () => <PullsPage />,
   "room/merges": () => <MergesPage />,
   "room/projects": () => <ProjectsPage />,
   "room/people": () => <PeoplePage />,

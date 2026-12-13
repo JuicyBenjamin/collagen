@@ -7,6 +7,7 @@
 export type Place =
   | { readonly page: "review" | "investigation" | "ticket"; readonly kind: string; readonly room: string; readonly roomShort: string; readonly ticket: string }
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
+  | { readonly page: "pulls"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
 
@@ -26,6 +27,9 @@ const TICKET_SHORT = 8;
 
 /** A ticket's page in this page's room. */
 export const ticketHref = (ticketId: string): string => `/room/${place?.roomShort ?? ""}/ticket/${encodeURIComponent(ticketId.slice(0, TICKET_SHORT))}`;
+
+/** A project's open pull requests in this page's room. */
+export const pullsHref = (project: string): string => `/room/${place?.roomShort ?? ""}/pulls/${encodeURIComponent(project)}`;
 
 /** A project's merges in this page's room, at one of its merges when `number` names it. */
 export const mergesHref = (project: string, number?: number): string => `/room/${place?.roomShort ?? ""}/merges/${encodeURIComponent(project)}${number === undefined ? "" : `#${number}`}`;

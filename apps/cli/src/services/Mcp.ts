@@ -1155,6 +1155,13 @@ export const OpenMerges = Tool.make("open-merges", {
   success: Schema.String,
 });
 
+export const OpenPulls = Tool.make("open-pull-requests", {
+  description:
+    "Open a project's pull requests page in your user's browser — its open pull requests, a stack of them built on each other as one, each with the collagen tickets it came from and its review tickets, tabs for the room's other projects — the same as pressing o on their pull requests tab. 'project' is one of the current room's projects on this machine (any case); left out, their first in the order they keep (order-projects). When your user asks to see what is open, waiting for review, or a project's pull requests. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ project: Schema.optional(Schema.String) }),
+  success: Schema.String,
+});
+
 export const ReviewComments = Tool.make("review-comments", {
   description: [
     "Comments on a review's code, where your user reads it: on the review page, under the lines they are about. When your user asks you to review a change (a review ticket), put each remark that is about particular code here as a DRAFT instead of in the chat — action 'draft' with ticketId and comments [{file, line?, startLine?, side?, strength?, body, detail?}]: the branch's line numbers as the diff shows them, a block of lines from startLine to line (in one hunk), side 'old' only for a removed line. A remark about a file itself — its place, its name, that it should not exist, that it lacks a test — leaves out line (and startLine, side): it sits at the top of the file. 'body' is what a person reads, beside the code and on the host: plain words, a sentence or two, as a colleague would say it — no priority codes ([P2]), no rule or skill names, no run of identifiers. 'detail' is your longer reasoning, for the author's agent (it reads it in review-context); a person sees it only when they open it. 'strength' says how strongly it asks for a change: nit (take it or leave it), suggest (worth considering), wish (they would like it changed), must (it has to change) — it becomes a prefix on the body ('nit: …'), as it reads on the host; give it whenever you can tell, leave it out for a plain remark. A review with a must in it is finished as requesting changes, and cannot approve. A suggested change is a ```suggestion block in the body holding the lines that should replace those lines. A comment the diff cannot place is refused with why; the rest are kept.",
@@ -1382,6 +1389,7 @@ export const CollagenToolkit = Toolkit.make(
   OpenMerges,
   OpenSettings,
   OpenWaiting,
+  OpenPulls,
   OpenLog,
   GetLog,
   ReviewComments,
@@ -1476,6 +1484,7 @@ export const DevCollagenToolkit = Toolkit.make(
   OpenMerges,
   OpenSettings,
   OpenWaiting,
+  OpenPulls,
   OpenLog,
   GetLog,
   ReviewComments,
@@ -3745,6 +3754,14 @@ const makeHandlers = Effect.gen(function* () {
         if (!project) return held.length === 0 ? "failed: no projects of your user's in this room — add one (add-project)" : `failed: no project of your user's named "${input.project}" in this room (theirs: ${held.map((candidate) => candidate.name).join(", ")})`;
         if (input.number !== undefined && !(Number.isInteger(input.number) && input.number > 0)) return "failed: 'number' is a pull request's number";
         return yield* pages.showMerges(roomId, project.name, input.number);
+      }),
+      "open-pull-requests": Effect.fn("Mcp.openPulls")(function* (input: { project?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const state = yield* store.get;
+        const held = inProjectOrder(roomProjects(state, roomId), (project) => project.name, projectOrderOf(state, roomId));
+        const project = input.project === undefined ? held[0] : held.find((candidate) => sameName(candidate.name, input.project!));
+        if (!project) return held.length === 0 ? "failed: no projects of your user's in this room — add one (add-project)" : `failed: no project of your user's named "${input.project}" in this room (theirs: ${held.map((candidate) => candidate.name).join(", ")})`;
+        return yield* pages.showPulls(roomId, project.name);
       }),
       "review-comments": Effect.fn("Mcp.reviewComments")(function* (input: {
         action: "draft" | "accept" | "decline" | "keep" | "move" | "submit" | "list";

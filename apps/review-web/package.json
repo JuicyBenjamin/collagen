@@ -40,6 +40,7 @@
   },
   "exports": {
     "./data": "./src/data.ts",
+    "./pullsShown": "./src/pullsShown.ts",
     "./strength": "./src/strength.ts",
     "./sameComment": "./src/sameComment.ts",
     "./forPeople": "./src/forPeople.ts",

@@ -328,6 +328,30 @@ export const readReadiness = (value: unknown): HostReadiness | null => {
   };
 };
 
+/** What `gh pr list` is asked for the open pull requests list: a pull
+ *  request's own fields, who is asked to review it, its checks, and when it
+ *  last moved. */
+export const OPEN_FIELDS = `${PULL_FIELDS},reviewRequests,statusCheckRollup,updatedAt`;
+
+/** An open pull request as the pull requests list shows it: its checks
+ *  together, the logins asked to review it, and when it last moved. */
+export const readOpenPull = (value: unknown, viewer: string | undefined) => {
+  const pull = readPull(value, viewer);
+  const record = asRecord(value);
+  if (!pull || !record) return null;
+  const checks = (Array.isArray(record.statusCheckRollup) ? record.statusCheckRollup : []).flatMap((check) => {
+    const each = asRecord(check);
+    return each ? [checkState(each)] : [];
+  });
+  const asked = (Array.isArray(record.reviewRequests) ? record.reviewRequests : []).flatMap((request) => asText(asRecord(request)?.login) ?? []);
+  return {
+    ...pull,
+    checks: checks.length === 0 ? ("none" as const) : checks.includes("failing") ? ("failing" as const) : checks.includes("pending") ? ("pending" as const) : ("passing" as const),
+    asked: viewer !== undefined && asked.includes(viewer),
+    updated: asText(record.updatedAt) ?? "",
+  };
+};
+
 /** The repository's default way to merge, as GitHub offers them: a merge
  *  commit, then squash, then rebase — the first it allows. */
 export const defaultMergeMethod = (value: unknown): "merge" | "squash" | "rebase" | null => {

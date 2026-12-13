@@ -17,6 +17,7 @@ import { acceptDrafts, addToReview, dropDrafts, editDraft, keepDrafts, sayCommen
 import { boardChanges, boardData, boardKindsOk, shortIdOk } from "./BoardView";
 import { IdentityService } from "./Identity";
 import { MergeHistory } from "./MergeHistory";
+import { PullRequests } from "./PullRequests";
 import { answerQuestion, investigationView } from "./InvestigationView";
 import { auditView } from "./AuditView";
 import { Jobs } from "./Jobs";
@@ -143,6 +144,7 @@ const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly ch
   const context = yield* Effect.context<Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs | Canvases>();
   const types = yield* ReviewTypes;
   const history = yield* MergeHistory;
+  const openPulls = yield* PullRequests;
   const store = yield* StateStore;
   const on = <A, E>(effect: Effect.Effect<A, E, Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs | Canvases>) => effect.pipe(Effect.provideContext(context), Effect.orDie);
   const chat = yield* ReviewChat;
@@ -202,6 +204,7 @@ const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly ch
     mergeView: (ticketId) => (ticketIdOk(ticketId) ? on(mergeView(ticketId)) : Effect.succeed(null)),
     setMerge: (ticketId, level) => (ticketIdOk(ticketId) && (level === null || level === "off" || level === "theirs" || level === "mine" || level === "both") ? on(setMerge(ticketId, level)) : Effect.succeed(null)),
     close: (ticketId, outcome) => (ticketIdOk(ticketId) && (outcome === "done" || outcome === "dropped") ? on(closeReview(ticketId, outcome)) : Effect.succeed(bad)),
+    pulls: (roomId, project, fresh) => (ticketIdOk(roomId) && projectNameOk(project) && typeof fresh === "boolean" ? on(openPulls.page(roomId, project, fresh)) : Effect.succeed(null)),
     merges: (roomId, project, shown, fresh) => (ticketIdOk(roomId) && projectNameOk(project) && mergesShownOk(shown) && typeof fresh === "boolean" ? on(history.page(roomId, project, shown, fresh)) : Effect.succeed(null)),
     answerQuestion: (ticketId, questionId, answer) =>
       ticketIdOk(ticketId) && typeof questionId === "string" && /^[\w-]{1,64}$/.test(questionId) && (answer === "yes" || answer === "no") ? on(answerQuestion(ticketId, questionId, answer)) : Effect.succeed(bad),

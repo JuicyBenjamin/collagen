@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { Effect, Layer, Option, Stream, SubscriptionRef } from "effect";
 import { NodeServices } from "@effect/platform-node";
 import { MergeHistory } from "./MergeHistory";
+import { PullRequests } from "./PullRequests";
 import { Swarm, SwarmConfig } from "@collagen/p2p";
 import { AdaptersLive } from "./Adapters";
 import { HarnessesLive } from "./Harness";
@@ -76,6 +77,7 @@ const SwarmLive = Swarm.layer.pipe(
 export const AppLayer = Layer.mergeAll(Daemons, McpLive, MergerDaemon).pipe(
   Layer.provideMerge(Layer.mergeAll(ReviewTypes.layer, ReviewChat.layer)),
   Layer.provideMerge(ReviewPages.layer),
+  Layer.provideMerge(PullRequests.layer),
   Layer.provideMerge(MergeHistory.layer),
   Layer.provideMerge(Updates.layer),
   Layer.provideMerge(Attachments.layer),
