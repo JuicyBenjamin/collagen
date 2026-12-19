@@ -1,4 +1,4 @@
-import { closedAs, goalsOf, epicBecause, epicOf, epicParts, epicStatus, excludedFromEpic, finished, isClosed, readySteps, visibleTo, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
+import { closedAs, logOf, whereOfCode, goalsOf, epicBecause, epicOf, epicParts, epicStatus, excludedFromEpic, finished, isClosed, readySteps, visibleTo, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
 import { nextLine, nextStepOf } from "./nextStep";
 import type { StackPlace } from "./stack";
 import { finishLine, reviewHeadline, yourFinish } from "./review";
@@ -90,6 +90,8 @@ export const ticketView = (
   ...(review
     ? { review: `${reviewHeadline(review)} — call review-context {ticketId} when your user asks why something is the way it is` }
     : {}),
+  /** a task's log: each decision made doing it, in order, with the code and design collagen attached */
+  ...(ticket.kind === "task" ? { decisions: logLines(ticket, nameFor) } : {}),
   steps: ticket.steps.map((step) => ({
     id: step.id,
     owner: ownerName(step.owner, nameFor),
@@ -104,6 +106,20 @@ export const ticketView = (
     conversation: step.conversation ? conversationLine(step.conversation) : "",
   })),
 });
+
+/** A task's log as rows: what was decided, why, and what it points at. */
+const logLines = (ticket: Ticket, nameFor: (key: string) => string) =>
+  logOf(ticket).map((decision, index) => ({
+    n: index + 1,
+    title: decision.title,
+    what: decision.what,
+    why: decision.userReason ?? decision.agentReason ?? "",
+    instead: (decision.instead ?? []).join("; "),
+    by: `${nameFor(decision.by)}${decision.agent ? ` (${decision.agent})` : ""}`,
+    code: whereOfCode(decision.code).join(" "),
+    design: decision.design ? `${decision.design.ticket ? `${decision.design.ticket.slice(0, 8)} ` : ""}${decision.design.handle}` : "",
+    departs: decision.departs ?? "",
+  }));
 
 /** A conversation as an agent reads it: "codex 019a…", "claude-code 230d…". */
 const conversationLine = (conversation: Conversation): string => `${conversation.ai} ${conversation.id}`;
