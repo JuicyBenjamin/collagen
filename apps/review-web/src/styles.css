@@ -1310,6 +1310,22 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
 .diagram-rows { display: flex; flex-direction: column; gap: calc(var(--spacing) * 12); }
 .diagram-row { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
+/* a node that stands for more than a file: a card, its spot drawn small on top in a box of fixed size, so nothing moves as the drawing comes in */
+.diagram-row { align-items: start; }
+/* daisyUI draws a card's border in --color-base-200, which collagen's dark theme makes the page itself: the page's own line */
+.picture-node { width: calc(var(--spacing) * 56); overflow: hidden; border-color: var(--line); }
+/* the lines run under the nodes: a card is as opaque as the page, so a line passing behind it does not cross it */
+.picture-node { background: var(--bg); }
+.picture-node .card-body { gap: calc(var(--spacing) * 1); }
+.picture-name { justify-content: start; max-width: 100%; }
+.picture-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picture-said { margin: 0; font-size: var(--text-sm); line-height: 1.4; }
+.picture-code { margin: 0; font-size: var(--text-xs); color: var(--dim); overflow-wrap: anywhere; }
+.picture-thumb { margin: 0; height: calc(var(--spacing) * 28); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; overflow: hidden; cursor: pointer; border-bottom: var(--border) solid var(--line); }
+.picture-thumb > * { grid-area: 1 / 1; min-width: 0; }
+.picture-thumb .design-view { width: 100%; justify-items: center; }
+.picture-thumb .design-frame { border: 0; border-radius: 0; }
+.diagram-connections .design-drawn { padding-top: 0; margin-bottom: calc(var(--spacing) * 4); }
 .connections-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
 .connections-file { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .connections-list { width: 100%; padding: 0; margin-bottom: calc(var(--spacing) * 4); }

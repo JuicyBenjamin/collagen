@@ -12,7 +12,7 @@ export type Focus = { readonly kind: "element"; readonly path: string; readonly 
 
 /** How much of what is around a spot shows with it, in canvas units. */
 const AROUND = 48;
-/** The tallest a drawing stands, in steps of --spacing. */
+/** The tallest a drawing stands, in steps of --spacing, unless asked smaller. */
 const MOST_TALL = 80;
 
 interface Box {
@@ -37,8 +37,10 @@ function focused(document: Document, focus: Focus): ReadonlyArray<Element> {
 /** A frame drawn as the canvas draws it, cut down to what a decision was
  *  about: above its fold (or to where a short page ends), or around an element or a part, outlined, with a
  *  little of the page around it. The spot gone from the frame (it was drawn
- *  again) shows the frame and says so. */
-export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "theme" | "html" | "css">; parts: ReadonlyArray<CanvasPart>; path: string; focus?: Focus }) {
+ *  again) shows the frame and says so. `path`: the canvas there, a click
+ *  away; none where the drawing sits inside something that is itself a
+ *  control. `tall`: the most it stands, in steps of --spacing. */
+export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "theme" | "html" | "css">; parts: ReadonlyArray<CanvasPart>; path?: string; focus?: Focus; tall?: number }) {
   const device = DEVICES[props.frame.device];
   const fold: Box = { x: 0, y: 0, width: device.width, height: device.height };
   const [cut, setCut] = createSignal<Box>(fold);
@@ -51,7 +53,7 @@ export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "th
   });
   onCleanup(() => observer.disconnect());
   // as wide as the column lets it, no taller than a drawing stands, never larger than drawn
-  const scale = () => Math.min(room() / cut().width, spacePx(MOST_TALL) / cut().height, 1);
+  const scale = () => Math.min(room() / cut().width, spacePx(props.tall ?? MOST_TALL) / cut().height, 1);
   const read = (iframe: HTMLIFrameElement) => {
     const document = iframe.contentDocument;
     if (!document) return;
@@ -79,21 +81,32 @@ export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "th
     document.head.append(style);
     for (const element of found) element.setAttribute("data-decided", "");
   };
+  const size = () => ({ width: `${cut().width * scale()}px`, height: `${cut().height * scale()}px` });
+  // one frame, whether it is a link or not: drawn again, it would load again
+  const drawn = (
+    <iframe
+      title={props.frame.name}
+      // the page reads the frame's document to find the spot: nothing in it runs
+      sandbox="allow-same-origin"
+      tabindex={-1}
+      srcdoc={pageOf(props.frame, props.parts)}
+      onLoad={(event) => read(event.currentTarget)}
+      style={{ width: `${device.width}px`, height: `${page()}px`, transform: `scale(${scale()}) translate(${-cut().x}px, ${-cut().y}px)` }}
+    />
+  );
   const what = () => (props.focus?.kind === "part" ? `Part ${props.focus.name}` : props.focus ? `“${props.focus.label ?? props.focus.name}”` : "");
   return (
     <div class="design-view" ref={(placed) => observer.observe(placed)}>
       <Appear when={gone()}>{() => <p class="stale">{what()} is gone from the frame; the frame as it is now.</p>}</Appear>
-      <a class="design-frame" href={props.path} title={props.frame.name} style={{ width: `${cut().width * scale()}px`, height: `${cut().height * scale()}px` }}>
-        <iframe
-          title={props.frame.name}
-          // the page reads the frame's document to find the spot: nothing in it runs
-          sandbox="allow-same-origin"
-          tabindex={-1}
-          srcdoc={pageOf(props.frame, props.parts)}
-          onLoad={(event) => read(event.currentTarget)}
-          style={{ width: `${device.width}px`, height: `${page()}px`, transform: `scale(${scale()}) translate(${-cut().x}px, ${-cut().y}px)` }}
-        />
-      </a>
+      {props.path ? (
+        <a class="design-frame" href={props.path} title={props.frame.name} style={size()}>
+          {drawn}
+        </a>
+      ) : (
+        <span class="design-frame" style={size()}>
+          {drawn}
+        </span>
+      )}
     </div>
   );
 }
