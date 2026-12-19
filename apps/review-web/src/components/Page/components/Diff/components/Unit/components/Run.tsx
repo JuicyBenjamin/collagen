@@ -36,7 +36,7 @@ export function Run(props: { run: ReadonlyArray<HunkData>; hunks: ReadonlyMap<st
     onCleanup(stop);
   };
   return (
-    <div class="hunk-group" ref={watch} style={drawn() ? undefined : { height: `${height ?? estimate()}px` }}>
+    <div class="hunk-group" data-file={file()} ref={watch} style={drawn() ? undefined : { height: `${height ?? estimate()}px` }}>
       <Show when={drawn()}>
         <For each={props.run}>
           {(hunk, index) => <Hunk hunk={hunk} whole={whole} continued={index() > 0} skipped={index() > 0 ? skippedBefore(props.run[index() - 1]!, hunk) : undefined} unexplained={props.unexplained.has(hunk.id)} marks={props.marks} />}

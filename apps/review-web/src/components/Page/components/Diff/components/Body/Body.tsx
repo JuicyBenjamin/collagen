@@ -1,6 +1,7 @@
 import { createEffect, createMemo, For, Show } from "solid-js";
 import {
   apartFiles,
+  codeLinks,
   toolOf,
   type ApartView,
   type Decision,
@@ -17,6 +18,7 @@ import { showTab, tab } from "~/testsNow";
 import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
+import { Diagram } from "./components/Diagram";
 import { Forks } from "./components/Forks";
 import { Machine } from "./components/Machine";
 import { Outside } from "./components/Outside";
@@ -62,10 +64,13 @@ export function Body(props: { data: ReviewPageData }) {
   const apart = createMemo(() => (props.data.grouped ? apartFiles(props.data.grouped) : new Map<string, ApartView>()));
   // the files the Code tab holds: every changed file but those read apart, as "files viewed" counts them
   const codeFiles = () => new Set((props.data.grouped?.hunks ?? []).map((hunk) => hunk.file).filter((file) => !apart().has(file))).size;
+  // which of the code's files use which: the Diagram tab, when any does
+  const links = createMemo(() => (props.data.grouped ? codeLinks(props.data.grouped) : []));
   // the tab asked for, if this review has what it shows
   const shown = (): Tab => {
     const asked = tab();
     const has: Record<ReviewView, boolean> = {
+      diagram: links().length > 0,
       "how-it-works": props.data.review.machine !== undefined,
       decisions: points() > 0,
       tests: tests().length > 0,
@@ -87,7 +92,7 @@ export function Body(props: { data: ReviewPageData }) {
   );
   // the tests and the code's files counted, for the tabs' placeholder next time
   createEffect(
-    () => ({ tests: tests().reduce((count, file) => count + file.tests.length, 0), files: codeFiles() }),
+    () => ({ tests: tests().reduce((count, file) => count + file.tests.length, 0), files: codeFiles(), diagram: links().length > 0 }),
     (counts) => {
       lastTabs.keep(counts);
     },
@@ -120,7 +125,10 @@ export function Body(props: { data: ReviewPageData }) {
         {(tool) => <TypesBanner tool={tool} />}
       </For>
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
-      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} decisions={points()} />
+      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} diagram={links().length > 0} machine={props.data.review.machine !== undefined} decisions={points()} />
+      <TabsPanel value="diagram">
+        <Diagram links={links()} files={codeFiles()} />
+      </TabsPanel>
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
       </TabsPanel>

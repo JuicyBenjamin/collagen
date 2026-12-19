@@ -238,11 +238,24 @@ export interface Grouped {
    *  after an edit or a rebase), or they point at none — still shown, the
    *  decisions are the review's whether or not the diff carries its code */
   readonly outside: ReadonlyArray<string>;
+  /** which changed files use what other changed files define, read from
+   *  their imports at the diff's commit; absent when the files could not be read */
+  readonly links?: ReadonlyArray<Link>;
+}
+
+/** A changed file using what another defines: `names`, as the user imports
+ *  them; none when it takes the whole module, or imports it for its effect. */
+export interface Link {
+  /** the file that uses */
+  readonly from: string;
+  /** the file that defines */
+  readonly to: string;
+  readonly names: ReadonlyArray<string>;
 }
 
 /** The review page's tabs other than the code, each at an address of its
  *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
-export const REVIEW_VIEWS = ["how-it-works", "decisions", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export const REVIEW_VIEWS = ["diagram", "how-it-works", "decisions", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 /** What the page shows under its header: the code, unless its address names a view. */
 export type Tab = "code" | ReviewView;
@@ -267,6 +280,13 @@ export const apartFiles = (grouped: Grouped): ReadonlyMap<string, ApartView> => 
   const translated = new Set((grouped.translations ?? []).flatMap((set) => set.hunks));
   put("translations", grouped.hunks.filter((hunk) => translated.has(hunk.id)));
   return apart;
+};
+
+/** The links between the code's files, as the Diagram tab draws them and
+ *  review-progress lists them: a file read apart is in none. */
+export const codeLinks = (grouped: Grouped): ReadonlyArray<Link> => {
+  const apart = apartFiles(grouped);
+  return (grouped.links ?? []).filter((link) => !apart.has(link.from) && !apart.has(link.to));
 };
 
 /** Where the change can be seen running: a page to open. */

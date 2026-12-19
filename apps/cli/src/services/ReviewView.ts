@@ -335,17 +335,18 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     const diff = got.kind === "none" ? null : got.diff;
     const commit = got.kind === "clone" ? got.commit : undefined;
     const forked = got.kind === "clone" ? got.forked : undefined;
-    // which changed files import which, as the branch has them in the clone:
-    // what groups the code no unit names, and orders the units — and each
+    // which changed files use which, as the branch has them in the clone:
+    // what groups the code no unit names, orders the units and draws the diagram — and each
     // test file at both ends, to read its tests from
     const hunks = diff === null ? [] : parseDiff(diff);
     let imports: Imports = new Map();
+    let links: ReturnType<typeof importsAmong>["links"] | undefined;
     const tests = new Map<string, { after: ReadonlyArray<string> | null; before: ReadonlyArray<string> | null }>();
     const unchangedTranslations: Array<string> = [];
     if (project && commit && hunks.length > 0) {
       const files = [...new Set(hunks.map((hunk) => hunk.file))];
       const texts = new Map(yield* Effect.forEach(files, (file) => showAt(project.path, commit, file).pipe(Effect.map((text) => [file, text] as const)), { concurrency: AT_ONCE }));
-      imports = importsAmong(files, (file) => texts.get(file) ?? null);
+      ({ imports, links } = importsAmong(files, (file) => texts.get(file) ?? null));
       const lines = (text: string | null | undefined) => (text == null || text.includes("\0") ? null : text.replace(/\n$/, "").split("\n"));
       // both ends of a test, story or lockfile, to read what changed in it; the rest only as it is now (what made it)
       const both = (file: string) => isTest(file) || isStory(file) || isLockfile(file) || isTranslation(file) || isMigration(file);
@@ -374,7 +375,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
       review: { ...head.review, ...(shows ? { shows } : {}) },
       source,
       ...(source.kind === "clone" && commit ? { commit } : {}),
-      grouped: diff === null ? null : groupByUnit(review, hunks, imports, (file) => tests.get(file) ?? { after: null, before: null }, unchangedTranslations),
+      grouped: diff === null ? null : { ...groupByUnit(review, hunks, imports, (file) => tests.get(file) ?? { after: null, before: null }, unchangedTranslations), ...(links ? { links } : {}) },
     } satisfies ReviewPageData;
   }
   return null;

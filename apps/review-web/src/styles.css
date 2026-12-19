@@ -966,7 +966,9 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 /* the audit page: panels side by side are the same height; TanStack
    Charts take the page's own colours (its palette tokens), and a chart's
    colour always stands for something its legend or axis names */
-.audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); 
+.audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); }
+/* the audit's charts and the review's diagram */
+:where(.audit, .code-diagram) {
   /* the charts' own colours, checked for colour blindness on both surfaces:
      four categorical slots used in this order, one blue ramp for how much,
      and a quiet grey for what is only context */
@@ -1240,3 +1242,30 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .point-fork-body .who { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
 .point-fork-new { margin-top: calc(var(--spacing) * 2); }
 .point-composer { display: grid; gap: calc(var(--spacing) * 2); max-width: 72ch; padding-top: calc(var(--spacing) * 2); }
+
+/* The Diagram tab: the files in rows, each below what it uses, the lines
+   between them drawn under the files in the same grid cell; the chosen
+   file's connections in a column beside, sticking as the diagram scrolls. */
+.code-diagram { container-type: inline-size; margin-top: calc(var(--spacing) * 10); }
+.diagram-layout { display: grid; gap: calc(var(--spacing) * 6); align-items: start; }
+.diagram-main { min-width: 0; }
+/* narrow: the connections stick under the diagram, which scrolls over them */
+.diagram-connections { position: sticky; bottom: 0; max-height: 33vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: var(--text-sm); background: var(--bg); padding-block: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
+/* wide: in a column beside it */
+@container (min-width: 56rem) {
+  .diagram-layout { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 72); gap: calc(var(--spacing) * 8); }
+  .diagram-connections { grid-column: 2; grid-row: 1; top: calc(var(--spacing) * 6); bottom: auto; max-height: calc(100vh - calc(var(--spacing) * 12)); padding-block: 0; border-top: none; }
+}
+.diagram-note { margin: 0 0 calc(var(--spacing) * 4); color: var(--dim); font-size: var(--text-sm); }
+.diagram-graph { display: grid; }
+.diagram-lines, .diagram-rows { grid-area: 1 / 1; }
+.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: var(--viz-context); stroke-opacity: 0.2; stroke-width: var(--border); }
+.diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
+.diagram-rows { display: flex; flex-direction: column; gap: calc(var(--spacing) * 12); }
+.diagram-row { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
+.connections-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
+.connections-file { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.connections-list { width: 100%; padding: 0; margin-bottom: calc(var(--spacing) * 4); }
+/* the menu's items are buttons, which the page does not reset: as plain as daisyUI draws an item */
+.connections-list button { display: block; text-align: start; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.connections-names { margin-inline-start: calc(var(--spacing) * 2); color: var(--dim); font-size: var(--text-xs); overflow-wrap: anywhere; }
