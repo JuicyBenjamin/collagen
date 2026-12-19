@@ -1,5 +1,5 @@
 import { Clock, Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
-import { actingFields, ticketName, type Conversation, type Outgoing, type Proposal } from "@collagen/p2p";
+import { actingFields, ticketName, whereOfCode, type Conversation, type Outgoing, type Proposal } from "@collagen/p2p";
 import { actingWith } from "../lib/agents";
 import { Harnesses } from "./Harness";
 import { NO_TITLE } from "../lib/review";
@@ -41,6 +41,8 @@ export const outgoingSummary = (proposal: Proposal): OutgoingSummary => {
       return { kind: "settle", project: null, target: person(proposal.to), subject: outgoing.stepId };
     case "take":
       return { kind: "take", project: null, target: null, subject: proposal.title };
+    case "log":
+      return { kind: "decision", project: null, target: null, subject: outgoing.decisions.map((decision) => decision.title).join(", ") };
     case "close":
       return { kind: "close", project: null, target: null, subject: proposal.title };
     case "epic-move":
@@ -68,6 +70,10 @@ export function proposalText(proposal: Proposal): string {
       return outgoing.result;
     case "take":
       return `step ${outgoing.stepId} taken: yours now`;
+    case "log":
+      return outgoing.decisions
+        .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`design: ${decision.design.handle}`] : [])].join("\n"))
+        .join("\n\n");
     case "post-review":
       return outgoing.findings;
     case "review": {

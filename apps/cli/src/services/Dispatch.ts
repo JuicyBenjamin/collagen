@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { levelOf } from "../lib/steering";
 import { Clock, Context, Effect, Layer, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
-import { closeTicket, epicOf, epicParts, excludedFromEpic, finished, isClosed, isJudged, isOwned, isTake, moveToEpic, orderEpic, postReview, settleStep, takeStep, ticketName, turnEpic, visibleTo, actingFields, withActing, type Acting, type Outgoing, type Ticket } from "@collagen/p2p";
+import { closeTicket, logDecision, epicOf, epicParts, excludedFromEpic, finished, isClosed, isJudged, isOwned, isTake, moveToEpic, orderEpic, postReview, settleStep, takeStep, ticketName, turnEpic, visibleTo, actingFields, withActing, type Acting, type Outgoing, type Ticket } from "@collagen/p2p";
 import { relatedHint } from "../lib/epicHint";
 import { personNamed } from "../lib/names";
 import { ticketView } from "../lib/ticketView";
@@ -181,6 +181,17 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
               ? `\nEvery step on this ticket is answered.${next} When your user says they are done with it — and only then — call close-ticket with ticketId "${merged.id}"; it leaves the lists and stays on the log.`
               : "";
           return sent(render(merged) + offer);
+        }
+        case "log": {
+          const all = yield* SubscriptionRef.get(room.tickets);
+          const ticket = all.get(out.ticketId);
+          if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return refused(`failed: no ticket ${out.ticketId} — check get-tickets`);
+          const logged = logDecision(ticket, out.decisions);
+          if (logged === "not-a-task") return refused(`failed: "${ticketName(ticket)}" is a ${ticket.kind}: decisions are logged on the task the work is done under`);
+          if (logged === "closed") return refused(`failed: "${ticketName(ticket)}" is closed`);
+          const merged = yield* room.shareTicket(logged).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
+          if (!merged) return NOT_ADMITTED;
+          return sent(`logged on "${ticketName(merged)}" [ticket ${merged.id}]: ${(merged.log ?? []).length} decision(s) on it`);
         }
         case "take": {
           const all = yield* SubscriptionRef.get(room.tickets);

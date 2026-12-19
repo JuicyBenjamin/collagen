@@ -24,6 +24,7 @@ export const ticketsOf = (out: Outgoing): ReadonlyArray<string> => {
     case "post-review":
     case "settle":
     case "take":
+    case "log":
     case "close":
     case "attach":
       return [out.ticketId];
