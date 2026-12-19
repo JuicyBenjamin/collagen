@@ -44,9 +44,9 @@ IP="$ROOT_OUT/tools/intelephense-$IP_VERSION"
 [ -f "$IP/node_modules/intelephense/lib/intelephense.js" ] || npm install --prefix "$IP" --no-save --no-package-lock --no-audit --no-fund --ignore-scripts --loglevel=error "intelephense@$IP_VERSION" > /dev/null 2>&1
 COLLAGEN_TYPESCRIPT="$ROOT/node_modules/typescript" COLLAGEN_INTELEPHENSE="$IP/node_modules/intelephense" start alice
 SA=$(mcp $A)
-D1='{"title":"Stream the rows","what":"stream the rows","userWhy":"she said the export times out","agentWhy":"a map keeps memory flat","where":["src/export.ts:2"],"guidedBy":["CLAUDE.md"]}'
-D2='{"title":"Page by id","what":"page by id","userWhy":"pages of a hundred","where":["src/page.ts"]}'
-F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","why":"no new dependency","by":"agent"}'
+D1='{"title":"Stream the rows","what":"stream the rows","userReason":"she said the export times out","agentReason":"a map keeps memory flat","where":["src/export.ts:2"],"guidedBy":["CLAUDE.md"]}'
+D2='{"title":"Page by id","what":"page by id","userReason":"pages of a hundred","where":["src/page.ts"]}'
+F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","reason":"no new dependency","by":"agent"}'
 ASK="{\"title\":\"Stream the export\",\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"stream the export\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 TICKET=$(call $A "$SA" ask-review "$ASK" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 ORIGIN=${A%/mcp}
@@ -168,7 +168,7 @@ node -e '
 CURL=$!; disown
 # each value is the review's state, current first
 wait_until "the stream is open, the review's state first" "^1$" grep -c "^value:" "$EV"
-D3='{"title":"The export streams in","what":"the export streams in pages","userWhy":"she asked for it","where":["docs/streaming.md"]}'
+D3='{"title":"The export streams in","what":"the export streams in pages","userReason":"she asked for it","where":["docs/streaming.md"]}'
 AMEND="{\"ticketId\":\"$TICKET\",\"decisions\":[$D3]}"
 call $A "$SA" ask-review "$AMEND" > /dev/null
 wait_until "revising the decisions move it" "^2$" grep -c "^value:" "$EV"

@@ -7,7 +7,7 @@ const CALL = {
 } as const;
 
 /** Options, each with what to do about it, and why beneath. */
-export function Choices(props: { options: ReadonlyArray<{ readonly name: string; readonly call: keyof typeof CALL; readonly why?: string }> }) {
+export function Choices(props: { options: ReadonlyArray<{ readonly name: string; readonly call: keyof typeof CALL; readonly reason?: string }> }) {
   return (
     <ul class="inv-choices">
       <For each={props.options}>
@@ -16,7 +16,7 @@ export function Choices(props: { options: ReadonlyArray<{ readonly name: string;
             <span class={["badge badge-sm badge-soft inv-mark", CALL[option.call].badge]}>{CALL[option.call].word}</span>
             <span>
               <strong>{option.name}</strong>
-              {option.why && <span class="inv-reason">{option.why}</span>}
+              {option.reason && <span class="inv-reason">{option.reason}</span>}
             </span>
           </li>
         )}

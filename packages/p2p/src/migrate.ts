@@ -11,6 +11,35 @@ import { Ticket } from "./ticket";
 // knows the old shape, and bump PROTOCOL_VERSION. Nothing else learns the old
 // shape.
 
+/** Protocol 16 named the fields that hold reasons for what they hold:
+ *  a decision's `userWhy` and `agentWhy` became `userReason` and
+ *  `agentReason`, the `why` of a guess, a fork and an answer's option became
+ *  `reason`, and a question's `whys` (every missing reason) became `missing`. */
+const RENAMED: Readonly<Record<string, string>> = { userWhy: "userReason", agentWhy: "agentReason", whys: "missing" };
+/** Where a `why` was a reason: in these, by the key they sit under. */
+const WHY_UNDER = new Set(["guess", "forks", "options"]);
+
+/** A record, anything holding one, as protocol 16 names its reasons: the
+ *  same value back when nothing in it was renamed. Run before decoding: a
+ *  struct drops fields it does not know, so an old record would otherwise
+ *  decode, its reasons quietly gone. */
+export const reasonsRenamed = (raw: unknown, under?: string): unknown => {
+  if (Array.isArray(raw)) {
+    const items = raw.map((item) => reasonsRenamed(item, under));
+    return items.some((item, at) => item !== raw[at]) ? items : raw;
+  }
+  if (typeof raw !== "object" || raw === null) return raw;
+  let changed = false;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const named = RENAMED[key] ?? (key === "why" && under !== undefined && WHY_UNDER.has(under) ? "reason" : key);
+    const inner = reasonsRenamed(value, key);
+    if (named !== key || inner !== value) changed = true;
+    out[named] = inner;
+  }
+  return changed ? out : raw;
+};
+
 /** A ticket as protocols 2 and 3 wrote it: no `structureAt` (4 added it;
  *  `closed`, `from`, `whenClosed` were optional from the start, and the
  *  older kinds and statuses are subsets of today's). */
@@ -32,9 +61,10 @@ export interface Read<A> {
  *  an older shape rewritten — the author's structure clock starts at the
  *  ticket's last change, the only time it had — or nothing. */
 export const readTicket = (raw: unknown): Read<Ticket> | null => {
-  const now = current(raw);
-  if (Option.isSome(now)) return { value: now.value, migrated: false };
-  const old = legacy(raw);
+  const renamed = reasonsRenamed(raw);
+  const now = current(renamed);
+  if (Option.isSome(now)) return { value: now.value, migrated: renamed !== raw };
+  const old = legacy(renamed);
   if (Option.isNone(old)) return null;
   const ticket = old.value;
   return { value: { ...ticket, structureAt: ticket.structureAt ?? ticket.updatedAt }, migrated: true };

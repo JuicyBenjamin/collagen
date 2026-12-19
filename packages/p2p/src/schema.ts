@@ -30,7 +30,7 @@ export type AiStatus = typeof AiStatus.Type;
  *  Once per release: it is main's (the released) version, or one past it —
  *  every change on the way to the next release shares that one bump, however
  *  many there are. `pnpm lint` checks it (scripts/check-protocol.mjs). */
-export const PROTOCOL_VERSION = "15";
+export const PROTOCOL_VERSION = "16";
 
 /** A job collagen runs for someone on a ticket of the room, as the sender
  *  shares it while it runs: what kind, how far it says it is, since when.
@@ -123,11 +123,8 @@ export const ReviewQuestion = Schema.Struct({
   /** the commit the reader's page showed */
   commit: Schema.optional(Schema.String),
   /** not one question but every reason the review is missing: the author's
-   *  collagen finds the gaps and its AI fills each one on the review's decisions.
-   *  Sent as `whys`, a name older peers read; ask-author calls it `missing`.
-   *  No protocol bump: only the asker writes a message, nobody rewrites it,
-   *  and an older author reads it as the plain question it also carries. */
-  whys: Schema.optional(Schema.Boolean),
+   *  collagen finds the gaps and its AI fills each one on the review's decisions */
+  missing: Schema.optional(Schema.Boolean),
 });
 export type ReviewQuestion = typeof ReviewQuestion.Type;
 
@@ -881,8 +878,8 @@ export const ReviewQuestionHeld = Schema.Struct({
   question: Schema.String,
   lines: Schema.optional(QuestionLines),
   commit: Schema.optional(Schema.String),
-  /** every missing reason, not one question (ReviewQuestion.whys; stored as sent) */
-  whys: Schema.optional(Schema.Boolean),
+  /** every missing reason, not one question (ReviewQuestion.missing; stored as sent) */
+  missing: Schema.optional(Schema.Boolean),
   stage: Schema.Literals(["new", "waiting", "asking", "answering", "answered", "declined", "addressing"]),
   /** the conversations the work was found in, the one at the top first */
   conversations: Schema.optional(Schema.Array(Conversation)),

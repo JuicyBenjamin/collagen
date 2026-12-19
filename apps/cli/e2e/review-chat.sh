@@ -24,7 +24,7 @@ git -C "$R" add -A; git -C "$R" commit -qm change
 python3 -c 'import json,sys; p=sys.argv[1]; s=json.load(open(p)); s["preferredAi"]="mock:claude-code"; json.dump(s,open(p,"w"))' "$CFG/state-alice-$SCN.json"
 start alice
 SA=$(mcp $A)
-D1='{"title":"Stream the rows","what":"stream the rows","userWhy":"the export times out","where":["src/export.ts:2"]}'
+D1='{"title":"Stream the rows","what":"stream the rows","userReason":"the export times out","where":["src/export.ts:2"]}'
 TICKET=$(call $A "$SA" ask-review "{\"title\":\"Stream the export\",\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"stream it\",\"decisions\":[$D1]}" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 ORIGIN=${A%/mcp}
 SERVER_ENTRY="$ROOT/../review-web/dist/server/entry.js"

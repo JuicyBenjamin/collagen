@@ -17,12 +17,12 @@ SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
 uuid() { grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1; }
 
 echo "## three related proposals, filed together: the third offers an epic"
-P1='{"title":"the review page reads more languages","project":"sandbox","goal":"the review page reads more languages","decisions":[{"title":"More than TypeScript","what":"PHP, then Rust","userWhy":"half our stack is PHP"}]}'
+P1='{"title":"the review page reads more languages","project":"sandbox","goal":"the review page reads more languages","decisions":[{"title":"More than TypeScript","what":"PHP, then Rust","userReason":"half our stack is PHP"}]}'
 L=$(call $A "$SA" propose "$P1" | uuid)
-P2="{\"title\":\"PHP on the review page\",\"project\":\"sandbox\",\"goal\":\"PHP on the review page\",\"from\":[\"$L\"],\"decisions\":[{\"title\":\"Intelephense\",\"what\":\"a pinned server\",\"agentWhy\":\"fast\"}]}"
+P2="{\"title\":\"PHP on the review page\",\"project\":\"sandbox\",\"goal\":\"PHP on the review page\",\"from\":[\"$L\"],\"decisions\":[{\"title\":\"Intelephense\",\"what\":\"a pinned server\",\"agentReason\":\"fast\"}]}"
 OUT2=$(call $A "$SA" propose "$P2"); PHP=$(echo "$OUT2" | uuid)
 expect "the second is not offered an epic yet" "$(echo "$OUT2" | grep -c RELATED)" "^0$"
-P3="{\"title\":\"Rust on the review page\",\"project\":\"sandbox\",\"goal\":\"Rust on the review page\",\"from\":[\"$L\"],\"decisions\":[{\"title\":\"rust-analyzer\",\"what\":\"a pinned server\",\"agentWhy\":\"official\"}]}"
+P3="{\"title\":\"Rust on the review page\",\"project\":\"sandbox\",\"goal\":\"Rust on the review page\",\"from\":[\"$L\"],\"decisions\":[{\"title\":\"rust-analyzer\",\"what\":\"a pinned server\",\"agentReason\":\"official\"}]}"
 OUT3=$(call $A "$SA" propose "$P3"); RUST=$(echo "$OUT3" | uuid)
 expect "the third is not either: three of one lineage are not enough to ask" "$(echo "$OUT3" | grep -c RELATED)" "^0$"
 
@@ -36,7 +36,7 @@ wait_until "bob sees the epic and what is in it" "parts: .?0 of 1 pieces of work
 expect "…each part names its epic" "$(everything $B "$SB" | grep -cE "epic: .?$E1")" "^[3-9]"
 
 echo "## anyone shapes it: bob adds one from another project, takes one out"
-B1='{"title":"a PHP lint in the backoffice","project":"backoffice","goal":"a PHP lint in the backoffice","decisions":[{"title":"Lint it","what":"phpstan","agentWhy":"cheap"}]}'
+B1='{"title":"a PHP lint in the backoffice","project":"backoffice","goal":"a PHP lint in the backoffice","decisions":[{"title":"Lint it","what":"phpstan","agentReason":"cheap"}]}'
 BO=$(call $B "$SB" propose "$B1" | uuid)
 ADD="{\"action\":\"add\",\"epicId\":\"$E1\",\"ticketIds\":[\"$BO\"]}"
 expect "bob — not its author — adds a backoffice ticket to alice's epic: a second piece of work" "$(call $B "$SB" epic "$ADD")" "put into the epic .{1,3}More languages.*It now holds 4 ticket\\(s\\) in 2 piece\\(s\\) of work"
@@ -53,14 +53,14 @@ Q1="{\"action\":\"add\",\"epicId\":\"$E1\",\"ticketIds\":[\"$E2\"]}"
 expect "an epic is never part of another" "$(call $A "$SA" epic "$Q1")" "an epic is never part of another"
 
 echo "## what grows out of a part goes into its epic as it is filed"
-PL="{\"title\":\"how Rust gets its server\",\"project\":\"sandbox\",\"goal\":\"how Rust gets its server\",\"summary\":\"download a pinned rust-analyzer\",\"from\":[\"$RUST\"],\"decisions\":[{\"title\":\"Pinned binary\",\"what\":\"a release and its hash\",\"agentWhy\":\"no npm\"}],\"forks\":[]}"
+PL="{\"title\":\"how Rust gets its server\",\"project\":\"sandbox\",\"goal\":\"how Rust gets its server\",\"summary\":\"download a pinned rust-analyzer\",\"from\":[\"$RUST\"],\"decisions\":[{\"title\":\"Pinned binary\",\"what\":\"a release and its hash\",\"agentReason\":\"no npm\"}],\"forks\":[]}"
 PLOUT=$(call $A "$SA" ask-plan "$PL"); PLAN=$(echo "$PLOUT" | uuid)
 expect "filing it puts it in the Rust proposal's epic, and says so" "$PLOUT" "It went into the epic .{1,3}More languages.*epic remove takes it out"
 expect "…its user is told where it went" "$PLOUT" "plan ticket has been filed, in the epic .{1,3}More languages"
 expect "…and nobody is asked about it" "$(echo "$PLOUT" | grep -c 'EPIC:')" "^0$"
 expect "…it is in the epic now" "$(everything $A "$SA" | grep -cE "epic: .?$E1")" "^3$"
 wait_until "…a stage of the same piece of work: still one" "parts: .?0 of 1 pieces of work done" everything $A "$SA"
-KEPT="{\"title\":\"Rust in CI\",\"project\":\"sandbox\",\"goal\":\"Rust in CI\",\"summary\":\"a CI job\",\"from\":[\"$RUST\"],\"epic\":null,\"decisions\":[{\"title\":\"A job\",\"what\":\"cargo check\",\"agentWhy\":\"cheap\"}],\"forks\":[]}"
+KEPT="{\"title\":\"Rust in CI\",\"project\":\"sandbox\",\"goal\":\"Rust in CI\",\"summary\":\"a CI job\",\"from\":[\"$RUST\"],\"epic\":null,\"decisions\":[{\"title\":\"A job\",\"what\":\"cargo check\",\"agentReason\":\"cheap\"}],\"forks\":[]}"
 KOUT=$(call $A "$SA" ask-plan "$KEPT")
 expect "filed with epic: null, it stays out" "$KOUT" "plan ticket has been filed.{1,3} They asked"
 expect "…and is not offered the epic either" "$(echo "$KOUT" | grep -c 'EPIC:')" "^0$"

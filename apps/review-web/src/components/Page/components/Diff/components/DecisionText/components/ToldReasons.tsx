@@ -23,7 +23,7 @@ export function ToldReasons(props: { decision: Decision }) {
           </p>
         )}
       </Show>
-      <Show when={props.decision.userWhy}>
+      <Show when={props.decision.userReason}>
         {(reason) => (
           <div class="decisions-part">
             <p class="who">The person</p>
@@ -31,7 +31,7 @@ export function ToldReasons(props: { decision: Decision }) {
           </div>
         )}
       </Show>
-      <Show when={props.decision.agentWhy}>
+      <Show when={props.decision.agentReason}>
         {(reason) => (
           <div class="decisions-part">
             <p class="who">The agent</p>

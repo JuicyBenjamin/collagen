@@ -46,7 +46,7 @@ describe("a review in units", () => {
     const withUnit = groupByUnit({ decisions: [], forks: [], units: [unit("u1", "Paging", ["src/page.ts", "src/page.test.ts"])] }, [page, pageTest], imports([["src/page.test.ts", "src/page.ts"]]));
     expect(line(withUnit)).toEqual(["Paging [author]: src/page.ts#2"]);
     expect(withUnit.tests.map((file) => file.file)).toEqual(["src/page.test.ts"]);
-    const onlyTests = groupByUnit({ decisions: [decision("d1", "Pages are pinned", ["src/page.test.ts:2"])], forks: [{ id: "f1", at: "src/page.test.ts:1", chose: "a", instead: "b", why: "c" }] }, [pageTest], new Map());
+    const onlyTests = groupByUnit({ decisions: [decision("d1", "Pages are pinned", ["src/page.test.ts:2"])], forks: [{ id: "f1", at: "src/page.test.ts:1", chose: "a", instead: "b", reason: "c" }] }, [pageTest], new Map());
     expect(onlyTests.units).toEqual([]);
     // shown with the tests: neither outside the diff nor loose
     expect(onlyTests.tests[0]!.decisions).toEqual(["d1"]);
@@ -78,7 +78,7 @@ describe("a review in units", () => {
     const grouped = groupByUnit(
       {
         decisions: [decision("d1", "Both routes", ["src/routes.ts:11", "src/routes.ts:401"]), decision("d2", "Gone", ["src/gone.ts:3"])],
-        forks: [{ id: "f1", at: "src/routes.ts:401", chose: "a", instead: "b", why: "c" }, { id: "f2", at: "elsewhere.ts:1", chose: "a", instead: "b", why: "c" }],
+        forks: [{ id: "f1", at: "src/routes.ts:401", chose: "a", instead: "b", reason: "c" }, { id: "f2", at: "elsewhere.ts:1", chose: "a", instead: "b", reason: "c" }],
         units: [unit("u1", "Exports stream", ["src/routes.ts:11"]), unit("u2", "Imports resume", ["src/routes.ts:401"])],
       },
       [routesA, routesB, notes],

@@ -99,15 +99,15 @@ export const decisionRows = (
             id: decision.id,
             title: decision.title ?? "",
             what: decision.what,
-            userWhy: decision.userWhy ?? "",
-            agentWhy: decision.agentWhy ?? "",
+            userReason: decision.userReason ?? "",
+            agentReason: decision.agentReason ?? "",
             where: decision.where.join(" "),
             standing: standing(review, decision),
           }))
         : [],
     ),
     forks: tickets.flatMap(({ ticket, review }, index) =>
-      review ? shown[index]!.forks.map((fork) => ({ ticket: ticket.id, id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, standing: standing(review, fork) })) : [],
+      review ? shown[index]!.forks.map((fork) => ({ ticket: ticket.id, id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, standing: standing(review, fork) })) : [],
     ),
   };
 };

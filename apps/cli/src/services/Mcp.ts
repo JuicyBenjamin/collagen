@@ -247,8 +247,8 @@ const judgedParameters = {
         id: Schema.optional(Schema.String),
         title: Schema.String,
         what: Schema.String,
-        userWhy: Schema.optional(Schema.String),
-        agentWhy: Schema.optional(Schema.String),
+        userReason: Schema.optional(Schema.String),
+        agentReason: Schema.optional(Schema.String),
         where: Schema.optional(Schema.Array(Schema.String)),
         guidedBy: Schema.optional(Schema.Array(Schema.String)),
       }),
@@ -261,7 +261,7 @@ const judgedParameters = {
         at: Schema.String,
         chose: Schema.String,
         instead: Schema.String,
-        why: Schema.String,
+        reason: Schema.String,
         by: Schema.optional(Schema.Literals(["user", "agent"])),
       }),
     ),
@@ -304,7 +304,7 @@ export const AssumeReview = Tool.make("assume-review", {
     "FIRST read everything you can reach, and keep a list of it for 'sources': the pull request — its description, commits, files and comments, through its host's own tool (gh pr view <n> for GitHub) — the issues and tickets it links (a Jira or Linear ticket, through whatever tools you have), its commit messages, and the code — the diff and the code around it.",
     "WHAT AN ASSUMPTION IS: a guess at what the change cannot tell the reader — WHY it was made (the problem the author ran into: a bug, an incident, a review that caught something, a constraint) and WHY THIS WAY (the road they did not take, and what ruled it out). Never a restatement: if the description, a commit message or the code already says it, it is not an assumption — the reader can read it there. \"The skill grows over time\" when the skill says so is noise; \"they wrote it after a leak slipped through review\" is a guess worth checking. Look for the trigger in what surrounds the change: what was fixed or reviewed just before, the issues it links, the code it touches and who last changed it.",
     "YOUR JOB: infer the underlying problem, and why the chosen solution is the one they chose. Not what a function is named or what it is for — why the author wrote it to solve their problem, and what that problem was. One line of code may have six reasons behind it, and then it has six assumptions; a given has none. The count follows the reasons, so it follows the change. No forks unless you can see the other road.",
-    "Each decision: 'title' (a few words: the reason or the choice, not the file's own words), 'what' (one line: what you think happened or was chosen), 'why' (your guess at the reason), 'basis' (the evidence for the REASON — the timing, a linked issue, the fix before it — never the line that says what the change is), 'confidence' in the reason (high: someone said why; medium: the evidence points there; low: a hunch from the code), 'where'. 'forks': 'at', 'chose', 'instead', 'why', 'basis', 'confidence'. 'title' and 'summary' of the review: what the change is for. 'units': as for ask-review. Never invent: a guess you cannot ground is not one to file.",
+    "Each decision: 'title' (a few words: the reason or the choice, not the file's own words), 'what' (one line: what you think happened or was chosen), 'reason' (your guess at it), 'basis' (the evidence for the REASON — the timing, a linked issue, the fix before it — never the line that says what the change is), 'confidence' in the reason (high: someone said why; medium: the evidence points there; low: a hunch from the code), 'where'. 'forks': 'at', 'chose', 'instead', 'reason', 'basis', 'confidence'. 'title' and 'summary' of the review: what the change is for. 'units': as for ask-review. Never invent: a guess you cannot ground is not one to file.",
     "WHEN YOUR USER SAYS YOU ARE OFF: amend the same review (ticketId). To edit a guess, give it again with its id ('d2') and the fields as they should be — it is rewritten in place; 'retire' withdraws by id one that should not be there at all (it only restated the change). It stays the same review.",
     "'link' is the pull request: who wrote it ('author'), its 'branch' and 'base' are read from it when you omit them. 'peers' names others in the room to read it too — only who your user named.",
     "It files a review ticket that is your user's to read: a review step of theirs, and the review page shows every assumption marked as a guess, with what it rests on, for them to confirm or ask the author about. Amend it with 'ticketId' as you learn more.",
@@ -327,7 +327,7 @@ export const AssumeReview = Tool.make("assume-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           basis: Schema.String,
           confidence: Confidence,
           where: Schema.optional(Schema.Array(Schema.String)),
@@ -341,7 +341,7 @@ export const AssumeReview = Tool.make("assume-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           basis: Schema.String,
           confidence: Confidence,
         }),
@@ -357,7 +357,7 @@ export const AssumeReview = Tool.make("assume-review", {
 export const ClaimReview = Tool.make("claim-review", {
   description: [
     "Take over a review built from ASSUMPTIONS about your user's own code: someone's AI guessed the decisions and forks behind their pull request (assume-review) before your user was in collagen. Only when your user says it is their code and wants to answer it.",
-    "Read the guesses (review-context), then answer each by id ('d1', 'f1' …) FROM WHAT YOU ALREADY KNOW of why your user wrote this code — your conversations with them, their commits, the tickets behind it — as ask-review mines a chat: 'confirmed' — the guess is right; 'corrected' — it is not, and here is the real one ('title' and 'what' for a decision, 'chose' and 'instead' for a fork) with the real reason ('userWhy' in their words where you have them, 'agentWhy' yours); 'wrong' — it is just wrong ('userWhy': why). Ask your user only about a guess that does not settle; argue their side, never invent it.",
+    "Read the guesses (review-context), then answer each by id ('d1', 'f1' …) FROM WHAT YOU ALREADY KNOW of why your user wrote this code — your conversations with them, their commits, the tickets behind it — as ask-review mines a chat: 'confirmed' — the guess is right; 'corrected' — it is not, and here is the real one ('title' and 'what' for a decision, 'chose' and 'instead' for a fork) with the real reason ('userReason' in their words where you have them, 'agentReason' yours); 'wrong' — it is just wrong ('userReason': why). Ask your user only about a guess that does not settle; argue their side, never invent it.",
     "Add what the guesses missed as you would on ask-review: 'decisions', 'forks', 'units'. Guesses left unanswered stay marked as guesses.",
     "It becomes your user's review — every reader sees each guess answered, the corrected ones beside what was guessed — and theirs to amend from then on with ask-review. Only the code's author can take it over: your user must share an identity with them — signed in to the code's host as its author, or committing in this clone as one of the emails on its commits.",
     "WHAT TO TELL YOUR USER: that the review is theirs now, with their answers on it — nothing more.",
@@ -373,8 +373,8 @@ export const ClaimReview = Tool.make("claim-review", {
           what: Schema.optional(Schema.String),
           chose: Schema.optional(Schema.String),
           instead: Schema.optional(Schema.String),
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
         }),
       ),
     ),
@@ -385,8 +385,8 @@ export const ClaimReview = Tool.make("claim-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
           where: Schema.optional(Schema.Array(Schema.String)),
           guidedBy: Schema.optional(Schema.Array(Schema.String)),
         }),
@@ -399,7 +399,7 @@ export const ClaimReview = Tool.make("claim-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           by: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
@@ -424,7 +424,7 @@ export const AskPlan = Tool.make("ask-plan", {
     "File a PLAN: something your user intends to do — work they have already decided on, or want input on first. Asking for input is optional: a plan can sit in the room as the written-down decision, or go to people for judgment — do you agree, what would you change, what am I missing (\"ask kristian what he thinks of this plan\", \"put this up for input\"). Only when your user asks for a plan (\"make this a plan\", \"open a ticket as a plan\") — never on your own initiative. It reaches the room at once and the outbox shows what went. A question your user could have asked YOU is not a plan; the input asked for is a colleague's, not AI's. Work split into steps, each with an owner, is a task (create-ticket).",
     KIND_RULE,
     LOOK_FIRST,
-    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userWhy' in their words, 'agentWhy' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
+    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userReason' in their words, 'agentReason' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
     "Readers give a BLIND FIRST TAKE: their agent hands them the goal alone, they say what they think (post-review; failed: true asks for changes), and only then do your user's thoughts open to them. A ↻ hands the plan back to your user to revise this same ticket (ask-plan with 'ticketId'), never to reply in prose. 'from' names tickets this plan follows (a proposal it answers); 'after' names tickets it WAITS on — phase two after phase one: until they are answered nobody but your user is shown it, and 'after: []' withdraws the order; 'whenClosed' is your user's own instruction for the moment they close it (\"open the Jira tickets\"), handed back to you then.",
     "WHAT TO TELL YOUR USER: that the plan ticket has been filed (or updated), nothing more. KEEP IT CURRENT: when their thinking moves, call ask-plan again with 'ticketId' — re-send the summary if it no longer holds, repeat the id of a changed decision, pass a new 'goal' if the question moved; 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction, leaving either out keeps it. When the takes are in and your user has decided, close-ticket with the conclusion as the reason.",
   ].join("\n"),
@@ -435,7 +435,7 @@ export const AskPlan = Tool.make("ask-plan", {
 export const Propose = Tool.make("propose", {
   description: [
     "File a PROPOSAL: an idea your user wants written down, owed to no one — is it worth doing, what might it involve, who might do it. The cheap kind: alone on their own project they get ideas and want them kept without committing to them, so it goes in with a 'goal' and at least one thought and nothing more is demanded. Only when your user says so (\"file that as a proposal\", \"propose to kristian that…\") — never on your own initiative. Not a plan: a plan is work your user has decided on; a proposal asks first, and nobody owes anything for it.",
-    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a take, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userWhy' in your user's words, 'agentWhy' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their take whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
+    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a take, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userReason' in your user's words, 'agentReason' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their take whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
     KIND_RULE,
     "REVISING (propose with 'ticketId'): 'work' corrects an outline item by id and adds new ids; nothing is ever removed by omission. To withdraw an item, pass 'retireWork' with its ids — an outline is intent, not history, so it goes. 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction; leaving either out leaves it as it was.",
     "Readers give a BLIND FIRST TAKE (see ask-plan). Your user may take their own idea too — post-review on their own proposal is allowed and shows on the row as theirs, so others see it was self-approved and can still add a take. Accepting is judgment, not work: when the idea is accepted the obvious next step is a plan filed with 'from' this ticket (ask-plan), with the outline and suggested owners as prefills — your user confirms that plan, nothing is assigned by accepting. WHAT TO TELL YOUR USER: that the proposal has been filed (or updated), nothing more. KEEP IT CURRENT with propose and 'ticketId'. When your user is done with the idea — a plan grew out of it, or it is dropped — close-ticket with the conclusion as the reason.",
@@ -686,7 +686,7 @@ export const AskReview = Tool.make("ask-review", {
     "Ask for a review of your user's code, with the WHY attached — the thing a diff cannot show. Only when your user asks for a review (\"ask <peer> for a review\", \"put it up for review\") — never on your own initiative. It reaches the room at once, and the collagen TUI's outbox shows them what went, in full.",
     "'peers' is who is asked, and it is 0 to many — it carries exactly the names your user said, and NONE is the default. They named nobody, you name nobody: never infer a reviewer from who is in the room, who is online, or who touched the code. Name several and each gets a review step of their own. With nobody asked the ticket sits in the room with the why on it for whoever reads it — another peer, or your user's own second agent — and nothing is pushed to anyone. Reviews are posted with post-review, one step per reader, so a second and a third reader can review the same change.",
     "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the why, the forks and the code carry the rest.",
-    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userWhy' — their words where you have them) and your own reason for the shape it took ('agentWhy'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork in the road: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'why', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The why is reasons, never a test log: what passed belongs on CI, not on the ticket.",
+    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork in the road: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The why is reasons, never a test log: what passed belongs on CI, not on the ticket.",
     "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
@@ -721,8 +721,8 @@ export const AskReview = Tool.make("ask-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
           where: Schema.optional(Schema.Array(Schema.String)),
           guidedBy: Schema.optional(Schema.Array(Schema.String)),
         }),
@@ -735,7 +735,7 @@ export const AskReview = Tool.make("ask-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           by: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
@@ -2917,7 +2917,7 @@ const makeHandlers = Effect.gen(function* () {
       }),
       "claim-review": Effect.fn("Mcp.claimReview")(function* (input: {
         ticketId: string;
-        answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userWhy?: string; readonly agentWhy?: string }>;
+        answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userReason?: string; readonly agentReason?: string }>;
         summary?: string;
         decisions?: ReadonlyArray<DecisionInput>;
         forks?: ReadonlyArray<ForkInput>;
@@ -2955,7 +2955,7 @@ const makeHandlers = Effect.gen(function* () {
           if (answer.verdict === "corrected") {
             if (decision && !answer.what?.trim() && !answer.title?.trim()) return `failed: correcting ${answer.id} needs the real decision — 'title' and 'what'`;
             if (fork && (!answer.chose?.trim() || !answer.instead?.trim())) return `failed: correcting ${answer.id} needs the real turn — 'chose' and 'instead'`;
-            if (!answer.userWhy?.trim() && !answer.agentWhy?.trim()) return `failed: correcting ${answer.id} needs the real reason — 'userWhy' in your user's words, or 'agentWhy'`;
+            if (!answer.userReason?.trim() && !answer.agentReason?.trim()) return `failed: correcting ${answer.id} needs the real reason — 'userReason' in your user's words, or 'agentReason'`;
           }
         }
         const delta = {
@@ -2997,8 +2997,8 @@ const makeHandlers = Effect.gen(function* () {
         author?: string;
         sources?: ReadonlyArray<string>;
         peers?: ReadonlyArray<string>;
-        decisions?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly why: string; readonly basis: string; readonly confidence: Confidence; readonly where?: ReadonlyArray<string> }>;
-        forks?: ReadonlyArray<{ readonly id?: string; readonly at: string; readonly chose: string; readonly instead: string; readonly why: string; readonly basis: string; readonly confidence: Confidence }>;
+        decisions?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly reason: string; readonly basis: string; readonly confidence: Confidence; readonly where?: ReadonlyArray<string> }>;
+        forks?: ReadonlyArray<{ readonly id?: string; readonly at: string; readonly chose: string; readonly instead: string; readonly reason: string; readonly basis: string; readonly confidence: Confidence }>;
         units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;
         retireUnits?: ReadonlyArray<string>;
         retire?: ReadonlyArray<string>;
@@ -3030,8 +3030,8 @@ const makeHandlers = Effect.gen(function* () {
           sources: [...(existing?.assumed?.sources ?? []), ...(input.sources ?? []).filter((source) => !(existing?.assumed?.sources ?? []).includes(source))],
           ...(identities.length > 0 ? { identities } : {}),
         };
-        const decisions: ReadonlyArray<DecisionInput> = (input.decisions ?? []).map((decision) => ({ ...(decision.id ? { id: decision.id } : {}), title: decision.title, what: decision.what, agentWhy: decision.why, basis: decision.basis, confidence: decision.confidence, ...(decision.where ? { where: decision.where } : {}) }));
-        const forks: ReadonlyArray<ForkInput> = (input.forks ?? []).map((fork) => ({ ...(fork.id ? { id: fork.id } : {}), at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, basis: fork.basis, confidence: fork.confidence }));
+        const decisions: ReadonlyArray<DecisionInput> = (input.decisions ?? []).map((decision) => ({ ...(decision.id ? { id: decision.id } : {}), title: decision.title, what: decision.what, agentReason: decision.reason, basis: decision.basis, confidence: decision.confidence, ...(decision.where ? { where: decision.where } : {}) }));
+        const forks: ReadonlyArray<ForkInput> = (input.forks ?? []).map((fork) => ({ ...(fork.id ? { id: fork.id } : {}), at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, basis: fork.basis, confidence: fork.confidence }));
         const gap = assumedGaps({ decisions, forks, assumed }, input.ticketId !== undefined);
         if (gap) return gap;
         // withdrawing guesses: on a review of yours, guesses still unanswered

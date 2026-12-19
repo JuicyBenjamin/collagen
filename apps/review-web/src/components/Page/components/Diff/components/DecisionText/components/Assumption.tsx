@@ -18,7 +18,7 @@ export function AssumedReasons(props: { decision: Decision }) {
           </div>
         )}
       </Show>
-      <Show when={props.decision.agentWhy}>
+      <Show when={props.decision.agentReason}>
         {(reason) => (
           <div class="decisions-part">
             <p class="who">The AI's reading</p>

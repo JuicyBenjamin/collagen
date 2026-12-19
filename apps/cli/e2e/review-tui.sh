@@ -30,9 +30,9 @@ mark() { echo "$1 $(wc -c < "$PTY")" >> "$MARKS"; }
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; admitted bob
 
 echo "## alice's agent asks bob for a review, with the decisions"
-D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userWhy":"she said make it look cool","agentWhy":"a frame is testable without a terminal","where":["src/lib/logoFrame.ts:60"]}'
-D2='{"title":"A fast boot is","what":"a fast boot is still held for one sweep","userWhy":"fine if it takes longer, for animation","where":["src/lib/opening.ts:14"]}'
-F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator","why":"no new dependency","by":"agent"}'
+D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userReason":"she said make it look cool","agentReason":"a frame is testable without a terminal","where":["src/lib/logoFrame.ts:60"]}'
+D2='{"title":"A fast boot is","what":"a fast boot is still held for one sweep","userReason":"fine if it takes longer, for animation","where":["src/lib/opening.ts:14"]}'
+F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator","reason":"no new dependency","by":"agent"}'
 ASK="{\"title\":\"The logo glides into place\",\"peers\":[\"bob\"],\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"the logo starts centred and glides into the header\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 ASKED=$(call $A "$SA" ask-review "$ASK")
 expect "the review ticket is on the log" "$ASKED" "review ticket filed, asked of bob"

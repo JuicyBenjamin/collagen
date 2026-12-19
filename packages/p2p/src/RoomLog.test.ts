@@ -205,8 +205,8 @@ describe("RoomLog", () => {
         branch: "opening",
         base: "main",
         link: "https://github.com/o/r/pull/22",
-        decisions: [{ id: "d1", what: "pure frame functions", userWhy: "she asked for it to look cool", where: ["src/lib/logoFrame.ts:60"] }],
-        forks: [{ id: "f1", at: "src/components/Logo/Logo.tsx:87", chose: "setInterval at 30 fps", instead: "the Timeline animator", why: "no dependency, testable", by: "agent" as const }],
+        decisions: [{ id: "d1", what: "pure frame functions", userReason: "she asked for it to look cool", where: ["src/lib/logoFrame.ts:60"] }],
+        forks: [{ id: "f1", at: "src/components/Logo/Logo.tsx:87", chose: "setInterval at 30 fps", instead: "the Timeline animator", reason: "no dependency, testable", by: "agent" as const }],
         ts: 10,
       };
       await Effect.runPromise(log.append({ op: "review", review: filed }));

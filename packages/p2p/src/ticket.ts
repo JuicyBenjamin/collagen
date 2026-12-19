@@ -39,9 +39,9 @@ export const AnswerBlock = Schema.Union([
   /** two sides, and per row which of them has it */
   Schema.Struct({ kind: Schema.Literal("compare"), left: Schema.String, right: Schema.String, rows: Schema.Array(Schema.Struct({ what: Schema.String, left: Schema.Boolean, right: Schema.Boolean })) }),
   /** options best first, each with how well it fits */
-  Schema.Struct({ kind: Schema.Literal("ranking"), options: Schema.Array(Schema.Struct({ name: Schema.String, fit: Schema.Literals(["best", "good", "partial", "poor"]), why: Schema.optional(Schema.String) })) }),
+  Schema.Struct({ kind: Schema.Literal("ranking"), options: Schema.Array(Schema.Struct({ name: Schema.String, fit: Schema.Literals(["best", "good", "partial", "poor"]), reason: Schema.optional(Schema.String) })) }),
   /** options, each with what to do about it */
-  Schema.Struct({ kind: Schema.Literal("choices"), options: Schema.Array(Schema.Struct({ name: Schema.String, call: Schema.Literals(["adopt", "maybe", "skip"]), why: Schema.optional(Schema.String) })) }),
+  Schema.Struct({ kind: Schema.Literal("choices"), options: Schema.Array(Schema.Struct({ name: Schema.String, call: Schema.Literals(["adopt", "maybe", "skip"]), reason: Schema.optional(Schema.String) })) }),
 ]);
 export type AnswerBlock = typeof AnswerBlock.Type;
 

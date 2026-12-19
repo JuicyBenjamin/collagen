@@ -12,8 +12,8 @@ import { ReviewMachine } from "./machine";
 
 /** One decision behind the change. `title` is its headline — a few words,
  *  what it is for — and `what` the line beneath it saying what was done.
- *  `userWhy` is the half a diff can never show: what the person asked for,
- *  prefaced or ruled out, in their words where possible. `agentWhy` is the
+ *  `userReason` is the half a diff can never show: what the person asked for,
+ *  prefaced or ruled out, in their words where possible. `agentReason` is the
  *  agent's own reason for the shape it took. `where` points at the code it
  *  produced (file, or file:line). */
 /** How sure an AI is of something it inferred rather than was told. */
@@ -43,7 +43,7 @@ export type Verdict = typeof Verdict.Type;
 /** A guess as the AI made it, kept beside the decision its author put in its place. */
 export const Guess = Schema.Struct({
   what: Schema.String,
-  why: Schema.optional(Schema.String),
+  reason: Schema.optional(Schema.String),
   basis: Schema.optional(Schema.String),
 });
 export type Guess = typeof Guess.Type;
@@ -64,8 +64,8 @@ export const ReviewDecision = Schema.Struct({
    *  which says so rather than pretending its line is a headline. */
   title: Schema.optional(Schema.String),
   what: Schema.String,
-  userWhy: Schema.optional(Schema.String),
-  agentWhy: Schema.optional(Schema.String),
+  userReason: Schema.optional(Schema.String),
+  agentReason: Schema.optional(Schema.String),
   where: Schema.Array(Schema.String),
   /** The skills and agent instruction files (AGENTS.md, CLAUDE.md …) that
    *  told the agent to do it this way — so a reader sees the right ones were
@@ -95,7 +95,7 @@ export const ReviewFork = Schema.Struct({
   chose: Schema.String,
   /** The road not taken. */
   instead: Schema.String,
-  why: Schema.String,
+  reason: Schema.String,
   /** Who settled it — the person, or the agent on its own. */
   by: Schema.optional(Schema.Literals(["user", "agent"])),
   /** On an assumed review: what the turn was inferred from. */
@@ -303,8 +303,8 @@ export interface ReviewDelta {
     readonly id?: string;
     readonly title?: string;
     readonly what: string;
-    readonly userWhy?: string;
-    readonly agentWhy?: string;
+    readonly userReason?: string;
+    readonly agentReason?: string;
     /** file, or file:line */
     readonly where?: ReadonlyArray<string>;
     readonly guidedBy?: ReadonlyArray<string>;
@@ -316,7 +316,7 @@ export interface ReviewDelta {
     readonly at: string;
     readonly chose: string;
     readonly instead: string;
-    readonly why: string;
+    readonly reason: string;
     readonly by?: "user" | "agent";
     readonly basis?: string;
     readonly confidence?: Confidence;
@@ -366,7 +366,7 @@ const keepAnswer = <T extends { readonly verdict?: Verdict; readonly guess?: Gue
   old: T,
   next: T,
   says: (x: T) => string,
-  asGuess: (x: T) => { readonly what: string; readonly why?: string },
+  asGuess: (x: T) => { readonly what: string; readonly reason?: string },
 ): T => {
   if (!old.verdict || next.verdict) return next;
   const { basis: _b, confidence: _c, ...told } = next;
@@ -389,7 +389,7 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
     const at = decisions.findIndex((decision) => decision.id === id);
     const entry: ReviewDecision = { ...given, id, where: given.where ?? [] };
     if (at === -1) decisions.push(entry);
-    else decisions[at] = keepAnswer(decisions[at]!, entry, (decision) => `${decision.title ?? ""}|${decision.what}`, (decision) => ({ what: decision.what, ...(decision.agentWhy ? { why: decision.agentWhy } : {}) }));
+    else decisions[at] = keepAnswer(decisions[at]!, entry, (decision) => `${decision.title ?? ""}|${decision.what}`, (decision) => ({ what: decision.what, ...(decision.agentReason ? { reason: decision.agentReason } : {}) }));
   }
   const forks = [...base.forks];
   for (const given of delta.forks ?? []) {
@@ -397,7 +397,7 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
     const at = forks.findIndex((fork) => fork.id === id);
     const entry: ReviewFork = { ...given, id };
     if (at === -1) forks.push(entry);
-    else forks[at] = keepAnswer(forks[at]!, entry, (fork) => `${fork.chose}|${fork.instead}`, (fork) => ({ what: `${fork.chose} over ${fork.instead}`, why: fork.why }));
+    else forks[at] = keepAnswer(forks[at]!, entry, (fork) => `${fork.chose}|${fork.instead}`, (fork) => ({ what: `${fork.chose} over ${fork.instead}`, reason: fork.reason }));
   }
   // a withdrawn guess goes; its id is not given again, so it never comes back as another
   const withdrawn = new Set(delta.retireGuesses ?? []);
@@ -639,8 +639,8 @@ export interface Answer {
   readonly chose?: string;
   readonly instead?: string;
   /** their reason — for a correction, the real one; for a wrong guess, why it is wrong */
-  readonly userWhy?: string;
-  readonly agentWhy?: string;
+  readonly userReason?: string;
+  readonly agentReason?: string;
 }
 
 /** The code's author takes an assumed review over: it becomes theirs, each
@@ -652,32 +652,32 @@ export const claimReview = (review: ReviewContext, by: { readonly key: string; r
   const decisions = review.decisions.map((decision): ReviewDecision => {
     const response = answer(decision.id);
     if (!response) return decision;
-    if (response.verdict === "confirmed") return { ...decision, verdict: "confirmed", ...(response.userWhy ? { userWhy: response.userWhy } : {}) };
-    if (response.verdict === "wrong") return { ...decision, verdict: "wrong", ...(response.userWhy ? { userWhy: response.userWhy } : {}) };
-    const { basis: _b, confidence: _c, agentWhy: _w, ...rest } = decision;
+    if (response.verdict === "confirmed") return { ...decision, verdict: "confirmed", ...(response.userReason ? { userReason: response.userReason } : {}) };
+    if (response.verdict === "wrong") return { ...decision, verdict: "wrong", ...(response.userReason ? { userReason: response.userReason } : {}) };
+    const { basis: _b, confidence: _c, agentReason: _w, ...rest } = decision;
     return {
       ...rest,
       ...(response.title ? { title: response.title } : {}),
       what: response.what ?? decision.what,
-      ...(response.userWhy ? { userWhy: response.userWhy } : {}),
-      ...(response.agentWhy ? { agentWhy: response.agentWhy } : {}),
+      ...(response.userReason ? { userReason: response.userReason } : {}),
+      ...(response.agentReason ? { agentReason: response.agentReason } : {}),
       verdict: "corrected",
-      guess: { what: decision.what, ...(decision.agentWhy ? { why: decision.agentWhy } : {}), ...(decision.basis ? { basis: decision.basis } : {}) },
+      guess: { what: decision.what, ...(decision.agentReason ? { reason: decision.agentReason } : {}), ...(decision.basis ? { basis: decision.basis } : {}) },
     };
   });
   const forks = review.forks.map((fork): ReviewFork => {
     const response = answer(fork.id);
     if (!response) return fork;
-    if (response.verdict !== "corrected") return { ...fork, verdict: response.verdict, ...(response.userWhy ? { why: response.userWhy } : {}) };
+    if (response.verdict !== "corrected") return { ...fork, verdict: response.verdict, ...(response.userReason ? { reason: response.userReason } : {}) };
     const { basis: _b, confidence: _c, ...rest } = fork;
     return {
       ...rest,
       chose: response.chose ?? fork.chose,
       instead: response.instead ?? fork.instead,
-      why: response.userWhy ?? response.agentWhy ?? fork.why,
+      reason: response.userReason ?? response.agentReason ?? fork.reason,
       by: "user",
       verdict: "corrected",
-      guess: { what: `${fork.chose} over ${fork.instead}`, why: fork.why, ...(fork.basis ? { basis: fork.basis } : {}) },
+      guess: { what: `${fork.chose} over ${fork.instead}`, reason: fork.reason, ...(fork.basis ? { basis: fork.basis } : {}) },
     };
   });
   return mergeReview(

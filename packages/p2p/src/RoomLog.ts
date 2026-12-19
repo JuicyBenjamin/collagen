@@ -10,7 +10,7 @@ import { ReviewContext } from "./review";
 import { Ticket, contributes, mergeTicket } from "./ticket";
 import { NoteTurn, SteeringNote } from "./note";
 import { SignedAct } from "./acl";
-import { migrateOp, migrateRow, readTicket } from "./migrate";
+import { migrateOp, migrateRow, readTicket, reasonsRenamed } from "./migrate";
 
 /** The room as derived from its log. Read whole — rooms are small. */
 export interface LogView {
@@ -84,6 +84,13 @@ export interface RoomLog {
 const UPDATE_PATIENCE = "5 seconds";
 
 const decodeOp = Schema.decodeUnknownOption(LogOp);
+
+/** A log entry in the current shape: as it is, or rewritten from an older
+ *  shape we know (migrate.ts). */
+const readOp = (raw: unknown): LogOp | undefined => {
+  const renamed = reasonsRenamed(raw);
+  return Option.getOrUndefined(decodeOp(renamed)) ?? migrateOp(renamed) ?? undefined;
+};
 
 /** The protocol an entry says it was written under, when it says. */
 const wireProtocol = (value: unknown): number | null => {
@@ -189,7 +196,7 @@ async function apply(nodes: ReadonlyArray<{ value: unknown }>, view: any, host: 
     }
     // an entry from an older protocol is rewritten into the current shape when
     // we know the old one (migrate.ts); only what nobody can read is ejected
-    const logOp = Option.getOrUndefined(decodeOp(node.value)) ?? migrateOp(node.value) ?? undefined;
+    const logOp = readOp(node.value);
     if (!logOp) {
       // unreadable here: eject the row it claims instead of leaving a stale one
       const key = claimedKey(node.value);
@@ -264,7 +271,7 @@ async function apply(nodes: ReadonlyArray<{ value: unknown }>, view: any, host: 
       case "review": {
         // one review per ticket, written by its author alone: later ts wins
         const current = await view.get(`review/${logOp.review.ticketId}`);
-        if (!current || supersedes(logOp.review, current.value as ReviewContext)) await view.put(`review/${logOp.review.ticketId}`, logOp.review);
+        if (!current || supersedes(logOp.review, reasonsRenamed(current.value) as ReviewContext)) await view.put(`review/${logOp.review.ticketId}`, logOp.review);
         break;
       }
       case "invite": {
@@ -419,11 +426,17 @@ export const openRoomLog = (
         readRange(prefix).pipe(
           Effect.map((entries) =>
             entries.flatMap((entry) => {
-              const decoded = Schema.decodeUnknownOption(schema)(entry.value);
-              if (Option.isSome(decoded)) return [{ key: entry.key, value: decoded.value }];
               // an older shape we know: read it migrated, and queue the rewrite
-              // that makes the row current for everyone
-              const migratedRow = migrateRow(prefix, entry.value);
+              // that makes the row current for everyone (a message is written
+              // once, so it is only read migrated)
+              const renamed = reasonsRenamed(entry.value);
+              const decoded = Schema.decodeUnknownOption(schema)(renamed);
+              if (Option.isSome(decoded)) {
+                if (renamed !== entry.value && prefix === "ticket") migrated.push({ op: "ticket", ticket: decoded.value as Ticket });
+                if (renamed !== entry.value && prefix === "review") migrated.push({ op: "review", review: decoded.value as ReviewContext });
+                return [{ key: entry.key, value: decoded.value }];
+              }
+              const migratedRow = migrateRow(prefix, renamed);
               if (migratedRow) {
                 if (prefix === "ticket") migrated.push({ op: "ticket", ticket: migratedRow.value as Ticket });
                 return [{ key: entry.key, value: migratedRow.value as A }];
@@ -457,7 +470,7 @@ export const openRoomLog = (
       for (const row of unseenRows) {
         // oxlint-disable-next-line naming/no-shorthand-names -- stored on disk as `n`
         const stored = row.value as { protocol?: number; raw?: unknown; n?: number };
-        const logOp = stored.protocol !== undefined && stored.protocol <= protocolForTests.ours ? Option.getOrUndefined(decodeOp(stored.raw)) : undefined;
+        const logOp = stored.protocol !== undefined && stored.protocol <= protocolForTests.ours ? readOp(stored.raw) : undefined;
         // the replay carries its row's key, so apply can retire exactly that row
         if (logOp) migrated.push({ ...logOp, replays: row.key });
         else stillUnseen.set(unseenClaim(row.key), Math.max(stillUnseen.get(unseenClaim(row.key)) ?? 0, stored.protocol ?? 0));
@@ -547,7 +560,7 @@ export const openRoomLog = (
           } catch {
             continue;
           }
-          const logOp = migrateOp(raw) ?? Option.getOrUndefined(decodeOp(raw));
+          const logOp = readOp(raw);
           if (logOp?.op === "review") {
             const had = ownReviews.get(logOp.review.ticketId);
             if (!had || supersedes(logOp.review, had)) ownReviews.set(logOp.review.ticketId, logOp.review);

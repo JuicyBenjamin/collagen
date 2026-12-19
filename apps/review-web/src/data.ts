@@ -36,8 +36,8 @@ export interface Decision {
   readonly title?: string;
   /** What was done, in a line — beneath the title. */
   readonly what: string;
-  readonly userWhy?: string;
-  readonly agentWhy?: string;
+  readonly userReason?: string;
+  readonly agentReason?: string;
   readonly where: ReadonlyArray<string>;
   /** the skills and agent files that told the agent to do it this way */
   readonly guidedBy?: ReadonlyArray<string>;
@@ -56,7 +56,7 @@ export type GuessVerdict = "confirmed" | "corrected" | "wrong";
 /** A guess as the AI made it, kept beside the decision that replaced it. */
 export interface Guess {
   readonly what: string;
-  readonly why?: string;
+  readonly reason?: string;
   readonly basis?: string;
 }
 
@@ -76,7 +76,7 @@ export interface Fork {
   readonly at: string;
   readonly chose: string;
   readonly instead: string;
-  readonly why: string;
+  readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;
   readonly confidence?: Confidence;
@@ -857,9 +857,9 @@ export interface MergeDecision {
   readonly title: string;
   readonly what: string;
   /** what the person asked for, in their words */
-  readonly userWhy?: string;
+  readonly userReason?: string;
   /** the agent's reason for the shape it took */
-  readonly agentWhy?: string;
+  readonly agentReason?: string;
 }
 
 /** One merge into a project's default branch, with the tickets it came from — none, often. */
@@ -982,7 +982,7 @@ export type AnswerBlockView =
       readonly options: ReadonlyArray<{
         readonly name: string;
         readonly fit: "best" | "good" | "partial" | "poor";
-        readonly why?: string;
+        readonly reason?: string;
       }>;
     }
   | {
@@ -990,7 +990,7 @@ export type AnswerBlockView =
       readonly options: ReadonlyArray<{
         readonly name: string;
         readonly call: "adopt" | "maybe" | "skip";
-        readonly why?: string;
+        readonly reason?: string;
       }>;
     };
 
