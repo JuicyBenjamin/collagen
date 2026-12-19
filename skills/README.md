@@ -39,6 +39,7 @@ skill into an agent's folder — edit it here.
 | [names-say-what](names-say-what/SKILL.md)             | writing any code: every parameter and variable named for what it holds, never `t`, `p`, `res`; `pnpm lint` checks                                                   |
 | [alignment](alignment/SKILL.md)                       | building anything a person sees: stacked text on one edge, panels in a row the same height, library defaults overridden, edges measured before it is done           |
 | [charts](charts/SKILL.md)                             | adding or changing a chart: one question in its subtitle, a hover that adds, one palette, no estimates as facts                                                     |
+| [testing](testing/SKILL.md)                           | writing, changing or keeping any test: what earns one, what never does, a flow not a function, a test written to build is deleted                                   |
 | [review](review/SKILL.md)                             | reviewing a diff, branch or pull request: leaky abstractions, and more as reviews find it                                                                           |
 
 When a review finds something none of these cover, and it could come back,
