@@ -53,8 +53,14 @@ describe("after: tickets in order", () => {
     expect(gated(all.get("third")!, all, "carol")).toBe(true);
   });
 
-  it("its author sees it while it waits; nobody else does", () => {
+  it("a stacked review is seen by every reader while it waits; only its delivery waits", () => {
     const all = map(review("first"), review("second", { after: ["first"] }));
+    expect(visibleTo(all.get("second")!, all, "bob")).toBe(true);
+    expect(gated(all.get("second")!, all, "bob")).toBe(true);
+  });
+
+  it("any other kind that waits is its author's alone until it opens", () => {
+    const all = map(review("first"), review("second", { kind: "plan", after: ["first"] }));
     expect(visibleTo(all.get("second")!, all, "alice")).toBe(true);
     expect(visibleTo(all.get("second")!, all, "bob")).toBe(false);
   });
@@ -79,7 +85,7 @@ describe("afterProblem: an order that cannot hide a ticket for good", () => {
     expect(afterProblem("a", ["c"], all, "alice")).toMatch(/circle/);
   });
   it("refuses someone else's gated ticket: you cannot name what you are not shown", () => {
-    const theirs = map(review("x", { createdBy: "bob" }), review("y", { createdBy: "bob", after: ["x"] }));
+    const theirs = map(review("x", { createdBy: "bob" }), review("y", { createdBy: "bob", kind: "plan", after: ["x"] }));
     expect(afterProblem(undefined, ["y"], theirs, "alice")).toMatch(/no ticket y/);
   });
   it("accepts a plain chain", () => {

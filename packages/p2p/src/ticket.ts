@@ -258,8 +258,9 @@ export const Ticket = Schema.Struct({
   /** The tickets this one waits on — ordering, apart from lineage: a review
    *  stacked on another is read after it, a plan's phase two after phase one.
    *  While any of them is unanswered (neither finished nor closed) the
-   *  ticket is GATED: its author sees it, waiting; nobody else is shown it,
-   *  nudged about it, or able to post on it. Author's structure, like
+   *  ticket is GATED: nobody is nudged about it, and — but on a review, which
+   *  every reader sees and may post on from the start — nobody but its author
+   *  is shown it or able to post on it. Author's structure, like
    *  `from`, set explicitly — never inferred — and checked when set: no
    *  unknown ids, no self, no cycle (`afterProblem`), so a ticket cannot be
    *  left invisible forever. `[]` withdraws it. */
@@ -921,11 +922,14 @@ export function heldBy(ticket: Ticket, all: ReadonlyMap<string, Ticket>, me: str
 export const gated = (ticket: Ticket, all: ReadonlyMap<string, Ticket>, me: string): boolean => ticket.preparing === true || heldBy(ticket, all, me).length > 0;
 
 /** May `me` be shown this ticket? Its author always — they keep it current
- *  while it waits; anyone else once it is no longer gated for them. Every
- *  reader of "is it there" for a person goes through here: the lists, the
- *  agent's tools, the nudges. */
+ *  while it waits; anyone else once it is no longer gated for them. A
+ *  review is the exception: its `after` is the order a stack is read in,
+ *  not a wall — hidden, a later branch reads as missing and its reviewer
+ *  guesses at it — so every reader sees it from the start, and only its
+ *  delivery waits (`gated`). Every reader of "is it there" for a person
+ *  goes through here: the lists, the agent's tools, the nudges. */
 export const visibleTo = (ticket: Ticket, all: ReadonlyMap<string, Ticket>, me: string): boolean =>
-  ticket.createdBy === me || !gated(ticket, all, me);
+  ticket.createdBy === me || (ticket.kind === "review" ? ticket.preparing !== true : !gated(ticket, all, me));
 
 /** Why an `after` cannot stand, or null. The take on the ordering plan named
  *  the three ways a ticket could otherwise become invisible for good: an id

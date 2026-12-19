@@ -205,11 +205,11 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
         <span fg={theme.fg}>{ticket.kind}</span> — {KINDS[ticket.kind].what} · asks: {KINDS[ticket.kind].asks}
       </text>
       {/* the order it keeps: read after these — and, while one is unanswered,
-          shown to nobody but its author */}
+          nobody is nudged about it, and all but a review is shown to its author alone */}
       {ticket.after && ticket.after.length > 0 ? (
         <text fg={theme.dim} truncate wrapMode="none" flexShrink={0}>
           {"  "}after {ticket.after.map((id) => `"${byId.get(id) ? ticketName(byId.get(id)!) : id.slice(0, 8)}"`).join(", ")}
-          {waitsOn.length > 0 ? <span fg={theme.warn}> · waiting: nobody else is shown it until {waitsOn.length === 1 ? "that is" : "those are"} answered</span> : null}
+          {waitsOn.length > 0 ? <span fg={theme.warn}> · waiting: {ticket.kind === "review" ? "nobody is nudged about it" : "nobody else is shown it"} until {waitsOn.length === 1 ? "that is" : "those are"} answered</span> : null}
         </text>
       ) : null}
 

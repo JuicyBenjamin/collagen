@@ -118,7 +118,7 @@ export function Tickets() {
 
   // every ticket the room has that is not over, grouped; the cursor walks
   // the rows in the order they are drawn, headers are not stops
-  // a ticket waiting on another (after) is its author's alone until it opens
+  // a ticket waiting on another (after) is its author's alone until it opens — but a review, which every reader sees
   const byId = new Map(tickets.map((ticket) => [ticket.id, ticket]));
   const nameOf = (id: string): string | undefined => {
     const ticket = byId.get(id);

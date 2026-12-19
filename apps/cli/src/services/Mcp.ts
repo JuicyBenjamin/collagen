@@ -689,7 +689,7 @@ export const AskReview = Tool.make("ask-review", {
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
     "'branch', 'base' and 'link' are read from the project's git when you omit them (a pull request link is better than the branch link collagen can derive). 'focus' is what your user wants looked at.",
-    "STACKED REVIEWS: 'after' names the review tickets this one must be read after (ids from get-tickets) — a branch built on another's. Until they are answered (their authors have addressed the reviews, or closed them), nobody but your user is shown this ticket, nudged about it, or can post on it; then it opens like any other. A reader who approves the one before has it open to them at once, and their post-review hands it back as the next to read. Only when your user says the order matters — when the base is another open review's branch, the outcome points that out and leaves the decision to them. 'after: []' withdraws it.",
+    "STACKED REVIEWS: 'after' names the review tickets this one must be read after (ids from get-tickets) — a branch built on another's. Every reader sees it from the start, with its place in the stack and what the rest of the stack changes, and can read and post on it at once; it hides nothing. Only its nudges wait: nobody is handed it until those are answered (their authors have addressed the reviews, or closed them) — or, for one reader, until they approved the one before, when their post-review hands it back as the next to read. Only when your user says the order matters — when the base is another open review's branch, the outcome points that out and leaves the decision to them. 'after: []' withdraws it.",
     "It creates a review ticket: a step per person asked (their review) and one you own (acting on what comes back). The why goes on the room's log beside it, so it is there when you are offline — and a reader's agent pulls it only when their person asks.",
     "WHAT TO TELL YOUR USER: that the review ticket has been filed (or updated), and nothing more. They asked for it, so do not read the summary, the decisions, the forks or their counts back to them — the ticket carries all of it for whoever reviews it, and their TUI shows the ticket.",
     "ASKED FOR: 'request' is the id of a review a colleague asked of this work (request-review; review-request lists them). Filing with it answers their ask: they are the one asked (none, when they sent a review of their own — it goes on as their take), and the project, branch and link default to the ask's.",
@@ -3058,8 +3058,8 @@ const makeHandlers = Effect.gen(function* () {
         const { id: roomId, room } = yield* focusedRoom;
         const all = yield* SubscriptionRef.get(room.tickets);
         const ticket = all.get(input.ticketId);
-        // a ticket still waiting on another is not shown to its readers: to
-        // them it is not there yet, and the refusal says no more than that
+        // a ticket still waiting on another (but a review) is not shown to its
+        // readers: to them it is not there yet, and the refusal says no more than that
         if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return `failed: no ticket ${input.ticketId} — check get-tickets`;
         if (!isJudged(ticket.kind)) {
           return `failed: "${ticket.goal}" is a task, not a review, plan or proposal — settle a step your user owns with settle-step, or weigh in with send-to-peer (pass ticketId)`;
@@ -4018,7 +4018,7 @@ const makeHandlers = Effect.gen(function* () {
           const lookup = yield* nameLookup;
           const reviews = yield* SubscriptionRef.get(room.reviews);
           const places = roomStackPlaces(all, reviews, identity.pubkey);
-          // a ticket waiting on another is its author's alone until it opens;
+          // a ticket waiting on another is its author's alone until it opens (a review is seen by all);
           // the open ones by default, the closed ones when asked for history
           const rows = [...all.values()]
             .filter((ticket) => visibleTo(ticket, all, identity.pubkey) && isClosed(ticket, all) === (input?.closed === true) && (input?.kind === undefined || ticket.kind === input.kind))
