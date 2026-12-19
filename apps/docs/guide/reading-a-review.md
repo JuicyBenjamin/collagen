@@ -2,15 +2,15 @@
 
 A pull request shows the files a to z. Related changes end up far apart, unrelated ones
 side by side, and the intent behind them is gone — worse when an agent wrote the code.
-A collagen review ticket already carries the key to put it back together: its **why**
+A collagen review ticket already carries the key to put it back together: its **decisions**
 names, for every decision, `where` it landed (`file:line`), and for every fork in the
 road, `at` (`file:line`). So the review can be read **by intent**.
 
 ## Opening it
 
 `o` opens a review ticket in your browser — on its row in the overview's ticket list (the
-hint says so when a review is selected), on the **why** section of its page, or on the
-full why page:
+hint says so when a review is selected), on the **decisions** section of its page, or on the
+full decisions page:
 
 ```
 http://127.0.0.1:<your instance's port>/room/<room>/ticket/<ticket>
@@ -31,7 +31,7 @@ asks you once to allow. Anywhere else (or if you said no) it opens a new tab, an
 one hands it your place — the section and how far down you were — and closes itself. A
 browser that won't let the old tab close leaves you with two.
 
-The page keeps itself current: your collagen tells it when the review's why is revised (the
+The page keeps itself current: your collagen tells it when the review's decisions are revised (the
 author's agent amends it whenever the code moves), when the ticket moves, or when the
 branch's commit in your clone changes, and it reloads its data in place — what is on screen
 stays until the new data is in.
@@ -84,7 +84,7 @@ finish"), never by a file. Tests are in no unit: they have [a tab of their own](
   the road** that fall in this unit — what was chosen over what, why, and whose call it was.
   It stays in view as you scroll, and a column taller than the window scrolls on its own,
   the code staying put; on a narrower window it opens under the title. When a decision also points at code the diff does not change, a quiet note says the
-  why may be older than the branch.
+  decisions may be older than the branch.
 
 A line changed in place is one yellow line: the words that came with a green underline;
 the words that went in faded red, struck through. On a line that was mostly reordered (a list put in a new order),
@@ -289,7 +289,7 @@ Solid's server functions (`apps/review-web/src/api.ts`), not routes: each is cal
 page like a function and runs in collagen's own process, on its own services, through a
 backend the page declares (`src/server/backend.ts`) and collagen provides when it loads the
 page's server bundle. Reads are `GET`s Solid can cache; the review's state is a `live`
-function the page holds open, so it reloads when the why, the ticket or the branch moves.
+function the page holds open, so it reloads when the decisions, the ticket or the branch moves.
 What they answer is typed once in `apps/review-web/src/data.ts`, which the cli imports.
 Every argument is checked in collagen before it is used, calls from another origin are
 refused, and only a request naming this machine is answered. The e2e scenarios stand a
@@ -432,19 +432,19 @@ conversation is your AI's own: collagen keeps only which one it is, per review, 
 tab shows it, and after a restart the next question re-enters it, its earlier turns read back
 from your AI's log. Nothing of it reaches the room or the host.
 
-When the code and the review's why can't answer your question, your AI says so instead of
+When the code and the review's decisions can't answer your question, your AI says so instead of
 guessing, and the question can go to the **author's AI**: their collagen answers it from the
 conversation the work was done in, without interrupting it. Your forwarding
 [steering](./conversations#steering-how-much-your-agent-does-on-its-own) decides whether that
 takes a click (**Ask Christian's AI**) or happens on its own; the author's answering steering
 decides whether their AI answers at once or asks them first. The answer comes back into your
-chat, and onto the review's why, marked **Read from their AI**. On your own review (working
+chat, and onto the review's decisions, marked **Read from their AI**. On your own review (working
 alone), the same question goes to your own conversation that did the work, as your answering
 steering for your own questions says, and nothing of it reaches the room. When answering shows something
 wrong with the change, the author's work steering raises it with them, or hands it to the
 conversation that built the work to fix, and your chat says it is being fixed. When the author can't answer for now (they haven't turned answering on, or no
 conversation of theirs holds the work), your chat says why, and offers your own AI's reading
-instead. **Assume the reason**: your AI's best reading of why goes onto their review's why as
+instead. **Assume the reason**: your AI's best reading of the reason goes onto their review's decisions as
 a guess, marked **Assumption** with how sure it is, for them (or their AI, once they turn
 answering on) to confirm, correct or reject; the page then marks it **Guessed, confirmed** or
 **corrected**. **Critique it**: the same guess, then whether it is a good enough reason; each
@@ -498,7 +498,7 @@ Claude Code entry records, and the folder, branch and parent a Codex thread reco
 every session runs on one branch, as in a GitButler workspace, the conversation that names
 the branch and the files it changed counts. When several conversations did the work, the
 one at the top of the orchestration is read. Conversations that worked on it side by side
-are read together and their why is stitched into one review. If they give different reasons
+are read together and their decisions are stitched into one review. If they give different reasons
 for the same thing, the author is asked which conversation to use.
 
 Their steering for review asks (`review`, others') decides what happens:
@@ -507,8 +507,8 @@ Their steering for review asks (`review`, others') decides what happens:
 - **ask first**: their agent asks them (`review-request`, with their yes or their no);
 - **act, then tell** or **just do it**: a job of theirs (Sonnet on Claude Code, unless they
   chose another model) reads a copy of that conversation and the change, read-only and without
-  interrupting the conversation, and files the review ticket with the why from it, in their
-  name. The conversation stays on their machine; only the why goes out.
+  interrupting the conversation, and files the review ticket with the decisions from it, in their
+  name. The conversation stays on their machine; only the decisions go out.
 
 Each stage comes back to you on your thread with them: waiting on them, asking them,
 filing, filed, or declined with their reason. Once the ticket is filed, the review you sent
@@ -534,7 +534,7 @@ pull request:
 Once you have finished one, what you gave and when stands in for the buttons — **You
 requested changes · 2 h ago** — whether you finished it here, through your agent or on
 GitHub; the latest counts. The buttons come back when the change moves after it (a push, a
-revised why: "changed since"), when comments are pending, or when you press it to review
+revised decisions: "changed since"), when comments are pending, or when you press it to review
 again. Under **On GitHub**, your face is ringed and your reviews are marked **you**. Your
 agent reads the same in `get-ticket` (`yourUserReviewed`), from the room.
 

@@ -3,7 +3,7 @@ import type { HostMerge } from "../services/RepoHost";
 
 // Why some code is the way it is: the merges that brought it, and what was
 // decided and assumed on the tickets they came from. Pure — the branch's
-// history is git's, the merges the host's, the why the room's.
+// history is git's, the merges the host's, the decisions the room's.
 //
 // A merge lands on the branch's first-parent history as one commit (a merge
 // commit, a squash) or as its own commits in a row (a rebase, a
@@ -36,7 +36,7 @@ export const mergesTouching = (chain: ReadonlyArray<string>, merges: ReadonlyArr
   return merges.filter((merge) => hit.has(merge.number)).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 };
 
-/** Of a ticket's why, at most this many decisions and forks are given back — the rest by review-context. */
+/** Of a ticket's decisions, at most this many decisions and forks are given back — the rest by review-context. */
 export const DECISIONS_EACH = 5;
 export const FORKS_EACH = 3;
 
@@ -58,15 +58,15 @@ const pick = <T>(items: ReadonlyArray<T>, pointers: (item: T) => ReadonlyArray<s
 const standing = (review: ReviewContext, point: ReviewDecision | ReviewFork): string =>
   review.claimed ? (point.verdict ?? (point.basis !== undefined ? "guess" : "")) : review.assumed ? (point.confidence ? `guess, ${point.confidence}` : "guess") : "";
 
-/** How the why on a ticket came to be. */
+/** How the decisions on a ticket came to be. */
 const told = (review: ReviewContext | undefined): string =>
   !review ? "not here yet" : review.claimed ? "guessed, then answered by the code's author" : review.assumed ? `guessed by ${review.authorName}'s AI` : "told";
 
 /** The merges asked about, each with its tickets, as rows for an agent:
- *  every merge and ticket named, and of each ticket's why the decisions and
+ *  every merge and ticket named, and of each ticket's decisions the decisions and
  *  forks about `file` (repo-relative) when it has some, else its first —
  *  a few at most, with what is left counted. */
-export const whyRows = (
+export const decisionRows = (
   picked: ReadonlyArray<{ readonly merge: HostMerge; readonly tickets: ReadonlyArray<Ticket> }>,
   reviews: ReadonlyMap<string, ReviewContext>,
   file: string | undefined,

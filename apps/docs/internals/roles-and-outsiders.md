@@ -118,7 +118,7 @@ no steps an outsider can own. Members triage it into a bug, plan or task.
 **What outsiders can see — all of it.** Every peer holds the whole log, so "read
 everything" is literal:
 
-- every message between members (`msg` entries) and every review's why;
+- every message between members (`msg` entries) and every review's decisions;
 - tickets behind `visibleTo` gates — that gate hides them from the screen, not from
   the copy. A room with outsiders has no private parts.
 - Attachments and transcripts are not on the log; their holders hand them out on

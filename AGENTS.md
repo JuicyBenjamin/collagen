@@ -24,7 +24,7 @@ is your job, not only the change you were asked for.
 A key hint is the key and a bare verb, with its object only when the verb
 alone is unclear: `c copy invite`, `enter open`, `esc back`, `o in browser`.
 Never a sentence about the key (`c copies an invite`), never where it leads
-or why (`esc back to the list`, `enter reads the why, every decision and
+or why (`esc back to the list`, `enter reads the decisions, every decision and
 how it was steered`), never what some other key or an agent can do.
 
 The same goes for every label, status and message a person reads: say the

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReviewContext, ReviewDecision, Ticket } from "@collagen/p2p";
 import type { HostMerge } from "../services/RepoHost";
-import { DECISIONS_EACH, mergeOn, mergesTouching, whyRows } from "./askWhy";
+import { DECISIONS_EACH, mergeOn, mergesTouching, decisionRows } from "./codeDecisions";
 
 const merge = (number: number, kind: HostMerge["kind"], commit: string, commits = 1, at = `2026-10-0${number}T00:00:00Z`): HostMerge => ({
   number,
@@ -47,17 +47,17 @@ const review = (ticketId: string, decisions: ReadonlyArray<ReviewDecision>, extr
   ...extra,
 });
 
-describe("the why given back", () => {
+describe("the decisions given back", () => {
   it("the decisions about the file when there are some, the rest counted", () => {
     const told = review("t1", [decision("d1", ["src/a.ts:10"]), decision("d2", ["src/b.ts"]), decision("d3", ["a.ts:4-9"])]);
-    const rows = whyRows([{ merge: merges[0]!, tickets: [ticket("t1")] }], new Map([["t1", told]]), "src/a.ts", () => "ann");
+    const rows = decisionRows([{ merge: merges[0]!, tickets: [ticket("t1")] }], new Map([["t1", told]]), "src/a.ts", () => "ann");
     expect(rows.decisions.map((given) => given.id)).toEqual(["d1", "d3"]);
     expect(rows.tickets[0]).toMatchObject({ pull: 4, id: "t1", title: "Title t1", by: "ann", why: "told", more: "1 decision(s), 0 fork(s)" });
   });
 
   it("a few at most when none is about the file, and a merge from no ticket still listed", () => {
     const many = Array.from({ length: DECISIONS_EACH + 2 }, (_, index) => decision(`d${index}`, ["src/z.ts"]));
-    const rows = whyRows(
+    const rows = decisionRows(
       [
         { merge: merges[0]!, tickets: [ticket("t1")] },
         { merge: merges[1]!, tickets: [] },
@@ -73,13 +73,13 @@ describe("the why given back", () => {
     ]);
   });
 
-  it("says which why is a guess, and what its code's author made of it", () => {
+  it("says which decision is a guess, and what its code's author made of it", () => {
     const guessed = review("t1", [decision("d1", [], { confidence: "high", basis: "the pull request" })], { assumed: { author: "bob", sources: ["pr"] } });
     const answered = review("t2", [decision("d1", [], { basis: "x", verdict: "wrong" }), decision("d2", [], { basis: "x" }), decision("d3", [])], {
       assumed: { author: "bob", sources: ["pr"] },
       claimed: { guessedBy: "k-ann", guessedByName: "ann", at: 1 },
     });
-    const rows = whyRows([{ merge: merges[0]!, tickets: [ticket("t1"), ticket("t2"), ticket("t3")] }], new Map([["t1", guessed], ["t2", answered]]), undefined, () => "ann");
+    const rows = decisionRows([{ merge: merges[0]!, tickets: [ticket("t1"), ticket("t2"), ticket("t3")] }], new Map([["t1", guessed], ["t2", answered]]), undefined, () => "ann");
     expect(rows.decisions.map((given) => [given.ticket, given.standing])).toEqual([
       ["t1", "guess, high"],
       ["t2", "wrong"],

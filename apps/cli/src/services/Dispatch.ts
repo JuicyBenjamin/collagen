@@ -94,7 +94,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           return sent(`${render(merged)}${inEpicNote(merged, all)}${relatedHint(merged, all, identity.pubkey, levelOf(yield* store.get, "epics", "mine", roomId))}`);
         }
         case "review": {
-          // the record and the why, one write: the ticket first (so the
+          // the record and the decisions, one write: the ticket first (so the
           // review it belongs to exists for everyone), then the context. A
           // ticket that is already on the log is being revised, not filed.
           const known = (yield* SubscriptionRef.get(room.tickets)).has(out.review.ticketId);
@@ -172,7 +172,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
             merged.kind === "proposal"
               ? ` If the idea is accepted, the obvious next step is a plan: ask-plan with from ["${merged.id}"] — the outline and any suggested owners on review-context are prefills, and your user confirms that plan; accepting assigns nothing.`
               : merged.kind === "bug"
-                ? ` If it is to be fixed, what comes next names this bug in from: a plan (ask-plan) when the fix needs deciding, or the fix's review (ask-review) when it is done — the reviewers then read the symptom, cause and suggestion beside the why. Judging the bug assigns nothing.`
+                ? ` If it is to be fixed, what comes next names this bug in from: a plan (ask-plan) when the fix needs deciding, or the fix's review (ask-review) when it is done — the reviewers then read the symptom, cause and suggestion beside the decisions. Judging the bug assigns nothing.`
                 : merged.kind === "investigation"
                   ? ` When your user has the answer, put it on the ticket with investigate (ticketId, outcome, findings, evidence) before closing it; what follows — a proposal, a plan — names this investigation in from, so its readers see the findings.`
                   : "";
@@ -271,8 +271,8 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           if (turned.outcome !== "turned") return refused(`failed: "${ticketName(epic)}" is not an epic`);
           const merged = yield* room.shareTicket(turned.ticket).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
           if (!merged) return NOT_ADMITTED;
-          const why = turned.ticket.turns?.at(-1)?.reason ?? "";
-          return sent(`${out.closed ? "closed" : "reopened"} the epic "${ticketName(epic)}" [ticket ${epic.id}] — ${why}. ${out.closed ? "Its tickets are drawn in their projects again; anyone can reopen it, with a reason." : "It is back on the overview with its tickets."} TELL YOUR USER ONLY THIS: "epic ${out.closed ? "closed" : "reopened"}".`);
+          const reason = turned.ticket.turns?.at(-1)?.reason ?? "";
+          return sent(`${out.closed ? "closed" : "reopened"} the epic "${ticketName(epic)}" [ticket ${epic.id}] — ${reason}. ${out.closed ? "Its tickets are drawn in their projects again; anyone can reopen it, with a reason." : "It is back on the overview with its tickets."} TELL YOUR USER ONLY THIS: "epic ${out.closed ? "closed" : "reopened"}".`);
         }
         case "close": {
           const ticket = (yield* SubscriptionRef.get(room.tickets)).get(out.ticketId);

@@ -137,7 +137,7 @@ export type OwnedStep = TicketStep & { readonly owner: string };
 export const isOwned = (step: TicketStep): step is OwnedStep => step.owner !== undefined;
 
 /** What kind of work the ticket is. "task" is the plain one: a goal and its
- *  steps. Five ask for JUDGMENT and carry a why record (review.ts): an
+ *  steps. Five ask for JUDGMENT and carry a decisions record (review.ts): an
  *  "investigation" — a question nobody can answer yet, closed with findings;
  *  a "proposal" — an idea written down, owed to no one, is it worth doing; a
  *  "plan" — how the author means to do something, do you agree; a "bug" — a
@@ -149,7 +149,7 @@ export const isOwned = (step: TicketStep): step is OwnedStep => step.owner !== u
 export const TicketKind = Schema.Literals(["task", "review", "plan", "proposal", "bug", "investigation", "epic"]);
 export type TicketKind = typeof TicketKind.Type;
 
-/** The kinds that ask for judgment and carry a why. */
+/** The kinds that ask for judgment and carry decisions. */
 export const isJudged = (kind: TicketKind): boolean => kind !== "task" && kind !== "epic";
 
 /** A ticket put into an epic, or taken out of one (`epic: null`), or kept
@@ -601,12 +601,12 @@ export function turnEpic(
   if (closed ? epicClosed(epic, all) : reopened) return { ticket: epic, outcome: "already", unresolved: [] };
   const { unresolved } = epicParts(epic, all);
   if (closed && unresolved.length > 0) return { ticket: epic, outcome: "unresolved", unresolved };
-  const why = reason?.trim() || (closed ? PARTS_DONE : undefined);
-  if (!why) return { ticket: epic, outcome: "needs-reason", unresolved: [] };
+  const given = reason?.trim() || (closed ? PARTS_DONE : undefined);
+  if (!given) return { ticket: epic, outcome: "needs-reason", unresolved: [] };
   const turn: EpicTurn = {
     id: opId(),
     closed,
-    reason: why,
+    reason: given,
     by,
     at: now,
     knows: (epic.turns ?? []).map((epicTurn) => epicTurn.id),

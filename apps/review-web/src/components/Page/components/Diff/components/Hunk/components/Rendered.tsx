@@ -62,7 +62,7 @@ export function Rendered(props: { file: string; whole: boolean; read: () => Prom
           </div>
         </Show>
       }>
-        {(why) => <p class="whole-failed">Could not read the file: {why()}</p>}
+        {(reason) => <p class="whole-failed">Could not read the file: {reason()}</p>}
       </Show>
     </Show>
   );

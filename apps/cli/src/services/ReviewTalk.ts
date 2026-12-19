@@ -132,8 +132,8 @@ const draftOnce = Effect.fn("ReviewTalk.draft")(function* (ticketId: string, ite
     const words = forPeople(item.body);
     const detail = item.detail?.trim() || words.detail;
     const body = withStrength(item.strength ?? null, words.body);
-    const why = saysNothing(body) ? "it says nothing" : (forkRefused(found, item.forkOf) ?? placeComment(diff.hunks, spot));
-    if (why) refused.push({ at: `#${index + 1} (${whereOf(spot)})`, why });
+    const reason = saysNothing(body) ? "it says nothing" : (forkRefused(found, item.forkOf) ?? placeComment(diff.hunks, spot));
+    if (reason) refused.push({ at: `#${index + 1} (${whereOf(spot)})`, why: reason });
     else kept.push({ id: randomUUID(), ticketId, ...spot, body, ...(detail ? { detail } : {}), ...(item.forkOf !== undefined ? { forkOf: item.forkOf } : {}), commit: diff.commit, status: "ai", ts: now + index });
   });
   if (kept.length > 0) yield* setDrafts(ticketId, (drafts) => [...drafts, ...kept]);
@@ -467,8 +467,8 @@ const keepOnce = Effect.fn("ReviewTalk.keep")(function* (ticketId: string, ids: 
   const kept = new Map<string, DraftComment>();
   for (const draft of mine) {
     const { outdated: _outdated, ...now } = placedAt(draft, follow.followed.get(draft.id));
-    const why = placeComment(diff.hunks, spotOf(now));
-    if (why) failed.push({ id: draft.id, error: `${why} — delete it` });
+    const reason = placeComment(diff.hunks, spotOf(now));
+    if (reason) failed.push({ id: draft.id, error: `${reason} — delete it` });
     else kept.set(draft.id, { ...now, commit: diff.commit });
   }
   if (kept.size > 0) yield* setDrafts(ticketId, (drafts) => drafts.map((draft) => kept.get(draft.id) ?? draft));
@@ -486,8 +486,8 @@ const moveOnce = Effect.fn("ReviewTalk.move")(function* (ticketId: string, id: s
   if (!draft) return { done: 0, failed: [{ id, error: "no such comment waiting" }] } satisfies DraftsResult;
   const diff = yield* reviewHunks(found);
   if ("error" in diff) return { done: 0, failed: [{ id, error: `cannot read the review's code here: ${diff.error}` }] } satisfies DraftsResult;
-  const why = placeComment(diff.hunks, spot);
-  if (why) return { done: 0, failed: [{ id, error: why }] } satisfies DraftsResult;
+  const reason = placeComment(diff.hunks, spot);
+  if (reason) return { done: 0, failed: [{ id, error: reason }] } satisfies DraftsResult;
   const moved = placedAt(draft, { spot: spotOf(spot), commit: diff.commit });
   yield* setDrafts(ticketId, (drafts) => drafts.map((candidate) => (candidate.id === id ? moved : candidate)));
   return { done: 1, failed: [] } satisfies DraftsResult;

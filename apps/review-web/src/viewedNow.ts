@@ -10,7 +10,7 @@ export const viewed = viewedStore(ticketId);
 // that it is hidden. Which viewed files are open again, for this page view.
 const [reopened, setReopened] = createSignal<ReadonlySet<string>>(new Set());
 // Files being marked right now, their code folding away: the mark lands once
-// the fold has, but what closes with the file (its unit's why) starts with it.
+// the fold has, but what closes with the file (its unit's decisions) starts with it.
 const [folding, setFolding] = createSignal<ReadonlySet<string>>(new Set());
 
 export const reading = {

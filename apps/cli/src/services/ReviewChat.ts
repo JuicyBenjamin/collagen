@@ -19,7 +19,7 @@ import { notesIndex } from "../lib/steeringNotes";
 import { readLine, type TranscriptLine } from "../lib/transcripts";
 import { levelOf } from "../lib/steering";
 import { IdentityService } from "./Identity";
-import { OWN, ReviewQuestions, WHYS_QUESTION } from "./ReviewQuestions";
+import { OWN, ReviewQuestions, MISSING_REASONS_QUESTION } from "./ReviewQuestions";
 import type { Rooms } from "./Rooms";
 import type { ChatKept, ChatTurnKept, ReviewAnswer, ReviewQuestionStage } from "@collagen/p2p";
 
@@ -58,7 +58,7 @@ const BEAT = "60 millis";
 const preamble = (review: { readonly title: string; readonly branch?: string; readonly base?: string; readonly commit: string | null; readonly ticketId: string; readonly serverName: string; readonly clone: boolean }): string =>
   [
     `Your user is reading a code review on collagen's review page and asks you about it there; your answer streams into that page as you write it.`,
-    `The review: "${review.title}"${review.branch ? ` — branch ${review.branch} into ${review.base ?? "main"}` : ""}${review.commit ? `, at commit ${review.commit}` : ""}. Its why (the author's decisions) is in the ${review.serverName} review-context tool, ticketId "${review.ticketId}".`,
+    `The review: "${review.title}"${review.branch ? ` — branch ${review.branch} into ${review.base ?? "main"}` : ""}${review.commit ? `, at commit ${review.commit}` : ""}. Its decisions are in the ${review.serverName} review-context tool, ticketId "${review.ticketId}".`,
     !review.clone
       ? `There is no clone of the project here: what they show you is the code you have.`
       : review.commit
@@ -66,8 +66,8 @@ const preamble = (review: { readonly title: string; readonly branch?: string; re
         : `This folder is a clone of the project.`,
     `Answer what they ask, briefly, in plain text (code in fenced blocks). You read; you change nothing — no edits, no messages, nothing posted.`,
     `If they ask you to comment on the code, you cannot post a comment, but collagen drafts it as theirs: for each comment, one line \`${DRAFT} <file>:<line> || <nit|suggest|wish|must> || <the comment, a sentence or two, as a colleague would say it>\`, the line as the review's code numbers it. Collagen puts each under its line as their draft, to accept, edit or decline; say nothing more about it.`,
-    `If neither the code nor the review's why answers it — the reason is the author's, and nothing here says it — never guess: say so in a line, and end your answer with one last line \`${FORWARD} <the question, standalone, for the author>\`. Collagen may then ask the author's AI, which answers from the conversation the work was done in.`,
-    `If they ask you to get the author's missing whys (the reasons the review does not give), you cannot ask anyone yourself, but collagen can, on their word: end your answer with one last line \`${WHYS}\`. Collagen then asks the author's AI at once, and each why goes onto the review where it is missing. Before that line, say in a line or two what is missing; never write the whys yourself.`,
+    `If neither the code nor the review's decisions answer it — the reason is the author's, and nothing here says it — never guess: say so in a line, and end your answer with one last line \`${FORWARD} <the question, standalone, for the author>\`. Collagen may then ask the author's AI, which answers from the conversation the work was done in.`,
+    `If they ask you to get the author's missing reasons (the ones the review does not give), you cannot ask anyone yourself, but collagen can, on their word: end your answer with one last line \`${MISSING}\`. Collagen then asks the author's AI at once, and each reason goes onto the review where it is missing. Before that line, say in a line or two what is missing; never write the reasons yourself.`,
   ].join("\n");
 
 const asked = (selection: ChatSelection | null, question: string): string => {
@@ -90,13 +90,13 @@ const QUESTION = "Their question: ";
 /** The line a chat answer ends with when only the author can answer it. */
 const FORWARD = "ASK THE AUTHOR:";
 
-/** The line a chat answer ends with when its reader asks for the author's missing whys. */
-const WHYS = "ASK THE AUTHOR FOR THE MISSING WHYS";
+/** The line a chat answer ends with when its reader asks for the author's missing reasons. */
+const MISSING = "ASK THE AUTHOR FOR THE MISSING REASONS";
 
-/** An answer that ends asking for the missing whys: the answer without that line. */
-export const whysOf = (answer: string): string | null => {
-  const at = answer.lastIndexOf(WHYS);
-  if (at < 0 || answer.slice(at + WHYS.length).replace(/[`.\s]/g, "") !== "") return null;
+/** An answer that ends asking for the missing reasons: the answer without that line. */
+export const missingReasonsAsked = (answer: string): string | null => {
+  const at = answer.lastIndexOf(MISSING);
+  if (at < 0 || answer.slice(at + MISSING.length).replace(/[`.\s]/g, "") !== "") return null;
   return answer.slice(0, at).replace(/`?\s*$/, "").trim();
 };
 
@@ -163,16 +163,16 @@ const DRAFT = "DRAFT:";
  *  ask for, as a draft comment). */
 const insteadOf = (mode: "assume" | "critique", author: string): string =>
   [
-    `${author === OWN ? "The conversation that did the work" : author} cannot answer this for now. Answer in their place, from the code and the review's why: your best reading of why it is this way — plainly an assumption, never their word.`,
+    `${author === OWN ? "The conversation that did the work" : author} cannot answer this for now. Answer in their place, from the code and the review's decisions: your best reading of why it is this way — plainly an assumption, never their word.`,
     mode === "critique" ? `Then look at that reason critically: is it a good enough reason? If not, say what should have been done instead.` : "",
-    `End with one line: \`${ASSUMED} <the reason you assume, one sentence> || RESTS ON: <what in the code or the why points there> || SURE: high|medium|low\`.`,
+    `End with one line: \`${ASSUMED} <the reason you assume, one sentence> || RESTS ON: <what in the code or the decisions points there> || SURE: high|medium|low\`.`,
     mode === "critique" ? `Then, for each change you would ask ${author} for, one line: \`${DRAFT} <file>:<line> || <nit|suggest|wish|must> || <the comment, a sentence or two, as a colleague would say it>\`.` : "",
   ]
     .filter((part) => part.length > 0)
     .join("\n");
 
 /** An answer in the author's place, read: the words the reader sees, the
- *  guess to put on the author's why, and the draft comments to make. */
+ *  guess to put on the author's decisions, and the draft comments to make. */
 export const insteadAnswer = (answer: string): { readonly answer: string; readonly assumed: { readonly what: string; readonly basis: string; readonly confidence: "high" | "medium" | "low" } | null; readonly drafts: ReadonlyArray<ChatDraft> } => {
   const kept: Array<string> = [];
   let assumed: { what: string; basis: string; confidence: "high" | "medium" | "low" } | null = null;
@@ -473,12 +473,12 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
       });
 
     /** Hand a question to the review's author's AI: refused for the reader's own review. */
-    const askAuthor = (ticketId: string, turn: ChatTurn, question: string, whys = false) =>
+    const askAuthor = (ticketId: string, turn: ChatTurn, question: string, missing = false) =>
       Effect.gen(function* () {
         const found = yield* reviewNamed(ticketId);
         if (!found) return null;
         const id = randomUUID();
-        const said = yield* questions.ask(found.roomId, { id, ticketId, question, ...(whys ? { whys: true } : turn.selection ? { lines: turn.selection } : {}), ...(turn.commit ? { commit: turn.commit } : {}) });
+        const said = yield* questions.ask(found.roomId, { id, ticketId, question, ...(missing ? { missing: true } : turn.selection ? { lines: turn.selection } : {}), ...(turn.commit ? { commit: turn.commit } : {}) });
         return said.startsWith("failed") ? null : id;
       });
 
@@ -487,12 +487,12 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
     const forwarded = (ticketId: string, turnId: string) =>
       Effect.gen(function* () {
         const turn = (yield* SubscriptionRef.get(chats)).get(ticketId)?.turns.find((each) => each.id === turnId);
-        // the reader asked for the missing whys: their word, so it is asked at once, whatever the forwarding steering
-        const before = turn && turn.state === "answering" ? whysOf(turn.answer) : null;
+        // the reader asked for the missing reasons: their word, so it is asked at once, whatever the forwarding steering
+        const before = turn && turn.state === "answering" ? missingReasonsAsked(turn.answer) : null;
         if (turn && before !== null) {
-          const id = yield* askAuthor(ticketId, turn, WHYS_QUESTION, true);
-          const said = id ? "Asked for every why the review is missing: each goes onto the review where it is missing, as it comes." : "The ask for the missing whys could not be sent.";
-          yield* changeTurn(ticketId, turnId, (each) => ({ ...each, answer: [before, said].filter((part) => part.length > 0).join("\n\n"), ...(id ? { forward: { id, question: WHYS_QUESTION, state: "asked" as const } } : {}) }));
+          const id = yield* askAuthor(ticketId, turn, MISSING_REASONS_QUESTION, true);
+          const said = id ? "Asked for every reason the review is missing: each goes onto the review where it is missing, as it comes." : "The ask for the missing reasons could not be sent.";
+          yield* changeTurn(ticketId, turnId, (each) => ({ ...each, answer: [before, said].filter((part) => part.length > 0).join("\n\n"), ...(id ? { forward: { id, question: MISSING_REASONS_QUESTION, state: "asked" as const } } : {}) }));
           return;
         }
         const handed = turn && turn.state === "answering" ? forwardOf(turn.answer) : null;
@@ -507,7 +507,7 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
       });
 
     /** An answer in the author's place: its guess goes onto their review's
-     *  why, its critique becomes the reader's draft comments, and the reader
+     *  decisions, its critique becomes the reader's draft comments, and the reader
      *  reads what went where. */
     const actedInstead = (ticketId: string, turnId: string) =>
       Effect.gen(function* () {
@@ -518,7 +518,7 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
         const said: Array<string> = [];
         if (read.assumed && found) {
           const sent = yield* questions.assume(found.roomId, { id: turn.about.questionId, ticketId, ...read.assumed });
-          said.push(sent.startsWith("failed") ? `The guess could not be sent: ${sent.replace(/^failed: /, "")}` : `Your AI's guess goes on ${found.review.authorName}'s review's why, for them to confirm, correct or reject.`);
+          said.push(sent.startsWith("failed") ? `The guess could not be sent: ${sent.replace(/^failed: /, "")}` : `Your AI's guess goes on ${found.review.authorName}'s review's decisions, for them to confirm, correct or reject.`);
         }
         if (read.drafts.length > 0) said.push(yield* draftAll(ticketId, read.drafts));
         yield* changeTurn(ticketId, turnId, (each) => ({ ...each, answer: [read.answer, ...said].filter((part) => part.length > 0).join("\n\n") }));
@@ -552,10 +552,10 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
       const theirs = (yield* SubscriptionRef.get(chats)).get(ticketId)?.turns.find((each) => each.id === turnId);
       if (!theirs?.from || !theirs.fallback) return { error: "nothing to answer in the author's place there" } satisfies ChatAsked;
       const questionId = theirs.id.replace(/^author-/, "");
-      return yield* ask(ticketId, mode === "assume" ? `Assume why: ${theirs.question}` : `Assume why, and critique it: ${theirs.question}`, theirs.selection, theirs.commit, { questionId, mode, author: theirs.from, asked: theirs.question });
+      return yield* ask(ticketId, mode === "assume" ? `Assume the reason: ${theirs.question}` : `Assume the reason, and critique it: ${theirs.question}`, theirs.selection, theirs.commit, { questionId, mode, author: theirs.from, asked: theirs.question });
     });
 
-    /** The reader's word: ask the author what the why could not say. */
+    /** The reader's word: ask the author what the decisions could not say. */
     const forward = Effect.fn("ReviewChat.forward")(function* (ticketId: string, turnId: string) {
       const turn = (yield* SubscriptionRef.get(chats)).get(ticketId)?.turns.find((each) => each.id === turnId);
       if (!turn?.forward || turn.forward.state !== "offered") return { error: "nothing to ask the author there" } satisfies ChatAsked;

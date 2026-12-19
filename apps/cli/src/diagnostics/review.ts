@@ -33,7 +33,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       // a ticket still waiting on another (after) is its author's alone: its
       // readers take it in order, so to them it is not there yet
       if (ticket && !visibleTo(ticket, all, me)) return `failed: no ticket ${ticketId} — check get-tickets`;
-      // an epic: its aim, and what is in it — no why to weigh, no take to give
+      // an epic: its aim, and what is in it — no decisions to weigh, no take to give
       if (ticket?.kind === "epic") {
         const { parts, counted, done, unresolved } = epicParts(ticket, all);
         const status = epicStatus(ticket, all);
@@ -60,15 +60,15 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       if (!review) {
         return ticket
           ? isJudged(ticket.kind)
-            ? `no why on this ticket here yet — "${ticket.goal}" is a ${ticket.kind}, but the why its author filed has not reached this machine; try again once they are online`
-            : `no why on this ticket — "${ticket.goal}" is a ${ticket.kind}, not a review, plan or proposal (its author would have filed it with ask-review, ask-plan or propose)`
+            ? `no decisions on this ticket here yet — "${ticket.goal}" is a ${ticket.kind}, but the decisions its author filed have not reached this machine; try again once they are online`
+            : `no decisions on this ticket — "${ticket.goal}" is a ${ticket.kind}, not a review, plan or proposal (its author would have filed it with ask-review, ask-plan or propose)`
           : `failed: no ticket ${ticketId} — check get-tickets`;
       }
       // the blind first take: on a plan or a proposal, a reader's agent gets
       // the goal alone until that reader has posted their own take. The log
       // is shared, so this hides nothing from anyone — it is a courtesy the
       // reader's agent keeps, and says when the person asked it not to
-      if (ticket && !anyway && !whyOpen(ticket, me)) {
+      if (ticket && !anyway && !decisionsOpen(ticket, me)) {
         // on a bug the fact is shown and the reading is not: the symptom, then
         // your person's own diagnosis, then the reporter's cause and suggestion
         if (ticket.kind === "bug" && review.bug) {
@@ -89,7 +89,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       const opened = page === null ? "" : `\n\n${page} — the diff read by intent, in your user's browser. Tell them it is there. (Their openReviewPage setting; if they find it in the way, set-settings turns it off.)`;
       const rows = reviewRows(review, about, me);
       if (about && rows.decisions.length === 0 && rows.forks.length === 0 && (rows.outline?.length ?? 0) === 0 && !rows.bug && !rows.investigation) {
-        return `nothing in the why mentions "${about}" — call review-context without 'about' for all ${review.decisions.length} decision(s) and ${review.forks.length} fork(s), or ask ${review.authorName} through their person (send-to-peer, with this ticketId)${opened}`;
+        return `no decision mentions "${about}" — call review-context without 'about' for all ${review.decisions.length} decision(s) and ${review.forks.length} fork(s), or ask ${review.authorName} through their person (send-to-peer, with this ticketId)${opened}`;
       }
       // what readers said on the code, line by line — the review page's comments, in the room
       const said = (yield* SubscriptionRef.get(handle.room.comments)).filter((comment) => comment.ticketId === ticketId && (!about || `${comment.file} ${comment.body} ${comment.detail ?? ""}`.toLowerCase().includes(about.toLowerCase())));

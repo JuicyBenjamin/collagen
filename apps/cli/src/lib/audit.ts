@@ -192,7 +192,7 @@ export const auditPage = (input: AuditInput): AuditPage => {
     // what the person's steering started on its own (act or auto), not their
     // yes to one run: by kind, the one that starts most first
     started: Object.entries(Object.groupBy(input.ownRuns.filter((run) => run.level === "act" || run.level === "auto"), (run) => run.why))
-      .map(([why, these]) => ({ kind: RUN_WORDS[why as OwnRun["why"]], setting: RUN_SETTING[why as OwnRun["why"]], runs: these?.length ?? 0 }))
+      .map(([job, these]) => ({ kind: RUN_WORDS[job as OwnRun["why"]], setting: RUN_SETTING[job as OwnRun["why"]], runs: these?.length ?? 0 }))
       .sort((first, second) => second.runs - first.runs),
     compactions: breaks
       .flatMap((contextBreak) =>

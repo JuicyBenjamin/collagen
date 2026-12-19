@@ -25,7 +25,7 @@ something the reader needed (a decision, a stale pointer).
 4. **Nothing vanishes silently.** When grouping or filtering, every item ends
    up somewhere visible: a decision with no matching change goes to
    "Decisions outside the diff"; a change no decision covers is marked; a
-   pointer that matches nothing says the why may be older than the branch.
+   pointer that matches nothing says the decisions may be older than the branch.
 5. **Name things by their title, everywhere.** Lists show titles; so must tool
    outcomes, outbox rows and hints — store what was shown (`name`) next to
    any older field (`goal`) rather than re-deriving it differently.

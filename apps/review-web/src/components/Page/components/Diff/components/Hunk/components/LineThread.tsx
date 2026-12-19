@@ -189,7 +189,7 @@ export function Draft(props: { draft: DraftView; codeOf: CodeOf }) {
       <Detail text={shown().detail} />
       <Moved comment={props.draft} />
       <OutdatedNote comment={props.draft} keep />
-      <Show when={hostNow.refusal(props.draft.id)}>{(why) => <p class="host-error">Not posted: {why()}</p>}</Show>
+      <Show when={hostNow.refusal(props.draft.id)}>{(reason) => <p class="host-error">Not posted: {reason()}</p>}</Show>
       <div class="composer-actions">
         <button type="button" class="btn btn-sm" disabled={busy()} onClick={() => void hostNow.decline([props.draft.id])}>
           Decline
@@ -243,7 +243,7 @@ export function Pending(props: { comment: DraftView; codeOf: CodeOf }) {
         <Moved comment={props.comment} />
         <OutdatedNote comment={props.comment} keep />
       </Show>
-      <Show when={hostNow.refusal(props.comment.id)}>{(why) => <p class="host-error">{why()}</p>}</Show>
+      <Show when={hostNow.refusal(props.comment.id)}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
       <Show when={!props.comment.posted}>
       <div class="composer-actions">
         <button type="button" class="btn btn-sm" onClick={() => void hostNow.unpend([props.comment.id])}>
@@ -354,9 +354,9 @@ export function LineComposer(props: {
     setHandedOff(true);
     // drawn now: written as the comment is sent, it waited with the sending and the box stood beside its own comment
     flush();
-    const refused = (why: string) => {
+    const refused = (reason: string) => {
       setHandedOff(false);
-      setSaid(why);
+      setSaid(reason);
     };
     try {
       const result = single ? await hostNow.comment(spot(), text) : await hostNow.addToReview(spot(), text);
@@ -418,7 +418,7 @@ export function LineComposer(props: {
               }}
             />
             <StrengthPicker value={strength()} onChange={setStrength} />
-            <Show when={said()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+            <Show when={said()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
             <div class="composer-actions">
               <button type="button" class="btn btn-sm" onClick={close}>
                 Cancel

@@ -1,12 +1,12 @@
 import { For, Show } from "solid-js";
 import type { Decision, Unit } from "~/data";
-import { DecisionWhy } from "../../DecisionWhy";
+import { DecisionText } from "../../DecisionText";
 import { Fork } from "../../Fork";
 
 /** The column beside a unit: the decisions that shaped it (one spanning other
  *  units links them), the forks that fall in it, and what no decision
  *  covers — quieter than the code, and on a narrow screen folded away. */
-export function Why(props: {
+export function Decisions(props: {
   unit: Unit;
   decisions: ReadonlyArray<Decision>;
   unitsOf: ReadonlyMap<string, ReadonlyArray<Unit>>;
@@ -17,11 +17,11 @@ export function Why(props: {
     <>
       <For each={props.decisions}>
         {(decision) => (
-          <div class="why-decision" id={`why-${props.unit.id}-${decision.id}`}>
+          <div class="decisions-item" id={`decisions-${props.unit.id}-${decision.id}`}>
             {/* the unit a decision heads says its title and what was done already */}
-            <Show when={props.unit.id === `d-${decision.id}`} fallback={<DecisionWhy decision={decision} />}>
-              <DecisionWhy.Mark decision={decision} />
-              <DecisionWhy.Reasons decision={decision} />
+            <Show when={props.unit.id === `d-${decision.id}`} fallback={<DecisionText decision={decision} />}>
+              <DecisionText.Mark decision={decision} />
+              <DecisionText.Reasons decision={decision} />
             </Show>
             <Show
               when={(props.unitsOf.get(decision.id) ?? []).filter(
@@ -47,7 +47,7 @@ export function Why(props: {
             <Show when={props.unmatched[decision.id]}>
               {(missed) => (
                 <p class="stale" title={missed().join(", ")}>
-                  Also points at code this diff does not change — the why may be older than the
+                  Also points at code this diff does not change — the decisions may be older than the
                   branch.
                 </p>
               )}

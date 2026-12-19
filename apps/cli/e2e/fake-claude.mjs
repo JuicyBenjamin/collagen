@@ -23,7 +23,7 @@ const config = JSON.parse(after("--mcp-config"));
 const url = Object.values(config.mcpServers)[0].url;
 const request = /request: "([^"]+)"/.exec(prompt)?.[1];
 const conversation = /(\S+conversation-1\.md)/.exec(prompt)?.[1]?.replace(/[.,]$/, "");
-// what the person said first in the conversation is the why
+// what the person said first in the conversation is the reason
 const said = readFileSync(conversation, "utf8").split("### user")[1]?.split("\n").slice(1).join(" ").split("###")[0].trim() ?? "";
 
 const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };

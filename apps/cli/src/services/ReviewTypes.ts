@@ -326,7 +326,7 @@ export class ReviewTypes extends Context.Service<ReviewTypes>()("cli/ReviewTypes
         sessions.set(key, started);
       }
       return yield* Effect.tryPromise({ try: () => sessions.get(key)!, catch: (error) => (error instanceof Error ? error.message : String(error)) }).pipe(
-        Effect.catch((why) => Effect.succeed(`the ${tool.name} server could not start: ${why}`)),
+        Effect.catch((error) => Effect.succeed(`the ${tool.name} server could not start: ${error}`)),
       );
     });
 

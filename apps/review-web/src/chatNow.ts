@@ -170,13 +170,13 @@ export const chatNow = {
     }
   },
   stop: () => void stopAnswer(ticketId).catch((error) => setRefused(String(error))),
-  /** in the author's place: the reader's AI assumes why, or assumes and critiques it */
+  /** in the author's place: the reader's AI assumes the reason, or assumes and critiques it */
   instead: async (turnId: string, mode: "assume" | "critique") => {
     setRefused(null);
     const said = await answerInstead(ticketId, turnId, mode).catch((error): { error: string } => ({ error: String(error) }));
     if ("error" in said) setRefused(said.error);
   },
-  /** the reader's word: ask the review's author's AI what the why did not say */
+  /** the reader's word: ask the review's author's AI what the decisions did not say */
   forward: async (turnId: string) => {
     setRefused(null);
     const said = await forwardQuestion(ticketId, turnId).catch((error): { error: string } => ({ error: String(error) }));

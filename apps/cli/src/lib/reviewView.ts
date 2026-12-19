@@ -4,7 +4,7 @@ export type { DiffLine, Grouped, Hunk, Unit } from "@collagen/review-web/data";
 
 // A review read by intent, not by filename. A diff in file order spreads one
 // decision over a dozen places and puts unrelated ones side by side — worse
-// when an agent wrote the code. The review's why already carries the key to
+// when an agent wrote the code. The review's decisions already carries the key to
 // regroup it: every decision names `where` it landed (file:line), every fork
 // `at` (file:line), every unit the code it holds. This is the pure half of
 // the review page: parse the diff the reviewer's own clone produced, and
@@ -87,7 +87,7 @@ export function parsePointer(text: string): Pointer {
   return { file: match[1]!, line: Number(match[2]), ...(match[3] ? { end: Number(match[3]) } : {}) };
 }
 
-/** Paths in a why are written however the agent saw them — from the repo
+/** Paths in decisions are written however the agent saw them — from the repo
  *  root, from a package, with the project's own folder in front. Two paths
  *  are the same file when one ends with the other on a segment boundary. */
 export const sameFile = (path: string, other: string): boolean => {

@@ -21,7 +21,7 @@ export type AskEvent =
   | "unreadable"
   /** the filing job ended without filing, or could not be queued */
   | "ended"
-  /** the filing job could not tell which conversation holds the why */
+  /** the filing job could not tell which conversation holds the decisions */
   | "unsure"
   /** the review ticket is filed: by the job, or from the conversation that did the work */
   | "filed"
@@ -46,7 +46,7 @@ export const ASK_MOVES: ReadonlyArray<AskMove> = [
   { from: ["waiting", "asking", "unsure"], on: "yes", to: "filing", says: "their yes, or the conversation they picked" },
   { from: ["new", ...OPEN], on: "unreadable", to: "waiting", says: "nothing to file from: no shared project, no branch, or no readable conversation did the work" },
   { from: ["filing"], on: "ended", to: "waiting", says: "the filing job ends without filing" },
-  { from: ["filing"], on: "unsure", to: "unsure", says: "the job cannot tell which conversation holds the why" },
+  { from: ["filing"], on: "unsure", to: "unsure", says: "the job cannot tell which conversation holds the decisions" },
   { from: ["new", ...OPEN], on: "filed", to: "filed", says: "the review ticket is filed, by the job or from the conversation that did the work" },
   { from: OPEN, on: "declined", to: "declined", says: "their no" },
 ];

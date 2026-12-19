@@ -34,10 +34,10 @@ describe("what a review must carry", () => {
     expect(reviewGaps({ ...full, decisions: [] }, false)).toMatch(/take them from it/);
   });
 
-  it("a decision with no why at all is refused, naming which", () => {
+  it("a decision with no reason at all is refused, naming which", () => {
     const gap = reviewGaps({ ...full, decisions: [{ title: "A logo worth a look", what: "pure frame functions", where: [] }] }, false);
-    expect(gap).toMatch(/decision 1 \("pure frame functions"\) has no why/);
-    // one of the two whys is enough
+    expect(gap).toMatch(/decision 1 \("pure frame functions"\) has no reason/);
+    // one of the two reasons is enough
     expect(reviewGaps({ ...full, decisions: [{ title: "x", what: "x", agentWhy: "mine", where: ["a.ts"] }] }, false)).toBe(null);
   });
 
@@ -64,7 +64,7 @@ describe("what a review must carry", () => {
     expect(reviewGaps({ ...full, decisions: [{ title: long, what: "pure frame functions", agentWhy: "mine", where: [] }] }, false)).toMatch(/title is \d+ characters .* 60 at most/);
   });
 
-  it("a fork needs both roads, a why, and a pointer", () => {
+  it("a fork needs both roads, a reason, and a pointer", () => {
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, at: "" }] }, false)).toMatch(/point at the code/);
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, instead: "" }] }, false)).toMatch(/both roads/);
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, why: "" }] }, false)).toMatch(/has no 'why'/);
@@ -77,7 +77,7 @@ describe("what a review must carry", () => {
 });
 
 describe("reading a review back", () => {
-  it("the headline says where the code is and how much why came with it", () => {
+  it("the headline says where the code is and how many decisions came with it", () => {
     expect(reviewHeadline(record)).toBe("opening → main · https://github.com/o/r/pull/22 · 2 decisions · 1 fork");
     // on a terminal row the link would truncate the counts away
     expect(reviewHeadline(record, { link: false })).toBe("opening → main · 2 decisions · 1 fork");

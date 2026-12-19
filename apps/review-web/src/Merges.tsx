@@ -30,7 +30,7 @@ import type { MergeEntry, MergeHistory, MergeProjects, MergeTicket, ProjectHisto
 /** A room's merges, or one project's — the page's arguments; null on any other page. */
 export const mergesPlace: { readonly room: string; readonly project: string | null } | null = place?.page === "merges" ? { room: place.room, project: place.project } : null;
 
-/** #<number>: the merge the page opens at, its why open. */
+/** #<number>: the merge the page opens at, its decisions open. */
 const target: number | null = (() => {
   const match = /^#(\d+)$/.exec(location.hash);
   return match ? Number(match[1]) : null;
@@ -287,7 +287,7 @@ function Merge(props: { merge: MergeEntry }) {
 
 /** One ticket of what a merge grew from: its kind's mark, its name (a
  *  review links to its page), whose it is when not the reader's, and its
- *  why, folded under it. */
+ *  decisions, folded under them. */
 function Lineage(props: { ticket: MergeTicket; open: boolean }) {
   const ticket = () => props.ticket;
   const [open, setOpen] = createSignal(props.open);
@@ -306,7 +306,7 @@ function Lineage(props: { ticket: MergeTicket; open: boolean }) {
           <span class="lineage-by">{ticket().author}</span>
         </Show>
         <Show when={count() > 0}>
-          <Fold.Trigger class="lineage-why">{count() === 1 ? "why" : `${count()} decisions`}</Fold.Trigger>
+          <Fold.Trigger class="lineage-count">{count() === 1 ? "1 decision" : `${count()} decisions`}</Fold.Trigger>
         </Show>
       </div>
       <Show when={count() > 0}>
@@ -319,9 +319,9 @@ function Lineage(props: { ticket: MergeTicket; open: boolean }) {
                   <Show when={decision.title !== decision.what}>
                     <p>{decision.what}</p>
                   </Show>
-                  <Show when={decision.userWhy}>{(why) => <blockquote>{why()}</blockquote>}</Show>
+                  <Show when={decision.userWhy}>{(reason) => <blockquote>{reason()}</blockquote>}</Show>
                   <Show when={decision.agentWhy}>
-                    {(why) => <p class="lineage-decision-agent">{why()}</p>}
+                    {(reason) => <p class="lineage-decision-agent">{reason()}</p>}
                   </Show>
                 </div>
               )}

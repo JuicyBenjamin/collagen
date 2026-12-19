@@ -45,7 +45,7 @@ follows the master until you set it:
 | `investigate` | collagen starting your AI on an investigation: as you file one (unless it is asked of someone else, or you say `run: false`), and, for others', as one asked of you arrives — the orchestrator's switch |
 | `report` | collagen telling the conversation that filed an investigation what was found, as each take comes back — yours: your own AI's findings; others': a colleague's. Act or just do it, and nobody has to watch for it; ask first, your agent offers to; never, findings wait on the ticket |
 | `close` | closing what a finished ticket of yours grew from — its plan, proposal or bug — when its review is accepted or merged (collagen merging it closes the review itself). Never: it stays open; ask first: your agent asks; act, then tell: it is closed and you are told; just do it: it is closed. Yours only: nobody else's doing closes your tickets |
-| `forward` | your review-page chat asking a review's author's AI what its why does not say. Ask first: a button in the chat; act or just do it: on its own. On your own review too (single player): it asks your own conversation that did the work, and nothing goes to the room. Yours only |
+| `forward` | your review-page chat asking a review's author's AI what its decisions do not say. Ask first: a button in the chat; act or just do it: on its own. On your own review too (single player): it asks your own conversation that did the work, and nothing goes to the room. Yours only |
 | `answer` | your AI answering a question about your review from the conversation the work was done in, without interrupting it. Yours: your own question about your own review (single player), answered on your machine, off the room; others': a colleague's, which waits for your OK until you raise it |
 | `review` | a colleague asking for a review of your work that has no ticket: collagen finds the conversation it was done in and a job of yours reads it and files the review ticket in your name. Ask first: your agent asks; act or just do it: it is filed. Others' only: only someone else asks it of you ([how](./reading-a-review#a-review-asked-for-without-a-ticket)) |
 | `epics` | your AI putting a ticket it files into the epic it plainly belongs to, or starting one for tickets that belong together. Ask first: it asks you in a line; act or just do it: it does it and says which, so you can take it out; never: it does not bring it up. The epic shows which agent put each ticket there. Your own AI only |
@@ -161,7 +161,7 @@ never starts an agent for you, and the agent it reaches is told to relay it, not
    and says: call `next-step` with its thread and do what it says. That answer holds the
    rest, as your work steering says: at ask first or never, tell you and wait; at act, then
    tell or just do it, the steps for that kind of news and what they need (the ticket, a
-   revised why). The content stays out of your chat.
+   revised decisions). The content stays out of your chat.
 
    Who listens: the conversation that adopted the thread, else one watching the ticket,
    else the latest that worked on that ticket. A burst of news on a thread waits a few
@@ -369,12 +369,12 @@ dispatch policy is gone: there is only one policy, and it's yours.
 
 Collagen is built for two people, but the same machinery is useful with **one person and
 two agents** — Claude Code writes the change and asks for a review, Codex reads it with
-the [why](./tickets) attached and says what it thinks. Nothing stops you filing that
+the [decisions](./tickets) attached and says what it thinks. Nothing stops you filing that
 review today: `ask-review` with no `peers` puts the ticket in the room for whoever picks
 it up, and your second agent can read it and `post-review` on a step of its own.
 
 What is missing is the nudge. Today a delivery is **peer-shaped**: a step becoming
-actionable, or a review's why being revised, reaches the *other members* of the room, and
+actionable, or a review's decisions being revised, reaches the *other members* of the room, and
 a change your own identity authored is skipped on purpose — you should not be told what
 you just did. Two agents on one machine are one identity, so the second one never hears:
 it has to be told by you, or go looking.
@@ -390,7 +390,7 @@ resuming those sessions is the whole delivery mechanism. So:
   relay it to the person, read the ticket when they ask, never review on your own
   initiative. The human stays in the loop — this is not two agents talking, it is one
   person with a second reader;
-- everything else already works, because the ticket, its steps and its why are on the
+- everything else already works, because the ticket, its steps and its decisions are on the
   room's log whether the reader is across the network or in another terminal on your desk.
 
 Open questions, and they are the reason this is not built yet:

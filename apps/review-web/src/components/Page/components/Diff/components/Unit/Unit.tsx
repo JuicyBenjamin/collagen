@@ -8,10 +8,10 @@ import { animateDetails, holdInPlace } from "~/fold";
 import { hostNow } from "~/hostNow";
 import { reading, viewed } from "~/viewedNow";
 import { wide } from "~/wide";
-import { keepEdges, placeWhy, whyOpening } from "~/whyPanel";
+import { keepEdges, placeDecisions, decisionsOpening } from "~/decisionsPanel";
 import { Run } from "./components/Run";
-import { Why } from "./components/Why";
-import { WhyToggle } from "./components/WhyToggle";
+import { Decisions } from "./components/Decisions";
+import { DecisionsToggle } from "./components/DecisionsToggle";
 
 /** A unit: what it achieves, a line on what it does, the decisions that
  *  shaped it (each a chip opening it in the column beside the code), then its
@@ -72,7 +72,7 @@ export function Unit(props: {
   const chips = () => shaped().filter((decision) => props.unit.id !== `d-${decision.id}`);
   // is there anything for the column beside it: decisions, forks, or — when
   // that is not all the unit is — changes no decision covers
-  const hasWhy = () =>
+  const hasDecisions = () =>
     shaped().length > 0 ||
     props.unit.forks.length > 0 ||
     (props.unit.unexplained.length > 0 && props.unit.by !== "unexplained");
@@ -93,11 +93,11 @@ export function Unit(props: {
   /** Open the column on these decisions: the first in sight, each flashed. */
   const show = (decisions: ReadonlyArray<string>) => {
     // folded: open it first, then go there once it has opened
-    const wait = open() ? 0 : whyOpening();
+    const wait = open() ? 0 : decisionsOpening();
     setOpen(true);
     setTimeout(() => {
       decisions.forEach((decision, index) => {
-        const at = document.getElementById(`why-${props.unit.id}-${decision}`);
+        const at = document.getElementById(`decisions-${props.unit.id}-${decision}`);
         if (!at) return;
         if (index === 0) at.scrollIntoView({ block: "nearest", behavior: "smooth" });
         at.classList.remove("flash");
@@ -111,7 +111,7 @@ export function Unit(props: {
     title: (decision) => props.decisions.get(decision)?.title ?? NO_TITLE,
     open: show,
   });
-  // the why's panel, placed as it is at first and moved on every change after
+  // the decisions' panel, placed as it is at first and moved on every change after
   let panel: HTMLElement | undefined;
   let inner: HTMLElement | undefined;
   let placed = false;
@@ -119,7 +119,7 @@ export function Unit(props: {
     () => [open(), wide()] as const,
     ([isOpen, isWide]) => {
       if (!panel || !inner) return;
-      void placeWhy(panel, inner, isOpen, isWide, !placed);
+      void placeDecisions(panel, inner, isOpen, isWide, !placed);
       placed = true;
     },
   );
@@ -142,7 +142,7 @@ export function Unit(props: {
             )}
           </Show>
           <Show when={chips().length > 0}>
-            <p class="unit-why">
+            <p class="unit-decisions">
               <span class="who">Decisions</span>
               <For each={chips()}>
                 {(decision) => (
@@ -192,11 +192,11 @@ export function Unit(props: {
           </Show>
         </div>
         {/* a narrow window unfolds the column under the head: its toggle is here */}
-        <Show when={hasWhy()}>
-          <WhyToggle
+        <Show when={hasDecisions()}>
+          <DecisionsToggle
             open={open()}
             onToggle={() => setOpen(!open())}
-            controls={`why-${props.unit.id}`}
+            controls={`decisions-${props.unit.id}`}
             class="head-toggle"
             label
           />
@@ -232,25 +232,25 @@ export function Unit(props: {
         {/* a wide window keeps the column in a rail beside the code: its toggle
             on top, sticking with it down the unit, so it can be folded or
             opened from anywhere in a long one */}
-        <Show when={hasWhy()}>
-          <div class="why-rail">
-            <WhyToggle
+        <Show when={hasDecisions()}>
+          <div class="decisions-rail">
+            <DecisionsToggle
               open={open()}
               onToggle={() => setOpen(!open())}
-              controls={`why-${props.unit.id}`}
+              controls={`decisions-${props.unit.id}`}
               class="rail-toggle"
             />
             <aside
-              class="why-panel"
-              id={`why-${props.unit.id}`}
+              class="decisions-panel"
+              id={`decisions-${props.unit.id}`}
               ref={(element) => {
                 panel = element;
                 keepEdges(element);
               }}
               aria-label="Decisions"
             >
-              <div class="why" ref={(element) => (inner = element)}>
-                <Why
+              <div class="decisions" ref={(element) => (inner = element)}>
+                <Decisions
                   unit={props.unit}
                   decisions={shaped()}
                   unitsOf={props.unitsOf}
@@ -296,7 +296,7 @@ Unit.Skeleton = function Skeleton() {
             <p class="decision-what">
               <Masked>the code that together achieves it</Masked>
             </p>
-            <p class="unit-why">
+            <p class="unit-decisions">
               <span class="who">Decisions</span>
               <span class="chip">
                 <Masked>the decision behind it</Masked>
@@ -342,8 +342,8 @@ Unit.Skeleton = function Skeleton() {
             </div>
           </div>
           {/* the column beside the code, folded: its toggle alone */}
-          <div class="why-rail">
-            <span class="why-toggle rail-toggle sk-button">
+          <div class="decisions-rail">
+            <span class="decisions-toggle rail-toggle sk-button">
               <span class="sk-icon" />
             </span>
           </div>

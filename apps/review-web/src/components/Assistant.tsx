@@ -233,7 +233,7 @@ function Balloon(props: { id: AssistantId }) {
           }
         }}
       />
-      <Show when={chatNow.refused()}>{(why) => <p>{why()}</p>}</Show>
+      <Show when={chatNow.refused()}>{(reason) => <p>{reason()}</p>}</Show>
       <div class="assistant-actions">
         <select
           class="select select-sm assistant-pick"

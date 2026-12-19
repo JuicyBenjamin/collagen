@@ -104,7 +104,7 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
           running: yield* runningIn(roomId),
           awaiting: ((yield* store.get).reviewQuestions ?? [])
             .filter((held) => held.roomId === roomId && held.from !== identity.pubkey && (held.stage === "waiting" || held.stage === "asking"))
-            .map((held) => ({ ticketId: held.ticketId, what: held.whys ? "the missing whys" : "a question about it" })),
+            .map((held) => ({ ticketId: held.ticketId, what: held.whys ? "the missing reasons" : "a question about it" })),
         };
       });
 
@@ -299,14 +299,14 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
           Stream.runDrain,
           Effect.forkScoped,
         );
-        // the why behind a review is revised as the work goes on: the readers
+        // the decisions behind a review is revised as the work goes on: the readers
         // hear it, or they are reviewing a ticket that no longer exists
         let prevReviews: Map<string, string> | null = null;
         yield* SubscriptionRef.changes(room.reviews).pipe(
           Stream.mapEffect(
             Effect.fnUntraced(function* (all) {
               const prev = prevReviews;
-              prevReviews = new Map(all.map((review) => [review.ticketId, whyOf(review)]));
+              prevReviews = new Map(all.map((review) => [review.ticketId, decisionsOf(review)]));
               const trace = yield* SubscriptionRef.get(room.trace);
               const tickets = yield* SubscriptionRef.get(room.tickets);
               for (const review of reviewChanges(prev, all)) {
@@ -317,8 +317,8 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
                 if (!ticket || !isParticipant(ticket, trace, identity.pubkey)) continue;
                 if (!visibleTo(ticket, tickets, identity.pubkey)) continue; // not shown to us yet
                 const fresh = prev?.has(review.ticketId) !== true;
-                const revision = createHash("sha256").update(`${review.ticketId}\n${whyOf(review)}`).digest("hex").slice(0, 32);
-                yield* notify(myThreadFor(ticket, trace, identity.pubkey, review.author), review.author, review.authorName, ticket, "revised the why", reviewUpdateText(ticket, review, fresh), review.agent, own ? review.conversation : undefined, undefined, `why-${revision}`);
+                const revision = createHash("sha256").update(`${review.ticketId}\n${decisionsOf(review)}`).digest("hex").slice(0, 32);
+                yield* notify(myThreadFor(ticket, trace, identity.pubkey, review.author), review.author, review.authorName, ticket, REVISED_DECISIONS, reviewUpdateText(ticket, review, fresh), review.agent, own ? review.conversation : undefined, undefined, `decisions-${revision}`);
               }
             }),
           ),

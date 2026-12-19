@@ -4,7 +4,7 @@ import { claimReview, emptyReview, mergeReview, ReviewContext, strictlySupersede
 
 const base = emptyReview("t1", "k-alice", "alice");
 
-describe("a review's why, amended as the work goes on", () => {
+describe("a review's decisions, amended as the work goes on", () => {
   it("the first delta fills it in and numbers what it is given", () => {
     const review = mergeReview(
       base,

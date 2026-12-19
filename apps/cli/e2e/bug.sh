@@ -55,7 +55,7 @@ expect "…and the match line says the report matched" "$ABOUT" "the bug report 
 ABOUT4=$(call $B "$SB" review-context "{\"ticketId\":\"$BID\",\"about\":\"blocking\"}")
 expect "…and a word from the score's anchor finds it too: the search is what the reader sees" "$ABOUT4" "the bug report matched"
 NOPE=$(call $B "$SB" review-context "{\"ticketId\":\"$BID\",\"about\":\"zebra\"}")
-expect "asking about a word nowhere in it says so" "$NOPE" "nothing in the why mentions .{0,3}zebra"
+expect "asking about a word nowhere in it says so" "$NOPE" "no decision mentions .{0,3}zebra"
 
 echo "## the report grows a field at a time — what alice leaves out keeps its value"
 AMEND="{\"ticketId\":\"$BID\",\"cause\":{\"what\":\"the planner falls back to a full scan above 10k rows and the request times out\",\"where\":[\"apps/api/src/export.ts:88\",\"apps/api/src/db.ts:12\"]},\"remedy\":\"line\"}"

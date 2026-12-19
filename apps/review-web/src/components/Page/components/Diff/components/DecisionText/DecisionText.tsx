@@ -1,24 +1,24 @@
 import { Show } from "solid-js";
 import { NO_TITLE, type Decision } from "~/data";
 import { assumedNow } from "~/assumedNow";
-import { AssumedMark, AssumedWhy, VerdictMark } from "./components/Assumption";
-import { ToldWhy } from "./components/ToldWhy";
+import { AssumedMark, AssumedReasons, VerdictMark } from "./components/Assumption";
+import { ToldReasons } from "./components/ToldReasons";
 
 /** A decision's own words: its headline, what was done, what guided it,
  *  how the person steered it and what the agent reasoned. Where a heading
  *  already says its headline, a caller composes its parts without it. */
-export function DecisionWhy(props: { decision: Decision }) {
+export function DecisionText(props: { decision: Decision }) {
   return (
     <>
-      <DecisionWhy.Mark decision={props.decision} />
-      <DecisionWhy.Headline decision={props.decision} />
-      <DecisionWhy.Reasons decision={props.decision} />
+      <DecisionText.Mark decision={props.decision} />
+      <DecisionText.Headline decision={props.decision} />
+      <DecisionText.Reasons decision={props.decision} />
     </>
   );
 }
 
 /** Whether it is a guess, and what its author made of one. */
-DecisionWhy.Mark = function Mark(props: { decision: Decision }) {
+DecisionText.Mark = function Mark(props: { decision: Decision }) {
   return (
     <Show
       when={assumedNow.isGuess(props.decision)}
@@ -32,18 +32,18 @@ DecisionWhy.Mark = function Mark(props: { decision: Decision }) {
 };
 
 /** Its title and what was done. */
-DecisionWhy.Headline = function Headline(props: { decision: Decision }) {
+DecisionText.Headline = function Headline(props: { decision: Decision }) {
   return (
     <>
       <p
         class={[
-          "why-title",
+          "decisions-title",
           { untitled: !props.decision.title, wrong: props.decision.verdict === "wrong" },
         ]}
       >
         {props.decision.title ?? NO_TITLE}
       </p>
-      <p class={["why-what", { wrong: props.decision.verdict === "wrong" }]}>
+      <p class={["decisions-what", { wrong: props.decision.verdict === "wrong" }]}>
         {props.decision.what}
       </p>
     </>
@@ -51,7 +51,7 @@ DecisionWhy.Headline = function Headline(props: { decision: Decision }) {
 };
 
 /** What guided it, the person's words and the agent's — or, on a guess, what it rests on. */
-DecisionWhy.Reasons = function Reasons(props: { decision: Decision }) {
+DecisionText.Reasons = function Reasons(props: { decision: Decision }) {
   return (
     <>
       <Show
@@ -61,21 +61,21 @@ DecisionWhy.Reasons = function Reasons(props: { decision: Decision }) {
             {/* a reason read from the author's AI, answering a reader's question: said so, not taken for their word */}
             <Show when={props.decision.basis}>
               {(basis) => (
-                <div class="why-part">
+                <div class="decisions-part">
                   <p class="who">Read from their AI</p>
                   <p class="quote">{basis()}</p>
                 </div>
               )}
             </Show>
-            <ToldWhy decision={props.decision} />
+            <ToldReasons decision={props.decision} />
           </>
         }
       >
-        <AssumedWhy decision={props.decision} />
+        <AssumedReasons decision={props.decision} />
       </Show>
       <Show when={props.decision.guess}>
         {(guess) => (
-          <div class="why-part guessed">
+          <div class="decisions-part guessed">
             <p class="who">The AI had guessed</p>
             <p>
               {guess().what}

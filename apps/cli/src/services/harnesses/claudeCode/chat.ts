@@ -6,7 +6,7 @@ import { doingOf, json, rec, stringOf } from "../../ChatAdapters";
 const CLAUDE_TOOLS = ["Read", "Grep", "Glob", "Bash(git show:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git blame:*)"];
 
 // Claude: stream-json with partial messages — a delta per few words. MCP
-// inline and strict, as on a nudge, but only the reads: the why of the
+// inline and strict, as on a nudge, but only the reads: the decisions of the
 // review (review-context) and the tickets.
 export const claudeChat: ChatAdapter = {
   cmd: "claude",

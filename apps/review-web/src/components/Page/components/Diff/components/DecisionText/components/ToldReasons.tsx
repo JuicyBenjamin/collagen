@@ -2,8 +2,8 @@ import { Markdown } from "~/components/Markdown";
 import { For, Show } from "solid-js";
 import type { Decision } from "~/data";
 
-/** A told decision's why: what guided the agent, the person's words and the agent's reasons. */
-export function ToldWhy(props: { decision: Decision }) {
+/** A told decision's reasons: what guided the agent, the person's words and the agent's reasons. */
+export function ToldReasons(props: { decision: Decision }) {
   return (
     <>
       {/* what told the agent to do it this way: right beside its code, so a
@@ -24,18 +24,18 @@ export function ToldWhy(props: { decision: Decision }) {
         )}
       </Show>
       <Show when={props.decision.userWhy}>
-        {(why) => (
-          <div class="why-part">
+        {(reason) => (
+          <div class="decisions-part">
             <p class="who">The person</p>
-            <p class="quote">{why()}</p>
+            <p class="quote">{reason()}</p>
           </div>
         )}
       </Show>
       <Show when={props.decision.agentWhy}>
-        {(why) => (
-          <div class="why-part">
+        {(reason) => (
+          <div class="decisions-part">
             <p class="who">The agent</p>
-            <Markdown text={why()} />
+            <Markdown text={reason()} />
           </div>
         )}
       </Show>

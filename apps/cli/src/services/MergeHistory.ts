@@ -3,7 +3,7 @@ import { epicOf, isClosed, ticketName, visibleTo, type Project, type ReviewComme
 import type { MergeEntry, MergeHistory as MergeHistoryData, MergeProjects, ProjectHistory } from "@collagen/review-web/data";
 import { defaultBranchOf, repoWebUrl } from "../lib/gitInfo";
 import { latestMerges, type MergesPage } from "../lib/github";
-import { lineage, reviewedCode, ticketsOfMerges, whyOpen } from "../lib/mergeTickets";
+import { lineage, reviewedCode, ticketsOfMerges, decisionsOpen } from "../lib/mergeTickets";
 import { inProjectOrder, projectOrderOf } from "../lib/projectOrder";
 import { IdentityService } from "./Identity";
 import { hostOf, type HostCliMissing, type HostMerge, type HostRefused, type RepoHost } from "./RepoHost";
@@ -136,7 +136,7 @@ export class MergeHistory extends Context.Service<MergeHistory>()("cli/MergeHist
       });
 
     return {
-      /** A project's latest `want` merges, read from its host (ask-why). */
+      /** A project's latest `want` merges, read from its host (code-decisions). */
       projectMerges,
       /** The merges tab's open project: its merges, read when its tab is
        *  opened, again as the reader scrolls on (more), and from scratch on
@@ -187,7 +187,7 @@ export class MergeHistory extends Context.Service<MergeHistory>()("cli/MergeHist
           const me = identity.pubkey;
           const tickets = yield* SubscriptionRef.get(room.tickets);
           const reviews = yield* SubscriptionRef.get(room.reviews);
-          const why = new Map(reviews.map((review) => [review.ticketId, review] as const));
+          const reviewOf = new Map(reviews.map((review) => [review.ticketId, review] as const));
           const comments = yield* SubscriptionRef.get(room.comments);
           const name = (yield* SubscriptionRef.get(room.meta)).name;
           const nameFor = yield* namesIn(room, me);
@@ -209,7 +209,7 @@ export class MergeHistory extends Context.Service<MergeHistory>()("cli/MergeHist
               mine: ticket.createdBy === me,
               closed: isClosed(ticket),
               kind: ticket.kind,
-              decisions: (whyOpen(ticket, me) ? (why.get(ticket.id)?.decisions ?? []) : []).map((decision) => ({
+              decisions: (decisionsOpen(ticket, me) ? (reviewOf.get(ticket.id)?.decisions ?? []) : []).map((decision) => ({
                 title: decision.title ?? decision.what,
                 what: decision.what,
                 ...(decision.userWhy ? { userWhy: decision.userWhy } : {}),

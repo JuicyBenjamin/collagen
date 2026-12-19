@@ -18,7 +18,7 @@ export function File(props: { file: TestFile; kind: CaseKind; hunks: ReadonlyMap
     }
     return [...byDescribe];
   });
-  const why = () => props.file.decisions.map((id) => props.decisions.get(id)).filter((decision): decision is Decision => decision !== undefined);
+  const decisions = () => props.file.decisions.map((id) => props.decisions.get(id)).filter((decision): decision is Decision => decision !== undefined);
   const other = () => props.file.other.map((id) => props.hunks.get(id)).filter((hunk): hunk is HunkData => hunk !== undefined);
   const [otherOpen, setOtherOpen] = createSignal(false);
   return (
@@ -26,12 +26,12 @@ export function File(props: { file: TestFile; kind: CaseKind; hunks: ReadonlyMap
       <h2 class="tests-file-name">
         <code>{props.file.file}</code>
       </h2>
-      <Show when={why().length > 0 || props.file.forks.length > 0}>
-        <div class="tests-why">
-          <For each={why()}>
+      <Show when={decisions().length > 0 || props.file.forks.length > 0}>
+        <div class="tests-decisions">
+          <For each={decisions()}>
             {(decision) => (
               <p>
-                <span class={["why-title", { untitled: !decision.title }]}>{decision.title ?? NO_TITLE}</span> — {decision.what}
+                <span class={["decisions-title", { untitled: !decision.title }]}>{decision.title ?? NO_TITLE}</span> — {decision.what}
               </p>
             )}
           </For>

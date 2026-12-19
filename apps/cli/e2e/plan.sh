@@ -58,8 +58,8 @@ AMEND="{\"ticketId\":\"$PID\",\"goal\":\"stream the export, paged by cursor\",\"
 J4="$AMEND"  # built first: bash 3.2 mangles \" nested in "$( )"
 R4=$(call $A "$SA" ask-plan "$J4")
 expect "alice revises the same ticket" "$R4" "plan ticket updated"
-expect "…and the ticket itself moved, not only the why: the goal is the revised one" "$(rows $A "$SA" "$PID")" "goal: .{0,3}stream the export, paged by cursor"
-wait_until "bob is told the plan moved" "revised the why" bash -c "cat '$OUT/bob.log'"
+expect "…and the ticket itself moved, not only the decisions: the goal is the revised one" "$(rows $A "$SA" "$PID")" "goal: .{0,3}stream the export, paged by cursor"
+wait_until "bob is told the plan moved" "revised the decisions" bash -c "cat '$OUT/bob.log'"
 J5="{\"ticketId\":\"$PID\",\"findings\":\"cursor paging — yes\"}"  # built first: bash 3.2 mangles \" nested in "$( )"
 R5=$(call $B "$SB" post-review "$J5")
 expect "bob agrees now" "$R5" "your take is on"
@@ -88,9 +88,9 @@ IID=$(echo "$R6" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 IROWS=$(rows $A "$SA" "$IID")
 expect "…with nobody named, the work made no step for anyone" "$(echo "$IROWS" | grep -c 'work-')" "^0$"
 expect "…only the author's own address step" "$IROWS" "address,alice,address"
-# one line: the why is multi-line text, and the check spans its rows
+# one line: the decisions are multi-line text, and the check spans its rows
 OUTLINE=$(call $A "$SA" review-context "{\"ticketId\":\"$IID\"}" | tr '\n' ' ')
-expect "…the work is an outline on the why, with the suggested owner, binding on nobody" "$OUTLINE" "outline.*schedule.*a cron job for the export.*bob"
+expect "…the work is an outline on the decisions, with the suggested owner, binding on nobody" "$OUTLINE" "outline.*schedule.*a cron job for the export.*bob"
 NOTHOUGHT='{"project":"sandbox","goal":"x","decisions":[],"forks":[]}'
 J7="$NOTHOUGHT"
 expect "an idea still needs one thought behind it" "$(call $A "$SA" propose "$J7")" "failed: pass at least one decision"
@@ -125,12 +125,12 @@ expect "two outline items that would share an id are refused, not collapsed" "$(
 REWORK="{\"ticketId\":\"$QID\",\"decisions\":[{\"title\":\"The button enqueues a\",\"what\":\"the button enqueues a job; the file comes by mail\",\"userWhy\":\"bob is right that the export is too slow for a request\"}],\"retireWork\":[\"build\"],\"work\":[{\"id\":\"enqueue\",\"intent\":\"build\",\"description\":\"the button, enqueuing an export job\"},{\"id\":\"mail\",\"intent\":\"build\",\"description\":\"the mailer that sends the finished file\",\"owner\":\"bob\"}],\"whenClosed\":\"\"}"
 REVISED=$(call $A "$SA" propose "$REWORK")
 expect "the proposal is revised, not re-filed" "$REVISED" "proposal ticket updated"
-QWHY=$(call $A "$SA" review-context "{\"ticketId\":\"$QID\"}")
-expect "the withdrawn item is gone from the outline: intent, not history" "$(echo "$QWHY" | grep -c 'the button and the download')" "^0$"
-expect "the new item stands on its own id, same intent notwithstanding" "$QWHY" "enqueue,build,.{0,3}the button, enqueuing an export job"
-expect "…and so does the second, with its suggested owner" "$QWHY" "mail,build,the mailer that sends the finished file,bob"
+QDECISIONS=$(call $A "$SA" review-context "{\"ticketId\":\"$QID\"}")
+expect "the withdrawn item is gone from the outline: intent, not history" "$(echo "$QDECISIONS" | grep -c 'the button and the download')" "^0$"
+expect "the new item stands on its own id, same intent notwithstanding" "$QDECISIONS" "enqueue,build,.{0,3}the button, enqueuing an export job"
+expect "…and so does the second, with its suggested owner" "$QDECISIONS" "mail,build,the mailer that sends the finished file,bob"
 ABOUTBOB=$(call $A "$SA" review-context "{\"ticketId\":\"$QID\",\"about\":\"bob\"}")
-expect "asking the why about bob finds the outline item he is suggested for" "$ABOUTBOB" "mail,build,the mailer that sends the finished file,bob"
+expect "asking the decisions about bob finds the outline item he is suggested for" "$ABOUTBOB" "mail,build,the mailer that sends the finished file,bob"
 expect "…and the match count says so" "$ABOUTBOB" "1 of 2 outline items"
 QROWS2=$(rows $A "$SA" "$QID")
 expect "still no step was made from any of it" "$(echo "$QROWS2" | grep -c 'work-')" "^0$"

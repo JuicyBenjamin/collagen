@@ -54,10 +54,10 @@ export const KINDS: Record<TicketKind, KindInfo> = {
     agent: "a symptom: your user's own diagnosis first, posted with post-review; review-context then opens the reporter's cause, importance, suggestion and remedy",
   },
   review: {
-    what: "code that exists, with the why behind it",
+    what: "code that exists, with the decisions behind it",
     asks: "read the change against its reasons; approve it, or ask for changes",
     closes: "its author — once they have acted on the reviews",
-    agent: "code under review, with its why: your user's review goes on it with post-review; review-context reads the why when they ask",
+    agent: "code under review, with its decisions: your user's review goes on it with post-review; review-context reads the decisions when they ask",
   },
   task: {
     what: "agreed work: a goal, and steps someone owns or anyone may take",

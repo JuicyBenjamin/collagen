@@ -20,7 +20,7 @@ interface Line {
   readonly color: string;
 }
 
-/** The why, as lines: the change in the author's words, then every decision
+/** The decisions, as lines: the change in the author's words, then every decision
  *  with how their person steered it and what their agent reasoned, then every
  *  fork in the road with the file:line it produced. */
 const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArray<Line> => {
@@ -61,7 +61,7 @@ const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArra
   return out;
 };
 
-/** The why behind a review ticket, in full: read it, then say what you think
+/** The decisions behind a review ticket, in full: read it, then say what you think
  *  of the reasons — not only of the code. Scrolls; ← / esc go back. */
 export function ReviewPage({ ticketId }: { ticketId: string }) {
   const { width } = useTerminalDimensions();
@@ -92,7 +92,7 @@ export function ReviewPage({ ticketId }: { ticketId: string }) {
   if (!review) {
     return (
       <text fg={theme.dim} marginTop={1}>
-        {ticket ? `"${ticket.goal}" is not a review ticket — no why came with it` : `ticket ${ticketId.slice(0, 8)} is not in this room`} — esc goes back
+        {ticket ? `"${ticket.goal}" is not a review ticket — no decisions came with it` : `ticket ${ticketId.slice(0, 8)} is not in this room`} — esc goes back
       </text>
     );
   }
@@ -124,7 +124,7 @@ export function ReviewPage({ ticketId }: { ticketId: string }) {
         {(focused) => (
           <>
             <text truncate wrapMode="none" flexShrink={0}>
-              <span fg={focused ? theme.accent : theme.fg}>why</span>
+              <span fg={focused ? theme.accent : theme.fg}>decisions</span>
               <span fg={theme.dim}>
                 {" "}· {review.decisions.length} decision{review.decisions.length === 1 ? "" : "s"} · {review.forks.length} fork
                 {review.forks.length === 1 ? "" : "s"}

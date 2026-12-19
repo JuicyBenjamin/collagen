@@ -112,7 +112,7 @@ export function Verdict(props: { verdict: VerdictValue; onDone: () => void }) {
         {(stranded) => <p class="host-note left">{stranded() === 1 ? "1 pending comment sits" : `${stranded()} pending comments sit`} on lines this diff no longer shows — listed at the top of the page, to delete.</p>}
       </Show>
       <Held comments={held()} />
-      <Show when={said()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+      <Show when={said()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
       <div class="composer-actions">
         <Show when={count() > 0}>
           <button type="button" class="btn btn-sm btn-soft btn-error discard" onClick={() => void hostNow.unpend(null)} title="Take every pending comment out of the review — said nowhere">

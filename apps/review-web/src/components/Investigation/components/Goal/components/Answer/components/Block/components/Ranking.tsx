@@ -17,7 +17,7 @@ export function Ranking(props: { options: ReadonlyArray<{ readonly name: string;
             <span class="inv-number">{index() + 1}</span>
             <span class={["badge badge-sm badge-soft inv-mark", FIT[option.fit].badge]}>{FIT[option.fit].word}</span>
             <strong>{option.name}</strong>
-            <span class="inv-why">{option.why}</span>
+            <span class="inv-reason">{option.why}</span>
           </li>
         )}
       </For>

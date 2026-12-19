@@ -3,7 +3,7 @@ import { NO_TITLE, type CommentSpot } from "~/data";
 import { assumedNow } from "~/assumedNow";
 import { hostNow } from "~/hostNow";
 import { Fold } from "~/components/Fold";
-import { DecisionWhy } from "../../../../../DecisionWhy";
+import { DecisionText } from "../../../../../DecisionText";
 import { Fork } from "../../../../../Fork";
 import type { Point as PointData } from "../../points";
 import { Branch } from "./components/Branch";
@@ -73,8 +73,8 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
                 {(decision) => (
                   <>
                     {/* its title and what was done head the point already */}
-                    <DecisionWhy.Mark decision={decision()} />
-                    <DecisionWhy.Reasons decision={decision()} />
+                    <DecisionText.Mark decision={decision()} />
+                    <DecisionText.Reasons decision={decision()} />
                   </>
                 )}
               </Show>

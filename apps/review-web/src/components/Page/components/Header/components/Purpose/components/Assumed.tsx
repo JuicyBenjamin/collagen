@@ -3,7 +3,7 @@ import type { ReviewPageHead } from "~/data";
 import { Appear } from "~/components/Appear";
 import { assumedNow } from "~/assumedNow";
 
-/** A why guessed, not told: whose guess it is, and once the code's author
+/** Decisions guessed, not told: whose guess it is, and once the code's author
  *  took it over, how many guesses they confirmed, corrected or called wrong. */
 export function Assumed(props: { head: ReviewPageHead }) {
   // the guesses not answered yet — all of them, until the code's author took it over

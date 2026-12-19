@@ -126,7 +126,7 @@ export function Accept(props: { head: ReviewPageHead; onDone: () => void }) {
           </ul>
         </div>
       </Show>
-      <Show when={said()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+      <Show when={said()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
       <div class="composer-actions">
         {/* what ticking adds, said once something is ticked; Accept in the
             approve button's colour, since it is the same act */}

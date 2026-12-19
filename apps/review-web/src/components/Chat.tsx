@@ -252,7 +252,7 @@ function Panel(props: { placed: (element: HTMLElement) => void }) {
               }
             }}
           />
-          <Show when={chatNow.refused()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+          <Show when={chatNow.refused()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
           <div class="composer-actions">
             <Show
               when={chatNow.answering()}
@@ -327,7 +327,7 @@ function Turn(props: { turn: ChatTurn }) {
       {/* the author cannot answer for now: the reader's own AI, instead of a guess passed off as theirs */}
       <Show when={props.turn.fallback && props.turn.from}>
         <div class="chat-fallback">
-          <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "assume")} title="Your AI's best reading of why, sent to their review's why as a guess for them to settle">
+          <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "assume")} title="Your AI's best reading of the reason, sent to their review's decisions as a guess for them to settle">
             Assume the reason
           </button>
           <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "critique")} title="The same guess, then whether it is good enough: what it asks to change becomes your draft comments">

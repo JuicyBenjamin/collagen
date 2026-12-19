@@ -88,10 +88,10 @@ export interface FilingAsk {
   readonly cause?: "mine" | "others";
 }
 
-/** The collagen tools a filing job may call: the why to read, the ticket to
+/** The collagen tools a filing job may call: the decisions to read, the ticket to
  *  file, and the ask to answer when it cannot. */
 const FILING_TOOLS = ["review-context", "ask-review", "review-request", "job-progress"];
-/** The collagen tools an answering job may call: the why to read, and the
+/** The collagen tools an answering job may call: the decisions to read, and the
  *  question to answer. */
 const ANSWERING_TOOLS = ["review-context", "review-question", "job-progress"];
 /** The collagen tools a guidance pass may call: a note whole, and its verdict. */

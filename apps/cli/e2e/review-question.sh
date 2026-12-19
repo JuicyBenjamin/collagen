@@ -1,9 +1,9 @@
 #!/bin/bash
-# A question about a review that its why does not answer: bob reads alice's
+# A question about a review that its decisions do not answer: bob reads alice's
 # review and asks her AI (ask-author). Her collagen finds the conversation she
 # did the work in (a Claude Code session log on her machine), an answering
 # job — a stand-in `claude` (fake-claude.mjs) — reads a copy of it and answers
-# with review-question; the answer reaches bob and goes onto the review's why,
+# with review-question; the answer reaches bob and goes onto the review's decisions,
 # marked as read from her AI. Covers her steering not chosen (nothing runs),
 # just do it (answered on its own), and a question that finds a flaw: with
 # her work steering at just do it, it is handed to the conversation that
@@ -50,7 +50,7 @@ pair() { call "$1" "$2" pending-threads '{}' | grep -oE '[0-9a-f]{16}' | head -1
 said() { local t; t=$(pair "$1" "$2"); [ -n "$t" ] && call "$1" "$2" get-messages "{\"threadId\":\"$t\"}" | python3 -c 'import sys; print(sys.stdin.read().replace("\\n", "\n"))'; }
 BOBSAW="$OUT/bob.saw"; : > "$BOBSAW"
 bob_saw() { said $B "$SB" >> "$BOBSAW"; cat "$BOBSAW"; }
-why() { call $A "$SA" review-context "{\"ticketId\":\"$TICKET\"}"; }
+decisions() { call $A "$SA" review-context "{\"ticketId\":\"$TICKET\"}"; }
 
 # what the review waits on, as bob's page gets it over its socket: a job alice shares while it runs, or her hands
 next() {
@@ -72,12 +72,12 @@ QID=$(call $A "$SA" review-question '{}' | grep -oE "$UUID" | head -1)
 expect "alice's collagen keeps it, waiting" "$(call $A "$SA" review-question '{}')" "Why double inside thing\(\).*waiting"
 expect "…and no job ran" "$(cat "$OUT/claude.calls" 2>/dev/null | grep -c -- '-p')" "^0$"
 
-echo "## while it waits, bob's AI guesses why: it goes on her why as a guess"
+echo "## while it waits, bob's AI guesses the reason: it goes on her decisions as a guess"
 GUESSED=$(call $B "$SB" guess-reason "{\"ticketId\":\"$TICKET\",\"questionId\":\"$QID\",\"what\":\"doubled in thing() so the dashboard is right\",\"basis\":\"thing.js changed, nothing else\",\"confidence\":\"medium\"}")
 echo "  (guess: ${GUESSED:0:300})"
-expect "bob sends his AI's guess" "$GUESSED" "goes on alice's review's why as a guess"
-wait_until "her why has it, marked as bob's AI's assumption" "bob's AI assumes this, as alice could not answer" why
-expect "…with how sure it is" "$(why)" "doubled in thing\(\) so the dashboard is right"
+expect "bob sends his AI's guess" "$GUESSED" "goes on alice's review's decisions as a guess"
+wait_until "her decisions have it, marked as bob's AI's assumption" "bob's AI assumes this, as alice could not answer" decisions
+expect "…with how sure it is" "$(decisions)" "doubled in thing\(\) so the dashboard is right"
 
 echo "## just do it: her AI answers from the conversation the work was done in"
 call $A "$SA" set-steering '{"kind":"answer","whose":"others","level":"auto"}' > /dev/null
@@ -86,7 +86,7 @@ echo "  (yes: ${YES:0:300})"
 wait_until "bob's page sees alice's AI answering, and how far it is" '"who":"alice".*"kind":"answering","step":1,"of":2,"doing":"reading the conversation"' next
 expect "her yes runs it now" "$YES" "is reading|will read"
 wait_until "bob gets the answer, from the conversation" "alice's AI answered.*|Double inside thing\(\), not in the dashboard" bob_saw
-wait_until "her AI's answer settles bob's guess: corrected, the real reason in its place" "corrected.*the export reads thing\(\) too|the export reads thing\(\) too.*corrected" why
+wait_until "her AI's answer settles bob's guess: corrected, the real reason in its place" "corrected.*the export reads thing\(\) too|the export reads thing\(\) too.*corrected" decisions
 expect "…and her conversation was only read, never written" "$(tail -1 "$PROJECTS/-alice-sandbox/$SESSION.jsonl")" "Edited thing.js"
 
 echo "## a question that finds a flaw: with her work steering at just do it, the conversation that built it fixes it"
@@ -99,7 +99,7 @@ echo "## single player: alice asks about her own review; the conversation that d
 call $A "$SA" set-steering '{"kind":"answer","whose":"mine","level":"auto"}' > /dev/null
 OWNSAID=$(call $A "$SA" ask-author "{\"ticketId\":\"$TICKET\",\"question\":\"Is thing() the right place, asked alone?\"}")
 expect "her own review: the conversation that did the work is asked" "$OWNSAID" "asked the conversation that did the work"
-wait_until "…and its answer goes on her why, read from her AI" "Is thing\(\) the right place, asked alone" why
+wait_until "…and its answer goes on her decisions, read from her AI" "Is thing\(\) the right place, asked alone" decisions
 expect "…nothing of it reached bob" "$(bob_saw | grep -c 'asked alone')" "^0$"
 
 kill_all

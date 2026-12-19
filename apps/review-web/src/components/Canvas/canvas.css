@@ -631,7 +631,7 @@ button.canvas-proposal-star:hover {
     scale 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.canvas .canvas-sticker-actions button[data-why] {
+.canvas .canvas-sticker-actions button[data-note] {
   --degree: 125deg;
 }
 

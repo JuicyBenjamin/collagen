@@ -10,7 +10,7 @@ import { run, stream } from "./server/backend";
 // its server are not. Nothing else goes between the page and the instance.
 
 /** The review without its diff — a call of its own, so the page stands on
- *  the why while the code is still being read. */
+ *  the decisions while the code is still being read. */
 export const reviewHead = GET(async (ticketId: string): Promise<ReviewPageHead | null> => {
   "use server";
   return run((backend) => backend.head(ticketId));
@@ -239,8 +239,8 @@ export const forwardQuestion = async (ticketId: string, turnId: string): Promise
   return run((backend) => backend.forward(ticketId, turnId));
 };
 
-/** In the author's place: the reader's AI assumes why (or assumes and
- *  critiques it), its guess sent to the author's why, its critique drafted. */
+/** In the author's place: the reader's AI assumes the reason (or assumes and
+ *  critiques it), its guess sent to the author's decisions, its critique drafted. */
 export const answerInstead = async (ticketId: string, turnId: string, mode: "assume" | "critique"): Promise<ChatAsked> => {
   "use server";
   return run((backend) => backend.instead(ticketId, turnId, mode));

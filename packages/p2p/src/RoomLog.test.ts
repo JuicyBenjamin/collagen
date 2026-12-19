@@ -114,11 +114,11 @@ describe("RoomLog", () => {
     });
   });
 
-  it("our own why that a build could not read and evicted comes back, the newest of it, once", async () => {
+  it("our own decisions that a build could not read and evicted comes back, the newest of it, once", async () => {
     await withLog(async (log) => {
-      const why = { ticketId: "t1", author: "k-alice", authorName: "alice", summary: "streams the export", decisions: [{ id: "d1", what: "stream the rows", where: ["src/export.ts"] }], forks: [], ts: 1 };
-      await Effect.runPromise(log.append({ op: "review", review: why }));
-      await Effect.runPromise(log.append({ op: "review", review: { ...why, summary: "streams the export, paged", ts: 2 } }));
+      const filed = { ticketId: "t1", author: "k-alice", authorName: "alice", summary: "streams the export", decisions: [{ id: "d1", what: "stream the rows", where: ["src/export.ts"] }], forks: [], ts: 1 };
+      await Effect.runPromise(log.append({ op: "review", review: filed }));
+      await Effect.runPromise(log.append({ op: "review", review: { ...filed, summary: "streams the export, paged", ts: 2 } }));
       // a build that could not read them took the row off the room
       await Effect.runPromise(log.append({ op: "evict", keys: ["review/t1"], protocol: "8", reason: "test", ts: 3 }));
       expect((await Effect.runPromise(log.read)).reviews).toHaveLength(0);
@@ -197,7 +197,7 @@ describe("RoomLog", () => {
 
   it("a review is one record per ticket, and an amendment with a later ts replaces it", async () => {
     await withLog(async (log) => {
-      const why = {
+      const filed = {
         ticketId: "t1",
         author: "k-alice",
         authorName: "alice",
@@ -209,11 +209,11 @@ describe("RoomLog", () => {
         forks: [{ id: "f1", at: "src/components/Logo/Logo.tsx:87", chose: "setInterval at 30 fps", instead: "the Timeline animator", why: "no dependency, testable", by: "agent" as const }],
         ts: 10,
       };
-      await Effect.runPromise(log.append({ op: "review", review: why }));
+      await Effect.runPromise(log.append({ op: "review", review: filed }));
       // an older amendment is ignored; a later one wins
-      await Effect.runPromise(log.append({ op: "review", review: { ...why, summary: "stale", ts: 5 } }));
-      await Effect.runPromise(log.append({ op: "review", review: { ...why, summary: "the opening animation, revised", ts: 20 } }));
-      await Effect.runPromise(log.append({ op: "review", review: { ...why, ticketId: "t2", summary: "another", ts: 1 } }));
+      await Effect.runPromise(log.append({ op: "review", review: { ...filed, summary: "stale", ts: 5 } }));
+      await Effect.runPromise(log.append({ op: "review", review: { ...filed, summary: "the opening animation, revised", ts: 20 } }));
+      await Effect.runPromise(log.append({ op: "review", review: { ...filed, ticketId: "t2", summary: "another", ts: 1 } }));
       const view = await Effect.runPromise(log.read);
       expect(view.reviews.map((review) => [review.ticketId, review.summary])).toEqual([
         ["t1", "the opening animation, revised"],

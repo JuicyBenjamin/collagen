@@ -1,7 +1,7 @@
 #!/bin/bash
 # The review page: a review read by intent, not by filename. alice's project
 # is a real git repo with a branch off main; she asks for a review with the
-# why pointing at the lines it produced. The instance serves /room/<room>/ticket/<ticket>:
+# decisions pointing at the lines they produced. The instance serves /room/<room>/ticket/<ticket>:
 # the diff from her own clone (git diff main...branch), each hunk under the
 # decision whose `where` claims it, a fork beside the hunk it sits in, and
 # the hunk no decision claims under "not explained". Loopback only, and a
@@ -70,7 +70,7 @@ sfn_live() {
   ' "$ORIGIN" "$1" "$2" "${3:-4}"
 }
 
-echo "## the page's data: the diff from the clone, in units, the why beside them"
+echo "## the page's data: the diff from the clone, in units, the decisions beside them"
 wait_until "the review's data is served" "\"units\"" sfn reviewData "[\"$TICKET\"]"
 DATA=$(sfn reviewData "[\"$TICKET\"]")
 expect "a decision carries what guided it to the page" "$DATA" '"guidedBy":\["CLAUDE.md"\]'
@@ -171,7 +171,7 @@ wait_until "the stream is open, the review's state first" "^1$" grep -c "^value:
 D3='{"title":"The export streams in","what":"the export streams in pages","userWhy":"she asked for it","where":["docs/streaming.md"]}'
 AMEND="{\"ticketId\":\"$TICKET\",\"decisions\":[$D3]}"
 call $A "$SA" ask-review "$AMEND" > /dev/null
-wait_until "revising the why moves it" "^2$" grep -c "^value:" "$EV"
+wait_until "revising the decisions move it" "^2$" grep -c "^value:" "$EV"
 expect "a decision on code no unit covers is not lost: it shows outside the units" "$(sfn reviewData "[\"$TICKET\"]" | python3 -c 'import json,sys; print("outside", " ".join(json.load(sys.stdin)["grouped"]["outside"]))')" "^outside .*d3"
 BEFORE=$(grep -c "^value:" "$EV")
 # the commit a reader would have viewed src/use.ts at, before the next push
