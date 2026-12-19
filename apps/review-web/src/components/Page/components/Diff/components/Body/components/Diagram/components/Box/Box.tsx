@@ -3,7 +3,7 @@ import { Toggle } from "@ui-sdk/solid/toggle";
 import type { PictureBox } from "~/picture";
 import { Thumbnail } from "./components/Thumbnail";
 
-/** A decision or fork in the road as one box of the diagram: its canvas
+/** A decision or fork as one box of the diagram: its canvas
  *  spot on top where it has one, its title as the toggle that picks it, and
  *  what was done. A click anywhere on it picks it. */
 export function Box(props: { box: PictureBox; chosen: boolean; onPick: () => void }) {

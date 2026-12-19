@@ -66,7 +66,7 @@ export type DesignAt = typeof DesignAt.Type;
 
 /** One decision on a task's log: what a review's decision holds (title,
  *  what, the person's and the agent's reason), and when it was a fork, the
- *  roads not taken and who took the turn. */
+ *  options not taken and who took the turn. */
 export const LoggedDecision = Schema.Struct({
   id: Schema.String,
   /** the step it was made in */
@@ -80,7 +80,7 @@ export const LoggedDecision = Schema.Struct({
   what: Schema.String,
   userReason: Schema.optional(Schema.String),
   agentReason: Schema.optional(Schema.String),
-  /** the roads not taken: present, it is a fork */
+  /** the options not taken: present, it is a fork */
   instead: Schema.optional(Schema.Array(Schema.String)),
   /** who took the turn */
   decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
@@ -190,7 +190,7 @@ export interface WorkDecision {
   readonly what: string;
   readonly userReason?: string;
   readonly agentReason?: string;
-  /** the roads not taken; empty unless it was a fork */
+  /** the options not taken; empty unless it was a fork */
   readonly instead: ReadonlyArray<string>;
   readonly decidedBy?: "user" | "agent";
   /** who made it (pubkey) and when; absent on a decision told at review */

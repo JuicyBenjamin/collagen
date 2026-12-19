@@ -1,12 +1,12 @@
 import type { CommentSpot, Decision, DiffLine, DiffSide, Fork, Hunk, Unit } from "~/data";
 
-// The Decisions tab's order and places: every decision and fork in the road
+// The Decisions tab's order and places: every decision and fork
 // of a review, one point each down a line, and where on the code a
 // reader's fork of it sits — as a comment does, on its lines. Pure: the
 // timeline draws what this says.
 
-/** One point down the line: a decision, or a fork in the road. */
-export type Point = { readonly kind: "decision"; readonly id: string; readonly decision: Decision } | { readonly kind: "road"; readonly id: string; readonly fork: Fork };
+/** One point down the line: a decision, or a fork. */
+export type Point = { readonly kind: "decision"; readonly id: string; readonly decision: Decision } | { readonly kind: "fork"; readonly id: string; readonly fork: Fork };
 
 /** A pointer's file and lines, as a review writes them: `file`, `file:12` or `file:12-20`. */
 const pointed = (pointer: string): { readonly file: string; readonly line?: number } => {
@@ -14,7 +14,7 @@ const pointed = (pointer: string): { readonly file: string; readonly line?: numb
   return match ? { file: match[1]!, line: Number(match[2]) } : { file: pointer };
 };
 
-/** The points in the review's order: each decision, then the forks in the road
+/** The points in the review's order: each decision, then the forks
  *  in a file it points at — each after the first such decision — and last,
  *  the forks no decision shares a file with. */
 export const pointsOf = (decisions: ReadonlyArray<Decision>, forks: ReadonlyArray<Fork>): ReadonlyArray<Point> => {
@@ -26,10 +26,10 @@ export const pointsOf = (decisions: ReadonlyArray<Decision>, forks: ReadonlyArra
     for (const fork of forks) {
       if (placed.has(fork.id) || !files.has(pointed(fork.at).file)) continue;
       placed.add(fork.id);
-      points.push({ kind: "road", id: fork.id, fork });
+      points.push({ kind: "fork", id: fork.id, fork });
     }
   }
-  for (const fork of forks) if (!placed.has(fork.id)) points.push({ kind: "road", id: fork.id, fork });
+  for (const fork of forks) if (!placed.has(fork.id)) points.push({ kind: "fork", id: fork.id, fork });
   return points;
 };
 
@@ -38,7 +38,7 @@ const lineOf = (row: DiffLine): { readonly line: number; readonly side: DiffSide
   row.kind === "-" ? { line: row.old!, side: "LEFT" } : { line: row.new!, side: "RIGHT" };
 
 /** Where a reader's fork of a point sits on the code: a decision's on the
- *  first lines it is marked beside, a fork in the road's on its line — else
+ *  first lines it is marked beside, a fork's on its line — else
  *  on a file of theirs the diff changes; null when the diff has none (a
  *  point outside the diff cannot be forked on its code). */
 export const spotOf = (point: Point, units: ReadonlyArray<Unit>, hunks: ReadonlyMap<string, Hunk>): CommentSpot | null => {

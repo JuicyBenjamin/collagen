@@ -5,7 +5,7 @@ import { Beside } from "./components/Beside";
 import { Box } from "./components/Box";
 import { Shelf } from "./components/Shelf";
 
-/** What the review built: one box per decision or fork in the road with
+/** What the review built: one box per decision or fork with
  *  code in it, in columns, each box right of the boxes whose code it uses,
  *  a line from each of those to it in a lane of its own, ending in an
  *  arrowhead. One box is picked — at first the one with the most lines —

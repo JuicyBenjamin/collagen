@@ -36,7 +36,7 @@ describe("the picture of what a review built", () => {
       { id: "d2", kind: "decision", title: "Pay says the total", what: "The sum", spot: pay, code: [{ file: "pay.ts", lines: [{ from: 3, to: 3 }] }] },
       { id: "d3", kind: "decision", title: "Round to the cent", what: "Cents", code: [{ file: "money.ts", lines: [{ from: 7, to: 9 }] }] },
       { id: "d4", kind: "decision", title: "Logs say less", what: "Less", code: [{ file: "log.ts", lines: [] }] },
-      { id: "f1", kind: "road", title: "How to pay", what: "A button", code: [{ file: "pay.ts", lines: [{ from: 5, to: 5 }] }] },
+      { id: "f1", kind: "fork", title: "How to pay", what: "A button", code: [{ file: "pay.ts", lines: [{ from: 5, to: 5 }] }] },
     ]);
     expect(picture.lines.map((line) => `${line.from}>${line.to}`)).toEqual(["d1>d2", "d1>f1", "d2>d3", "f1>d3", "d4>d3", "d1>d3", "d3>d4"]);
     expect(picture.loose).toEqual([

@@ -285,11 +285,11 @@ const canvasesOfReview = (roomId: string, room: { readonly tickets: Subscription
     return { canvases: reviewCanvasesOf(canvases, roomId, ticket, all, me), designs: decisionDesignsOf(canvases, roomId, ticket, all, review, me), logged: new Map((task ? logOf(task) : []).map((entry) => [entry.id, entry])) };
   });
 
-/** Each fork in the road as its task's log told it: what it was about, and each road not taken on its own. */
-const withRoads = <Item extends { readonly logged?: string }>(forks: ReadonlyArray<Item>, logged: ReadonlyMap<string, LoggedDecision>): ReadonlyArray<Item & { readonly title?: string; readonly roads?: ReadonlyArray<string> }> =>
+/** Each fork as its task's log told it: what it was about, and each option not taken on its own. */
+const withOptions = <Item extends { readonly logged?: string }>(forks: ReadonlyArray<Item>, logged: ReadonlyMap<string, LoggedDecision>): ReadonlyArray<Item & { readonly title?: string; readonly options?: ReadonlyArray<string> }> =>
   forks.map((fork) => {
     const entry = fork.logged === undefined ? undefined : logged.get(fork.logged);
-    return entry?.instead ? { ...fork, title: entry.title, roads: entry.instead } : fork;
+    return entry?.instead ? { ...fork, title: entry.title, options: entry.instead } : fork;
   });
 
 /** Each of a review's decisions or forks with the spot on a canvas its task's log recorded for it. */
@@ -301,7 +301,7 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withRoads(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
   };

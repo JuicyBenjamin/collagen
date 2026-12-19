@@ -85,7 +85,7 @@ expect "…each decision headed by its title" "$(echo "$TEXT" | grep -c 'd1 A lo
 expect "…what was done beneath it" "$(echo "$TEXT" | grep -c 'pure frame functions for the logo')" "^[1-9]"
 expect "…what her agent reasoned" "$(echo "$TEXT" | grep -c 'the agent: a frame is testable')" "^[1-9]"
 expect "…where the decision landed" "$(echo "$TEXT" | grep -c 'src/lib/logoFrame.ts:60')" "^[1-9]"
-expect "…and the fork, with the road not taken" "$(echo "$TEXT" | grep -c 'instead of the Timeline animator')" "^[1-9]"
+expect "…and the fork, with the option not taken" "$(echo "$TEXT" | grep -c 'instead of the Timeline animator')" "^[1-9]"
 expect "…pointing at the code the choice produced" "$(echo "$TEXT" | grep -c 'f1 src/components/Logo/Logo.tsx:87')" "^[1-9]"
 expect "the crumb says decisions, under the ticket's title" "$(echo "$TEXT" | grep -cE 'The logo glides into place.{0,20}decisions')" "^[1-9]"
 expect "← went back to the ticket" "$(echo "$KEYS" | tr ' ' '\n' | tail -3 | tr '\n' ' ')" "ticket-review"

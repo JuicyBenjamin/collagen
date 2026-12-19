@@ -36,7 +36,7 @@ export interface DraftInput {
   readonly detail?: string;
   /** how strongly it asks for a change — a prefix on its words */
   readonly strength?: Strength;
-  /** a fork: the decision or fork in the road it branches off, by id */
+  /** a fork: the decision or fork it branches off, by id */
   readonly forkOf?: string;
 }
 
@@ -58,13 +58,13 @@ const placedAt = <T extends Spot & { readonly commit: string }>(record: T, follo
 /** What following a record needs of it. */
 const toFollow = (record: Spot & { readonly id: string; readonly commit: string }) => ({ id: record.id, commit: record.commit, spot: spotOf(record) });
 
-/** Why a fork cannot branch off what it names: the review has no decision or fork in the road with that id. */
+/** Why a fork cannot branch off what it names: the review has no decision or fork with that id. */
 const forkRefused = (found: Found, forkOf: string | undefined): string | null =>
   forkOf === undefined || found.review.forks.some((fork) => fork.id === forkOf)
     ? null
     : found.review.decisions.some((decision) => decision.id === forkOf)
-      ? `${forkOf} is a decision, not a fork in the road: say what you think of it as a plain comment`
-      : `the review has no fork in the road ${forkOf}`;
+      ? `${forkOf} is a decision, not a fork: say what you think of it as a plain comment`
+      : `the review has no fork ${forkOf}`;
 
 /** Words with nothing in them but, at most, a strength. */
 const saysNothing = (body: string) => readStrength(body).text.trim().length === 0;
@@ -163,7 +163,7 @@ const acceptOnce = Effect.fn("ReviewTalk.accept")(function* (ticketId: string, i
 });
 
 /** A comment the reader wrote on the page, into their review: pending, said
- *  when they finish it — another road at a fork in the road when it
+ *  when they finish it — another option at a fork when it
  *  names one (`forkOf`). */
 export const addToReview = (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null = null) => one(ticketId, addOnce(ticketId, spot, commit, body, forkOf));
 const addOnce = Effect.fn("ReviewTalk.addToReview")(function* (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null) {

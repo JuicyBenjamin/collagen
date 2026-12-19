@@ -60,7 +60,7 @@ export function Body(props: { data: ReviewPageData }) {
   const generated = () => props.data.grouped?.generated ?? [];
   const translations = () => props.data.grouped?.translations ?? [];
   const migrations = () => props.data.grouped?.migrations ?? [];
-  // the Decisions tab's points: every decision and fork in the road
+  // the Decisions tab's points: every decision and fork
   const points = () => props.data.review.decisions.length + props.data.review.forks.length;
   // the files read apart from the code, each in its own tab
   const apart = createMemo(() => (props.data.grouped ? apartFiles(props.data.grouped) : new Map<string, ApartView>()));
@@ -168,7 +168,7 @@ export function Body(props: { data: ReviewPageData }) {
             <For each={props.data.review.decisions} keyed={(decision) => decision.id}>
               {(decision) => <BareDecision decision={decision()} reason={props.data.source.detail} />}
             </For>
-            <Forks title="Forks in the road" forks={props.data.review.forks} />
+            <Forks title="Forks" forks={props.data.review.forks} />
           </>
         }
       >

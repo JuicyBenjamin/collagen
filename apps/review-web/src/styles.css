@@ -137,16 +137,16 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .quote { font-style: italic; }
 .fork strong { color: var(--fg); font-weight: 600; }
 .fork-reason { margin-top: calc(var(--spacing) * 0.5); }
-/* a fork's roads: the taken one carries on down the line on their left, each not taken ends in a stub beside its name */
-.fork-roads { list-style: none; margin: calc(var(--spacing) * 2) 0; padding: 0; border-inline-start: calc(var(--border) * 2) solid var(--viz-1); }
-.fork-road { display: grid; grid-template-columns: calc(var(--spacing) * 6) calc(var(--spacing) * 22) minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); padding-block: calc(var(--spacing) * 1); font-size: var(--text-sm); color: var(--dim); }
-.fork-road .badge { justify-self: start; }
-.fork-road.taken { color: var(--fg); font-weight: 600; }
+/* a fork's options: the taken one carries on down the line on their left, each not taken ends in a stub beside its name */
+.fork-options { list-style: none; margin: calc(var(--spacing) * 2) 0; padding: 0; border-inline-start: calc(var(--border) * 2) solid var(--viz-1); }
+.fork-option { display: grid; grid-template-columns: calc(var(--spacing) * 6) calc(var(--spacing) * 22) minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); padding-block: calc(var(--spacing) * 1); font-size: var(--text-sm); color: var(--dim); }
+.fork-option .badge { justify-self: start; }
+.fork-option.taken { color: var(--fg); font-weight: 600; }
 .fork-stub { display: flex; align-items: center; }
 .fork-stub::before { content: ""; flex: 1; border-top: calc(var(--border) * 2) dashed var(--viz-context); }
 .fork-stub i { width: calc(var(--spacing) * 2); height: calc(var(--spacing) * 2); border-radius: 50%; border: calc(var(--border) * 2) solid var(--viz-context); }
-.fork-road.taken .fork-stub::before { border-top-style: solid; border-color: var(--viz-1); }
-.fork-road.taken .fork-stub i { background: var(--viz-1); border-color: var(--viz-1); }
+.fork-option.taken .fork-stub::before { border-top-style: solid; border-color: var(--viz-1); }
+.fork-option.taken .fork-stub i { background: var(--viz-1); border-color: var(--viz-1); }
 .stale { font-size: var(--text-xs); color: var(--warn); }
 
 /* the code */
@@ -985,8 +985,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    Charts take the page's own colours (its palette tokens), and a chart's
    colour always stands for something its legend or axis names */
 .audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); }
-/* the audit's charts, the review's diagram and a fork's roads */
-:where(.audit, .code-diagram, .fork-roads) {
+/* the audit's charts, the review's diagram and a fork's options */
+:where(.audit, .code-diagram, .fork-options) {
   /* the charts' own colours, checked for colour blindness on both surfaces:
      four categorical slots used in this order, one blue ramp for how much,
      and a quiet grey for what is only context */
@@ -1240,7 +1240,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .fold-panel:is([data-starting-style], [data-ending-style]) { height: 0; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fold-chevron, .fold-panel { transition: none; } }
 
-/* The Decisions tab: every decision and fork in the road down DaisyUI's
+/* The Decisions tab: every decision and fork down DaisyUI's
    timeline, the readers' forks a timeline of their own under the point they
    branch off. Placement only; DaisyUI draws the line. */
 .decision-timeline { margin-top: calc(var(--spacing) * 10); padding: 0; }
@@ -1250,7 +1250,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .decision-timeline > li, .point-forks > li { --timeline-col-start: 0; }
 .point-title { color: var(--fg); font-weight: 600; font-size: var(--text-base); text-align: start; }
 .point-mark { width: calc(var(--spacing) * 5); height: calc(var(--spacing) * 5); color: var(--dim); fill: currentColor; }
-.point-mark.road { fill: none; }
+.point-mark.fork { fill: none; }
 .decision-point.wrong .point-head, .decision-point.wrong .point-what { text-decoration: line-through; text-decoration-color: var(--sign-del); }
 /* as wide as its column, not its words: a decision's design drawn inside it is sized to it */
 .point-body { justify-self: stretch; min-width: 0; padding-bottom: calc(var(--spacing) * 6); }

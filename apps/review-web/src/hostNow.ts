@@ -237,7 +237,7 @@ export const hostNow = {
     const at = spot(file, side, line);
     return pendingNow().filter((draft) => onLine(draft, at));
   },
-  /** The readers' forks of one decision or fork in the road, by its id: said
+  /** The readers' forks of one decision or fork, by its id: said
    *  in the room, pending in the reader's review, and drafted by their AI. */
   forksOf: (id: string): { readonly said: ReadonlyArray<LineComment>; readonly pending: ReadonlyArray<DraftView>; readonly drafts: ReadonlyArray<DraftView> } => ({
     said: saidNow().filter((comment) => comment.forkOf === id),

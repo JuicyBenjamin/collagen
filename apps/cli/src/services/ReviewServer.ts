@@ -70,7 +70,7 @@ const spotRead = (spot: unknown): CommentSpot | null => {
 /** A comment the page sends: its place, words and commit, checked. */
 const commentOk = (ticketId: unknown, body: unknown, commit: unknown): boolean => ticketIdOk(ticketId as string) && bodyOk(body) && commitOk(commit as string);
 /** Drafts named by id — or null, all of them. */
-/** A decision's or a fork in the road's id, as a review names them — or none. */
+/** A decision's or a fork's id, as a review names them — or none. */
 const forkOfOk = (forkOf: unknown): forkOf is string | null => forkOf === null || (typeof forkOf === "string" && /^[\w-]{1,64}$/.test(forkOf));
 const idsOk = (ids: unknown): ids is ReadonlyArray<string> | null => ids === null || (Array.isArray(ids) && ids.length <= 500 && ids.every((id) => typeof id === "string" && /^[0-9a-f-]{1,64}$/.test(id)));
 /** A draft's words as the reader edited them, by its id. */

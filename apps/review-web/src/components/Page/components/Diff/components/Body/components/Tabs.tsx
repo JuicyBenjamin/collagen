@@ -26,7 +26,7 @@ export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyA
       </Show>
       <Show when={props.decisions > 0}>
         <TabsTab class="tab" value="decisions">
-          {/* the decisions and the forks in the road, one point each */}
+          {/* the decisions and the forks, one point each */}
           Decisions <span class="tab-count">{props.decisions}</span>
         </TabsTab>
       </Show>

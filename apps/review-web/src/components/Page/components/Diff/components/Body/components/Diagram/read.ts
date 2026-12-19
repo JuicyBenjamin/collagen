@@ -31,7 +31,7 @@ export const readCode = (file: string) => {
   });
 };
 
-/** The Decisions tab, at a decision or fork in the road. */
+/** The Decisions tab, at a decision or fork. */
 export const readDecision = (id: string) => {
   showTab("decisions");
   requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`point-${id}`)?.scrollIntoView({ block: "center", behavior: "instant" })));

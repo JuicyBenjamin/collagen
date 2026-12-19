@@ -4,41 +4,41 @@ import type { Fork as ForkData } from "~/data";
 import { assumedNow } from "~/assumedNow";
 import { Design } from "./Design";
 
-/** A fork in the road: the roads it had — the one taken, then each not
+/** A fork: the options it had — the one taken, then each not
  *  taken — why, and whose call; or, on a review built from assumptions, a
  *  turn the AI thinks was taken and what that rests on; and the spot on a
  *  canvas it was about. Its parts stand alone too: the timeline shows the
- *  roads at once and the reason on a click. */
+ *  options at once and the reason on a click. */
 export function Fork(props: { fork: ForkData }) {
   return (
     <div class={["fork", { assumed: assumedNow.isGuess(props.fork), wrong: props.fork.verdict === "wrong" }]} title={props.fork.at}>
       <p class="who">{props.fork.title ?? "Fork"}</p>
-      <Fork.Roads fork={props.fork} />
+      <Fork.Options fork={props.fork} />
       <Fork.Reason fork={props.fork} />
     </div>
   );
 }
 
-/** The roads a fork had: the one taken first, carrying on, and each not
+/** The options a fork had: the one taken first, carrying on, and each not
  *  taken ending beside its name. */
-Fork.Roads = function Roads(props: { fork: ForkData }) {
+Fork.Options = function Options(props: { fork: ForkData }) {
   return (
-    <ul class="fork-roads">
-      <li class="fork-road taken">
+    <ul class="fork-options">
+      <li class="fork-option taken">
         <span class="fork-stub" aria-hidden="true">
           <i />
         </span>
         <span class="badge badge-sm badge-soft badge-success">Taken</span>
         <span>{props.fork.chose}</span>
       </li>
-      <For each={props.fork.roads ?? [props.fork.instead]}>
-        {(road) => (
-          <li class="fork-road">
+      <For each={props.fork.options ?? [props.fork.instead]}>
+        {(option) => (
+          <li class="fork-option">
             <span class="fork-stub" aria-hidden="true">
               <i />
             </span>
             <span class="badge badge-sm badge-ghost">Not taken</span>
-            <span>{road}</span>
+            <span>{option}</span>
           </li>
         )}
       </For>
@@ -58,7 +58,7 @@ const whose = (fork: ForkData): string =>
           ? "Agent's call"
           : "";
 
-/** Why the road was taken and whose call it was — or that it is assumed,
+/** Why the option was taken and whose call it was — or that it is assumed,
  *  what it rests on, and what the AI had guessed — and its canvas spot. */
 Fork.Reason = function Reason(props: { fork: ForkData }) {
   return (

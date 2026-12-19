@@ -11,7 +11,7 @@ export function Branch(props: { by: string; comment: { readonly body: string; re
     <li class="point-fork" ref={(element) => props.grows && enter(element)}>
       <hr />
       <div class="timeline-middle">
-        <svg class="point-mark road" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+        <svg class="point-mark fork" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
           <path d="M6 3v12a6 6 0 0 0 6 6h6M18 21l-3-3M18 21l-3 3" />
         </svg>
       </div>

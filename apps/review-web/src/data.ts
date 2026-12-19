@@ -74,7 +74,7 @@ export interface Assumed {
   readonly sources: ReadonlyArray<string>;
 }
 
-/** A fork in the road: chosen over what, why, whose call. */
+/** A fork: chosen over what, why, whose call. */
 export interface Fork {
   readonly id: string;
   readonly at: string;
@@ -82,8 +82,8 @@ export interface Fork {
   readonly title?: string;
   readonly chose: string;
   readonly instead: string;
-  /** the roads not taken, each, when its task's log named them one by one */
-  readonly roads?: ReadonlyArray<string>;
+  /** the options not taken, each, when its task's log named them one by one */
+  readonly options?: ReadonlyArray<string>;
   readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;
@@ -709,7 +709,7 @@ export type LineComment = CommentSpot & {
   readonly detail?: string;
   /** a reply: the id of the comment it answers, in the same thread */
   readonly replyTo?: string;
-  /** a fork: the decision or fork in the road it branches off, by id */
+  /** a fork: the decision or fork it branches off, by id */
   readonly forkOf?: string;
 };
 
@@ -751,7 +751,7 @@ export type DraftView = CommentSpot & {
   readonly detail?: string;
   /** pending: accepted from the reader's AI */
   readonly drafted?: true;
-  /** a fork: the decision or fork in the road it branches off, by id */
+  /** a fork: the decision or fork it branches off, by id */
   readonly forkOf?: string;
   /** pending: on the pull request already — a finish that stopped before the
    *  room had it; finishing again tells the room */

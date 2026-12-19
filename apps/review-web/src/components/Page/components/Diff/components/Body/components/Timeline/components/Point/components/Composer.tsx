@@ -3,7 +3,7 @@ import type { CommentSpot } from "~/data";
 import { hostNow } from "~/hostNow";
 import { Fold } from "~/components/Fold";
 
-/** The reader's road at a fork in the road: the one that was better, and
+/** The reader's option at a fork: the one that was better, and
  *  why, into their review — on the fork's lines, said with the rest when
  *  they finish it. The box keeps its words until it is taken, and says the
  *  reason if refused. */
@@ -29,7 +29,7 @@ export function Composer(props: { spot: CommentSpot; forkOf: string }) {
   };
   return (
     <Fold class="point-fork-new" open={open()} onOpenChange={setOpen}>
-      <Fold.Trigger>Another road was better</Fold.Trigger>
+      <Fold.Trigger>Disagree</Fold.Trigger>
       <Fold.Panel>
         <form
           class="point-composer"
@@ -41,7 +41,7 @@ export function Composer(props: { spot: CommentSpot; forkOf: string }) {
           <textarea
             class="textarea"
             rows={2}
-            placeholder="Which road, and why?"
+            placeholder="Which option, and why?"
             value={body()}
             ref={(element) => requestAnimationFrame(() => open() && element.focus({ preventScroll: true }))}
             onInput={(event) => setBody(event.currentTarget.value)}

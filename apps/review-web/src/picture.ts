@@ -1,7 +1,7 @@
 import { NO_TITLE, type Decision, type DesignSpot, type Fork, type Link } from "./data";
 
 // What a review built, as the Diagram tab draws it and review-progress reads
-// it: one box per decision or fork in the road with code in the diff — its
+// it: one box per decision or fork with code in the diff — its
 // canvas spot on top when it has one — laid out in columns, each box one
 // column right of the boxes whose code its code uses, and a line from each
 // of those to it. The code files no box holds are not drawn: they are listed
@@ -14,11 +14,11 @@ export interface CodeSpan {
   readonly lines: ReadonlyArray<{ readonly from: number; readonly to: number }>;
 }
 
-/** A decision, or a fork in the road, as a box: what it is called, what was done, its spot and its code. */
+/** A decision, or a fork, as a box: what it is called, what was done, its spot and its code. */
 export interface PictureBox {
   /** its id in the review */
   readonly id: string;
-  readonly kind: "decision" | "road";
+  readonly kind: "decision" | "fork";
   readonly title: string;
   readonly what: string;
   readonly spot?: DesignSpot;
@@ -39,7 +39,7 @@ export interface LooseFolder {
 }
 
 export interface Picture {
-  /** in the review's order: its decisions, then its forks in the road */
+  /** in the review's order: its decisions, then its forks */
   readonly boxes: ReadonlyArray<PictureBox>;
   readonly lines: ReadonlyArray<PictureLine>;
   /** the most files first */
@@ -66,12 +66,12 @@ const folderOf = (file: string) => file.slice(0, Math.max(0, file.lastIndexOf("/
 /** The picture of a review: `links` between its code files, its decisions
  *  and forks with their spots, and `files`, the code files of its diff. A
  *  fork is called by its title where its task's log gave one, else by the
- *  road it took. */
+ *  option it took. */
 export const pictureOf = (links: ReadonlyArray<Link>, decisions: ReadonlyArray<Decision>, forks: ReadonlyArray<Fork>, files: ReadonlySet<string>): Picture => {
   const visible = (spot: Decision["design"]) => (spot && !spot.hidden ? { spot } : {});
   const boxes: ReadonlyArray<PictureBox> = [
     ...decisions.map((decision) => ({ id: decision.id, kind: "decision" as const, title: decision.title ?? NO_TITLE, what: decision.what, ...visible(decision.design), code: codeOf(decision.where, files) })),
-    ...forks.map((fork) => ({ id: fork.id, kind: "road" as const, title: fork.title ?? fork.chose, what: fork.chose, ...visible(fork.design), code: codeOf([fork.at], files) })),
+    ...forks.map((fork) => ({ id: fork.id, kind: "fork" as const, title: fork.title ?? fork.chose, what: fork.chose, ...visible(fork.design), code: codeOf([fork.at], files) })),
   ].filter((box) => box.code.length > 0);
   // each file in the boxes that hold its code
   const owners = new Map<string, Array<string>>();

@@ -22,7 +22,7 @@ interface Line {
 
 /** The decisions, as lines: the change in the author's words, then every decision
  *  with how their person steered it and what their agent reasoned, then every
- *  fork in the road with the file:line it produced. */
+ *  fork with the file:line it produced. */
 const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArray<Line> => {
   const out: Line[] = [];
   const para = (text: string, color: string, indent: string) => {
@@ -49,7 +49,7 @@ const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArra
   }
 
   out.push({ text: "", color: theme.dim });
-  out.push({ text: `  forks in the road · ${review.forks.length}`, color: theme.fg });
+  out.push({ text: `  forks · ${review.forks.length}`, color: theme.fg });
   if (review.forks.length === 0) out.push({ text: "    none — the work had no real alternatives", color: theme.dim });
   for (const fork of review.forks) {
     out.push({ text: "", color: theme.dim });
