@@ -2,12 +2,13 @@ import { For, Show } from "solid-js";
 import type { ReviewPageHead } from "~/data";
 import { Arrives } from "~/components/Arrives";
 import { Masked } from "~/components/Masked";
+import { Agent } from "./components/Agent";
 
 /** Where the review is: its branch into its base, who it is by, and its
  *  links (the pull request, the comparison). */
 export function Meta(props: { head: ReviewPageHead }) {
   // which of the author's agents wrote it, when one did
-  const via = () => (props.head.review.agent ? ` via ${props.head.review.agent}` : "");
+  const byAgent = () => <Show when={props.head.review.agent}>{(agent) => <> <Agent agent={agent()} /></>}</Show>;
   return (
     <Arrives skeleton={Meta.Skeleton}>
       <p class="meta">
@@ -18,10 +19,10 @@ export function Meta(props: { head: ReviewPageHead }) {
             </>
           )}
         </Show>
-        <Show when={props.head.review.assumed} fallback={<>by {props.head.review.authorName}{via()}</>}>
+        <Show when={props.head.review.assumed} fallback={<>by {props.head.review.authorName}{byAgent()}</>}>
           {(assumed) => (
             <Show when={props.head.review.claimed} fallback={<>by {assumed().author}</>}>
-              <>by {props.head.review.authorName}{via()}</>
+              <>by {props.head.review.authorName}{byAgent()}</>
             </Show>
           )}
         </Show>

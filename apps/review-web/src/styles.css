@@ -277,6 +277,14 @@ section.unexplained h2 { color: var(--warn); }
 
 .note { margin-top: calc(var(--spacing) * 16); padding-top: calc(var(--spacing) * 4); border-top: var(--border) solid var(--line); color: var(--faint); font-size: var(--text-sm); display: grid; gap: calc(var(--spacing) * 1); }
 
+/* marks with their words on hover (Tip): ui-sdk's tooltip in DaisyUI's tooltip colours */
+.icon .icon-unlit { opacity: 0.3; }
+.tip-trigger { display: inline-flex; gap: calc(var(--spacing) * 0.5); vertical-align: calc(var(--spacing) * -0.75); color: var(--dim); border-radius: var(--radius-selector); }
+.tip-trigger:hover, .tip-trigger:focus-visible { color: var(--fg); }
+.tip { margin: 0; border: 0; display: grid; justify-items: start; max-width: calc(var(--spacing) * 80); padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2); background: var(--color-neutral); color: var(--color-neutral-content); border-radius: var(--radius-field); font-size: var(--text-sm); line-height: 1.25; transform-origin: var(--transform-origin); transition: opacity 0.15s ease-out, scale 0.15s ease-out; }
+.tip:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: 0.95; }
+.tip[data-instant] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .tip { transition: opacity 0.15s ease-out; } .tip:is([data-starting-style], [data-ending-style]) { scale: 1; } }
 /* type hints and peeks (any language a server reads) */
 td.t.asks.on-word { cursor: pointer; }
 ::highlight(word) { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: calc(var(--spacing) * 0.75); }

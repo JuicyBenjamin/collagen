@@ -9,7 +9,7 @@ import { claudeCode } from "../services/harnesses/claudeCode";
 import { claudeCall } from "../services/harnesses/claudeCode/call";
 import { codex } from "../services/harnesses/codex";
 import { codexCall } from "../services/harnesses/codex/call";
-import { actingWith, actedBy, agentLabel, agentName, modelName, via } from "./agents";
+import { actingWith, actedBy, agentLabel, agentName, agentOfLabel, modelName, via } from "./agents";
 
 const HARNESSES = [claudeCode, codex];
 const acting = actingWith(HARNESSES);
@@ -67,6 +67,13 @@ describe("which agent is acting", () => {
     expect(agentLabel("Claude Code", { model: "claude-opus-5-5", effort: "high" })).toBe("Claude Code (Opus 5.5, high effort)");
     expect(agentLabel("Codex", { model: "gpt-6.1-sol" })).toBe("Codex (GPT-6.1-sol)");
     expect(agentLabel("Codex", null)).toBe("Codex");
+  });
+
+  it("a stored label comes apart into the harness, model and effort it was made from", () => {
+    expect(agentOfLabel("Claude Code (Opus 5.5, high effort)")).toEqual({ harness: "Claude Code", model: "Opus 5.5", effort: "high" });
+    expect(agentOfLabel("Codex (GPT-6.1-sol)")).toEqual({ harness: "Codex", model: "GPT-6.1-sol" });
+    expect(agentOfLabel("Claude Code (xhigh effort)")).toEqual({ harness: "Claude Code", effort: "xhigh" });
+    expect(agentOfLabel("Codex")).toEqual({ harness: "Codex" });
   });
 
   it("outside a tool call nobody is acting for the person", async () => {
