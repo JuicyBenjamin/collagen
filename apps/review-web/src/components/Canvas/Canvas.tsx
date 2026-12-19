@@ -14,7 +14,7 @@ import { People, type Person } from "./components/People";
 import { StickerGhost, Stickers, type Placed } from "./components/Stickers";
 import { Note } from "./components/Note";
 import { Tools, type CanvasTool } from "./components/Tools";
-import { elementUnder } from "./page";
+import { elementUnder } from "~/canvasPage";
 import { joinCanvas } from "./room";
 import "./canvas.css";
 

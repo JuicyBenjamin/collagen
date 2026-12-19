@@ -1,7 +1,7 @@
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { DEVICES, SCREEN_HEAD, versionOf, type Box, type DesignPart, type Screen as ScreenData, type ScreenMeasure, type ScreenStage } from "~/canvasData";
-import { labelOf, measurePage, nameOf, pageOf } from "../page";
+import { labelOf, measurePage, nameOf, pageOf } from "~/canvasPage";
 
 // One screen of a proposal's flow: its name above, the device around it,
 // and the page filling the device's viewport, in a frame of its own. A page

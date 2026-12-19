@@ -4,7 +4,7 @@
 // sides cannot drift. Plain types, no runtime: nothing here is bundled into
 // the cli.
 
-import type { StickerKind } from "./canvasData";
+import type { DesignPart, Screen, StickerKind } from "./canvasData";
 
 export interface DiffLine {
   readonly kind: "+" | "-" | " ";
@@ -445,6 +445,17 @@ export interface DesignPicked {
   readonly dislikes: number;
   /** each sticker on it that says something: a comment, or a like or dislike with its reason */
   readonly said: ReadonlyArray<{ readonly kind: StickerKind; readonly note: string; readonly by: string; readonly screen?: string }>;
+  /** the proposals it was built on, the first made first: how it landed */
+  readonly from: ReadonlyArray<{ readonly label: string; readonly title: string; readonly path: string }>;
+  /** set when its maker posted a take on the ticket: the design they
+   *  propose, drawn as the canvas draws it */
+  readonly proposed?: DesignDrawn;
+}
+
+/** A proposal's screens in flow order, with the parts they use, to draw. */
+export interface DesignDrawn {
+  readonly screens: ReadonlyArray<Pick<Screen, "id" | "name" | "device" | "theme" | "html" | "css">>;
+  readonly parts: ReadonlyArray<DesignPart>;
 }
 
 export interface ReviewPageData extends ReviewPageHead {
