@@ -19,6 +19,10 @@ import { IdentityService } from "./Identity";
 import { MergeHistory } from "./MergeHistory";
 import { PullRequests } from "./PullRequests";
 import { answerQuestion, investigationView } from "./InvestigationView";
+import { finalSettersOf, setFinal } from "../lib/canvasFinal";
+
+/** A canvas's id, as Canvases makes them. */
+const canvasIdOk = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/.test(id);
 import { auditView } from "./AuditView";
 import { Jobs } from "./Jobs";
 import { closeParent, closeReview, mergeView, parentsView, setMerge, takeReview } from "./ReviewFinish";
@@ -208,6 +212,8 @@ const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly ch
     close: (ticketId, outcome) => (ticketIdOk(ticketId) && (outcome === "done" || outcome === "dropped") ? on(closeReview(ticketId, outcome)) : Effect.succeed(bad)),
     pulls: (roomId, project, fresh) => (ticketIdOk(roomId) && projectNameOk(project) && typeof fresh === "boolean" ? on(openPulls.page(roomId, project, fresh)) : Effect.succeed(null)),
     merges: (roomId, project, shown, fresh) => (ticketIdOk(roomId) && projectNameOk(project) && mergesShownOk(shown) && typeof fresh === "boolean" ? on(history.page(roomId, project, shown, fresh)) : Effect.succeed(null)),
+    setFinal: (canvasId, row) => (canvasIdOk(canvasId) && (row === null || (typeof row === "string" && row.length <= 40)) ? on(setFinal(canvasId, row)) : Effect.succeed("failed: bad request")),
+    finalSetters: (canvasId) => (canvasIdOk(canvasId) ? finalSettersOf(canvasId).pipe(Stream.provideContext(context)) : Stream.succeed<ReadonlyArray<string>>([])),
     answerQuestion: (ticketId, questionId, answer) =>
       ticketIdOk(ticketId) && typeof questionId === "string" && /^[\w-]{1,64}$/.test(questionId) && (answer === "yes" || answer === "no") ? on(answerQuestion(ticketId, questionId, answer)) : Effect.succeed(bad),
     audit: (roomId, days) => auditView(roomId, days, definitions).pipe(Stream.provideContext(context)),
@@ -261,7 +267,7 @@ const handle = (load: Effect.Effect<ServerEntry | null>) => (request: HttpServer
 
 /** What a page asks its live socket for: a stream opened under its own id,
  *  or one it no longer needs. */
-type LiveAsk = { readonly open: string; readonly topic: "changes" | "tool" | "themes" | "settings" | "viewed" | "investigation" | "audit" | "chat" | "next" | "board"; readonly subject: string } | { readonly close: string };
+type LiveAsk = { readonly open: string; readonly topic: "changes" | "tool" | "themes" | "settings" | "viewed" | "investigation" | "audit" | "chat" | "next" | "board" | "final"; readonly subject: string } | { readonly close: string };
 /** An audit's subject, "<roomId>:<days>", read once: a room, and 1 to 365 days. */
 const auditOf = (impl: ReviewBackend["Service"], subject: string): Stream.Stream<unknown> => {
   const [roomId, days] = subject.split(":");
@@ -273,7 +279,7 @@ const liveAskOf = (text: string): LiveAsk | null => {
   try {
     const ask = JSON.parse(text) as Record<string, unknown>;
     if (liveIdOk(ask["close"])) return { close: ask["close"] };
-    if (liveIdOk(ask["open"]) && (ask["topic"] === "changes" || ask["topic"] === "tool" || ask["topic"] === "themes" || ask["topic"] === "settings" || ask["topic"] === "viewed" || ask["topic"] === "chat" || ask["topic"] === "next" || ask["topic"] === "board" || ask["topic"] === "investigation" || ask["topic"] === "audit") && typeof ask["subject"] === "string") return { open: ask["open"], topic: ask["topic"], subject: ask["subject"] };
+    if (liveIdOk(ask["open"]) && (ask["topic"] === "changes" || ask["topic"] === "tool" || ask["topic"] === "themes" || ask["topic"] === "settings" || ask["topic"] === "viewed" || ask["topic"] === "chat" || ask["topic"] === "next" || ask["topic"] === "board" || ask["topic"] === "investigation" || ask["topic"] === "audit" || ask["topic"] === "final") && typeof ask["subject"] === "string") return { open: ask["open"], topic: ask["topic"], subject: ask["subject"] };
   } catch {
     // not one: ignored
   }
@@ -311,7 +317,7 @@ const liveSocket = (impl: ReviewBackend["Service"]) => (request: HttpServerReque
           }
           yield* stop(ask.open);
           const values: Stream.Stream<unknown> =
-            ask.topic === "changes" ? impl.changes(ask.subject) : ask.topic === "chat" ? impl.chat(ask.subject) : ask.topic === "next" ? impl.next(ask.subject) : ask.topic === "board" ? impl.boardChanges(ask.subject) : ask.topic === "investigation" ? impl.investigation(ask.subject) : ask.topic === "audit" ? auditOf(impl, ask.subject) : ask.topic === "themes" ? impl.themes : ask.topic === "settings" ? impl.pageSettings : ask.topic === "viewed" ? impl.viewed(ask.subject) : impl.tool(ask.subject as Parameters<typeof impl.tool>[0]);
+            ask.topic === "changes" ? impl.changes(ask.subject) : ask.topic === "chat" ? impl.chat(ask.subject) : ask.topic === "next" ? impl.next(ask.subject) : ask.topic === "board" ? impl.boardChanges(ask.subject) : ask.topic === "investigation" ? impl.investigation(ask.subject) : ask.topic === "final" ? impl.finalSetters(ask.subject) : ask.topic === "audit" ? auditOf(impl, ask.subject) : ask.topic === "themes" ? impl.themes : ask.topic === "settings" ? impl.pageSettings : ask.topic === "viewed" ? impl.viewed(ask.subject) : impl.tool(ask.subject as Parameters<typeof impl.tool>[0]);
           const fiber = yield* values.pipe(
             Stream.runForEach((value) => write(JSON.stringify({ id: ask.open, value }))),
             // its stream ended: the page is told, to open it again

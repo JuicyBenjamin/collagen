@@ -9,7 +9,12 @@ export type Place =
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
   | { readonly page: "pulls"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
-  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly forTicket?: { readonly title: string; readonly path: string };
+      /** just this row ("B3"), or this frame of it, from the address */
+      readonly at?: { readonly row: string; readonly frame?: string };
+      /** the whole canvas's address, when 'at' shows part of it */
+      readonly whole?: string;
+    };
 
 /** This page's place; null where collagen wrote none (a page opened apart from it). */
 export const place: Place | null = (() => {

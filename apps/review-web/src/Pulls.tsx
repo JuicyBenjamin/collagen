@@ -249,7 +249,7 @@ function State(props: { state: PullState; url: string }) {
 }
 
 /** The collagen tickets a pull request came from, in order, each its kind's
- *  icon and its name, linked to its page; its design last, when it has one. */
+ *  icon and its name, linked to its page; its canvas last, when it has one. */
 function Chain(props: { tickets: ReadonlyArray<PullTicket>; canvas: string | undefined }) {
   return (
     <p class="pulls-chain">
@@ -270,7 +270,7 @@ function Chain(props: { tickets: ReadonlyArray<PullTicket>; canvas: string | und
       </For>
       <Show when={props.canvas}>
         {(href) => (
-          <a class="pulls-design" href={href()} aria-label="Canvas" title="Canvas">
+          <a class="pulls-canvas" href={href()} aria-label="Canvas" title="Canvas">
             <Palette size={14} />
           </a>
         )}

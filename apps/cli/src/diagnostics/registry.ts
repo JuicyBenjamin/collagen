@@ -18,7 +18,7 @@ export interface DiagnosticDeps {
   readonly harnesses: Harnesses["Service"];
   /** The jobs collagen runs the person's AI for. */
   readonly jobs: Jobs["Service"];
-  /** The room's canvases: what tickets were designed on. */
+  /** The room's canvases: what tickets were drawn on. */
   readonly canvases: Canvases["Service"];
   /** The person's local state, as it is now. */
   readonly state: Effect.Effect<LocalState>;

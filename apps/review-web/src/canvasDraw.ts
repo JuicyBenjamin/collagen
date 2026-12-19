@@ -1,26 +1,26 @@
-import { DEVICES, NOTE_MAX, focusAt, nextLabel, whoseOf, type Focus, type DesignPick, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type DesignPart, type Device, type PartMeasure, type Proposal, type Screen, type ScreenMeasure, type ScreenStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
+import { DEVICES, NOTE_MAX, focusAt, nextLabel, whoseOf, type Focus, type Favorite, type Final, outlineOf, partKey, problemsOf, versionOf, type Box, type CanvasAuthor, type CanvasPart, type Device, type PartMeasure, type Row, type Frame, type FrameMeasure, type FrameStage, type Sticker, type StickerElement, type StickerKind } from "./canvasData";
 
 // Drawing on a canvas and reading it back, the same wherever an AI does it:
 // through collagen's MCP tools (cli services/Mcp) or through the canvas
 // page's own tools, which a browser's agent calls over WebMCP
 // (components/Canvas). Each answers with what happened, or what is wrong
-// as text ("no proposal …"), for its caller to pass on.
+// as text ("no row …"), for its caller to pass on.
 
-/** The most screens one proposal's flow holds. */
+/** The most frames one row's flow holds. */
 export const MAX_FLOW = 12;
-/** The longest page a screen may run to, in canvas units. */
+/** The longest page a frame may run to, in canvas units. */
 export const MAX_PAGE = 6000;
-/** The most HTML or CSS one screen or part holds. */
+/** The most HTML or CSS one frame or part holds. */
 export const MAX_SOURCE = 200_000;
 
-/** How a screen is written, for whoever draws one. */
+/** How a frame is written, for whoever draws one. */
 export const DRAW_HOW: ReadonlyArray<string> = [
-  "A screen is HTML and CSS, the way a web page is: 'html' is the page's body, 'css' its own stylesheet. It is drawn in its device's viewport (desktop 1280×800, tablet 834×1112, mobile 390×844); 'height' makes a page longer than that, the fold marked. 'theme' light or dark sets data-theme on <html> and the colour scheme.",
-  "Shared parts: set-part writes a part once (a top bar, a sidebar, a video card, a tab bar), and any screen puts it in with <part name=\"top-bar\"></part>. Attributes on <part> land on a wrapper around it (display: contents), so a part's CSS can vary on them ([data-part=sidebar][selected=history] .history); {{title}} in a part's HTML is the title attribute of the <part> that puts it in, so one card part draws every card (<part name=\"card\" title=\"…\" channel=\"…\"></part>); a <slot></slot> in a part takes what the <part> holds. Every part's CSS applies to every screen on the canvas: a part with only CSS is the canvas's stylesheet. Change a part and every screen using it changes.",
-  "Draw the whole screen the way a designer would: its bars, navigation and real-looking content (names, titles, counts), not a few controls. People can also play it, pressing, typing and scrolling in it the way they would the real page: :hover, :focus, :checked, <details> and fields work, so give what can be pressed its states; no scripts run, nothing loads from the network. Inline SVG for icons; data-ph=\"Building a cabin\" on any box draws a picture placeholder with that label (give it a size or aspect-ratio).",
-  "Small changes: 'edits' on set-screen and set-part, each { find, replace, in?: \"html\" | \"css\" }, where 'find' is text that occurs exactly once, rather than sending it all again.",
-  "A proposal is its maker's: B1, B2 for Benjamin, K1 for Kristian, each person's down a column of their own. To take from someone else's, propose your own on it (basedOn [\"K1\"]) and put data-from=\"K1\" on each element you took from it, so people see where it came from; you change only your own.",
-  "Draw in passes, so people watch it come instead of waiting for all of it: first propose-design with each screen's name and device and no html, which puts up empty, named frames at once; then set-screen one screen at a time with rough: true, its general shapes (the blocks where its bars, navigation, cards and content sit, in their colours, hardly any text), shown blurred; then set-screen it again, or edits, without rough: the detail, and it comes into focus.",
+  "A frame is HTML and CSS, the way a web page is: 'html' is the page's body, 'css' its own stylesheet. It is drawn in its device's viewport (desktop 1280×800, tablet 834×1112, mobile 390×844); 'height' makes a page longer than that, the fold marked. 'theme' light or dark sets data-theme on <html> and the colour scheme.",
+  "Shared parts: set-part writes a part once (a top bar, a sidebar, a video card, a tab bar), and any frame puts it in with <part name=\"top-bar\"></part>. Attributes on <part> land on a wrapper around it (display: contents), so a part's CSS can vary on them ([data-part=sidebar][selected=history] .history); {{title}} in a part's HTML is the title attribute of the <part> that puts it in, so one card part draws every card (<part name=\"card\" title=\"…\" channel=\"…\"></part>); a <slot></slot> in a part takes what the <part> holds. Every part's CSS applies to every frame on the canvas: a part with only CSS is the canvas's stylesheet. Change a part and every frame using it changes.",
+  "Draw the whole frame the way a designer would: its bars, navigation and real-looking content (names, titles, counts), not a few controls. People can also play it, pressing, typing and scrolling in it the way they would the real page: :hover, :focus, :checked, <details> and fields work, so give what can be pressed its states; no scripts run, nothing loads from the network. Inline SVG for icons; data-ph=\"Building a cabin\" on any box draws a picture placeholder with that label (give it a size or aspect-ratio).",
+  "Small changes: 'edits' on set-frame and set-part, each { find, replace, in?: \"html\" | \"css\" }, where 'find' is text that occurs exactly once, rather than sending it all again.",
+  "A row is its maker's: B1, B2 for Benjamin, K1 for Kristian, each person's down a column of their own. To take from someone else's, propose your own on it (basedOn [\"K1\"]) and put data-from=\"K1\" on each element you took from it, so people see where it came from; you change only your own.",
+  "Draw in passes, so people watch it come instead of waiting for all of it: first draw-row with each frame's name and device and no html, which puts up empty, named frames at once; then set-frame one frame at a time with rough: true, its general shapes (the blocks where its bars, navigation, cards and content sit, in their colours, hardly any text), shown blurred; then set-frame it again, or edits, without rough: the detail, and it comes into focus.",
 ];
 
 export interface SourceEdit {
@@ -29,7 +29,7 @@ export interface SourceEdit {
   readonly in?: "html" | "css";
 }
 
-export interface ScreenInput {
+export interface FrameInput {
   readonly name: string;
   readonly device?: Device;
   readonly theme?: "light" | "dark";
@@ -40,17 +40,17 @@ export interface ScreenInput {
   readonly rough?: boolean;
 }
 
-export interface ProposalInput {
+export interface RowInput {
   readonly title: string;
   readonly note?: string;
   readonly basedOn?: ReadonlyArray<string>;
-  readonly screens: ReadonlyArray<ScreenInput>;
+  readonly frames: ReadonlyArray<FrameInput>;
 }
 
-export interface SetScreenInput extends ScreenInput {
-  /** The proposal's label. */
-  readonly proposal: string;
-  /** Its place in the flow, from 0, for a new screen. */
+export interface SetFrameInput extends FrameInput {
+  /** The row's label. */
+  readonly row: string;
+  /** Its place in the flow, from 0, for a new frame. */
   readonly position?: number;
   readonly edits?: ReadonlyArray<SourceEdit>;
 }
@@ -89,14 +89,14 @@ export function editSource(source: { readonly html: string; readonly css: string
   return edited;
 }
 
-/** The parts a screen's HTML puts in, by name. */
+/** The parts a frame's HTML puts in, by name. */
 export function partsUsed(html: string): ReadonlyArray<string> {
   return [...new Set([...html.matchAll(/<part\b[^>]*?\bname\s*=\s*["']?([^"'\s>]+)/gi)].map((match) => partKey(match[1]!)))];
 }
 
-/** Parts a screen puts in that the canvas has not got. */
-/** Whether a screen puts a part in, itself or through another part it puts in. */
-export function usesPart(html: string, name: string, parts: ReadonlyArray<DesignPart>): boolean {
+/** Parts a frame puts in that the canvas has not got. */
+/** Whether a frame puts a part in, itself or through another part it puts in. */
+export function usesPart(html: string, name: string, parts: ReadonlyArray<CanvasPart>): boolean {
   const wanted = partKey(name);
   const seen = new Set<string>();
   const reaches = (source: string): boolean =>
@@ -112,118 +112,118 @@ export function usesPart(html: string, name: string, parts: ReadonlyArray<Design
 
 const FROM = /\bdata-from\s*=\s*["']?([^"'\s>]+)/gi;
 
-/** What a page says it took from other proposals: the labels its data-from name. */
+/** What a page says it took from other rows: the labels its data-from name. */
 export const takenFrom = (html: string): ReadonlyArray<string> => [...new Set([...html.matchAll(FROM)].map((match) => match[1]!))];
 
-/** A data-from naming no proposal: what is wrong with it. */
-function fromProblem(html: string | undefined, proposals: ReadonlyArray<Proposal>): string | null {
-  const unknown = takenFrom(html ?? "").filter((label) => !proposals.some((proposal) => sameName(proposal.label, label)));
-  return unknown.length === 0 ? null : `data-from="${unknown[0]}": no such proposal — there are ${proposals.map((proposal) => proposal.label).join(", ")}`;
+/** A data-from naming no row: what is wrong with it. */
+function fromProblem(html: string | undefined, rows: ReadonlyArray<Row>): string | null {
+  const unknown = takenFrom(html ?? "").filter((label) => !rows.some((row) => sameName(row.label, label)));
+  return unknown.length === 0 ? null : `data-from="${unknown[0]}": no such row — there are ${rows.map((row) => row.label).join(", ")}`;
 }
 
-export const missingParts = (html: string, parts: ReadonlyArray<DesignPart>) => partsUsed(html).filter((name) => !parts.some((part) => partKey(part.name) === name));
+export const missingParts = (html: string, parts: ReadonlyArray<CanvasPart>) => partsUsed(html).filter((name) => !parts.some((part) => partKey(part.name) === name));
 
-const stageOf = (screen: ScreenInput): { stage?: ScreenStage } => (!screen.html?.trim() ? { stage: "outline" } : screen.rough === true ? { stage: "rough" } : {});
+const stageOf = (frame: FrameInput): { stage?: FrameStage } => (!frame.html?.trim() ? { stage: "outline" } : frame.rough === true ? { stage: "rough" } : {});
 const pageHeight = (height: number | undefined) => (height ? { height: Math.min(MAX_PAGE, Math.round(height)) } : {});
 const ownCss = (css: string | undefined) => (css?.trim() ? { css } : {});
 
-/** A new proposal and its screens, ready to put on the canvas. */
-export function draftProposal(input: ProposalInput, existing: ReadonlyArray<Proposal>, by: CanvasAuthor, now: Date): { proposal: Proposal; screens: ReadonlyArray<Screen> } | string {
-  if (!Array.isArray(input.screens) || input.screens.length === 0) return "a proposal needs at least one screen";
-  if (input.screens.length > MAX_FLOW) return `more than ${MAX_FLOW} screens — split the flow over proposals`;
-  for (const [index, screen] of input.screens.entries()) {
-    const problem = sourceProblem(screen.html, "html") ?? sourceProblem(screen.css, "css") ?? (typeof screen.html === "string" ? (twiceNamed(screen.html) ?? fromProblem(screen.html, existing)) : null);
-    if (problem) return `screens[${index}] "${screen.name}": ${problem}`;
+/** A new row and its frames, ready to put on the canvas. */
+export function draftRow(input: RowInput, existing: ReadonlyArray<Row>, by: CanvasAuthor, now: Date): { row: Row; frames: ReadonlyArray<Frame> } | string {
+  if (!Array.isArray(input.frames) || input.frames.length === 0) return "a row needs at least one frame";
+  if (input.frames.length > MAX_FLOW) return `more than ${MAX_FLOW} frames — split the flow over rows`;
+  for (const [index, frame] of input.frames.entries()) {
+    const problem = sourceProblem(frame.html, "html") ?? sourceProblem(frame.css, "css") ?? (typeof frame.html === "string" ? (twiceNamed(frame.html) ?? fromProblem(frame.html, existing)) : null);
+    if (problem) return `frames[${index}] "${frame.name}": ${problem}`;
   }
-  const basedOn: Proposal[] = [];
+  const basedOn: Row[] = [];
   for (const label of input.basedOn ?? []) {
     const found = existing.find((each) => sameName(each.label, label));
-    if (!found) return `no proposal "${label}" — there are ${existing.map((each) => each.label).join(", ") || "none"}`;
+    if (!found) return `no row "${label}" — there are ${existing.map((each) => each.label).join(", ") || "none"}`;
     basedOn.push(found);
   }
-  const proposal: Proposal = {
+  const row: Row = {
     id: crypto.randomUUID(),
     label: nextLabel(existing, by, now.toISOString()),
     title: String(input.title ?? "").trim() || "Untitled",
     ...(input.note?.trim() ? { note: input.note.trim() } : {}),
-    // by id: a label can change when proposals drawn apart meet (canvasView)
+    // by id: a label can change when rows drawn apart meet (canvasView)
     basedOn: basedOn.map((each) => each.id),
     by,
     at: now.toISOString(),
   };
-  const screens: Screen[] = input.screens.map((screen, order) => ({
+  const frames: Frame[] = input.frames.map((frame, order) => ({
     id: crypto.randomUUID(),
-    proposal: proposal.id,
+    row: row.id,
     order,
-    name: String(screen.name ?? "").trim() || `Screen ${order + 1}`,
-    device: screen.device ?? "desktop",
-    ...pageHeight(screen.height),
-    theme: screen.theme ?? "light",
-    // a screen with no html yet is an outline, drawn by set-screen after
-    html: screen.html?.trim() ? screen.html : "",
-    ...stageOf(screen),
-    ...ownCss(screen.css),
+    name: String(frame.name ?? "").trim() || `Frame ${order + 1}`,
+    device: frame.device ?? "desktop",
+    ...pageHeight(frame.height),
+    theme: frame.theme ?? "light",
+    // a frame with no html yet is an outline, drawn by set-frame after
+    html: frame.html?.trim() ? frame.html : "",
+    ...stageOf(frame),
+    ...ownCss(frame.css),
     by,
     at: new Date(now.getTime() + order).toISOString(),
   }));
-  return { proposal, screens };
+  return { row, frames };
 }
 
-/** What drawing a proposal did, and the next step when it is only outlined. */
-export function proposalDone(proposal: Proposal, screens: ReadonlyArray<Screen>): string {
-  const flow = screens.map((screen) => screen.name).join(" → ");
-  const outlined = screens.filter((screen) => screen.stage === "outline");
-  if (outlined.length === 0) return `drew proposal ${proposal.label} "${proposal.title}": ${flow}`;
-  return `${outlined.length === screens.length ? "outlined" : "drew"} proposal ${proposal.label} "${proposal.title}": ${flow}. Next: draw ${outlined.map((screen) => `${proposal.label}/${screen.name}`).join(", ")} one at a time, rough: true for its shapes, then again without rough for the detail`;
+/** What drawing a row did, and the next step when it is only outlined. */
+export function rowDone(row: Row, frames: ReadonlyArray<Frame>): string {
+  const flow = frames.map((frame) => frame.name).join(" → ");
+  const outlined = frames.filter((frame) => frame.stage === "outline");
+  if (outlined.length === 0) return `drew row ${row.label} "${row.title}": ${flow}`;
+  return `${outlined.length === frames.length ? "outlined" : "drew"} row ${row.label} "${row.title}": ${flow}. Next: draw ${outlined.map((frame) => `${row.label}/${frame.name}`).join(", ")} one at a time, rough: true for its shapes, then again without rough for the detail`;
 }
 
-/** The proposals a new one builds on that its person has said nothing
+/** The rows a new one builds on that its person has said nothing
  *  about on the canvas: what they said in the chat belongs there too, where
- *  everyone sees it and the next proposal reads it. Empty when they have. */
-export function unheard(proposal: Proposal, all: ReadonlyArray<Proposal>, stickers: ReadonlyArray<Sticker>, person: string): string {
-  const silent = proposal.basedOn.flatMap((ref) => {
+ *  everyone sees it and the next row reads it. Empty when they have. */
+export function unheard(row: Row, all: ReadonlyArray<Row>, stickers: ReadonlyArray<Sticker>, person: string): string {
+  const silent = row.basedOn.flatMap((ref) => {
     const on = all.find((each) => each.id === ref || each.label === ref);
-    return on !== undefined && !stickers.some((sticker) => sticker.proposal === on.id && sticker.by.name === person) ? [on.label] : [];
+    return on !== undefined && !stickers.some((sticker) => sticker.row === on.id && sticker.by.name === person) ? [on.label] : [];
   });
   if (silent.length === 0) return "";
-  return ` Your user has no stickers on ${silent.join(", ")}: what they said about ${silent.length === 1 ? "it" : "them"} in the chat goes on the canvas too, place-sticker in their words on what it is about (the proposal, a screen or one element on it).`;
+  return ` Your user has no stickers on ${silent.join(", ")}: what they said about ${silent.length === 1 ? "it" : "them"} in the chat goes on the canvas too, place-sticker in their words on what it is about (the row, a frame or one element on it).`;
 }
 
-/** A screen drawn or redrawn on a proposal, and the screens it moves along
+/** A frame drawn or redrawn on a row, and the frames it moves along
  *  the flow to make room for it. */
-export function draftScreen(
-  input: SetScreenInput,
-  proposals: ReadonlyArray<Proposal>,
-  screens: ReadonlyArray<Screen>,
+export function draftFrame(
+  input: SetFrameInput,
+  rows: ReadonlyArray<Row>,
+  frames: ReadonlyArray<Frame>,
   by: CanvasAuthor,
   now: Date,
-): { proposal: Proposal; screen: Screen; moved: ReadonlyArray<Screen>; redrawn: boolean } | string {
-  const proposal = proposals.find((each) => sameName(each.label, String(input.proposal ?? "")));
-  if (!proposal) return `no proposal "${input.proposal}" — there are ${proposals.map((each) => each.label).join(", ") || "none"}`;
-  const whose = whoseOf(proposals);
-  if (whose(proposal.by) !== whose(by)) return `${proposal.label} is ${proposal.by.name}'s: propose your own on it (basedOn ["${proposal.label}"]), with data-from="${proposal.label}" on what you take`;
-  const flow = screens.filter((screen) => screen.proposal === proposal.id);
-  const old = flow.find((screen) => sameName(screen.name, String(input.name ?? "")));
-  if (!old && flow.length >= MAX_FLOW) return `${proposal.label} has ${MAX_FLOW} screens already`;
+): { row: Row; frame: Frame; moved: ReadonlyArray<Frame>; redrawn: boolean } | string {
+  const row = rows.find((each) => sameName(each.label, String(input.row ?? "")));
+  if (!row) return `no row "${input.row}" — there are ${rows.map((each) => each.label).join(", ") || "none"}`;
+  const whose = whoseOf(rows);
+  if (whose(row.by) !== whose(by)) return `${row.label} is ${row.by.name}'s: propose your own on it (basedOn ["${row.label}"]), with data-from="${row.label}" on what you take`;
+  const flow = frames.filter((frame) => frame.row === row.id);
+  const old = flow.find((frame) => sameName(frame.name, String(input.name ?? "")));
+  if (!old && flow.length >= MAX_FLOW) return `${row.label} has ${MAX_FLOW} frames already`;
   const problem = sourceProblem(input.html, "html") ?? sourceProblem(input.css, "css");
   if (problem) return problem;
-  if (!old && (input.edits?.length ?? 0) > 0) return `no screen "${input.name}" on ${proposal.label} to edit — its screens: ${flow.map((each) => each.name).join(", ") || "none"}`;
+  if (!old && (input.edits?.length ?? 0) > 0) return `no frame "${input.name}" on ${row.label} to edit — its frames: ${flow.map((each) => each.name).join(", ") || "none"}`;
   // a rough's CSS is the rough's: new HTML out of it starts its CSS afresh
   const roughOut = old?.stage === "rough" && input.rough !== true && input.html !== undefined;
   const source = { html: input.html ?? old?.html ?? "", css: input.css ?? (roughOut ? "" : (old?.css ?? "")) };
   const edited = editSource(source, input.edits ?? []);
   if (typeof edited === "string") return edited;
-  if (edited.html.trim() === "") return "the screen needs its 'html'";
-  const named = twiceNamed(edited.html) ?? fromProblem(edited.html, proposals);
+  if (edited.html.trim() === "") return "the frame needs its 'html'";
+  const named = twiceNamed(edited.html) ?? fromProblem(edited.html, rows);
   if (named) return named;
   const position = input.position === undefined ? undefined : Math.max(0, Math.min(flow.length, Math.round(input.position)));
-  // a new place in the flow moves the screens from there on along by one
+  // a new place in the flow moves the frames from there on along by one
   const moved = !old && position !== undefined ? flow.filter((each) => each.order >= position).map((each) => ({ ...each, order: each.order + 1 })) : [];
-  const screen: Screen = {
+  const frame: Frame = {
     id: old?.id ?? crypto.randomUUID(),
-    proposal: proposal.id,
+    row: row.id,
     order: old?.order ?? position ?? Math.max(-1, ...flow.map((each) => each.order)) + 1,
-    name: old?.name ?? (String(input.name ?? "").trim() || `Screen ${flow.length + 1}`),
+    name: old?.name ?? (String(input.name ?? "").trim() || `Frame ${flow.length + 1}`),
     device: input.device ?? old?.device ?? "desktop",
     ...pageHeight(input.height ?? old?.height),
     theme: input.theme ?? old?.theme ?? "light",
@@ -233,11 +233,11 @@ export function draftScreen(
     by,
     at: old?.at ?? now.toISOString(),
   };
-  return { proposal, screen, moved, redrawn: old !== undefined };
+  return { row, frame, moved, redrawn: old !== undefined };
 }
 
 /** A shared part written or changed. */
-export function draftPart(input: PartInput, parts: ReadonlyArray<DesignPart>, by: CanvasAuthor, now: Date): { part: DesignPart; changed: boolean } | string {
+export function draftPart(input: PartInput, parts: ReadonlyArray<CanvasPart>, by: CanvasAuthor, now: Date): { part: CanvasPart; changed: boolean } | string {
   const name = String(input.name ?? "").trim();
   if (!/^[a-z][a-z0-9-]*$/i.test(name)) return "a part's name is letters, digits and dashes, starting with a letter (\"top-bar\")";
   const problem = sourceProblem(input.html, "html") ?? sourceProblem(input.css, "css");
@@ -249,7 +249,7 @@ export function draftPart(input: PartInput, parts: ReadonlyArray<DesignPart>, by
   if (!edited.html.trim() && !edited.css.trim()) return "a part needs its 'html', its 'css', or both";
   const named = twiceNamed(edited.html);
   if (named) return named;
-  const part: DesignPart = {
+  const part: CanvasPart = {
     id: old ? (old.id ?? partKey(old.name)) : crypto.randomUUID(),
     name: old?.name ?? name,
     ...(edited.html.trim() ? { html: edited.html } : {}),
@@ -261,59 +261,59 @@ export function draftPart(input: PartInput, parts: ReadonlyArray<DesignPart>, by
   return { part, changed: old !== undefined };
 }
 
-/** The screen a "label/name" reference names ("A/Home"). */
-export function findScreen(ref: string, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>): { proposal: Proposal; screen: Screen } | string {
+/** The frame a "label/name" reference names ("A/Home"). */
+export function findFrame(ref: string, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>): { row: Row; frame: Frame } | string {
   const [label = "", name = ""] = String(ref ?? "")
     .split("/")
     .map((part) => part.trim());
-  const proposal = proposals.find((each) => sameName(each.label, label));
-  const screen = proposal && screens.find((each) => each.proposal === proposal.id && sameName(each.name, name));
-  if (proposal && screen) return { proposal, screen };
-  const first = proposals[0];
-  return `no screen "${ref}" — name it as label/screen, like "${first?.label ?? "A"}/${screens.find((each) => each.proposal === first?.id)?.name ?? "Home"}"`;
+  const row = rows.find((each) => sameName(each.label, label));
+  const frame = row && frames.find((each) => each.row === row.id && sameName(each.name, name));
+  if (row && frame) return { row, frame };
+  const first = rows[0];
+  return `no frame "${ref}" — name it as label/frame, like "${first?.label ?? "A"}/${frames.find((each) => each.row === first?.id)?.name ?? "Home"}"`;
 }
 
-/** Whether a screen's measure is of the version on the canvas now. */
-export const measuredNow = (screen: Screen, parts: ReadonlyArray<DesignPart>, measure: ScreenMeasure | undefined): measure is ScreenMeasure => measure !== undefined && measure.version === versionOf(screen, parts);
+/** Whether a frame's measure is of the version on the canvas now. */
+export const measuredNow = (frame: Frame, parts: ReadonlyArray<CanvasPart>, measure: FrameMeasure | undefined): measure is FrameMeasure => measure !== undefined && measure.version === versionOf(frame, parts);
 
-const missingLine = (screen: Screen, parts: ReadonlyArray<DesignPart>) => {
-  const missing = missingParts(screen.html, parts);
+const missingLine = (frame: Frame, parts: ReadonlyArray<CanvasPart>) => {
+  const missing = missingParts(frame.html, parts);
   return missing.length > 0 ? [`  - puts in ${missing.map((name) => `<part ${name}>`).join(", ")}, which the canvas has not got: set-part writes it`] : [];
 };
 
-/** How a screen came out, as text: its device, what is wrong, then its
- *  landmarks as they were measured; with 'design', what it is written in. */
-export function screenReadback(proposal: Proposal, screen: Screen, parts: ReadonlyArray<DesignPart>, measure: ScreenMeasure | undefined, design: boolean, notMeasured: string): string {
-  const size = DEVICES[screen.device];
-  const head = `${proposal.label} · ${screen.name}: ${screen.device} ${size.width}×${Math.max(size.height, screen.height ?? 0)}${screen.height ? ` (fold at ${size.height})` : ""}, ${screen.theme}${screen.stage === "rough" ? ", rough" : ""}`;
-  if (screen.stage === "outline") return [head, "an outline: set-screen draws it"].join("\n");
-  const source = design ? ["html:", screen.html, ...(screen.css ? ["css:", screen.css] : [])] : [];
-  if (!measuredNow(screen, parts, measure)) return [head, notMeasured, ...missingLine(screen, parts), ...source].join("\n");
-  const problems = [...problemsOf(screen, measure).map((problem) => `  - ${problem}`), ...missingLine(screen, parts)];
-  return [head, ...(problems.length === 0 ? ["fits: nothing squeezed, sticking out, clipped or cut off"] : ["wrong:", ...problems]), "as it came out (width×height @x,y in the screen):", ...outlineOf(measure), ...source].join("\n");
+/** How a frame came out, as text: its device, what is wrong, then its
+ *  landmarks as they were measured; with 'source', what it is written in. */
+export function frameReadback(row: Row, frame: Frame, parts: ReadonlyArray<CanvasPart>, measure: FrameMeasure | undefined, source: boolean, notMeasured: string): string {
+  const size = DEVICES[frame.device];
+  const head = `${row.label} · ${frame.name}: ${frame.device} ${size.width}×${Math.max(size.height, frame.height ?? 0)}${frame.height ? ` (fold at ${size.height})` : ""}, ${frame.theme}${frame.stage === "rough" ? ", rough" : ""}`;
+  if (frame.stage === "outline") return [head, "an outline: set-frame draws it"].join("\n");
+  const written = source ? ["html:", frame.html, ...(frame.css ? ["css:", frame.css] : [])] : [];
+  if (!measuredNow(frame, parts, measure)) return [head, notMeasured, ...missingLine(frame, parts), ...written].join("\n");
+  const problems = [...problemsOf(frame, measure).map((problem) => `  - ${problem}`), ...missingLine(frame, parts)];
+  return [head, ...(problems.length === 0 ? ["fits: nothing squeezed, sticking out, clipped or cut off"] : ["wrong:", ...problems]), "as it came out (width×height @x,y in the frame):", ...outlineOf(measure), ...written].join("\n");
 }
 
-/** A screen's verdict in one line: fits, or what is wrong. */
-export function screenVerdict(proposal: Proposal, screen: Screen, parts: ReadonlyArray<DesignPart>, measure: ScreenMeasure | undefined): string {
-  if (screen.stage === "outline") return `${proposal.label} · ${screen.name}: an outline, to draw with set-screen`;
-  if (!measuredNow(screen, parts, measure)) return [`${proposal.label} · ${screen.name}: not measured yet`, ...missingLine(screen, parts)].join("\n");
-  const problems = [...problemsOf(screen, measure).map((problem) => `  - ${problem}`), ...missingLine(screen, parts)];
-  return problems.length === 0 ? `${proposal.label} · ${screen.name}: fits` : [`${proposal.label} · ${screen.name}:`, ...problems].join("\n");
+/** A frame's verdict in one line: fits, or what is wrong. */
+export function frameVerdict(row: Row, frame: Frame, parts: ReadonlyArray<CanvasPart>, measure: FrameMeasure | undefined): string {
+  if (frame.stage === "outline") return `${row.label} · ${frame.name}: an outline, to draw with set-frame`;
+  if (!measuredNow(frame, parts, measure)) return [`${row.label} · ${frame.name}: not measured yet`, ...missingLine(frame, parts)].join("\n");
+  const problems = [...problemsOf(frame, measure).map((problem) => `  - ${problem}`), ...missingLine(frame, parts)];
+  return problems.length === 0 ? `${row.label} · ${frame.name}: fits` : [`${row.label} · ${frame.name}:`, ...problems].join("\n");
 }
 
-/** The proposal made last: what a person's feedback is about unless they
+/** The row made last: what a person's feedback is about unless they
  *  say otherwise. Theirs, when 'reader' has any, since that is what they build on. */
-export function newestProposal(proposals: ReadonlyArray<Proposal>, reader?: CanvasAuthor): Proposal | undefined {
-  const whose = whoseOf(proposals);
-  const theirs = reader ? proposals.filter((proposal) => whose(proposal.by) === whose(reader)) : [];
-  return [...(theirs.length > 0 ? theirs : proposals)].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
+export function newestRow(rows: ReadonlyArray<Row>, reader?: CanvasAuthor): Row | undefined {
+  const whose = whoseOf(rows);
+  const theirs = reader ? rows.filter((row) => whose(row.by) === whose(reader)) : [];
+  return [...(theirs.length > 0 ? theirs : rows)].sort((left, other) => left.at.localeCompare(other.at)).at(-1);
 }
 
-/** The proposals a reader sees: everyone's, or while a focus goes on, their own. */
-export function seenBy(proposals: ReadonlyArray<Proposal>, reader: CanvasAuthor, focus: Focus | undefined, now: Date): ReadonlyArray<Proposal> {
-  if (!focusAt(focus, now)) return proposals;
-  const whose = whoseOf(proposals);
-  return proposals.filter((proposal) => whose(proposal.by) === whose(reader));
+/** The rows a reader sees: everyone's, or while a focus goes on, their own. */
+export function seenBy(rows: ReadonlyArray<Row>, reader: CanvasAuthor, focus: Focus | undefined, now: Date): ReadonlyArray<Row> {
+  if (!focusAt(focus, now)) return rows;
+  const whose = whoseOf(rows);
+  return rows.filter((row) => whose(row.by) === whose(reader));
 }
 
 const MINUTE = 60_000;
@@ -330,110 +330,114 @@ export const focusFor = (minutes: number | undefined, by: CanvasAuthor, now: Dat
 /** What a focus going on means for the reader, in one line. */
 export function focusLine(focus: Focus, now: Date): string {
   const left = Math.max(1, Math.ceil((Date.parse(focus.until) - now.getTime()) / MINUTE));
-  return `focus, ${left} min left (started by ${focus.by}): your user sees only their own designs, and you read only theirs, until it ends`;
+  return `focus, ${left} min left (started by ${focus.by}): your user sees only their own rows, and you read only theirs, until it ends`;
 }
 
-/** The pick a person makes, or takes back with null: one of their own proposals, by label. */
-export function draftPick(label: string | null, proposals: ReadonlyArray<Proposal>, by: CanvasAuthor, now: Date): DesignPick | null | string {
+/** The favorite a person makes, or takes back with null: one of their own rows, by label. */
+export function draftFavorite(label: string | null, rows: ReadonlyArray<Row>, by: CanvasAuthor, now: Date): Favorite | null | string {
   if (label === null) return null;
-  const proposal = proposals.find((each) => sameName(each.label, String(label)));
-  if (!proposal) return `no proposal "${label}" — there are ${proposals.map((each) => each.label).join(", ") || "none"}`;
-  const whose = whoseOf(proposals);
-  if (whose(proposal.by) !== whose(by)) return `${proposal.label} is ${proposal.by.name}'s: your user picks one of their own`;
-  return { proposal: proposal.id, by, at: now.toISOString() };
+  const row = rows.find((each) => sameName(each.label, String(label)));
+  if (!row) return `no row "${label}" — there are ${rows.map((each) => each.label).join(", ") || "none"}`;
+  const whose = whoseOf(rows);
+  if (whose(row.by) !== whose(by)) return `${row.label} is ${row.by.name}'s: a favorite is one of your user's own rows`;
+  return { row: row.id, by, at: now.toISOString() };
 }
 
 export interface ReadOptions {
-  /** Every sticker, not only those since the reader's newest proposal. */
+  /** Every sticker, not only those since the reader's newest row. */
   readonly allStickers?: boolean;
-  /** Each person's pick, by their key (Layout.picks). */
-  readonly picks?: ReadonlyMap<string, string>;
+  /** Each person's favorite, by their key (Layout.favorites). */
+  readonly favorites?: ReadonlyMap<string, string>;
+  /** The row that gets built (finalOf). */
+  readonly final?: Final;
   readonly focus?: Focus;
   readonly now?: Date;
 }
 
-/** What is on a canvas: its shared parts, then its proposals in the order
- *  they were made, each with its screens in flow order, then the stickers put
- *  down since the reader's newest proposal, on it or on anyone's (what they
- *  liked of others' is what they take); the older ones only counted, unless
+/** What is on a canvas: its shared parts, then its rows in the order
+ *  they were made, each with its frames in flow order, then the stickers put
+ *  down since the reader's newest row, on it or on anyone's (what they
+ *  upvoted of others' is what they take); the older ones only counted, unless
  *  'allStickers'. While a focus goes on, only the reader's own. */
-export function canvasLines(all: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>, everyones: ReadonlyArray<Sticker>, reader: CanvasAuthor, options: ReadOptions = {}): ReadonlyArray<string> {
+export function canvasLines(all: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>, parts: ReadonlyArray<CanvasPart>, everyones: ReadonlyArray<Sticker>, reader: CanvasAuthor, options: ReadOptions = {}): ReadonlyArray<string> {
   const now = options.now ?? new Date();
   const focus = focusAt(options.focus, now);
-  const proposals = seenBy(all, reader, focus, now);
-  const stickers = everyones.filter((sticker) => proposals.some((proposal) => proposal.id === sticker.proposal));
-  const newest = newestProposal(proposals, reader);
-  const shown = options.allStickers || !newest ? stickers : stickers.filter((sticker) => sticker.proposal === newest.id || sticker.at > newest.at);
-  const picked = proposals.filter((proposal) => [...(options.picks?.values() ?? [])].includes(proposal.id));
+  const rows = seenBy(all, reader, focus, now);
+  const stickers = everyones.filter((sticker) => rows.some((row) => row.id === sticker.row));
+  const newest = newestRow(rows, reader);
+  const shown = options.allStickers || !newest ? stickers : stickers.filter((sticker) => sticker.row === newest.id || sticker.at > newest.at);
+  const favored = rows.filter((row) => [...(options.favorites?.values() ?? [])].includes(row.id));
   const older = stickers.length - shown.length;
+  const finalRow = rows.find((row) => row.id === options.final?.row);
   const shared = [...parts].sort((left, other) => left.name.localeCompare(other.name));
   return [
     ...(focus ? [focusLine(focus, now)] : []),
-    ...(picked.length > 0 ? [`picks, side by side on one row: ${picked.map((proposal) => `${proposal.label} (${proposal.by.name})`).join(", ")}`] : []),
+    ...(finalRow && options.final ? [`final: ${finalRow.label}, set by ${options.final.by.name}`] : []),
+    ...(favored.length > 0 ? [`favorites, side by side: ${favored.map((row) => `${row.label} (${row.by.name})`).join(", ")}`] : []),
     ...(shared.length > 0
-      ? [`parts: ${shared.map((part) => `${part.name}${part.html ? "" : " (css)"} (in ${screens.filter((screen) => usesPart(screen.html, part.name, parts)).length} screens)`).join(", ")}`]
+      ? [`parts: ${shared.map((part) => `${part.name}${part.html ? "" : " (css)"} (in ${frames.filter((frame) => usesPart(frame.html, part.name, parts)).length} frames)`).join(", ")}`]
       : []),
-    ...[...proposals]
+    ...[...rows]
       .sort((left, other) => left.at.localeCompare(other.at))
-      .flatMap((proposal) => [
-        `${proposal.label} "${proposal.title}"${proposal.basedOn.length > 0 ? ` on ${proposal.basedOn.join(", ")}` : ""}${takesLine(proposal, screens)}, by ${proposal.by.agent ? `${proposal.by.agent} for ${proposal.by.name}` : proposal.by.name}${proposal.note ? ` — ${proposal.note}` : ""}`,
+      .flatMap((row) => [
+        `${row.label} "${row.title}"${row.basedOn.length > 0 ? ` on ${row.basedOn.join(", ")}` : ""}${takesLine(row, frames)}, by ${row.by.agent ? `${row.by.agent} for ${row.by.name}` : row.by.name}${row.note ? ` — ${row.note}` : ""}`,
         `  ${
-          screens
-            .filter((screen) => screen.proposal === proposal.id)
+          frames
+            .filter((frame) => frame.row === row.id)
             .sort((left, other) => left.order - other.order)
-            .map((screen) => `${screen.name} (${screen.device}${screen.theme === "dark" ? ", dark" : ""}${screen.stage ? `, ${screen.stage}` : ""})`)
-            .join(" → ") || "no screens"
+            .map((frame) => `${frame.name} (${frame.device}${frame.theme === "dark" ? ", dark" : ""}${frame.stage ? `, ${frame.stage}` : ""})`)
+            .join(" → ") || "no frames"
         }`,
       ]),
-    ...stickerLines(shown, proposals, screens, parts),
+    ...stickerLines(shown, rows, frames, parts),
     ...(older > 0 ? [`${older} older stickers, from before ${newest?.label ?? "the newest"}: asked about since unless your user names another; get-canvas with allStickers reads them`] : []),
   ];
 }
 
-/** What a proposal's screens mark as taken from others: ", takes from K1". */
-function takesLine(proposal: Proposal, screens: ReadonlyArray<Screen>): string {
-  const taken = [...new Set(screens.filter((screen) => screen.proposal === proposal.id).flatMap((screen) => takenFrom(screen.html)))];
+/** What a row's frames mark as taken from others: ", takes from K1". */
+function takesLine(row: Row, frames: ReadonlyArray<Frame>): string {
+  const taken = [...new Set(frames.filter((frame) => frame.row === row.id).flatMap((frame) => takenFrom(frame.html)))];
   return taken.length > 0 ? `, takes from ${taken.join(", ")}` : "";
 }
 
 /** A part as it is written, for get-canvas with 'part'. */
-export function partSource(part: DesignPart, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): string {
-  const using = screens.filter((screen) => usesPart(screen.html, part.name, parts));
-  return [`part ${part.name}, in ${using.length} screens`, ...(part.html ? ["html:", part.html] : []), ...(part.css ? ["css:", part.css] : [])].join("\n");
+export function partSource(part: CanvasPart, frames: ReadonlyArray<Frame>, parts: ReadonlyArray<CanvasPart>): string {
+  const using = frames.filter((frame) => usesPart(frame.html, part.name, parts));
+  return [`part ${part.name}, in ${using.length} frames`, ...(part.html ? ["html:", part.html] : []), ...(part.css ? ["css:", part.css] : [])].join("\n");
 }
 
 /** Where an AI puts a sticker, or which of its person's it takes off: 'on'
- *  a proposal ("A") or a screen ("A/Home"), and an element of that screen
+ *  a row ("A") or a frame ("A/Home"), and an element of that frame
  *  as the readback names it (its id, a part, how it is written, or its text). */
 export interface StickerInput {
   readonly kind?: unknown;
   readonly on?: unknown;
   readonly element?: unknown;
-  /** Why it is liked or not; a comment's text. */
+  /** Why it is upvoted or downvoted; a comment's text. */
   readonly note?: unknown;
 }
 
-/** How a sticker reads to the AI after it: the proposal and screen it is on, then what it is on. */
-export function stickerWhere(sticker: Sticker, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): string | null {
-  const proposal = proposals.find((each) => each.id === sticker.proposal);
-  if (!proposal) return null;
-  const screen = sticker.screen === undefined ? undefined : screens.find((each) => each.id === sticker.screen);
-  if (sticker.screen !== undefined && !screen) return null;
+/** How a sticker reads to the AI after it: the row and frame it is on, then what it is on. */
+export function stickerWhere(sticker: Sticker, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>, parts: ReadonlyArray<CanvasPart>): string | null {
+  const row = rows.find((each) => each.id === sticker.row);
+  if (!row) return null;
+  const frame = sticker.frame === undefined ? undefined : frames.find((each) => each.id === sticker.frame);
+  if (sticker.frame !== undefined && !frame) return null;
   const element = sticker.element;
-  const what = element ? `${element.name}${element.label ? ` "${element.label}"` : ""}${element.part ? ` in <part ${element.part}>` : ""}` : screen ? "the screen" : "the proposal";
-  const redrawn = screen && sticker.version && sticker.version !== versionOf(screen, parts) ? ", as it was before a redraw" : "";
-  return `${proposal.label}${screen ? ` · ${screen.name}` : ""}: ${what}${redrawn}`;
+  const what = element ? `${element.name}${element.label ? ` "${element.label}"` : ""}${element.part ? ` in <part ${element.part}>` : ""}` : frame ? "the frame" : "the row";
+  const redrawn = frame && sticker.version && sticker.version !== versionOf(frame, parts) ? ", as it was before a redraw" : "";
+  return `${row.label}${frame ? ` · ${frame.name}` : ""}: ${what}${redrawn}`;
 }
 
 /** The stickers on a canvas, for the AI to build on: one line per place,
- *  who likes it and who does not and why, then what people said there, so
+ *  who upvoted it and who downvoted it and why, then what people said there, so
  *  where people agree and where they part shows. */
-export function stickerLines(stickers: ReadonlyArray<Sticker>, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, parts: ReadonlyArray<DesignPart>): ReadonlyArray<string> {
+export function stickerLines(stickers: ReadonlyArray<Sticker>, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>, parts: ReadonlyArray<CanvasPart>): ReadonlyArray<string> {
   const places = new Map<string, { readonly where: string; readonly said: Map<StickerKind, Array<{ readonly name: string; readonly note?: string }>> }>();
   for (const sticker of [...stickers].sort((left, other) => left.at.localeCompare(other.at))) {
-    const where = stickerWhere(sticker, proposals, screens, parts);
+    const where = stickerWhere(sticker, rows, frames, parts);
     if (!where) continue;
-    const key = `${sticker.proposal}/${sticker.screen ?? ""}/${sticker.element?.path ?? ""}`;
+    const key = `${sticker.row}/${sticker.frame ?? ""}/${sticker.element?.path ?? ""}`;
     const place = places.get(key) ?? { where, said: new Map() };
     places.set(key, place);
     const said = place.said.get(sticker.kind) ?? [];
@@ -444,28 +448,29 @@ export function stickerLines(stickers: ReadonlyArray<Sticker>, proposals: Readon
   const quoted = (note: string) => JSON.stringify(note);
   const named = (people: ReadonlyArray<{ readonly name: string; readonly note?: string }>) => people.map((person) => `${person.name}${person.note ? ` (${quoted(person.note)})` : ""}`).join(", ");
   return [
-    "stickers (build on what is liked, leave out what is not, answer what is said; what one sits on is what it means):",
+    "stickers (build on what is upvoted, leave out what is downvoted, answer what is said; what one sits on is what it means):",
     ...[...places.values()].map((place) => {
-      const liked = place.said.get("like");
-      const disliked = place.said.get("dislike");
+      const upvoted = place.said.get("upvote");
+      const downvoted = place.said.get("downvote");
       const comments = place.said.get("comment");
       return `  ${place.where}: ${[
-        ...(liked ? [`liked by ${named(liked)}`] : []),
-        ...(disliked ? [`not liked by ${named(disliked)}`] : []),
+        ...(upvoted ? [`upvoted by ${named(upvoted)}`] : []),
+        ...(downvoted ? [`downvoted by ${named(downvoted)}`] : []),
         ...(comments ?? []).map((comment) => `${comment.name} says ${quoted(comment.note ?? "")}`),
       ].join("; ")}`;
     }),
   ];
 }
 
-const proposalOrScreen = (on: string, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>): { proposal: Proposal; screen?: Screen } | string => {
-  if (on.includes("/")) return findScreen(on, proposals, screens);
-  const proposal = proposals.find((each) => sameName(each.label, on));
-  return proposal ? { proposal } : `no proposal "${on}" — name one by its label ("${proposals[0]?.label ?? "A"}"), or a screen as label/screen`;
+/** A row by its label ("B2"), or a frame of it ("B2/Home"). */
+export const rowOrFrame = (on: string, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>): { row: Row; frame?: Frame } | string => {
+  if (on.includes("/")) return findFrame(on, rows, frames);
+  const row = rows.find((each) => sameName(each.label, on));
+  return row ? { row } : `no row "${on}" — name one by its label ("${rows[0]?.label ?? "A"}"), or a frame as label/frame`;
 };
 
 /** The measured element an AI names: by id, part or how it is written first, then by its text; landmarks before the rest. */
-function measuredElement(measure: ScreenMeasure, named: string): PartMeasure | undefined {
+function measuredElement(measure: FrameMeasure, named: string): PartMeasure | undefined {
   const wanted = named.trim().toLowerCase().replace(/^<part\s+([^>]+)>$/, "$1");
   const ranked = [...measure.parts].sort((left, other) => Number(other.landmark === true) - Number(left.landmark === true));
   const written = (part: PartMeasure) => [part.name, part.part ?? ""].map((text) => text.toLowerCase());
@@ -477,12 +482,12 @@ function measuredElement(measure: ScreenMeasure, named: string): PartMeasure | u
 }
 
 /** A sticker an AI puts where its person asked: on an element, at its top
- *  right corner. A like or dislike where its person has one already gives
+ *  right corner. An upvote or downvote where its person has one already gives
  *  that one its note, rather than a second. */
 export function draftSticker(
   input: StickerInput,
-  canvas: { readonly proposals: ReadonlyArray<Proposal>; readonly screens: ReadonlyArray<Screen>; readonly parts: ReadonlyArray<DesignPart>; readonly stickers: ReadonlyArray<Sticker>; readonly proposalBoxes: ReadonlyMap<string, Box> },
-  measureOf: (screenId: string) => ScreenMeasure | undefined,
+  canvas: { readonly rows: ReadonlyArray<Row>; readonly frames: ReadonlyArray<Frame>; readonly parts: ReadonlyArray<CanvasPart>; readonly stickers: ReadonlyArray<Sticker>; readonly rowBoxes: ReadonlyMap<string, Box> },
+  measureOf: (frameId: string) => FrameMeasure | undefined,
   by: CanvasAuthor,
   color: string,
   now: Date,
@@ -493,8 +498,8 @@ export function draftSticker(
     (sticker) =>
       sameName(sticker.by.name, by.name) &&
       sticker.kind === drafted.kind &&
-      sticker.proposal === drafted.proposal &&
-      sticker.screen === drafted.screen &&
+      sticker.row === drafted.row &&
+      sticker.frame === drafted.frame &&
       sticker.element?.path === drafted.element?.path,
   );
   if (!had) return drafted;
@@ -503,52 +508,52 @@ export function draftSticker(
 
 function freshSticker(
   input: StickerInput,
-  canvas: { readonly proposals: ReadonlyArray<Proposal>; readonly screens: ReadonlyArray<Screen>; readonly parts: ReadonlyArray<DesignPart>; readonly stickers: ReadonlyArray<Sticker>; readonly proposalBoxes: ReadonlyMap<string, Box> },
-  measureOf: (screenId: string) => ScreenMeasure | undefined,
+  canvas: { readonly rows: ReadonlyArray<Row>; readonly frames: ReadonlyArray<Frame>; readonly parts: ReadonlyArray<CanvasPart>; readonly stickers: ReadonlyArray<Sticker>; readonly rowBoxes: ReadonlyMap<string, Box> },
+  measureOf: (frameId: string) => FrameMeasure | undefined,
   by: CanvasAuthor,
   color: string,
   now: Date,
 ): Sticker | string {
-  if (input.kind !== "like" && input.kind !== "dislike" && input.kind !== "comment") return "'kind' is like, dislike or comment";
+  if (input.kind !== "upvote" && input.kind !== "downvote" && input.kind !== "comment") return "'kind' is upvote, downvote or comment";
   const note = typeof input.note === "string" ? input.note.trim() : "";
   if (input.kind === "comment" && note === "") return "a comment needs its 'note'";
   if (note.length > NOTE_MAX) return `'note' is at most ${NOTE_MAX} characters`;
-  const found = proposalOrScreen(String(input.on ?? ""), canvas.proposals, canvas.screens);
+  const found = rowOrFrame(String(input.on ?? ""), canvas.rows, canvas.frames);
   if (typeof found === "string") return found;
-  const { proposal, screen } = found;
+  const { row, frame } = found;
   const element = typeof input.element === "string" && input.element.trim() !== "" ? input.element : undefined;
-  if (element && !screen) return "an element is on a screen: name it in 'on' as label/screen";
-  const base = { id: crypto.randomUUID(), kind: input.kind, ...(note ? { note } : {}), by, color, proposal: proposal.id, at: now.toISOString() } as const;
-  if (!screen) {
-    const box = canvas.proposalBoxes.get(proposal.id);
+  if (element && !frame) return "an element is on a frame: name it in 'on' as label/frame";
+  const base = { id: crypto.randomUUID(), kind: input.kind, ...(note ? { note } : {}), by, color, row: row.id, at: now.toISOString() } as const;
+  if (!frame) {
+    const box = canvas.rowBoxes.get(row.id);
     return { ...base, x: (box?.width ?? 0) + 32, y: 16 };
   }
-  const version = versionOf(screen, canvas.parts);
-  const width = DEVICES[screen.device].width;
-  if (!element) return { ...base, screen: screen.id, version, x: width - 20, y: 20 };
-  const measure = measureOf(screen.id);
-  if (!measuredNow(screen, canvas.parts, measure)) return `${proposal.label}/${screen.name} is not measured yet: put the sticker on the whole screen, or open the canvas and ask again`;
+  const version = versionOf(frame, canvas.parts);
+  const width = DEVICES[frame.device].width;
+  if (!element) return { ...base, frame: frame.id, version, x: width - 20, y: 20 };
+  const measure = measureOf(frame.id);
+  if (!measuredNow(frame, canvas.parts, measure)) return `${row.label}/${frame.name} is not measured yet: put the sticker on the whole frame, or open the canvas and ask again`;
   const part = measuredElement(measure, element);
-  if (!part) return `nothing on ${proposal.label}/${screen.name} is "${element}" — readScreen lists what is there`;
+  if (!part) return `nothing on ${row.label}/${frame.name} is "${element}" — readFrame lists what is there`;
   const sitsOn: StickerElement = { path: part.path, name: part.name, ...(part.label ? { label: part.label } : {}), ...(part.part ? { part: part.part } : {}) };
-  return { ...base, screen: screen.id, version, element: sitsOn, x: Math.min(width - 16, part.x + part.width - 14), y: part.y + 14 };
+  return { ...base, frame: frame.id, version, element: sitsOn, x: Math.min(width - 16, part.x + part.width - 14), y: part.y + 14 };
 }
 
 /** What putting a sticker did, for the answer that says so. */
-export const stickerDone = (sticker: Sticker): string => `${{ like: "liked", dislike: "not liked", comment: "commented" }[sticker.kind]}${sticker.note && sticker.kind !== "comment" ? ` (${JSON.stringify(sticker.note)})` : ""}`;
+export const stickerDone = (sticker: Sticker): string => `${{ upvote: "upvoted", downvote: "downvoted", comment: "commented" }[sticker.kind]}${sticker.note && sticker.kind !== "comment" ? ` (${JSON.stringify(sticker.note)})` : ""}`;
 
 /** The stickers of a person's an AI takes off: the ones at the place named, of the kind named if it is. */
-export function stickersAt(input: StickerInput, stickers: ReadonlyArray<Sticker>, proposals: ReadonlyArray<Proposal>, screens: ReadonlyArray<Screen>, name: string): ReadonlyArray<Sticker> | string {
-  const found = proposalOrScreen(String(input.on ?? ""), proposals, screens);
+export function stickersAt(input: StickerInput, stickers: ReadonlyArray<Sticker>, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>, name: string): ReadonlyArray<Sticker> | string {
+  const found = rowOrFrame(String(input.on ?? ""), rows, frames);
   if (typeof found === "string") return found;
   const element = typeof input.element === "string" ? input.element.trim().toLowerCase() : "";
   const mine = stickers.filter(
     (sticker) =>
       sameName(sticker.by.name, name) &&
-      sticker.proposal === found.proposal.id &&
-      sticker.screen === found.screen?.id &&
+      sticker.row === found.row.id &&
+      sticker.frame === found.frame?.id &&
       (input.kind === undefined || sticker.kind === input.kind) &&
-      (element === "" ? found.screen === undefined || sticker.element === undefined : [sticker.element?.name, sticker.element?.part, sticker.element?.label].some((text) => text?.toLowerCase().includes(element))),
+      (element === "" ? found.frame === undefined || sticker.element === undefined : [sticker.element?.name, sticker.element?.part, sticker.element?.label].some((text) => text?.toLowerCase().includes(element))),
   );
   return mine.length > 0 ? mine : `no sticker of ${name}'s there`;
 }

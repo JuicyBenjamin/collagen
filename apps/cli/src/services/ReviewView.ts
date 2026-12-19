@@ -7,12 +7,12 @@ import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/h
 import { closedAs, isClosed, noteNow, roomProjects, shortRoomId, visibleTo, type NoteTurn, type ReviewComment, type ReviewContext, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
-import type { Design, HostView, HostWrite, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
+import type { HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
-import { boardPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
+import { boardPath, canvasPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
 import { yourFinish } from "../lib/review";
 import { agentOfLabel } from "../lib/agents";
-import { designsOf } from "../lib/designs";
+import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { importsAmong } from "../lib/imports";
 import { groupByUnit, uncovered, type Imports } from "../lib/units";
 import { isStory, isTest } from "../lib/tests";
@@ -275,14 +275,14 @@ const noteTitles = (room: { readonly notes: SubscriptionRef.SubscriptionRef<Read
     };
   });
 
-const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null, designs: ReadonlyArray<Design>): ReviewPageHead => {
+const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null, canvases: ReadonlyArray<ReviewCanvas>): ReviewPageHead => {
   const base = review.base ?? "main";
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
     review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: guidedByNotes(review.decisions, noteTitle), forks: review.forks, ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
-    ...(designs.length > 0 ? { designs } : {}),
+    ...(canvases.length > 0 ? { canvases } : {}),
   };
 };
 
@@ -298,7 +298,7 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const stack = review.branch ? stackOf(review.branch, review.base ?? "main", yield* reviewEdges({ roomId: handle.id, room: handle.room, ticket })) : null;
     // where it runs comes with the head: its section stands from the first paint
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), designsOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), reviewCanvasesOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
     return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
   }
   return null;
@@ -372,7 +372,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     }
     const me = (yield* IdentityService).identity.pubkey;
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), designsOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), reviewCanvasesOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
     return {
       ...head,
       review: { ...head.review, ...(shows ? { shows } : {}) },
@@ -507,7 +507,7 @@ type Place =
   | { readonly page: "audit" | "board"; readonly room: string; readonly roomShort: string }
   | { readonly page: "pulls"; readonly room: string; readonly roomShort: string; readonly project: string | null }
   | { readonly page: "merges"; readonly room: string; readonly roomShort: string; readonly project: string | null }
-  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly designs?: { readonly title: string; readonly path: string } };
+  | { readonly page: "canvas"; readonly room: string; readonly roomShort: string; readonly canvas: string; readonly name: string; readonly self: { readonly key: string; readonly name: string; readonly color: string }; readonly forTicket?: { readonly title: string; readonly path: string }; readonly at?: { readonly row: string; readonly frame?: string }; readonly whole?: string };
 
 /** The one document every page is, with its place in it. */
 const pageAt = (place: Place) => {
@@ -620,31 +620,36 @@ export const ReviewRoutes = Layer.mergeAll(
       }),
     ),
   ),
-  // a room's canvas: designs side by side (services/Canvases)
-  HttpRouter.add(
-    "GET",
-    "/room/:room/canvas/:canvas",
-    local(() =>
-      Effect.gen(function* () {
-        const { room, canvas } = yield* HttpRouter.params;
-        const handle = yield* roomByShort(room);
-        const canvases = yield* Canvases;
-        const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
-        const opened = found.length === 1 ? found[0] : undefined;
-        if (!handle || !opened) return notFound("no such canvas in your rooms");
-        // the ticket it designs, to go back to
-        const linked = canvases.ticketOf(opened.id);
-        const ticket = linked ? (yield* SubscriptionRef.get(handle.room.tickets)).get(linked) : undefined;
-        return pageAt({
-          page: "canvas",
-          room: handle.id,
-          roomShort: room!,
-          canvas: opened.id,
-          name: opened.name,
-          self: yield* canvasSelf,
-          ...(ticket ? { designs: { title: ticket.title ?? ticket.goal, path: ticketPath(handle.id, ticket.id) } } : {}),
-        });
-      }),
+  // a room's canvas: rows side by side (services/Canvases); just one row,
+  // or one frame of it, at /<label> and /<label>/<frame>
+  ...["/room/:room/canvas/:canvas", "/room/:room/canvas/:canvas/:row", "/room/:room/canvas/:canvas/:row/:frame"].map((route) =>
+    HttpRouter.add(
+      "GET",
+      route as "/room/:room/canvas/:canvas",
+      local(() =>
+        Effect.gen(function* () {
+          const { room, canvas, row, frame } = (yield* HttpRouter.params) as Record<string, string | undefined>;
+          const handle = yield* roomByShort(room);
+          const canvases = yield* Canvases;
+          const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
+          const opened = found.length === 1 ? found[0] : undefined;
+          if (!handle || !opened) return notFound("no such canvas in your rooms");
+          // the ticket it is for, to go back to
+          const linked = canvases.ticketOf(opened.id);
+          const ticket = linked ? (yield* SubscriptionRef.get(handle.room.tickets)).get(linked) : undefined;
+          const at = row ? { row: row.slice(0, 40), ...(frame ? { frame: frame.slice(0, 200) } : {}) } : undefined;
+          return pageAt({
+            page: "canvas",
+            room: handle.id,
+            roomShort: room!,
+            canvas: opened.id,
+            name: opened.name,
+            self: yield* canvasSelf,
+            ...(ticket ? { forTicket: { title: ticket.title ?? ticket.goal, path: ticketPath(handle.id, ticket.id) } } : {}),
+            ...(at ? { at, whole: canvasPath(handle.id, opened.id) } : {}),
+          });
+        }),
+      ),
     ),
   ),
   // the room itself: its board

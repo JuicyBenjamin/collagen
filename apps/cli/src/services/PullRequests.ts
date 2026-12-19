@@ -132,19 +132,19 @@ export class PullRequests extends Context.Service<PullRequests>()("cli/PullReque
           const comments = yield* SubscriptionRef.get(room.comments);
           const me = identity.pubkey;
           const pulls = pullsOf(open, tickets, reviews, comments, me);
-          // a stack's design: the canvas of the first of its tickets that has one
-          const designed = (ids: ReadonlyArray<string>) => ids.flatMap((id) => canvases.ofTicket(roomId, id) ?? []).map((canvas) => canvasPath(roomId, canvas.id))[0];
-          const withDesigns: typeof pulls =
+          // a stack's canvas: the canvas of the first of its tickets that has one
+          const canvasOf = (ids: ReadonlyArray<string>) => ids.flatMap((id) => canvases.ofTicket(roomId, id) ?? []).map((canvas) => canvasPath(roomId, canvas.id))[0];
+          const withCanvases: typeof pulls =
             "none" in pulls
               ? pulls
               : {
                   ...pulls,
                   stacks: pulls.stacks.map((stack) => {
-                    const canvas = designed([...stack.chain, ...stack.pulls.flatMap((pull) => pull.reviews)].map((ticket) => ticket.id));
+                    const canvas = canvasOf([...stack.chain, ...stack.pulls.flatMap((pull) => pull.reviews)].map((ticket) => ticket.id));
                     return canvas ? { ...stack, canvas } : stack;
                   }),
                 };
-          return { room: projects.room, projects: projects.projects, pulls: withDesigns, readAt: new Date().toISOString() } satisfies PullRequestsData;
+          return { room: projects.room, projects: projects.projects, pulls: withCanvases, readAt: new Date().toISOString() } satisfies PullRequestsData;
         }),
     };
   }),

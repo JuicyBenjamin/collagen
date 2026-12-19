@@ -6,18 +6,18 @@ import { Toolbar } from "@ui-sdk/solid/toolbar";
 import { StickerMark } from "./Stickers";
 
 // The canvas's tools, in a column on its right: moving around, using the
-// screens as a person would (pressing, typing, scrolling in them), stamping
-// likes and dislikes, and pinning comments. A tool stays picked until another is, so one like
+// frames as a person would (pressing, typing, scrolling in them), stamping
+// upvotes and downvotes, and pinning comments. A tool stays picked until another is, so one upvote
 // after another is a click each; picking it again, by key or press, goes
 // back to moving. Each has its key.
 
-export type CanvasTool = "move" | "play" | "like" | "dislike" | "comment";
+export type CanvasTool = "move" | "play" | "upvote" | "downvote" | "comment";
 
 const TOOLS: ReadonlyArray<{ readonly tool: CanvasTool; readonly label: string; readonly key: string }> = [
   { tool: "move", label: "Move", key: "v" },
   { tool: "play", label: "Play", key: "p" },
-  { tool: "like", label: "Like", key: "l" },
-  { tool: "dislike", label: "Dislike", key: "d" },
+  { tool: "upvote", label: "Upvote", key: "u" },
+  { tool: "downvote", label: "Downvote", key: "d" },
   { tool: "comment", label: "Comment", key: "c" },
 ];
 
@@ -38,8 +38,8 @@ function MoveMark(): JSX.Element {
 }
 
 export function Tools(props: { readonly tool: CanvasTool; readonly onTool: (tool: CanvasTool) => void }): JSX.Element {
-  const pick = (tool: CanvasTool) => props.onTool(tool === props.tool ? "move" : tool);
-  for (const each of TOOLS) useShortcut(each.key, () => pick(each.tool));
+  const choose = (tool: CanvasTool) => props.onTool(tool === props.tool ? "move" : tool);
+  for (const each of TOOLS) useShortcut(each.key, () => choose(each.tool));
   useShortcut("escape", () => props.onTool("move"));
   return (
     <Toolbar orientation="vertical" aria-label="Tools" class="canvas-tools" data-no-pan>

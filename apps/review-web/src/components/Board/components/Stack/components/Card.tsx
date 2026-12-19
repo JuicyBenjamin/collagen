@@ -20,9 +20,9 @@ export function Card(props: { card: BoardCard; done: boolean }) {
           </Show>
         </span>
         <span class="board-end">
-          <Show when={props.card.design}>
-            {(design) => (
-              <a class="board-design" href={design()} aria-label="Canvas" title="Canvas">
+          <Show when={props.card.canvas}>
+            {(canvas) => (
+              <a class="board-canvas" href={canvas()} aria-label="Canvas" title="Canvas">
                 <Palette size={14} />
               </a>
             )}

@@ -77,6 +77,10 @@ export class ReviewBackend extends Context.Service<
     /** the author's yes or no to a run's question on their investigation: a yes to one
      *  that leads somewhere adds that follow-up as a goal and starts it */
     readonly answerQuestion: (ticketId: string, questionId: string, answer: "yes" | "no") => Effect.Effect<HostWrite>;
+    /** the person sets a canvas's final row (its label), or clears it with null: what came of it */
+    readonly setFinal: (canvasId: string, row: string | null) => Effect.Effect<string>;
+    /** who may set a canvas's final row, by key, as its ticket changes (over the page's socket) */
+    readonly finalSetters: (canvasId: string) => Stream.Stream<ReadonlyArray<string>>;
     /** a room's audit over `days`, now, then as it moves (over the page's socket); null for a room not here */
     readonly audit: (roomId: string, days: number) => Stream.Stream<AuditPage | null>;
     /** a room's projects held here, in the reader's order; null for a room not here */

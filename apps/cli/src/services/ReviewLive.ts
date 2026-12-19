@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, Stream, SubscriptionRef } from "effect"
 import { ChildProcessSpawner } from "effect/process";
 import { focusTab } from "../lib/focusTab";
 import { openerOverride, openInBrowser } from "../lib/opener";
-import { auditPath, boardPath, canvasPath, mergesPath, pullsPath, ticketPath } from "../lib/pageAddress";
+import { auditPath, boardPath, canvasPath, mergesPath, pullsPath, ticketPath, type CanvasAt } from "../lib/pageAddress";
 import { settingOf } from "../lib/settings";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
@@ -95,10 +95,10 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
       }),
       /** A room's canvas's address (review-web, /room/<room>/canvas/<canvas>),
        *  for a browser beside an AI's chat to show. */
-      canvasUrl: (roomId: string, canvasId: string, at?: string) => pageUrl(canvasPath(roomId, canvasId, at)),
-      /** Open a room's canvas in the person's browser — at one of its
-       *  proposals when `at` (its id) names it. Says what happened, url included. */
-      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string, at?: string) {
+      canvasUrl: (roomId: string, canvasId: string, at?: CanvasAt) => pageUrl(canvasPath(roomId, canvasId, at)),
+      /** Open a room's canvas in the person's browser — just one row, or one
+       *  frame of it, when `at` names it. Says what happened, url included. */
+      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string, at?: CanvasAt) {
         const url = yield* pageUrl(canvasPath(roomId, canvasId, at));
         return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
       }),

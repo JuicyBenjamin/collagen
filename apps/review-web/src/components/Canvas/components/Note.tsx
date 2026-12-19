@@ -3,10 +3,10 @@ import type { JSX } from "@solidjs/web";
 import { NOTE_MAX, type StickerKind } from "~/canvasData";
 
 // What a sticker says, written where it sits: a comment's text, or why
-// something is liked or not. Enter keeps it, Shift+Enter starts a new line,
+// something is upvoted or downvoted. Enter keeps it, Shift+Enter starts a new line,
 // Esc leaves it as it was. A comment written empty comes off.
 
-const PROMPT: Record<StickerKind, string> = { like: "Why you like it", dislike: "Why you don't", comment: "Comment" };
+const PROMPT: Record<StickerKind, string> = { upvote: "Why upvote", downvote: "Why downvote", comment: "Comment" };
 
 export function Note(props: {
   readonly kind: StickerKind;

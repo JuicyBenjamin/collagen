@@ -1,34 +1,34 @@
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { DEVICES, SCREEN_HEAD, versionOf, type Box, type DesignPart, type Screen as ScreenData, type ScreenMeasure, type ScreenStage } from "~/canvasData";
+import { DEVICES, FRAME_HEAD, versionOf, type Box, type CanvasPart, type Frame as FrameData, type FrameMeasure, type FrameStage } from "~/canvasData";
 import { labelOf, measurePage, nameOf, pageOf } from "~/canvasPage";
 
-// One screen of a proposal's flow: its name above, the device around it,
-// and the page filling the device's viewport, in a frame of its own. A page
+// One frame of a row's flow: its name above, the device around it,
+// and the page filling the device's viewport, in a iframe of its own. A page
 // longer than its device runs on below the fold, which is marked.
 //
 // Once drawn it is measured: every element's box, and what came out wrong
 // (squeezed, sticking out, clipped, cut off), written to the canvas for the
-// AI that drew it to read back. A page measures a screen only when no
+// AI that drew it to read back. A page measures a frame only when no
 // measure of this version of it is there yet. Hovering an element outlines
-// it with how it is written and its size; the frame takes no pointer, so
+// it with how it is written and its size; the iframe takes no pointer, so
 // nothing in it is pressed and the canvas still pans. While the person
 // plays, the page showing takes the pointer and the keys: its buttons press,
 // its fields take text, it scrolls, and nothing in it leaves the page.
 //
-// What a screen took from someone else's proposal (data-from="K1") is
+// What a frame took from someone else's row (data-from="K1") is
 // outlined in that person's colour and tagged with where it came from.
 //
-// A screen being drawn in passes shows how far it has come: an outline is
+// A frame being drawn in passes shows how far it has come: an outline is
 // its empty device, shimmering; a rough one is drawn blurred, and comes into
-// focus when it is drawn in detail. Each new pass is drawn in a second frame
+// focus when it is drawn in detail. Each new pass is drawn in a second iframe
 // behind the one showing and fades in over it once loaded, so a redraw never
-// blanks the screen.
+// blanks the frame.
 
-/** What one of the screen's two frames holds. */
+/** What one of the frame's two iframes holds. */
 interface Held {
   readonly version: string;
-  readonly stage: ScreenStage | undefined;
+  readonly stage: FrameStage | undefined;
 }
 
 /** How long a new pass takes to fade in over the last. */
@@ -39,7 +39,7 @@ interface Hovered {
   readonly name: string;
 }
 
-/** A proposal something was taken from: its label, its maker and their colour. */
+/** A row something was taken from: its label, its maker and their colour. */
 export interface Source {
   readonly label: string;
   readonly name: string;
@@ -51,27 +51,27 @@ interface Taken {
   readonly source: Source;
 }
 
-export function Screen(props: {
-  readonly screen: ScreenData;
-  readonly parts: ReadonlyArray<DesignPart>;
+export function Frame(props: {
+  readonly frame: FrameData;
+  readonly parts: ReadonlyArray<CanvasPart>;
   readonly box: Box;
   readonly zoom: number;
-  readonly measured: ScreenMeasure | undefined;
-  readonly onMeasure: (measure: ScreenMeasure) => void;
-  /** The frame the page is drawn in, for what is under a sticker put on it. */
-  readonly onFrame: (frame: HTMLIFrameElement) => void;
-  /** Whether the person is using the screens rather than moving around them. */
+  readonly measured: FrameMeasure | undefined;
+  readonly onMeasure: (measure: FrameMeasure) => void;
+  /** The iframe the page is drawn in, for what is under a sticker put on it. */
+  readonly onIframe: (iframe: HTMLIFrameElement) => void;
+  /** Whether the person is using the frames rather than moving around them. */
   readonly playing: boolean;
-  /** The proposal a data-from names; none for one not on the canvas. */
+  /** The row a data-from names; none for one not on the canvas. */
   readonly sourceOf: (label: string) => Source | undefined;
 }): JSX.Element {
   let view: HTMLDivElement | undefined;
-  const frames: HTMLIFrameElement[] = [];
-  const fold = () => DEVICES[props.screen.device].height;
+  const iframes: HTMLIFrameElement[] = [];
+  const fold = () => DEVICES[props.frame.device].height;
   const [hovered, setHovered] = createSignal<Hovered | null>(null);
   const [taken, setTaken] = createSignal<ReadonlyArray<Taken>>([]);
-  const findTaken = (frame: HTMLIFrameElement) => {
-    const marked = frame.contentDocument?.querySelectorAll<HTMLElement>("[data-from]") ?? [];
+  const findTaken = (iframe: HTMLIFrameElement) => {
+    const marked = iframe.contentDocument?.querySelectorAll<HTMLElement>("[data-from]") ?? [];
     setTaken(
       [...marked].flatMap((element) => {
         const source = props.sourceOf(element.dataset.from ?? "");
@@ -80,8 +80,8 @@ export function Screen(props: {
       }),
     );
   };
-  const version = () => versionOf(props.screen, props.parts);
-  // the frame showing, the one it is fading in over, and what each holds
+  const version = () => versionOf(props.frame, props.parts);
+  // the iframe showing, the one it is fading in over, and what each holds
   const [front, setFront] = createSignal<number | null>(null);
   const [under, setUnder] = createSignal<number | "outline" | null>(null);
   const [held, setHeld] = createSignal<ReadonlyArray<Held | null>>([null, null]);
@@ -90,12 +90,12 @@ export function Screen(props: {
   onCleanup(() => clearTimeout(settle));
   const shownFrame = () => {
     const index = front();
-    return index === null ? undefined : frames[index];
+    return index === null ? undefined : iframes[index];
   };
 
-  // every change to the screen or the parts is a new page, drawn in the frame not showing
+  // every change to the frame or the parts is a new page, drawn in the iframe not showing
   createEffect(
-    () => (props.screen.stage === "outline" ? null : { page: pageOf(props.screen, props.parts), held: { version: version(), stage: props.screen.stage } }),
+    () => (props.frame.stage === "outline" ? null : { page: pageOf(props.frame, props.parts), held: { version: version(), stage: props.frame.stage } }),
     (next) => {
       if (!next) {
         loading = null;
@@ -106,12 +106,12 @@ export function Screen(props: {
       if (showing !== null && held()[showing]?.version === next.held.version) return;
       const index = showing === 0 ? 1 : 0;
       loading = { index, held: next.held };
-      frames[index]!.srcdoc = next.page;
+      iframes[index]!.srcdoc = next.page;
     },
   );
 
-  const measure = (frame: HTMLIFrameElement, of: string) => {
-    const document = frame.contentDocument;
+  const measure = (iframe: HTMLIFrameElement, of: string) => {
+    const document = iframe.contentDocument;
     if (!document?.body || props.measured?.version === of || of !== version()) return;
     props.onMeasure(measurePage(document, of, props.box.height));
   };
@@ -120,21 +120,21 @@ export function Screen(props: {
     if (loading?.index !== index) return;
     const came = loading.held;
     loading = null;
-    const frame = frames[index]!;
+    const iframe = iframes[index]!;
     clearTimeout(settle);
     setUnder(front() ?? "outline");
     setHeld((each) => each.map((old, at) => (at === index ? came : old)));
     setFront(index);
-    props.onFrame(frame);
-    // a link would take the frame off its page: in play it goes nowhere, as nothing loads
-    frame.contentDocument?.addEventListener("click", (event) => {
-      // the frame's elements are of its own window: instanceof Element is false for them
+    props.onIframe(iframe);
+    // a link would take the iframe off its page: in play it goes nowhere, as nothing loads
+    iframe.contentDocument?.addEventListener("click", (event) => {
+      // the iframe's elements are of its own window: instanceof Element is false for them
       const target = event.target as Element | null;
       const link = typeof target?.closest === "function" ? target.closest("a[href]") : null;
       if (link && !link.getAttribute("href")!.startsWith("#")) event.preventDefault();
     });
     // a key pressed in the page, outside its fields, is the canvas's: P, V, Esc still pick tools; Esc leaves a field too
-    frame.contentDocument?.addEventListener("keydown", (event) => {
+    iframe.contentDocument?.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement | null;
       const typing = typeof target?.closest === "function" && target.closest("input, textarea, select, [contenteditable]") !== null;
       if (typing && event.key !== "Escape") return;
@@ -143,16 +143,16 @@ export function Screen(props: {
     });
     // what it took moves with the page as it scrolls in play
     let looking = 0;
-    frame.contentDocument?.addEventListener("scroll", () => {
+    iframe.contentDocument?.addEventListener("scroll", () => {
       cancelAnimationFrame(looking);
-      looking = requestAnimationFrame(() => findTaken(frame));
+      looking = requestAnimationFrame(() => findTaken(iframe));
     }, { capture: true });
     settle = setTimeout(() => setUnder(null), FADE_MS + 50);
     // after fonts, so text is measured as it shows
-    void frame.contentDocument?.fonts.ready.then(() =>
+    void iframe.contentDocument?.fonts.ready.then(() =>
       requestAnimationFrame(() => {
-        measure(frame, came.version);
-        findTaken(frame);
+        measure(iframe, came.version);
+        findTaken(iframe);
       }),
     );
   };
@@ -170,21 +170,21 @@ export function Screen(props: {
   };
 
   return (
-    <section class="canvas-screen" data-playing={props.playing ? "" : undefined} data-device={props.screen.device} data-stage={props.screen.stage} aria-label={props.screen.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - SCREEN_HEAD}px)`, width: `${props.box.width}px` }}>
-      <h3 class="canvas-screen-name">{props.screen.name}</h3>
-      {/* a picture of a screen: its controls are drawn, not used, so no agent is offered them */}
-      <div ref={view} class="canvas-screen-view" data-agent-hidden data-theme={props.screen.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
+    <section class="canvas-frame" data-playing={props.playing ? "" : undefined} data-device={props.frame.device} data-stage={props.frame.stage} aria-label={props.frame.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - FRAME_HEAD}px)`, width: `${props.box.width}px` }}>
+      <h3 class="canvas-frame-name">{props.frame.name}</h3>
+      {/* a picture of a frame: its controls are drawn, not used, so no agent is offered them */}
+      <div ref={view} class="canvas-frame-view" data-agent-hidden data-theme={props.frame.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>
         <Show when={front() === null || under() === "outline"}>
-          <div class="canvas-screen-outline" />
+          <div class="canvas-frame-outline" />
         </Show>
         <For each={[0, 1]}>
           {(index) => (
             <iframe
               ref={(element) => {
-                frames[index] = element;
+                iframes[index] = element;
               }}
-              class="canvas-screen-page"
-              title={props.screen.name}
+              class="canvas-frame-page"
+              title={props.frame.name}
               sandbox="allow-same-origin"
               tabindex={props.playing && front() === index ? 0 : -1}
               aria-hidden={front() === index ? undefined : "true"}
@@ -197,22 +197,22 @@ export function Screen(props: {
         </For>
         <For each={taken()}>
           {(each) => (
-            <div class="canvas-screen-from" style={{ transform: `translate(${each.box.x}px, ${each.box.y}px)`, width: `${each.box.width}px`, height: `${each.box.height}px`, "--who": each.source.color, "--zoom": String(props.zoom) }}>
-              <span class="canvas-screen-from-tag" title={`From ${each.source.name}'s ${each.source.label}`}>
+            <div class="canvas-frame-from" style={{ transform: `translate(${each.box.x}px, ${each.box.y}px)`, width: `${each.box.width}px`, height: `${each.box.height}px`, "--who": each.source.color, "--zoom": String(props.zoom) }}>
+              <span class="canvas-frame-from-tag" title={`From ${each.source.name}'s ${each.source.label}`}>
                 {each.source.label}
               </span>
             </div>
           )}
         </For>
         <Show when={props.box.height > fold()}>
-          <div class="canvas-screen-fold" style={{ "margin-top": `${fold()}px` }}>
+          <div class="canvas-frame-fold" style={{ "margin-top": `${fold()}px` }}>
             <span>fold</span>
           </div>
         </Show>
         <Show when={hovered()}>
           {(element) => (
-            <div class="canvas-screen-hover" style={{ transform: `translate(${element().box.x}px, ${element().box.y}px)`, width: `${element().box.width}px`, height: `${element().box.height}px`, "--zoom": String(props.zoom) }}>
-              <span class="canvas-screen-hover-tag">
+            <div class="canvas-frame-hover" style={{ transform: `translate(${element().box.x}px, ${element().box.y}px)`, width: `${element().box.width}px`, height: `${element().box.height}px`, "--zoom": String(props.zoom) }}>
+              <span class="canvas-frame-hover-tag">
                 {element().name} · {Math.round(element().box.width)}×{Math.round(element().box.height)}
               </span>
             </div>

@@ -59,7 +59,7 @@ export const boardData = Effect.fn("BoardView.data")(function* (shortId: string,
     mine: summary.mine,
     yours: summary.state === "needs-you",
     dropped: closedAs(ticket) === "dropped",
-    design: canvases.ofTicket(handle.id, ticket.id) ? `/room/${shortId}/canvas/${ticket.id.slice(0, 8)}` : null,
+    canvas: canvases.ofTicket(handle.id, ticket.id) ? `/room/${shortId}/canvas/${ticket.id.slice(0, 8)}` : null,
   });
   const epics = boardEpics([...tickets.values()], me);
   const chosen = epic ? (epics.find((entry) => entry.epic.id === epic || entry.epic.id.startsWith(epic))?.epic.id ?? null) : null;

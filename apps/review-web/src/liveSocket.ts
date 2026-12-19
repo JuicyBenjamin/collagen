@@ -70,7 +70,9 @@ export function overSocket(topic: "audit", subject: string): AsyncIterable<Audit
 export function overSocket(topic: "chat", subject: string): AsyncIterable<ChatView>;
 export function overSocket(topic: "next", subject: string): AsyncIterable<TicketNext>;
 export function overSocket(topic: "board", subject: string): AsyncIterable<string>;
-export function overSocket(topic: "changes" | "tool" | "themes" | "settings" | "viewed" | "investigation" | "audit" | "chat" | "next" | "board", subject: string): AsyncIterable<unknown> {
+/** who may set a canvas's final row: subject the canvas's id */
+export function overSocket(topic: "final", subject: string): AsyncIterable<ReadonlyArray<string>>;
+export function overSocket(topic: "changes" | "tool" | "themes" | "settings" | "viewed" | "investigation" | "audit" | "chat" | "next" | "board" | "final", subject: string): AsyncIterable<unknown> {
   return {
     [Symbol.asyncIterator](): AsyncIterator<unknown> {
       const id = `s${++nextId}`;

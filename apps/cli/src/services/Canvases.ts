@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ABOUT, MEASURES, PARTS, PICKS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Focus, type DesignPick, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "@collagen/review-web/canvasData";
+import { ABOUT, MEASURES, PARTS, FAVORITES, FINALS, ROWS, FRAMES, STICKERS, boundFrame, canvasView, partKey, type CanvasPresence, type CanvasPart, type Focus, type Favorite, type FinalSet, type Row, type Frame, type FrameMeasure, type Sticker } from "@collagen/review-web/canvasData";
 import type { CanvasFrame } from "@collagen/p2p";
 import { Context, Effect, Layer, Queue, Stream, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
@@ -14,8 +14,8 @@ import { configDir, IdentityService } from "./Identity";
 import { localHost } from "./ReviewView";
 import { Rooms, type RoomHandle } from "./Rooms";
 
-// Canvases: endless surfaces where people and their AIs lay designs out side
-// by side. Collagen keeps each one as a Yjs document, saved beside its name,
+// Canvases: endless surfaces where people and their AIs lay rows of frames
+// out side by side. Collagen keeps each one as a Yjs document, saved beside its name,
 // and is the hub of its live room: every page that has it open syncs with
 // collagen over the standard Yjs sync and awareness messages, so collagen
 // always answers from its own copy, whoever else is there or not. A
@@ -23,7 +23,7 @@ import { Rooms, type RoomHandle } from "./Rooms";
 // name and colour, so everyone sees its cursor move as it works.
 //
 // Between machines it is the same messages again, over the collagen room
-// (p2p Room's canvas frames): each collagen keeps its own copy of the room's
+// (p2p Room's canvas messages): each collagen keeps its own copy of the room's
 // canvases and syncs it with every member present, so a canvas is there
 // for whoever opens it, merges what was drawn apart, and nobody's collagen
 // stands in for anyone else's.
@@ -115,6 +115,27 @@ const awarenessMessage = (update: Uint8Array): Uint8Array => {
   return encoding.toUint8Array(encoder);
 };
 
+/** A canvas kept before rows, frames and favorites had those names
+ *  (proposals, screens, picks; like and dislike stickers): what moves it into
+ *  today's maps, or nothing when it has no old words. Collagen is every
+ *  page's hub, so the pages and the members present get it as it is now. */
+export const renamedCanvas = (doc: Y.Doc): (() => void) | undefined => {
+  const proposals = doc.getMap<Record<string, unknown>>("proposals");
+  const screens = doc.getMap<Record<string, unknown>>("screens");
+  const picks = doc.getMap<Record<string, unknown>>("picks");
+  const stickers = doc.getMap<Record<string, unknown>>(STICKERS);
+  const oldStickers = [...stickers.entries()].filter(([, sticker]) => "proposal" in sticker);
+  if (proposals.size + screens.size + picks.size + oldStickers.length === 0) return undefined;
+  const vote = (kind: unknown) => (kind === "like" ? "upvote" : kind === "dislike" ? "downvote" : kind);
+  return () => {
+    for (const [key, proposal] of proposals) doc.getMap(ROWS).set(key, proposal);
+    for (const [key, { proposal, ...screen }] of screens) doc.getMap(FRAMES).set(key, { ...screen, row: proposal });
+    for (const [key, { proposal, ...pick }] of picks) doc.getMap(FAVORITES).set(key, { ...pick, row: proposal });
+    for (const [key, { proposal, screen, kind, ...sticker }] of oldStickers) stickers.set(key, { ...sticker, kind: vote(kind), row: proposal, ...(screen === undefined ? {} : { frame: screen }) });
+    for (const old of [proposals, screens, picks]) for (const key of [...old.keys()]) old.delete(key);
+  };
+};
+
 export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefined }) =>
   Effect.gen(function* () {
     mkdirSync(dir, { recursive: true });
@@ -145,7 +166,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     /** Every canvas of a collagen room, newest first, those folded into another too. */
     const all = (roomId: string): ReadonlyArray<Canvas> =>
       [...canvases.values()].filter((canvas) => canvas.roomId === roomId).sort((left, right) => right.createdAt.localeCompare(left.createdAt));
-    /** The ticket's canvas a canvas went into: it designs a ticket under another id. */
+    /** The ticket's canvas a canvas went into: it is a ticket's canvas under another id. */
     const foldedInto = (id: string): string | undefined => {
       const ticket = ticketOf(id);
       return ticket !== undefined && ticket !== id ? ticket : undefined;
@@ -182,11 +203,16 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       if (canvas) net.send(canvas.roomId, person, frameOf(canvas, message));
     };
 
-    const create = (roomId: string, name: string, id: string = randomUUID()): Canvas => {
+    /** A new canvas, or the one with its id; 'by' is the key of whoever made it. */
+    const create = (roomId: string, name: string, id: string = randomUUID(), by?: string): Canvas => {
       const known = canvases.get(id);
       if (known) return known;
       const canvas: Canvas = { id, roomId, name, createdAt: new Date().toISOString() };
       keep(canvas);
+      if (by) {
+        const room = roomOf(canvas.id);
+        room.doc.transact(() => room.doc.getMap<string>(ABOUT).set("createdBy", by), "collagen");
+      }
       // the members present learn of it at once, empty or not
       tellRoom(canvas.id, null, syncMessage((encoder) => syncProtocol.writeSyncStep1(encoder, roomOf(canvas.id).doc)));
       return canvas;
@@ -206,6 +232,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       if (open) return open;
       const doc = new Y.Doc();
       if (existsSync(docPath(id))) Y.applyUpdateV2(doc, new Uint8Array(readFileSync(docPath(id))));
+      const old = renamedCanvas(doc);
       const awareness = new awarenessProtocol.Awareness(doc);
       // collagen itself is in the room only as its hub: no presence of its own
       awareness.setLocalState(null);
@@ -232,6 +259,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
         if (member === null) tellRoom(id, null, message);
       });
       live.set(id, room);
+      if (old) doc.transact(old, "collagen");
       return room;
     };
 
@@ -266,41 +294,40 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     const viewOf = (id: string) => {
       const doc = roomOf(id).doc;
       return canvasView(
-        [...doc.getMap<Proposal>(PROPOSALS).values()],
-        [...doc.getMap<Screen>(SCREENS).values()],
-        [...doc.getMap<DesignPart>(PARTS).entries()].map(([key, part]) => ({ ...part, id: part.id ?? key })),
+        [...doc.getMap<Row>(ROWS).values()],
+        [...doc.getMap<Frame>(FRAMES).values()],
+        [...doc.getMap<CanvasPart>(PARTS).entries()].map(([key, part]) => ({ ...part, id: part.id ?? key })),
       );
     };
-    /** A canvas's proposals, oldest first. */
-    const proposals = (id: string): ReadonlyArray<Proposal> => [...viewOf(id).proposals].sort((left, right) => left.at.localeCompare(right.at));
-    /** A canvas's screens, every proposal's, in flow order. */
-    const screens = (id: string): ReadonlyArray<Screen> => [...viewOf(id).screens].sort((left, right) => left.order - right.order || left.at.localeCompare(right.at));
+    /** A canvas's rows, oldest first. */
+    const rows = (id: string): ReadonlyArray<Row> => [...viewOf(id).rows].sort((left, right) => left.at.localeCompare(right.at));
+    /** A canvas's frames, every row's, in flow order. */
+    const frames = (id: string): ReadonlyArray<Frame> => [...viewOf(id).frames].sort((left, right) => left.order - right.order || left.at.localeCompare(right.at));
 
-    /** The parts a canvas's screens share. */
-    const parts = (id: string): ReadonlyArray<DesignPart> => viewOf(id).parts;
+    /** The parts a canvas's frames share. */
+    const parts = (id: string): ReadonlyArray<CanvasPart> => viewOf(id).parts;
 
-    /** How a screen came out, as a page measured it; undefined until one has. */
-    const measureOf = (id: string, screenId: string): ScreenMeasure | undefined => roomOf(id).doc.getMap<ScreenMeasure>(MEASURES).get(screenId);
+    /** How a frame came out, as a page measured it; undefined until one has. */
+    const measureOf = (id: string, frameId: string): FrameMeasure | undefined => roomOf(id).doc.getMap<FrameMeasure>(MEASURES).get(frameId);
 
-    /** Puts a proposal on a canvas, or replaces the one with its id. */
-    const propose = (id: string, proposal: Proposal) => {
+    /** Puts a row on a canvas, or replaces the one with its id. */
+    const putRow = (id: string, row: Row) => {
       const room = roomOf(id);
-      room.doc.transact(() => room.doc.getMap<Proposal>(PROPOSALS).set(proposal.id, proposal), "collagen");
+      room.doc.transact(() => room.doc.getMap<Row>(ROWS).set(row.id, row), "collagen");
     };
-    /** Puts a screen in its proposal's flow, or replaces the one with its id. */
-    const putScreen = (id: string, screen: Screen) => {
+    /** Puts a frame in its row's flow, or replaces the one with its id. */
+    const putFrame = (id: string, frame: Frame) => {
       const room = roomOf(id);
-      room.doc.transact(() => room.doc.getMap<Screen>(SCREENS).set(screen.id, boundScreen(screen, parts(id))), "collagen");
+      room.doc.transact(() => room.doc.getMap<Frame>(FRAMES).set(frame.id, boundFrame(frame, parts(id))), "collagen");
     };
 
     /** Writes a shared part, or replaces the one with its id. */
-    const putPart = (id: string, part: DesignPart) => {
+    const putPart = (id: string, part: CanvasPart) => {
       const room = roomOf(id);
-      room.doc.transact(() => room.doc.getMap<DesignPart>(PARTS).set(part.id ?? partKey(part.name), part), "collagen");
+      room.doc.transact(() => room.doc.getMap<CanvasPart>(PARTS).set(part.id ?? partKey(part.name), part), "collagen");
     };
 
-    /** What people like on a canvas and what they do not. */
-    /** The ticket a canvas designs, if it is linked to one. */
+    /** The ticket a canvas is for, if it is linked to one. */
     const ticketOf = (id: string): string | undefined => {
       const ticket = roomOf(id).doc.getMap<string>(ABOUT).get("ticket");
       return typeof ticket === "string" ? ticket : undefined;
@@ -316,7 +343,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       const canvas = canvases.get(ticketId);
       return canvas?.roomId === roomId ? canvas : undefined;
     };
-    /** Links a canvas to the ticket it designs; one under another id is
+    /** Links a canvas to the ticket it is for; one under another id is
      *  folded into the ticket's canvas, which it answers with. */
     const linkTicket = (id: string, ticketId: string): Canvas => {
       const room = roomOf(id);
@@ -332,12 +359,25 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
       const room = roomOf(id);
       room.doc.transact(() => room.doc.getMap<Sticker>(STICKERS).delete(stickerId), "collagen");
     };
-    /** Each person's pick on a canvas. */
-    const picks = (id: string): ReadonlyArray<DesignPick> => [...roomOf(id).doc.getMap<DesignPick>(PICKS).values()];
-    /** A person's pick, under their key; null takes it back. */
-    const putPick = (id: string, who: string, pick: DesignPick | null) => {
+    /** Each person's favorite on a canvas. */
+    const favorites = (id: string): ReadonlyArray<Favorite> => [...roomOf(id).doc.getMap<Favorite>(FAVORITES).values()];
+    /** A person's favorite, under their key; null takes it back. */
+    const putFavorite = (id: string, who: string, favorite: Favorite | null) => {
       const room = roomOf(id);
-      room.doc.transact(() => (pick ? room.doc.getMap<DesignPick>(PICKS).set(who, pick) : room.doc.getMap<DesignPick>(PICKS).delete(who)), "collagen");
+      room.doc.transact(() => (favorite ? room.doc.getMap<Favorite>(FAVORITES).set(who, favorite) : room.doc.getMap<Favorite>(FAVORITES).delete(who)), "collagen");
+    };
+    /** Whoever made a canvas, by key: as it was made, or for one made before
+     *  that was kept, whoever drew its first row. */
+    const creatorOf = (id: string): string | undefined => {
+      const said = roomOf(id).doc.getMap<string>(ABOUT).get("createdBy");
+      return typeof said === "string" ? said : rows(id).find((row) => row.by.key !== undefined)?.by.key;
+    };
+    /** Every time a canvas's final row was set or cleared (finalOf reads them). */
+    const finalSets = (id: string): ReadonlyArray<FinalSet> => [...roomOf(id).doc.getMap<FinalSet>(FINALS).values()];
+    /** One more setting of the final row: written once, under its own id. */
+    const putFinal = (id: string, set: FinalSet) => {
+      const room = roomOf(id);
+      room.doc.transact(() => room.doc.getMap<FinalSet>(FINALS).set(set.id, set), "collagen");
     };
     /** The focus on a canvas, as it was last set: going on or over. */
     const focus = (id: string): Focus | undefined => {
@@ -412,28 +452,28 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     /** A canvas message from a member of the collagen room it arrived in. A
      *  canvas new to us is kept under that room; one of another room is never
      *  written to from this one. */
-    const heard = (roomId: string, person: string, frame: Omit<CanvasFrame, "kind">) => {
-      const known = canvases.get(frame.canvas);
+    const heard = (roomId: string, person: string, wire: Omit<CanvasFrame, "kind">) => {
+      const known = canvases.get(wire.canvas);
       if (known && known.roomId !== roomId) return;
       if (!known) {
-        if (!/^[0-9a-f-]{36}$/.test(frame.canvas)) return;
-        keep({ id: frame.canvas, roomId, name: frame.name.slice(0, 200), createdAt: frame.createdAt });
-        offer(frame.canvas, person);
+        if (!/^[0-9a-f-]{36}$/.test(wire.canvas)) return;
+        keep({ id: wire.canvas, roomId, name: wire.name.slice(0, 200), createdAt: wire.createdAt });
+        offer(wire.canvas, person);
       }
-      const room = roomOf(frame.canvas);
+      const room = roomOf(wire.canvas);
       try {
-        const decoder = decoding.createDecoder(new Uint8Array(Buffer.from(frame.message, "base64")));
+        const decoder = decoding.createDecoder(new Uint8Array(Buffer.from(wire.message, "base64")));
         const kind = decoding.readVarUint(decoder);
         if (kind === MESSAGE_SYNC) {
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_SYNC);
           syncProtocol.readSyncMessage(decoder, encoder, room.doc, fromMember(person));
-          if (encoding.length(encoder) > 1) tellRoom(frame.canvas, person, encoding.toUint8Array(encoder));
+          if (encoding.length(encoder) > 1) tellRoom(wire.canvas, person, encoding.toUint8Array(encoder));
         } else if (kind === MESSAGE_AWARENESS) {
           awarenessProtocol.applyAwarenessUpdate(room.awareness, decoding.readVarUint8Array(decoder), fromMember(person));
         }
       } catch {
-        // a message we cannot read is dropped, like any frame
+        // a message we cannot read is dropped, like any message
       }
     };
 
@@ -496,7 +536,7 @@ export const makeCanvases = (dir: string, net: CanvasNet = { send: () => undefin
     // canvases linked to a ticket while collagen was not running
     for (const canvas of [...canvases.values()]) fold(canvas.id);
 
-    return { kept, list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, proposals, screens, parts, measureOf, propose, putScreen, putPart, stickers, putSticker, takeSticker, picks, putPick, focus, setFocus, presence, watching, met, parted, heard, routes } as const;
+    return { kept, list, get, find, create, ticketOf, linkTicket, forTicket, ofTicket, foldedInto, rows, frames, parts, measureOf, putRow, putFrame, putPart, stickers, putSticker, takeSticker, favorites, putFavorite, finalSets, putFinal, creatorOf, focus, setFocus, presence, watching, met, parted, heard, routes } as const;
   });
 
 export class Canvases extends Context.Service<Canvases>()("cli/Canvases", {
