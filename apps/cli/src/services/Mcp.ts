@@ -978,8 +978,8 @@ export const ReviewProgress = Tool.make("review-progress", {
 
 export const OpenReview = Tool.make("open-review", {
   description:
-    "Open a review ticket's page — the diff grouped under the why, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). Nothing leaves this machine: the page is served by their own collagen, on loopback.",
-  parameters: Schema.Struct({ ticketId: Schema.String }),
+    "Open a review ticket's page — the diff grouped under the why, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). 'view: \"decisions\"' opens it at its Decisions tab instead of the code: every decision and fork in the road down a timeline, and the readers' forks branching off them — when your user wants to review the decisions, or see the forks. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ ticketId: Schema.String, view: Schema.optional(Schema.Literal("decisions")) }),
   success: Schema.String,
 });
 
@@ -1164,7 +1164,7 @@ export const OpenPulls = Tool.make("open-pull-requests", {
 
 export const ReviewComments = Tool.make("review-comments", {
   description: [
-    "Comments on a review's code, where your user reads it: on the review page, under the lines they are about. When your user asks you to review a change (a review ticket), put each remark that is about particular code here as a DRAFT instead of in the chat — action 'draft' with ticketId and comments [{file, line?, startLine?, side?, strength?, body, detail?}]: the branch's line numbers as the diff shows them, a block of lines from startLine to line (in one hunk), side 'old' only for a removed line. A remark about a file itself — its place, its name, that it should not exist, that it lacks a test — leaves out line (and startLine, side): it sits at the top of the file. 'body' is what a person reads, beside the code and on the host: plain words, a sentence or two, as a colleague would say it — no priority codes ([P2]), no rule or skill names, no run of identifiers. 'detail' is your longer reasoning, for the author's agent (it reads it in review-context); a person sees it only when they open it. 'strength' says how strongly it asks for a change: nit (take it or leave it), suggest (worth considering), wish (they would like it changed), must (it has to change) — it becomes a prefix on the body ('nit: …'), as it reads on the host; give it whenever you can tell, leave it out for a plain remark. A review with a must in it is finished as requesting changes, and cannot approve. A suggested change is a ```suggestion block in the body holding the lines that should replace those lines. A comment the diff cannot place is refused with why; the rest are kept.",
+    "Comments on a review's code, where your user reads it: on the review page, under the lines they are about. When your user asks you to review a change (a review ticket), put each remark that is about particular code here as a DRAFT instead of in the chat — action 'draft' with ticketId and comments [{file, line?, startLine?, side?, strength?, body, detail?}]: the branch's line numbers as the diff shows them, a block of lines from startLine to line (in one hunk), side 'old' only for a removed line. A remark about a file itself — its place, its name, that it should not exist, that it lacks a test — leaves out line (and startLine, side): it sits at the top of the file. 'body' is what a person reads, beside the code and on the host: plain words, a sentence or two, as a colleague would say it — no priority codes ([P2]), no rule or skill names, no run of identifiers. 'detail' is your longer reasoning, for the author's agent (it reads it in review-context); a person sees it only when they open it. 'strength' says how strongly it asks for a change: nit (take it or leave it), suggest (worth considering), wish (they would like it changed), must (it has to change) — it becomes a prefix on the body ('nit: …'), as it reads on the host; give it whenever you can tell, leave it out for a plain remark. A review with a must in it is finished as requesting changes, and cannot approve. A suggested change is a ```suggestion block in the body holding the lines that should replace those lines. A FORK is a comment that disagrees with one of the review's decisions or forks in the road (review-context lists them, each with its id and where): 'forkOf' its id ('d2', 'f1'), on its lines (the first of its where that the diff shows, else that file), 'body' the way it should have gone instead — the review page's Decisions tab shows it branching off that point. A comment the diff cannot place is refused with why; the rest are kept.",
     "Drafts stay on this machine. Your user reads them beside the code and accepts (into their review, as on GitHub), edits or declines each; their review is said when they finish it — in the room as theirs and, when the review is an open pull request someone else opened, on it as one review with their verdict (through their own gh; on their own pull request it stays in collagen, where it has readers); you call nothing else for that. Say in the chat what you found in a line or two and that the comments are drafts on the review page; do not repeat them there.",
     "On your user's word only: 'accept' (ids, or all when left out) puts drafts into their review; 'submit' finishes the review — every comment pending in it, with 'verdict' ('comment' unless they said approve or request-changes) and 'body' (their words on the whole, optional with comments or an approval). Whether it also goes on the pull request is their repo-host steering's: at ask first the submit comes back unsent with the question for them — ask, then submit again with 'onHost' true (yes) or false (the room only); never set onHost without asking. 'Looks good, post them' is accept, then submit. 'decline' (ids, or all): drop drafts; with ids, pending comments too. A comment follows its code when the branch moves: its lines are read where they stand now. One whose code changed since (edited, taken out, out of the change) is OUTDATED — it sits on its file, with where it was and those lines as they were; never on other code. For one not said yet: 'keep' (ids) keeps it as a comment on the whole file; 'move' (ids: [one id], 'to': {file, line?, startLine?, side?}) puts it on the lines it now belongs to, read from the diff; 'decline' deletes it. A finish onto the pull request waits, nothing submitted, while any in it is outdated. 'list': the drafts, the comments pending in the review, and those said, each where its code stands now. Your user's take on the ticket itself still goes in post-review.",
   ].join("\n"),
@@ -1181,6 +1181,7 @@ export const ReviewComments = Tool.make("review-comments", {
           strength: Schema.optional(Schema.Literals(["nit", "suggest", "wish", "must"])),
           body: Schema.String,
           detail: Schema.optional(Schema.String),
+          forkOf: Schema.optional(Schema.String),
         }),
       ),
     ),
@@ -3455,7 +3456,7 @@ const makeHandlers = Effect.gen(function* () {
         const { id } = yield* focusedRoom;
         return yield* askWhy(id, input);
       }, Effect.provideContext(talkContext)),
-      "open-review": Effect.fn("Mcp.openReview")(function* ({ ticketId }: { ticketId: string }) {
+      "open-review": Effect.fn("Mcp.openReview")(function* ({ ticketId, view }: { ticketId: string; view?: "decisions" }) {
         const { room } = yield* focusedRoom;
         const all = yield* SubscriptionRef.get(room.tickets);
         const ticket = all.get(ticketId);
@@ -3464,7 +3465,7 @@ const makeHandlers = Effect.gen(function* () {
         // the page's chat starts from the conversation that opened it (ReviewChat)
         const opener = (yield* actingNow)?.conversation;
         if (opener) yield* store.update((state) => ({ ...state, chatOpeners: { ...state.chatOpeners, [ticketId]: opener } }));
-        return yield* pages.show(ticketId);
+        return yield* pages.show(ticketId, view ?? null);
       }),
       "review-progress": Effect.fn("Mcp.reviewProgress")(function* (input: { ticketId: string; mark?: ReadonlyArray<string>; unmark?: ReadonlyArray<string> }) {
         const { room } = yield* focusedRoom;
@@ -3767,7 +3768,7 @@ const makeHandlers = Effect.gen(function* () {
         action: "draft" | "accept" | "decline" | "keep" | "move" | "submit" | "list";
         ticketId: string;
         to?: { readonly file: string; readonly line?: number; readonly startLine?: number; readonly side?: "new" | "old" };
-        comments?: ReadonlyArray<{ readonly file: string; readonly line?: number; readonly startLine?: number; readonly side?: "new" | "old"; readonly strength?: Strength; readonly body: string; readonly detail?: string }>;
+        comments?: ReadonlyArray<{ readonly file: string; readonly line?: number; readonly startLine?: number; readonly side?: "new" | "old"; readonly strength?: Strength; readonly body: string; readonly detail?: string; readonly forkOf?: string }>;
         ids?: ReadonlyArray<string>;
         verdict?: "comment" | "approve" | "request-changes";
         body?: string;
@@ -3788,7 +3789,7 @@ const makeHandlers = Effect.gen(function* () {
         if (input.action === "draft") {
           const items = (input.comments ?? []).flatMap((comment): ReadonlyArray<DraftInput> => {
             const spot = spotGiven(comment);
-            return spot ? [{ spot, body: comment.body, ...(comment.strength ? { strength: comment.strength } : {}), ...(comment.detail ? { detail: comment.detail } : {}) }] : [];
+            return spot ? [{ spot, body: comment.body, ...(comment.strength ? { strength: comment.strength } : {}), ...(comment.detail ? { detail: comment.detail } : {}), ...(comment.forkOf ? { forkOf: comment.forkOf } : {}) }] : [];
           });
           if (items.length === 0) return "failed: pass 'comments' — each with file, body, and line (a whole number of the branch's code) unless it is about the whole file";
           const result = yield* draftComments(input.ticketId, items);
@@ -3839,11 +3840,12 @@ const makeHandlers = Effect.gen(function* () {
         const hosted = new Map((yield* SubscriptionRef.get(room.comments)).filter((comment) => comment.ticketId === input.ticketId).map((comment) => [comment.id, comment]));
         // each one's strength apart from its words, read from the prefix they
         // carry — the AI's longer version, when it has one — and, outdated, where it was
-        const words = (comment: { readonly body: string; readonly detail?: string; readonly outdated?: Outdated }) => {
+        const words = (comment: { readonly body: string; readonly detail?: string; readonly forkOf?: string; readonly outdated?: Outdated }) => {
           const read = readStrength(comment.body);
           return {
             ...(read.strength ? { strength: read.strength } : {}),
             body: read.text,
+            ...(comment.forkOf !== undefined ? { forkOf: comment.forkOf } : {}),
             ...(comment.detail !== undefined ? { detail: comment.detail } : {}),
             ...(comment.outdated ? { outdated: `was on ${comment.outdated.was}: ${comment.outdated.why}`, ...(comment.outdated.quote.length > 0 ? { wasCode: comment.outdated.quote.join("\n") } : {}) } : {}),
           };

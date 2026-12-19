@@ -237,15 +237,22 @@ export const hostNow = {
     const at = spot(file, side, line);
     return pendingNow().filter((draft) => onLine(draft, at));
   },
+  /** The readers' forks of one decision or fork in the road, by its id: said
+   *  in the room, pending in the reader's review, and drafted by their AI. */
+  forksOf: (id: string): { readonly said: ReadonlyArray<LineComment>; readonly pending: ReadonlyArray<DraftView>; readonly drafts: ReadonlyArray<DraftView> } => ({
+    said: saidNow().filter((comment) => comment.forkOf === id),
+    pending: pendingNow().filter((draft) => draft.forkOf === id),
+    drafts: draftsNow().filter((draft) => draft.forkOf === id),
+  }),
   /** The comments pending in the reader's review on a whole file. */
   pendingOn: (file: string): ReadonlyArray<DraftView> => pendingNow().filter((draft) => onFile(draft, file)),
   /** A comment into the reader's review — on lines, or on a whole file —
    *  pending until they finish it, shown at once. */
-  addToReview: action(function* (at: CommentSpot, body: string) {
+  addToReview: action(function* (at: CommentSpot, body: string, forkOf: string | null = null) {
     const commit = diffNow.commit();
     if (!commit) return { error: "The page does not know which commit its diff is." } as HostWrite;
-    setPending((current) => [...current, { id: `new-${Date.now()}`, commit, ...at, body }]);
-    const result = (yield addToReview(ticketId, at, body, commit)) as HostWrite;
+    setPending((current) => [...current, { id: `new-${Date.now()}`, commit, ...at, body, ...(forkOf !== null ? { forkOf } : {}) }]);
+    const result = (yield addToReview(ticketId, at, body, commit, forkOf)) as HostWrite;
     yield reread(talk);
     return result;
   }),

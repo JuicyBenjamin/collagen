@@ -233,7 +233,7 @@ function Project(props: {
       >
         {(merges) => (
           <Show when={merges().length > 0} fallback={<p class="merges-none">None</p>}>
-            <ol class="timeline">
+            <ol class="merge-list">
               <For each={merges()}>{(merge) => <Merge merge={merge} />}</For>
             </ol>
             <Show

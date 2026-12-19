@@ -108,10 +108,11 @@ export const talkView = GET(async (ticketId: string): Promise<TalkView> => {
   return run((backend) => backend.talk(ticketId));
 });
 
-/** A comment into the reader's review — on lines, or on a whole file: pending, said when they finish it. */
-export const addToReview = async (ticketId: string, spot: CommentSpot, body: string, commit: string): Promise<HostWrite> => {
+/** A comment into the reader's review — on lines, or on a whole file: pending, said when they finish it.
+ *  `forkOf` makes it a fork of that decision or fork in the road. */
+export const addToReview = async (ticketId: string, spot: CommentSpot, body: string, commit: string, forkOf: string | null = null): Promise<HostWrite> => {
   "use server";
-  return run((backend) => backend.addToReview(ticketId, spot, body, commit));
+  return run((backend) => backend.addToReview(ticketId, spot, body, commit, forkOf));
 };
 
 /** Accept the AI's drafts — by id, or all (null) — into the reader's review;

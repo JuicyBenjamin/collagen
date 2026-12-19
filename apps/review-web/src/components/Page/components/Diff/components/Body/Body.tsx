@@ -23,6 +23,7 @@ import { Lockfiles } from "./components/Lockfiles";
 import { Tabs } from "./components/Tabs";
 import { lastTabs } from "../../lastTabs";
 import { Tests } from "./components/Tests";
+import { Timeline } from "./components/Timeline";
 import { TypesBanner } from "./components/TypesBanner";
 
 /** The diff once read: an offer of type hints per language in it, its
@@ -51,6 +52,8 @@ export function Body(props: { data: ReviewPageData }) {
   const generated = () => props.data.grouped?.generated ?? [];
   const translations = () => props.data.grouped?.translations ?? [];
   const migrations = () => props.data.grouped?.migrations ?? [];
+  // the Decisions tab's points: every decision and fork in the road
+  const points = () => props.data.review.decisions.length + props.data.review.forks.length;
   // the files read apart from the code: the tests, stories, lockfiles, generated files and translations
   const apartFiles = () => new Set([...[...tests(), ...stories(), ...lockfiles(), ...generated(), ...migrations()].map((file) => file.file), ...(props.data.grouped?.hunks ?? []).filter((hunk) => translations().some((set) => set.hunks.includes(hunk.id))).map((hunk) => hunk.file)]);
   // the files the Code tab holds: every changed file but those read apart, as "files viewed" counts them
@@ -72,6 +75,8 @@ export function Body(props: { data: ReviewPageData }) {
               ? "translations"
               : tab() === "migrations" && migrations().length > 0
                 ? "migrations"
+            : tab() === "decisions" && points() > 0
+            ? "decisions"
             : tab() === "machine" && props.data.review.machine
             ? "machine"
             : "code";
@@ -119,7 +124,7 @@ export function Body(props: { data: ReviewPageData }) {
         {(tool) => <TypesBanner tool={tool} />}
       </For>
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
-      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} />
+      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} decisions={points()} />
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
       </TabsPanel>
@@ -137,6 +142,9 @@ export function Body(props: { data: ReviewPageData }) {
       </TabsPanel>
       <TabsPanel value="migrations">
         <Migrations files={migrations()} hunks={hunks()} />
+      </TabsPanel>
+      <TabsPanel value="decisions">
+        <Timeline decisions={props.data.review.decisions} forks={props.data.review.forks} units={props.data.grouped?.units ?? []} hunks={hunks()} />
       </TabsPanel>
       <TabsPanel value="machine">
         <Show when={props.data.review.machine}>{(machine) => <Machine machine={machine()} />}</Show>

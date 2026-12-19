@@ -555,6 +555,8 @@ export type LineComment = CommentSpot & {
   readonly detail?: string;
   /** a reply: the id of the comment it answers, in the same thread */
   readonly replyTo?: string;
+  /** a fork: the decision or fork in the road it branches off, by id */
+  readonly forkOf?: string;
 };
 
 /** A review on the pull request as its host has it: who, their verdict, and
@@ -595,6 +597,8 @@ export type DraftView = CommentSpot & {
   readonly detail?: string;
   /** pending: accepted from the reader's AI */
   readonly drafted?: true;
+  /** a fork: the decision or fork in the road it branches off, by id */
+  readonly forkOf?: string;
   /** pending: on the pull request already — a finish that stopped before the
    *  room had it; finishing again tells the room */
   readonly posted?: true;

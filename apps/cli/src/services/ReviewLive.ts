@@ -19,6 +19,9 @@ import { commitOf, reviewTree } from "./ReviewView";
 // the agent's open-review) can bring that tab forward instead of opening
 // another.
 
+/** A view of the review page with an address of its own (review-web testsNow's hashes), that an agent can take the person to. */
+export type ReviewView = "decisions";
+
 export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages", {
   make: Effect.gen(function* () {
     const mcp = yield* McpInfo;
@@ -45,12 +48,16 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
         return null;
       });
     const launch = (url: string) => openInBrowser(url).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
-    const show = Effect.fn("ReviewPages.show")(function* (ticketId: string) {
-      const url = yield* ticketUrl(ticketId);
-      if (url === null) return `failed: no ticket ${ticketId} in your rooms`;
+    /** `view`: a view of the page other than its code, by its address
+     *  (`#decisions`) — an open page is taken over at it, not brought forward
+     *  as it is. */
+    const show = Effect.fn("ReviewPages.show")(function* (ticketId: string, view: ReviewView | null = null) {
+      const page = yield* ticketUrl(ticketId);
+      if (page === null) return `failed: no ticket ${ticketId} in your rooms`;
       const already = isOpen(ticketId);
-      if (already && Option.isNone(yield* openerOverride) && (yield* Effect.promise(() => focusTab(url)))) return `review page brought forward: ${url}`;
-      return (yield* launch(already ? `${url}?take` : url)) ? `review page opened: ${url}` : `review page: ${url} (could not open a browser — paste it into one)`;
+      if (view === null && already && Option.isNone(yield* openerOverride) && (yield* Effect.promise(() => focusTab(page)))) return `review page brought forward: ${page}`;
+      const url = `${page}${view === null ? "" : `#${view}`}`;
+      return (yield* launch(already ? `${page}?take${view === null ? "" : `#${view}`}` : url)) ? `review page opened: ${url}` : `review page: ${url} (could not open a browser — paste it into one)`;
     });
 
     /** Open a room's board in the person's browser: its tickets in to do,

@@ -559,6 +559,11 @@ export const ReviewComment = spotted({
   detail: Schema.optional(Schema.String),
   /** drafted by the reader's AI, then accepted by the reader (or by the AI on their word) */
   drafted: Schema.optional(Schema.Boolean),
+  /** a fork: the decision or fork in the road of the review ("d2",
+   *  "f1") it branches off, its words the way it should have gone instead.
+   *  Optional, written once by its author and never by a peer, so an older
+   *  build reading past it loses nothing (no protocol bump) */
+  forkOf: Schema.optional(Schema.String),
   /** Which of the reader's agents said it, and in which conversation, when
    *  one did: the finish came through its tool call. Absent when the reader
    *  finished on the page. */
@@ -584,6 +589,8 @@ export const DraftComment = spotted({
   status: Schema.optional(Schema.Literals(["ai", "pending", "posted"])),
   /** in the review because the reader accepted it from their AI */
   drafted: Schema.optional(Schema.Boolean),
+  /** a fork of a decision or fork in the road, by its id (ReviewComment) */
+  forkOf: Schema.optional(Schema.String),
   /** "posted": the review went to the host and this is its copy there, the
    *  room still to be told — a finish that stopped half way resumes from here
    *  without writing to the host again */
