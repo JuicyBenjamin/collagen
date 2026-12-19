@@ -64,10 +64,11 @@ finish"), never by a file. Tests are in no unit: they have [a tab of their own](
   question to the author.
 - **Order.** Building blocks first: a unit comes before the units that import it, so you
   read what something is made of before what uses it. Otherwise the author's order.
-- **Each unit**: what it achieves, the line on what it does, **Why:** the decisions that
-  shaped it — each a chip that opens its full why beside the code — then how many changes
-  in how many files, and its code: a file's changes under one header. A change no decision
-  covers says so where it sits.
+- **Each unit**: what it achieves, the line on what it does, **Decisions:** the decisions
+  that shaped it — each a chip that opens it in the column beside the code — then how many
+  changes in how many files, and its code: a file's changes under one header. A bar in the
+  gutter marks the lines a decision names; click it to open that decision. A change no
+  decision covers says so where it sits.
 - **Repeated uses.** Files that only apply one change, each the same way — a new component
   put to use on ten pages — are one item: the author's agent names them as a unit that is
   *uses of* another, and it is read right after that unit. One use is shown; the rest that
@@ -75,14 +76,14 @@ finish"), never by a file. Tests are in no unit: they have [a tab of their own](
   marks them all. Collagen compares the uses
   itself: a file whose change is not the same as the rest's — it does more, or less — is
   flagged **Differs from the rest** and shown whole, so a wrong grouping cannot hide it.
-- **Beside it, the why in full**: the decisions that shaped this unit — each with its title, what
-  was done, "Guided by …" naming any skill or agent file (`CLAUDE.md`, `AGENTS.md`) that
+- **Beside it, the decisions in full**, folded until you open them from a chip, a gutter
+  bar or the column's toggle: the decisions that shaped this unit — each with its title
+  (unless the unit is titled by it), what was done, "Guided by …" naming any skill or agent file (`CLAUDE.md`, `AGENTS.md`) that
   told the agent to do it that way, how the person steered it (their words) and what their
   agent reasoned. A decision that shaped other units too links them. Then the **forks in
   the road** that fall in this unit — what was chosen over what, why, and whose call it was.
-  It stays in view as you scroll, and a why taller than the window scrolls on its own,
-  the code staying put; on a narrower window it folds under the title, a click
-  away. When a decision also points at code the diff does not change, a quiet note says the
+  It stays in view as you scroll, and a column taller than the window scrolls on its own,
+  the code staying put; on a narrower window it opens under the title. When a decision also points at code the diff does not change, a quiet note says the
   why may be older than the branch.
 
 A line changed in place is one yellow line: the words that came with a green underline;

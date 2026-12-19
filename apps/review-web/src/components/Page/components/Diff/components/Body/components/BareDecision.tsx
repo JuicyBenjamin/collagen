@@ -24,7 +24,9 @@ export function BareDecision(props: { decision: Decision; why: string }) {
       <details class="why" open={wide()} ref={animateDetails}>
         <summary>Why</summary>
         <div>
-          <DecisionWhy decision={props.decision} />
+          {/* its title and what was done head the section already */}
+          <DecisionWhy.Mark decision={props.decision} />
+          <DecisionWhy.Reasons decision={props.decision} />
         </div>
       </details>
     </section>

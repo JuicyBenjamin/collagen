@@ -1,1 +1,1 @@
-export { Hunk, Lines, wholeRun, type WholeRun } from "./Hunk";
+export { Hunk, Lines, wholeRun, type DecisionMarks, type WholeRun } from "./Hunk";

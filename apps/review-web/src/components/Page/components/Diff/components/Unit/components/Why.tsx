@@ -3,7 +3,7 @@ import type { Decision, Unit } from "~/data";
 import { DecisionWhy } from "../../DecisionWhy";
 import { Fork } from "../../Fork";
 
-/** The why beside a unit: the decisions that shaped it (one spanning other
+/** The column beside a unit: the decisions that shaped it (one spanning other
  *  units links them), the forks that fall in it, and what no decision
  *  covers — quieter than the code, and on a narrow screen folded away. */
 export function Why(props: {
@@ -18,7 +18,11 @@ export function Why(props: {
       <For each={props.decisions}>
         {(decision) => (
           <div class="why-decision" id={`why-${props.unit.id}-${decision.id}`}>
-            <DecisionWhy decision={decision} />
+            {/* the unit a decision heads says its title and what was done already */}
+            <Show when={props.unit.id === `d-${decision.id}`} fallback={<DecisionWhy decision={decision} />}>
+              <DecisionWhy.Mark decision={decision} />
+              <DecisionWhy.Reasons decision={decision} />
+            </Show>
             <Show
               when={(props.unitsOf.get(decision.id) ?? []).filter(
                 (unit) => unit.id !== props.unit.id,

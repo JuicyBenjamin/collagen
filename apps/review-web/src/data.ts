@@ -106,6 +106,18 @@ export interface Unit {
    *  the review; `differs`: the files whose changes are not the same as the
    *  rest's — a wrong grouping must not hide a real difference */
   readonly uses?: { readonly of?: string; readonly differs: ReadonlyArray<string> };
+  /** each decision beside the lines of this unit's changes it names */
+  readonly marks: ReadonlyArray<DecisionMark>;
+}
+
+/** A decision beside the lines it names in one change: indexes into the
+ *  hunk's lines, both ends in. A pointer naming the whole file, or a line
+ *  just outside the change, marks its first changed line. */
+export interface DecisionMark {
+  readonly decision: string;
+  readonly hunk: string;
+  readonly from: number;
+  readonly to: number;
 }
 
 /** A test this diff adds, changes or removes: judged by its title — what it
