@@ -95,9 +95,9 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       const designed = new Map(logged.flatMap((decision) => (decision.reviewId && decision.design ? [[decision.reviewId, decision] as const] : [])));
       const designOfRow = (id: string) => {
         const decision = designed.get(id);
-        if (!decision?.design) return { design: "", departs: "" };
+        if (!decision?.design) return { canvas: "", departs: "" };
         const page = shown.get(id);
-        return { design: designWords(decision.design, all, me, page && !page.hidden ? page.moment : undefined), departs: page?.hidden ? "" : (decision.departs ?? "") };
+        return { canvas: designWords(decision.design, all, me, page && !page.hidden ? page.moment : undefined), departs: page?.hidden ? "" : (decision.departs ?? "") };
       };
       const rows = designed.size === 0 ? read : { ...read, decisions: read.decisions.map((decision) => ({ ...decision, ...designOfRow(decision.id) })), forks: read.forks.map((fork) => ({ ...fork, ...designOfRow(fork.id) })) };
       if (about && rows.decisions.length === 0 && rows.forks.length === 0 && (rows.outline?.length ?? 0) === 0 && !rows.bug && !rows.investigation) {

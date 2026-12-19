@@ -72,7 +72,7 @@ export function proposalText(proposal: Proposal): string {
       return `step ${outgoing.stepId} taken: yours now`;
     case "log":
       return outgoing.decisions
-        .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`design: ${decision.design.handle}`] : [])].join("\n"))
+        .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`canvas: ${decision.design.handle}`] : [])].join("\n"))
         .join("\n\n");
     case "post-review":
       return outgoing.findings;

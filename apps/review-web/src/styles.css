@@ -137,6 +137,16 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .quote { font-style: italic; }
 .fork strong { color: var(--fg); font-weight: 600; }
 .fork-reason { margin-top: calc(var(--spacing) * 0.5); }
+/* a fork's roads: the taken one carries on down the line on their left, each not taken ends in a stub beside its name */
+.fork-roads { list-style: none; margin: calc(var(--spacing) * 2) 0; padding: 0; border-inline-start: calc(var(--border) * 2) solid var(--viz-1); }
+.fork-road { display: grid; grid-template-columns: calc(var(--spacing) * 6) calc(var(--spacing) * 22) minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); padding-block: calc(var(--spacing) * 1); font-size: var(--text-sm); color: var(--dim); }
+.fork-road .badge { justify-self: start; }
+.fork-road.taken { color: var(--fg); font-weight: 600; }
+.fork-stub { display: flex; align-items: center; }
+.fork-stub::before { content: ""; flex: 1; border-top: calc(var(--border) * 2) dashed var(--viz-context); }
+.fork-stub i { width: calc(var(--spacing) * 2); height: calc(var(--spacing) * 2); border-radius: 50%; border: calc(var(--border) * 2) solid var(--viz-context); }
+.fork-road.taken .fork-stub::before { border-top-style: solid; border-color: var(--viz-1); }
+.fork-road.taken .fork-stub i { background: var(--viz-1); border-color: var(--viz-1); }
 .stale { font-size: var(--text-xs); color: var(--warn); }
 
 /* the code */
@@ -1290,44 +1300,55 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
   .design-frame, .design-frame iframe { transition: none; }
 }
 
-/* The Diagram tab: the files in rows, each below what it uses, the lines
-   between them drawn under the files in the same grid cell; the chosen
-   file's connections in a column beside, sticking as the diagram scrolls. */
+/* The Diagram tab: the decisions as boxes in columns, each right of what
+   it uses, every box one size so the rows line up across columns; the lines
+   drawn under the boxes in the same grid cell; the picked box in a column
+   beside, sticking as the diagram scrolls. */
 .code-diagram { container-type: inline-size; margin-top: calc(var(--spacing) * 10); }
 .diagram-layout { display: grid; gap: calc(var(--spacing) * 6); align-items: start; }
 .diagram-main { min-width: 0; }
-/* narrow: the connections stick under the diagram, which scrolls over them */
-.diagram-connections { position: sticky; bottom: 0; max-height: 33vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: var(--text-sm); background: var(--bg); padding-block: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
+/* narrow: the picked box under the diagram */
+.diagram-connections { font-size: var(--text-sm); padding-block: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
 /* wide: in a column beside it */
 @container (min-width: 56rem) {
   .diagram-layout { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 72); gap: calc(var(--spacing) * 8); }
-  .diagram-connections { grid-column: 2; grid-row: 1; top: calc(var(--spacing) * 6); bottom: auto; max-height: calc(100vh - calc(var(--spacing) * 12)); padding-block: 0; border-top: none; }
+  .diagram-connections { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 12)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 0; border-top: none; }
 }
 .diagram-note { margin: 0 0 calc(var(--spacing) * 4); color: var(--dim); font-size: var(--text-sm); }
-.diagram-graph { display: grid; }
-.diagram-lines, .diagram-rows { grid-area: 1 / 1; }
-.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: var(--viz-context); stroke-opacity: 0.2; stroke-width: var(--border); }
+/* many columns scroll across, the lines with them */
+.diagram-graph { display: grid; overflow-x: auto; scrollbar-width: thin; padding-bottom: calc(var(--spacing) * 2); }
+.diagram-lines, .diagram-columns { grid-area: 1 / 1; }
+.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: var(--viz-context); stroke-opacity: 0.45; stroke-width: var(--border); }
+.diagram-lines marker path { fill: var(--viz-context); stroke: none; }
 .diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
-.diagram-rows { display: flex; flex-direction: column; gap: calc(var(--spacing) * 12); }
-.diagram-row { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2); }
-/* a node that stands for more than a file: a card, its spot drawn small on top in a box of fixed size, so nothing moves as the drawing comes in */
-.diagram-row { align-items: start; }
+.diagram-lines marker path.lit { fill: var(--viz-1); stroke: none; }
+/* the gap between columns is where the lines turn: wide enough for a lane each */
+.diagram-columns { --slot: calc(var(--spacing) * 34); display: flex; align-items: start; gap: calc(var(--spacing) * 16); width: max-content; }
+.diagram-columns.spotted { --slot: calc(var(--spacing) * 62); }
+/* every box one height, so boxes stand level across columns; a passing line's slot is thin, under them */
+.diagram-column { display: flex; flex-direction: column; gap: calc(var(--spacing) * 5); width: calc(var(--spacing) * 60); }
+.diagram-column > .diagram-box { height: var(--slot); flex: none; }
+.diagram-pass { height: calc(var(--spacing) * 2); }
 /* daisyUI draws a card's border in --color-base-200, which collagen's dark theme makes the page itself: the page's own line */
-.picture-node { width: calc(var(--spacing) * 56); overflow: hidden; border-color: var(--line); }
-/* the lines run under the nodes: a card is as opaque as the page, so a line passing behind it does not cross it */
-.picture-node { background: var(--bg); }
-.picture-node .card-body { gap: calc(var(--spacing) * 1); }
-.picture-name { justify-content: start; max-width: 100%; }
-.picture-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.picture-said { margin: 0; font-size: var(--text-sm); line-height: 1.4; }
-.picture-code { margin: 0; font-size: var(--text-xs); color: var(--dim); overflow-wrap: anywhere; }
+.diagram-box { overflow: hidden; border-color: var(--line); background: var(--bg); cursor: pointer; }
+.diagram-box.chosen { border-color: var(--viz-1); }
+.diagram-box .card-body { gap: calc(var(--spacing) * 1); min-height: 0; }
+.diagram-box-name { justify-content: start; max-width: 100%; margin-inline-start: calc(var(--spacing) * -3); }
+.diagram-box-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diagram-box-what { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--dim); flex: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.diagram-box-files { margin: auto 0 0; font-size: var(--text-xs); color: var(--dim); }
+.diagram-blank { cursor: default; background: repeating-linear-gradient(45deg, var(--viz-empty) 0 calc(var(--spacing) * 1.5), transparent 0 calc(var(--spacing) * 3)); }
+.diagram-shelf { margin-top: calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
+.diagram-shelf-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 60), 1fr)); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); }
+.diagram-shelf-folders .nav-title { overflow-wrap: anywhere; }
 .picture-thumb { margin: 0; height: calc(var(--spacing) * 28); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; overflow: hidden; cursor: pointer; border-bottom: var(--border) solid var(--line); }
 .picture-thumb > * { grid-area: 1 / 1; min-width: 0; }
 .picture-thumb .design-view { width: 100%; justify-items: center; }
 .picture-thumb .design-frame { border: 0; border-radius: 0; }
 .diagram-connections .design-drawn { padding-top: 0; margin-bottom: calc(var(--spacing) * 4); }
 .connections-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
-.connections-file { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.connections-file { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; text-align: start; background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
+.connections-what { margin: calc(var(--spacing) * -2) 0 calc(var(--spacing) * 4); color: var(--dim); }
 .connections-list { width: 100%; padding: 0; margin-bottom: calc(var(--spacing) * 4); }
 /* the menu's items are buttons, which the page does not reset: as plain as daisyUI draws an item */
 .connections-list button { display: block; text-align: start; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }

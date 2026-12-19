@@ -10,9 +10,9 @@ import { Branch } from "./components/Branch";
 import { Composer } from "./components/Composer";
 
 /** One point down the line: its summary — a decision's title and what was
- *  done, a fork in the road's choice — how it came to be on a click, the
- *  readers' forks branching off it, and the reader's own fork, where the
- *  code has a place for it. */
+ *  done, a fork in the road's title and its roads — how it came to be on a
+ *  click, the roads readers said were better branching off it, and on a
+ *  fork in the road, the reader's own, where the code has a place for it. */
 export function Point(props: { point: PointData; spot: CommentSpot | null; first: boolean; last: boolean }) {
   // the readers' forks off it: said, then pending in the reader's review, then their AI's drafts
   const forks = () => {
@@ -52,11 +52,7 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
               when={props.point.kind === "decision" ? props.point.decision : null}
               fallback={
                 <Show when={props.point.kind === "road" ? props.point.fork : null}>
-                  {(fork) => (
-                    <span class="point-title">
-                      <strong>{fork().chose}</strong> over {fork().instead}
-                    </span>
-                  )}
+                  {(fork) => <span class="point-title">{fork().title ?? fork().chose}</span>}
                 </Show>
               }
             >
@@ -64,11 +60,13 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
             </Show>
           </Fold.Trigger>
           <Show when={props.point.kind === "decision" ? props.point.decision : null}>{(decision) => <p class="point-what">{decision().what}</p>}</Show>
+          {/* a fork in the road shows its roads at once: that is what it is */}
+          <Show when={props.point.kind === "road" ? props.point.fork : null}>{(fork) => <Fork.Roads fork={fork()} />}</Show>
           <Fold.Panel>
             <div class="point-reasons">
               <Show
                 when={props.point.kind === "decision" ? props.point.decision : null}
-                fallback={<Show when={props.point.kind === "road" ? props.point.fork : null}>{(fork) => <Fork fork={fork()} />}</Show>}
+                fallback={<Show when={props.point.kind === "road" ? props.point.fork : null}>{(fork) => <Fork.Reason fork={fork()} />}</Show>}
               >
                 {(decision) => (
                   <>
@@ -90,7 +88,8 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
             </For>
           </ul>
         </Show>
-        <Show when={props.spot !== null && hostNow.canComment() ? props.spot : null}>{(spot) => <Composer spot={spot()} forkOf={props.point.id} />}</Show>
+        {/* another road, said by the reader: only where the road forked */}
+        <Show when={props.point.kind === "road" && props.spot !== null && hostNow.canComment() ? props.spot : null}>{(spot) => <Composer spot={spot()} forkOf={props.point.id} />}</Show>
       </div>
       <Show when={!props.last}>
         <hr />

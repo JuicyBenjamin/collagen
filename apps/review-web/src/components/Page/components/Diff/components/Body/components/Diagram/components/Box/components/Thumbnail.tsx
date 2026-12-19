@@ -9,9 +9,9 @@ import { Cropped } from "../../../../../../Design/components/Drawing/components/
  *  from the first paint, so nothing moves when the drawing comes in. */
 const TALL = 28;
 
-/** A spot drawn small, at the top of its node: drawn once it comes near the
+/** A spot drawn small, at the top of its box: drawn once it comes near the
  *  window, never before — a review's picture may hold many — and in a box
- *  that stands at its size before and after. A click picks its node. */
+ *  that stands at its size before and after. A click picks its box. */
 export function Thumbnail(props: { drawn: SpotDrawn; onPick: () => void }) {
   const [near, setNear] = createSignal(false);
   const watch = (box: HTMLElement) => {

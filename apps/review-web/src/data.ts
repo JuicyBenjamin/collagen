@@ -78,8 +78,12 @@ export interface Assumed {
 export interface Fork {
   readonly id: string;
   readonly at: string;
+  /** what the fork was about, a few words, when its task's log said */
+  readonly title?: string;
   readonly chose: string;
   readonly instead: string;
+  /** the roads not taken, each, when its task's log named them one by one */
+  readonly roads?: ReadonlyArray<string>;
   readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;

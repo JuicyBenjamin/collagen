@@ -67,9 +67,9 @@ export function Body(props: { data: ReviewPageData }) {
   // the files the Code tab holds: every changed file but those read apart, as "files viewed" counts them
   const code = createMemo(() => new Set((props.data.grouped?.hunks ?? []).map((hunk) => hunk.file).filter((file) => !apart().has(file))));
   const codeFiles = () => code().size;
-  // what the review built: the canvas spots its decisions point at, its code, and which of it uses which — the Diagram tab, when there is any
+  // what the review built: its decisions as boxes, their spots and code, and which uses which — the Diagram tab, when a decision has code here
   const picture = createMemo(() => pictureOf(props.data.grouped ? codeLinks(props.data.grouped) : [], props.data.review.decisions, props.data.review.forks, code()));
-  const pictured = () => picture().nodes.length > 0;
+  const pictured = () => picture().boxes.length > 0;
   // the tab asked for, if this review has what it shows
   const shown = (): Tab => {
     const asked = tab();
@@ -131,7 +131,7 @@ export function Body(props: { data: ReviewPageData }) {
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
       <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} diagram={pictured()} machine={props.data.review.machine !== undefined} decisions={points()} />
       <TabsPanel value="diagram">
-        <Diagram picture={picture()} files={codeFiles()} />
+        <Diagram picture={picture()} />
       </TabsPanel>
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />

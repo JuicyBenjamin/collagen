@@ -60,7 +60,11 @@ const toFollow = (record: Spot & { readonly id: string; readonly commit: string 
 
 /** Why a fork cannot branch off what it names: the review has no decision or fork in the road with that id. */
 const forkRefused = (found: Found, forkOf: string | undefined): string | null =>
-  forkOf === undefined || found.review.decisions.some((decision) => decision.id === forkOf) || found.review.forks.some((fork) => fork.id === forkOf) ? null : `the review has no decision or fork in the road ${forkOf}`;
+  forkOf === undefined || found.review.forks.some((fork) => fork.id === forkOf)
+    ? null
+    : found.review.decisions.some((decision) => decision.id === forkOf)
+      ? `${forkOf} is a decision, not a fork in the road: say what you think of it as a plain comment`
+      : `the review has no fork in the road ${forkOf}`;
 
 /** Words with nothing in them but, at most, a strength. */
 const saysNothing = (body: string) => readStrength(body).text.trim().length === 0;
@@ -159,7 +163,7 @@ const acceptOnce = Effect.fn("ReviewTalk.accept")(function* (ticketId: string, i
 });
 
 /** A comment the reader wrote on the page, into their review: pending, said
- *  when they finish it — a fork of a decision or fork in the road when it
+ *  when they finish it — another road at a fork in the road when it
  *  names one (`forkOf`). */
 export const addToReview = (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null = null) => one(ticketId, addOnce(ticketId, spot, commit, body, forkOf));
 const addOnce = Effect.fn("ReviewTalk.addToReview")(function* (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null) {

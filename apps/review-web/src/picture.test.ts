@@ -1,76 +1,70 @@
 import { describe, expect, it } from "vitest";
 import type { Decision, DesignSpot, Fork, Link } from "./data";
-import { pictureOf } from "./picture";
+import { layoutOf, pictureOf } from "./picture";
 
 const spot = (handle: string, path: string): DesignSpot => ({ handle, path, moment: "logged", drawn: { at: "gone", what: "row" } });
 const cart = spot("A1/Cart", "/c/1?row=A1&frame=Cart");
 const pay = spot("part pay-button", "/c/1");
 
 describe("the picture of what a review built", () => {
-  it("draws each spot with the code its decisions changed, a logged decision with no spot as itself, every other linked file alone, and a line where code in one uses code in another", () => {
+  it("is a box per decision with code here, in columns right of what each uses, lines in lanes of their own, and the files no box holds by folder", () => {
     const links: ReadonlyArray<Link> = [
       { from: "cart.ts", to: "pay.ts", names: ["pay"] },
-      { from: "pay.ts", to: "money.ts", names: ["round"] },
       { from: "cart.ts", to: "cartRow.ts", names: ["Row"] },
+      { from: "pay.ts", to: "money.ts", names: ["round"] },
       { from: "log.ts", to: "money.ts", names: [] },
+      { from: "cart.ts", to: "money.ts", names: ["cents"] },
+      // the two use each other: the way back is not drawn
+      { from: "money.ts", to: "log.ts", names: ["log"] },
     ];
     const decisions: ReadonlyArray<Decision> = [
-      { id: "d1", title: "Pay from the cart", what: "", where: ["cart.ts:2-4", "cartRow.ts:1"], design: cart, logged: "e1" },
-      { id: "d2", title: "Pay says the total", what: "", where: ["pay.ts:3", "pay.test.ts:1"], design: pay, logged: "e2" },
-      // on a ticket the reader may not see: no spot, so the decision stands alone
-      { id: "d3", title: "Round to the cent", what: "", where: ["money.ts:7-9"], design: { hidden: true }, logged: "e3" },
-      // told at review, not logged: its file stays a file
-      { id: "d4", title: "Logs say less", what: "", where: ["log.ts:1"] },
-      { id: "d5", title: "Totals stay", what: "", where: ["cart.ts:9"], design: cart, logged: "e5" },
+      { id: "d1", title: "Pay from the cart", what: "One step", where: ["cart.ts:9", "cart.ts:2-4", "cartRow.ts:1"], design: cart, logged: "e1" },
+      { id: "d2", title: "Pay says the total", what: "The sum", where: ["pay.ts:3", "pay.test.ts:1"], design: pay },
+      // on a ticket the reader may not see: no spot
+      { id: "d3", title: "Round to the cent", what: "Cents", where: ["money.ts:7-9"], design: { hidden: true } },
+      { id: "d4", title: "Logs say less", what: "Less", where: ["log.ts"] },
+      // no code in the diff: no box
+      { id: "d5", title: "Docs", what: "Words", where: ["README.md:1"] },
     ];
-    const forks: ReadonlyArray<Fork> = [{ id: "f1", at: "pay.ts:5", chose: "A button", instead: "a link", reason: "", design: pay, logged: "e6" }];
-    const files = new Set(["cart.ts", "cartRow.ts", "pay.ts", "money.ts", "log.ts"]);
+    const forks: ReadonlyArray<Fork> = [{ id: "f1", at: "pay.ts:5", title: "How to pay", chose: "A button", instead: "a link", reason: "" }];
+    const files = new Set(["cart.ts", "cartRow.ts", "pay.ts", "money.ts", "log.ts", "util/a.ts", "util/b.ts", "index.ts"]);
 
     const picture = pictureOf(links, decisions, forks, files);
 
-    expect(picture.nodes).toEqual([
-      {
-        kind: "spot",
-        id: "spot:/c/1?row=A1&frame=Cart#A1/Cart",
-        spot: cart,
-        decisions: [
-          { id: "d1", title: "Pay from the cart" },
-          { id: "d5", title: "Totals stay" },
-        ],
-        code: [
-          { file: "cart.ts", lines: [{ from: 2, to: 4 }, { from: 9, to: 9 }] },
-          { file: "cartRow.ts", lines: [{ from: 1, to: 1 }] },
-        ],
-      },
-      {
-        kind: "spot",
-        id: "spot:/c/1#part pay-button",
-        spot: pay,
-        decisions: [
-          { id: "d2", title: "Pay says the total" },
-          { id: "f1", title: "A button" },
-        ],
-        code: [{ file: "pay.ts", lines: [{ from: 3, to: 3 }, { from: 5, to: 5 }] }],
-      },
-      { kind: "decision", id: "decision:d3", decision: { id: "d3", title: "Round to the cent" }, code: [{ file: "money.ts", lines: [{ from: 7, to: 9 }] }] },
-      { kind: "file", id: "file:log.ts", file: "log.ts" },
+    expect(picture.boxes).toEqual([
+      { id: "d1", kind: "decision", title: "Pay from the cart", what: "One step", spot: cart, code: [{ file: "cart.ts", lines: [{ from: 2, to: 4 }, { from: 9, to: 9 }] }, { file: "cartRow.ts", lines: [{ from: 1, to: 1 }] }] },
+      { id: "d2", kind: "decision", title: "Pay says the total", what: "The sum", spot: pay, code: [{ file: "pay.ts", lines: [{ from: 3, to: 3 }] }] },
+      { id: "d3", kind: "decision", title: "Round to the cent", what: "Cents", code: [{ file: "money.ts", lines: [{ from: 7, to: 9 }] }] },
+      { id: "d4", kind: "decision", title: "Logs say less", what: "Less", code: [{ file: "log.ts", lines: [] }] },
+      { id: "f1", kind: "road", title: "How to pay", what: "A button", code: [{ file: "pay.ts", lines: [{ from: 5, to: 5 }] }] },
     ]);
-    expect(picture.lines).toEqual([
-      { from: "spot:/c/1?row=A1&frame=Cart#A1/Cart", to: "spot:/c/1#part pay-button", links: [links[0]] },
-      { from: "spot:/c/1#part pay-button", to: "decision:d3", links: [links[1]] },
-      { from: "file:log.ts", to: "decision:d3", links: [links[3]] },
+    expect(picture.lines.map((line) => `${line.from}>${line.to}`)).toEqual(["d1>d2", "d1>f1", "d2>d3", "f1>d3", "d4>d3", "d1>d3", "d3>d4"]);
+    expect(picture.loose).toEqual([
+      { folder: "util", files: ["util/a.ts", "util/b.ts"] },
+      { folder: "", files: ["index.ts"] },
     ]);
-  });
 
-  it("is the files and their links alone when no decision was logged", () => {
-    const links: ReadonlyArray<Link> = [{ from: "b.ts", to: "a.ts", names: ["a"] }];
-    const decisions: ReadonlyArray<Decision> = [{ id: "d1", title: "Told", what: "", where: ["b.ts:1"] }];
-    expect(pictureOf(links, decisions, [], new Set(["a.ts", "b.ts"]))).toEqual({
-      nodes: [
-        { kind: "file", id: "file:a.ts", file: "a.ts" },
-        { kind: "file", id: "file:b.ts", file: "b.ts" },
+    const layout = layoutOf(picture);
+
+    // d4 first: in the loop the way back counts nothing; d1 uses what is furthest right
+    expect(layout.columns).toEqual([
+      [{ kind: "box", id: "d4" }],
+      [{ kind: "box", id: "d3" }],
+      [
+        { kind: "box", id: "d2" },
+        { kind: "box", id: "f1" },
+        { kind: "pass", id: "pass:d3>d1@2" },
       ],
-      lines: [{ from: "file:b.ts", to: "file:a.ts", links }],
-    });
+      [{ kind: "box", id: "d1" }],
+    ]);
+    expect(layout.routes.map((route) => ({ line: `${route.line.from}>${route.line.to}`, via: route.via, lanes: route.lanes }))).toEqual([
+      { line: "d1>d2", via: ["d2", "d1"], lanes: [{ lane: 0, of: 3 }] },
+      { line: "d1>f1", via: ["f1", "d1"], lanes: [{ lane: 1, of: 3 }] },
+      // two boxes leaving d3 share its one lane: one box, so no bar is shared
+      { line: "d2>d3", via: ["d3", "d2"], lanes: [{ lane: 0, of: 1 }] },
+      { line: "f1>d3", via: ["d3", "f1"], lanes: [{ lane: 0, of: 1 }] },
+      { line: "d1>d3", via: ["d3", "pass:d3>d1@2", "d1"], lanes: [{ lane: 0, of: 1 }, { lane: 2, of: 3 }] },
+      { line: "d3>d4", via: ["d4", "d3"], lanes: [{ lane: 0, of: 1 }] },
+    ]);
   });
 });

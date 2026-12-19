@@ -1,127 +1,112 @@
-import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
 import { ToggleGroup } from "@ui-sdk/solid/toggle";
-import type { Picture, PictureLine } from "~/picture";
-import { Connections } from "./components/Connections";
-import { Node } from "./components/Node";
+import { layoutOf, type Picture, type Route } from "~/picture";
+import { Beside } from "./components/Beside";
+import { Box } from "./components/Box";
+import { Shelf } from "./components/Shelf";
 
-/** What the review built: each node in a row below the nodes it uses, the
- *  building blocks on top, and a line from each to every node that uses it.
- *  A node is a canvas spot its decisions point at, drawn, with the files
- *  that build it; a logged decision's code with no spot; or a file. One node
- *  is chosen — at first the first spot, else the file most used — its lines
- *  lit, and beside the diagram what it is, what it uses and what uses it,
- *  each a step to that code. A file that links to none is counted, not drawn. */
-export function Diagram(props: { picture: Picture; files: number }) {
-  const nodes = createMemo(() => new Map(props.picture.nodes.map((node) => [node.id, node])));
-  // a node's row: one below the lowest of the nodes it uses; in a cycle, the way back counts nothing
-  const rows = createMemo(() => {
-    const uses = new Map<string, Array<string>>();
-    for (const line of props.picture.lines) uses.set(line.from, [...(uses.get(line.from) ?? []), line.to]);
-    const row = new Map<string, number>();
-    const visiting = new Set<string>();
-    const rowOf = (id: string): number => {
-      const known = row.get(id);
-      if (known !== undefined) return known;
-      if (visiting.has(id)) return 0;
-      visiting.add(id);
-      const own = Math.max(-1, ...(uses.get(id) ?? []).map(rowOf)) + 1;
-      visiting.delete(id);
-      row.set(id, own);
-      return own;
-    };
-    const out: Array<Array<string>> = [];
-    for (const node of props.picture.nodes) (out[rowOf(node.id)] ??= []).push(node.id);
-    return out.filter((ids) => ids !== undefined);
-  });
-  // the files the picture names: drawn alone, or building a node
-  const named = createMemo(() => [...new Set(props.picture.nodes.flatMap((node) => (node.kind === "file" ? [node.file] : node.code.map((span) => span.file))))]);
-  // a file by its name, and its folder too where another named file has the same name
+/** What the review built: one box per decision or fork in the road with
+ *  code in it, in columns, each box right of the boxes whose code it uses,
+ *  a line from each of those to it in a lane of its own, ending in an
+ *  arrowhead. One box is picked — at first the one with the most lines —
+ *  its lines lit, and beside the diagram what it is, its code and what it
+ *  uses and what uses it. The files no decision names are folded under it. */
+export function Diagram(props: { picture: Picture }) {
+  const layout = createMemo(() => layoutOf(props.picture));
+  const boxes = createMemo(() => new Map(props.picture.boxes.map((box) => [box.id, box])));
+  const spotted = () => props.picture.boxes.some((box) => box.spot !== undefined);
+  const held = () => new Set(props.picture.boxes.flatMap((box) => box.code.map((span) => span.file))).size;
+  // a file by its name, and its folder too where another file a box holds has the same name
   const label = createMemo(() => {
     const name = (file: string) => file.slice(file.lastIndexOf("/") + 1);
     const count = new Map<string, number>();
-    for (const file of named()) count.set(name(file), (count.get(name(file)) ?? 0) + 1);
+    for (const file of new Set(props.picture.boxes.flatMap((box) => box.code.map((span) => span.file)))) count.set(name(file), (count.get(name(file)) ?? 0) + 1);
     return (file: string) => ((count.get(name(file)) ?? 0) > 1 ? file.split("/").slice(-2).join("/") : name(file));
   });
-  // a node as the reader knows it: a file by its label, a spot by its handle, a decision by its title
-  const name = (id: string) => {
-    const node = nodes().get(id);
-    return !node ? id : node.kind === "file" ? label()(node.file) : node.kind === "spot" ? node.spot.handle : node.decision.title;
-  };
   const first = createMemo(() => {
-    const spot = props.picture.nodes.find((node) => node.kind === "spot");
-    if (spot) return spot.id;
-    const users = new Map<string, number>();
-    for (const line of props.picture.lines) users.set(line.to, (users.get(line.to) ?? 0) + line.links.length);
-    return [...users].sort(([a, one], [b, other]) => other - one || a.localeCompare(b))[0]?.[0] ?? props.picture.nodes[0]?.id ?? null;
+    const lines = new Map<string, number>();
+    for (const line of props.picture.lines) for (const end of [line.from, line.to]) lines.set(end, (lines.get(end) ?? 0) + 1);
+    return props.picture.boxes.reduce<string | null>((best, box) => (best === null || (lines.get(box.id) ?? 0) > (lines.get(best) ?? 0) ? box.id : best), null);
   });
   const [picked, setPicked] = createSignal<string | null>(null);
   // what the reader picked while the picture still has it, else the first
   const chosen = () => {
     const id = picked();
-    return id !== null && nodes().has(id) ? id : first();
+    return id !== null && boxes().has(id) ? id : first();
   };
-  const linked = createMemo(() => new Set(props.picture.lines.flatMap((line) => (line.from === chosen() ? [line.to] : line.to === chosen() ? [line.from] : []))));
-  const onlyFiles = () => props.picture.nodes.every((node) => node.kind === "file");
 
-  // the lines, from where the nodes stand: measured again whenever the diagram's size moves
-  const [lines, setLines] = createSignal<{ readonly width: number; readonly height: number; readonly paths: ReadonlyArray<{ readonly line: PictureLine; readonly shape: string }> }>({ width: 0, height: 0, paths: [] });
+  // the lines, from where the slots stand: measured again whenever the diagram's size moves
+  const [paths, setPaths] = createSignal<{ readonly width: number; readonly height: number; readonly shapes: ReadonlyArray<{ readonly route: Route; readonly shape: string }> }>({ width: 0, height: 0, shapes: [] });
   const watch = (graph: HTMLDivElement) => {
     const measure = () => {
       const box = graph.getBoundingClientRect();
-      const at = new Map([...graph.querySelectorAll<HTMLElement>("[data-node]")].map((node) => [node.dataset.node!, node.getBoundingClientRect()]));
-      const paths = props.picture.lines.flatMap((line) => {
-        const from = at.get(line.to);
-        const to = at.get(line.from);
-        if (!from || !to) return [];
-        // from under the node that defines to over the node that uses
-        const startX = from.left + from.width / 2 - box.left;
-        const startY = from.bottom - box.top;
-        const endX = to.left + to.width / 2 - box.left;
-        const endY = to.top - box.top;
-        const bend = Math.max(Math.abs(endY - startY) / 2, Math.min(to.height, from.height));
-        return [{ line, shape: `M${startX} ${startY} C${startX} ${startY + bend} ${endX} ${endY - bend} ${endX} ${endY}` }];
+      const at = new Map([...graph.querySelectorAll<HTMLElement>("[data-slot]")].map((slot) => [slot.dataset.slot!, slot.getBoundingClientRect()]));
+      const shapes = layout().routes.flatMap((route) => {
+        const rects = route.via.map((id) => at.get(id));
+        if (rects.some((rect) => rect === undefined)) return [];
+        const [start, ...rest] = rects as ReadonlyArray<DOMRect>;
+        let shape = `M${start!.right - box.left} ${start!.top + start!.height / 2 - box.top}`;
+        let leaving = start!;
+        rest.forEach((next, step) => {
+          // down the gap's lane, then across into the next slot: through a pass, to the box's edge
+          const { lane, of } = route.lanes[step]!;
+          const across = leaving.right + ((lane + 1) * (next.left - leaving.right)) / (of + 1) - box.left;
+          const down = next.top + next.height / 2 - box.top;
+          shape += ` H${across} V${down} H${(step === rest.length - 1 ? next.left : next.right) - box.left}`;
+          leaving = next;
+        });
+        return [{ route, shape }];
       });
-      setLines({ width: box.width, height: box.height, paths });
+      setPaths({ width: box.width, height: box.height, shapes });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(graph);
     onCleanup(() => observer.disconnect());
   };
-  const lit = (line: PictureLine) => line.from === chosen() || line.to === chosen();
-  const unlinked = () => props.files - named().length;
+  const lit = (route: Route) => route.line.from === chosen() || route.line.to === chosen();
 
   return (
     <div class="code-diagram">
       <div class="diagram-layout">
-      <div class="diagram-main">
-        <p class="diagram-note">
-          {`${onlyFiles() ? "Each file sits below the files it uses." : "Each sits below what it uses."}${unlinked() > 0 ? ` ${unlinked()} link to none.` : ""}`}
-        </p>
-        <div class="diagram-graph" ref={watch}>
-          {/* under the nodes, drawn first: every line faint, the chosen node's lit over them */}
-          <svg class="diagram-lines" width={lines().width} height={lines().height} aria-hidden="true">
-            <For each={lines().paths.filter((path) => !lit(path.line))}>{(path) => <path d={path.shape} />}</For>
-            <For each={lines().paths.filter((path) => lit(path.line))}>{(path) => <path class="lit" d={path.shape} />}</For>
-          </svg>
-          <ToggleGroup class="diagram-rows" aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
-            <For each={rows()}>
-              {(row) => (
-                <div class="diagram-row">
-                  <For each={row}>
-                    {(id) => (
-                      <Show when={nodes().get(id)}>
-                        {(node) => <Node node={node()} chosen={id === chosen()} linked={linked().has(id)} label={label()} onPick={() => setPicked(id)} />}
-                      </Show>
-                    )}
-                  </For>
-                </div>
-              )}
-            </For>
-          </ToggleGroup>
+        <div class="diagram-main">
+          <p class="diagram-note">{`${props.picture.boxes.length} ${props.picture.boxes.length === 1 ? "decision" : "decisions"}, ${held()} ${held() === 1 ? "file" : "files"}`}</p>
+          <div class="diagram-graph" ref={watch}>
+            {/* under the boxes, drawn first: every line faint, the picked box's lit over them */}
+            <svg class="diagram-lines" width={paths().width} height={paths().height} aria-hidden="true">
+              <defs>
+                <marker id="diagram-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                  <path d="M0 0 L8 4 L0 8 z" />
+                </marker>
+                <marker id="diagram-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                  <path class="lit" d="M0 0 L8 4 L0 8 z" />
+                </marker>
+              </defs>
+              <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} marker-end="url(#diagram-arrow)" />}</For>
+              <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} marker-end="url(#diagram-arrow-lit)" />}</For>
+            </svg>
+            <ToggleGroup class={["diagram-columns", { spotted: spotted() }]} aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
+              <For each={layout().columns}>
+                {(column) => (
+                  <div class="diagram-column">
+                    <For each={column}>
+                      {(slot) => (
+                        <Switch>
+                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} spotted={spotted()} chosen={box().id === chosen()} onPick={() => setPicked(box().id)} />}</Match>
+                          <Match when={slot.kind === "pass"}>
+                            <span class="diagram-pass" data-slot={slot.id} />
+                          </Match>
+                        </Switch>
+                      )}
+                    </For>
+                  </div>
+                )}
+              </For>
+            </ToggleGroup>
+          </div>
+          <Shelf loose={props.picture.loose} />
         </div>
-      </div>
-      {/* after the diagram, so on a narrow page it sticks over it at the window's foot */}
-      <Show when={chosen() === null ? null : nodes().get(chosen()!)}>{(node) => <Connections node={node()} picture={props.picture} label={label()} name={name} />}</Show>
+        {/* after the diagram, so on a narrow page it sticks over it at the window's foot */}
+        <Show when={chosen() === null ? undefined : boxes().get(chosen()!)}>{(box) => <Beside box={box()} lines={props.picture.lines} boxes={boxes()} label={label()} onPick={setPicked} />}</Show>
       </div>
     </div>
   );

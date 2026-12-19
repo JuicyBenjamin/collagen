@@ -118,8 +118,8 @@ const logLines = (ticket: Ticket, nameFor: (key: string) => string, all: Readonl
     instead: (decision.instead ?? []).join("; "),
     by: `${nameFor(decision.by)}${decision.agent ? ` (${decision.agent})` : ""}`,
     code: whereOfCode(decision.code).join(" "),
-    design: decision.design ? designWords(decision.design, all, me) : "",
-    // how it departs says what the design shows: not for a design the reader may not see
+    canvas: decision.design ? designWords(decision.design, all, me) : "",
+    // how it departs says what the canvas shows: not for a spot the reader may not see
     departs: decision.design && !designSeen(decision.design, all, me) ? "" : (decision.departs ?? ""),
   }));
 

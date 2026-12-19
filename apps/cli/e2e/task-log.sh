@@ -33,7 +33,7 @@ call $A "$SA" draw-row "{\"canvas\":\"$CANVAS\",\"title\":\"One page\",\"frames\
 call $A "$SA" get-canvas "{\"canvas\":\"$CANVAS\",\"frame\":\"A1/Cart\"}" > /dev/null
 D1=$(call $A "$SA" log-decision '{"title":"Pay from the cart","what":"The cart pays without a second page","userReason":"one step, as drawn"}')
 expect "the code is attached" "$D1" "code cart.ts:2, cart.ts:4"
-expect "the frame read is attached" "$D1" "design ${TASK:0:8} A1/Cart"
+expect "the frame read is attached" "$D1" "canvas ${TASK:0:8} A1/Cart"
 
 echo "## the next decision is only what moved since, and may depart from the design"
 printf 'one\nTWO\nthree\nfour\nfive\n' > "$R/cart.ts"
