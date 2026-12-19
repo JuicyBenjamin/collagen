@@ -112,8 +112,14 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     const left = Math.min(...boxes.map((box) => box.x));
     return { ...row, x: left, width: Math.max(...boxes.map((box) => box.x + box.width)) - left };
   });
-  /** What Fit brings into view: the columns showing. */
+  // the proposal the address names (#<its id>), from a review's pick: the first fit brings it into view, not the whole canvas
+  const [landing, setLanding] = createSignal(decodeURIComponent(location.hash.slice(1)));
+  const landingBox = createMemo(() => (landing() === "" ? undefined : layout().proposals.get(landing())));
+  /** What Fit brings into view: the proposal landed on, then the columns showing. */
   const shownBounds = createMemo((): Box => {
+    const landed = landingBox();
+    // its panel, as Proposal draws it around its box
+    if (landed) return { x: landed.x - 64, y: landed.y - 48, width: landed.width + 128, height: landed.height + 112 };
     const boxes = layout().columns.filter((column) => !hidden().has(column.drawer.key)).map((column) => column.box);
     if (boxes.length === 0) return layout().bounds;
     const left = Math.min(...boxes.map((box) => box.x));
@@ -134,6 +140,11 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     if (moved || layout().bounds.width === 0 || !surface?.clientWidth || size === fittedAt) return;
     fittedAt = size;
     fit?.click();
+    // landed on a proposal: the view stays there, and Fit shows the whole canvas again
+    if (landingBox()) {
+      moved = true;
+      setLanding("");
+    }
   };
   createEffect(
     () => layout().bounds.width > 0,

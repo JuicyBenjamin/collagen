@@ -1250,6 +1250,16 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .point-fork-body .who { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
 .point-fork-new { margin-top: calc(var(--spacing) * 2); }
 .point-composer { display: grid; gap: calc(var(--spacing) * 2); max-width: 72ch; padding-top: calc(var(--spacing) * 2); }
+.designs { display: grid; gap: calc(var(--spacing) * 6); margin-top: calc(var(--spacing) * 10); }
+.design-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
+.design-head .link { margin-left: auto; }
+.design-none { margin: calc(var(--spacing) * 2) 0 0; color: var(--dim); font-size: var(--text-sm); }
+.design-body { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; max-width: 72ch; }
+.design-title { color: var(--fg); font-weight: 600; }
+.design-by, .design-who { color: var(--dim); font-size: var(--text-sm); }
+.design-note { margin: 0; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
+.design-said { display: grid; gap: calc(var(--spacing) * 1); margin: calc(var(--spacing) * 2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.design-said li { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); }
 
 /* The Diagram tab: the files in rows, each below what it uses, the lines
    between them drawn under the files in the same grid cell; the chosen

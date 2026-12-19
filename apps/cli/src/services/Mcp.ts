@@ -1010,8 +1010,8 @@ const notShown = (url: string) => `not measured: nobody has the canvas open — 
 
 export const OpenCanvas = Tool.make("open-canvas", {
   description:
-    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens that ticket's canvas, one per ticket, making it when there is none; with 'canvas' too, that canvas goes into the ticket's canvas, everything on it kept. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
-  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String), ticket: Schema.optional(Schema.String), beside: Schema.optional(Schema.Boolean) }),
+    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens that ticket's canvas, one per ticket, making it when there is none; with 'canvas' too, that canvas goes into the ticket's canvas, everything on it kept. 'at' (a proposal's label, \"B2\") opens it with that proposal in view: a pick review-context names, say. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String), ticket: Schema.optional(Schema.String), at: Schema.optional(Schema.String), beside: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
@@ -1542,7 +1542,7 @@ const makeHandlers = Effect.gen(function* () {
     const { identity, nameRef, setName } = identityService;
     const person = yield* PersonService;
     // what the review's comments run on (drafts here, the room's log, who is saying them)
-    const talkContext = yield* Effect.context<IdentityService | Rooms | StateStore | MergeHistory | Harnesses>();
+    const talkContext = yield* Effect.context<IdentityService | Rooms | StateStore | MergeHistory | Harnesses | Canvases>();
     // what answering an investigation's question runs on, as the page's buttons do
     const answerContext = yield* Effect.context<IdentityService | Rooms | StateStore | Outbox | Jobs>();
     const harnesses = yield* Harnesses;
@@ -3541,7 +3541,7 @@ const makeHandlers = Effect.gen(function* () {
         if (!hit) return `failed: no epic "${query}" with open tickets — the board offers ${epics.map((entry) => `"${entry.epic.title ?? entry.epic.goal}"`).join(", ") || "none"}`;
         return yield* pages.showBoard(roomId, hit.epic.id, kinds);
       }),
-      "open-canvas": Effect.fn("Mcp.openCanvas")(function* (input: { canvas?: string; name?: string; ticket?: string; beside?: boolean }) {
+      "open-canvas": Effect.fn("Mcp.openCanvas")(function* (input: { canvas?: string; name?: string; ticket?: string; at?: string; beside?: boolean }) {
         const { id: roomId, room } = yield* focusedRoom;
         const wanted = input.canvas?.trim();
         const all = yield* SubscriptionRef.get(room.tickets);
@@ -3556,10 +3556,13 @@ const makeHandlers = Effect.gen(function* () {
         if (ticket && wanted && designs !== undefined && designs !== ticket.id) return `failed: canvas "${found.name}" designs ticket ${designs.slice(0, 8)}; a ticket has one canvas, and a canvas one ticket`;
         // a canvas linked to a ticket goes into the ticket's canvas, one per ticket
         const canvas = ticket && wanted && canvases.ticketOf(found.id) !== ticket.id ? canvases.linkTicket(found.id, ticket.id) : found;
+        // the proposal to open at, by its label as get-canvas and review-context name it
+        const at = input.at?.trim() ? canvases.proposals(canvas.id).find((proposal) => proposal.label.toLowerCase() === input.at!.trim().toLowerCase()) : undefined;
+        if (input.at?.trim() && !at) return `failed: no proposal "${input.at}" on "${canvas.name}" — get-canvas lists them`;
         const seat = yield* canvasSeat;
         if (input.beside) besideChat.add(seat);
         else besideChat.delete(seat);
-        const opened = input.beside ? `canvas: ${yield* pages.canvasUrl(roomId, canvas.id)} — show it in the browser beside this chat now` : yield* pages.showCanvas(roomId, canvas.id);
+        const opened = input.beside ? `canvas: ${yield* pages.canvasUrl(roomId, canvas.id, at?.id)} — show it in the browser beside this chat now` : yield* pages.showCanvas(roomId, canvas.id, at?.id);
         const count = canvases.proposals(canvas.id).length;
         const linked = canvases.ticketOf(canvas.id);
         const about = linked ? all.get(linked) : undefined;
@@ -4063,12 +4066,13 @@ const makeDiagnosticHandlers = Effect.gen(function* () {
   const harnesses = yield* Harnesses;
   const store = yield* StateStore;
   const jobs = yield* Jobs;
+  const canvases = yield* Canvases;
   const pages = yield* ReviewPages;
   const handlers: Record<string, (params: unknown) => Effect.Effect<string>> = {};
   for (const diagnostic of diagnostics) {
     handlers[diagnostic.id] = (params) =>
       rooms.current.pipe(
-        Effect.flatMap((handle) => diagnostic.run(params ?? {}, { roomId: handle.id }, { rooms, transcripts, attachments, harnesses, jobs, state: store.get, me: identity.pubkey, reviewStarted: pages.started, toolDefinitions })),
+        Effect.flatMap((handle) => diagnostic.run(params ?? {}, { roomId: handle.id }, { rooms, transcripts, attachments, harnesses, jobs, canvases, state: store.get, me: identity.pubkey, reviewStarted: pages.started, toolDefinitions })),
         Effect.withSpan(`Mcp.${diagnostic.id}`),
       );
   }

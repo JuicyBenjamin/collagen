@@ -19,8 +19,9 @@ export const ticketPath = (roomId: string, ticketId: string): string => `${roomP
 /** A room's board: its tickets in to do, in progress and done. */
 export const boardPath = (roomId: string): string => `${roomPath(roomId)}/board`;
 
-/** A room's canvas: designs side by side. */
-export const canvasPath = (roomId: string, canvasId: string): string => `${roomPath(roomId)}/canvas/${encodeURIComponent(canvasId.slice(0, TICKET_SHORT))}`;
+/** A room's canvas: designs side by side — opened at one of its proposals when `at` (its id) names it. */
+export const canvasPath = (roomId: string, canvasId: string, at?: string): string =>
+  `${roomPath(roomId)}/canvas/${encodeURIComponent(canvasId.slice(0, TICKET_SHORT))}${at === undefined ? "" : `#${encodeURIComponent(at)}`}`;
 
 /** A room's audit. */
 export const auditPath = (roomId: string): string => `${roomPath(roomId)}/audit`;

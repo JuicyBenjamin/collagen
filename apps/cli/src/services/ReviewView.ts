@@ -7,11 +7,12 @@ import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/h
 import { closedAs, isClosed, noteNow, roomProjects, shortRoomId, visibleTo, type NoteTurn, type ReviewComment, type ReviewContext, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
-import type { HostView, HostWrite, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
+import type { Design, HostView, HostWrite, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
 import { boardPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
 import { yourFinish } from "../lib/review";
 import { agentOfLabel } from "../lib/agents";
+import { designsOf } from "../lib/designs";
 import { importsAmong } from "../lib/imports";
 import { groupByUnit, uncovered, type Imports } from "../lib/units";
 import { isStory, isTest } from "../lib/tests";
@@ -274,13 +275,14 @@ const noteTitles = (room: { readonly notes: SubscriptionRef.SubscriptionRef<Read
     };
   });
 
-const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null): ReviewPageHead => {
+const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null, designs: ReadonlyArray<Design>): ReviewPageHead => {
   const base = review.base ?? "main";
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
     review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: guidedByNotes(review.decisions, noteTitle), forks: review.forks, ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
+    ...(designs.length > 0 ? { designs } : {}),
   };
 };
 
@@ -296,7 +298,7 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const stack = review.branch ? stackOf(review.branch, review.base ?? "main", yield* reviewEdges({ roomId: handle.id, room: handle.room, ticket })) : null;
     // where it runs comes with the head: its section stands from the first paint
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), designsOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
     return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
   }
   return null;
@@ -370,7 +372,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     }
     const me = (yield* IdentityService).identity.pubkey;
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), designsOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
     return {
       ...head,
       review: { ...head.review, ...(shows ? { shows } : {}) },
