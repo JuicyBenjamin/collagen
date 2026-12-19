@@ -3,6 +3,7 @@ import { nextLine, nextStepOf } from "./nextStep";
 import type { StackPlace } from "./stack";
 import { finishLine, reviewHeadline, yourFinish } from "./review";
 import { rowTitle } from "./ticketSummary";
+import { designSeen, designWords } from "./decisionDesigns";
 
 /** A ticket as a list row: what it is, the line beneath its title, where it
  *  stands and whose move it is — enough to pick one; its steps, results and
@@ -91,7 +92,7 @@ export const ticketView = (
     ? { review: `${reviewHeadline(review)} — call review-context {ticketId} when your user asks why something is the way it is` }
     : {}),
   /** a task's log: each decision made doing it, in order, with the code and design collagen attached */
-  ...(ticket.kind === "task" ? { decisions: logLines(ticket, nameFor) } : {}),
+  ...(ticket.kind === "task" ? { decisions: logLines(ticket, nameFor, all, me) } : {}),
   steps: ticket.steps.map((step) => ({
     id: step.id,
     owner: ownerName(step.owner, nameFor),
@@ -108,7 +109,7 @@ export const ticketView = (
 });
 
 /** A task's log as rows: what was decided, why, and what it points at. */
-const logLines = (ticket: Ticket, nameFor: (key: string) => string) =>
+const logLines = (ticket: Ticket, nameFor: (key: string) => string, all: ReadonlyMap<string, Ticket>, me: string) =>
   logOf(ticket).map((decision, index) => ({
     n: index + 1,
     title: decision.title,
@@ -117,8 +118,9 @@ const logLines = (ticket: Ticket, nameFor: (key: string) => string) =>
     instead: (decision.instead ?? []).join("; "),
     by: `${nameFor(decision.by)}${decision.agent ? ` (${decision.agent})` : ""}`,
     code: whereOfCode(decision.code).join(" "),
-    design: decision.design ? `${decision.design.ticket ? `${decision.design.ticket.slice(0, 8)} ` : ""}${decision.design.handle}` : "",
-    departs: decision.departs ?? "",
+    design: decision.design ? designWords(decision.design, all, me) : "",
+    // how it departs says what the design shows: not for a design the reader may not see
+    departs: decision.design && !designSeen(decision.design, all, me) ? "" : (decision.departs ?? ""),
   }));
 
 /** A conversation as an agent reads it: "codex 019a…", "claude-code 230d…". */

@@ -1242,7 +1242,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .point-mark { width: calc(var(--spacing) * 5); height: calc(var(--spacing) * 5); color: var(--dim); fill: currentColor; }
 .point-mark.road { fill: none; }
 .decision-point.wrong .point-head, .decision-point.wrong .point-what { text-decoration: line-through; text-decoration-color: var(--sign-del); }
-.point-body { min-width: 0; padding-bottom: calc(var(--spacing) * 6); }
+/* as wide as its column, not its words: a decision's design drawn inside it is sized to it */
+.point-body { justify-self: stretch; min-width: 0; padding-bottom: calc(var(--spacing) * 6); }
 .point-what { margin: calc(var(--spacing) * 1) 0 0; max-width: 72ch; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
 .point-reasons { margin-top: calc(var(--spacing) * 3); max-width: 72ch; font-size: var(--text-sm); line-height: 1.55; color: var(--dim); border-left: calc(var(--border) * 2) solid var(--line); padding-left: calc(var(--spacing) * 4); overflow-wrap: anywhere; }
 .point-forks { margin-top: calc(var(--spacing) * 3); }
@@ -1269,6 +1270,25 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .chosen-frame-view { display: block; overflow: hidden; border: var(--border) solid var(--line); border-radius: var(--radius-box); }
 /* the page is only looked at here: a click goes to the canvas */
 .chosen-frame-view iframe { display: block; border: 0; pointer-events: none; }
+
+/* A decision's spot on a canvas: what the canvas calls it, then on a click
+   the spot drawn, cut down to it. The design part sits with the decision's
+   other parts; a fork's comes after its reason. */
+.fork .design { margin: calc(var(--spacing) * 2) 0 0; }
+.design-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; font-size: var(--text-sm); }
+.design-moment { color: var(--faint); font-size: var(--text-xs); }
+.design-open { margin-left: auto; font-size: var(--text-xs); color: var(--dim); }
+.design-departs { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: calc(var(--spacing) * 1) 0 0; font-size: var(--text-sm); }
+.design-drawn { display: grid; gap: calc(var(--spacing) * 1); padding-top: calc(var(--spacing) * 2); min-width: 0; }
+.design-drawn .chosen-flow { margin: 0; }
+.design-view { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }
+/* sized to the cut, which the page sets from what it measured; it eases to it once the spot is found */
+.design-frame { display: block; overflow: hidden; border: var(--border) solid var(--line); border-radius: var(--radius-box); transition: width 0.2s ease, height 0.2s ease; }
+/* the page is only looked at here: a click goes to the canvas */
+.design-frame iframe { display: block; border: 0; pointer-events: none; transform-origin: 0 0; transition: transform 0.2s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .design-frame, .design-frame iframe { transition: none; }
+}
 
 /* The Diagram tab: the files in rows, each below what it uses, the lines
    between them drawn under the files in the same grid cell; the chosen

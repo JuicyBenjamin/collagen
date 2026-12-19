@@ -27,6 +27,7 @@ export function BareDecision(props: { decision: Decision; reason: string }) {
           {/* its title and what was done head the section already */}
           <DecisionText.Mark decision={props.decision} />
           <DecisionText.Reasons decision={props.decision} />
+          <DecisionText.Design decision={props.decision} />
         </div>
       </details>
     </section>

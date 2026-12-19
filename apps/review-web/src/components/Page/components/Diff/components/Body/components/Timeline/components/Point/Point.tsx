@@ -75,6 +75,7 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
                     {/* its title and what was done head the point already */}
                     <DecisionText.Mark decision={decision()} />
                     <DecisionText.Reasons decision={decision()} />
+                    <DecisionText.Design decision={decision()} />
                   </>
                 )}
               </Show>

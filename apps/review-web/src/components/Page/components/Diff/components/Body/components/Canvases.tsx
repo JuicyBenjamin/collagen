@@ -1,14 +1,24 @@
-import { For, Show } from "solid-js";
-import type { ReviewCanvas } from "~/data";
+import { createMemo, For, Show } from "solid-js";
+import { NO_TITLE, type Decision, type Fork, type ReviewCanvas } from "~/data";
 import { KindIcon } from "~/components/KindIcon";
-import { Flow } from "./components/Flow";
+import { Flow } from "../../Flow";
 
 /** The canvases the review and the tickets it came from were drawn on, read
  *  before its decisions: the final row first, then each person's favorite,
  *  what it was built on, what was said on it, and the canvas a click away,
  *  opened at that row. The final row, and a favorite whose person posted a
- *  take, show drawn. */
-export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas> }) {
+ *  take, show drawn — unless a decision is on it: then that decision draws
+ *  its spot of it, and the row names the decisions instead. */
+export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas>; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
+  // the decisions and forks on each row, by the row's address
+  const onRow = createMemo(() => {
+    const byRow = new Map<string, Array<{ readonly id: string; readonly title: string }>>();
+    for (const point of [...props.decisions.map((decision) => ({ id: decision.id, title: decision.title ?? NO_TITLE, design: decision.design })), ...props.forks.map((fork) => ({ id: fork.id, title: fork.chose, design: fork.design }))]) {
+      const row = point.design && !point.design.hidden ? point.design.row : undefined;
+      if (row) byRow.set(row, [...(byRow.get(row) ?? []), { id: point.id, title: point.title }]);
+    }
+    return byRow;
+  });
   return (
     <section class="canvases" aria-label="Canvases">
       <For each={props.canvases}>
@@ -66,8 +76,22 @@ export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas> }) {
                             </For>
                           </p>
                         </Show>
-                        <Show when={row.drawn}>
-                          {(drawn) => <Flow row={drawn()} path={row.path} />}
+                        <Show
+                          when={onRow().get(row.path)}
+                          fallback={<Show when={row.drawn}>{(drawn) => <Flow row={drawn()} path={row.path} />}</Show>}
+                        >
+                          {(points) => (
+                            <p class="chosen-from">
+                              <span class="chosen-who">decisions</span>
+                              <For each={points()}>
+                                {(point) => (
+                                  <a class="link" href={`#point-${point.id}`}>
+                                    {point.title}
+                                  </a>
+                                )}
+                              </For>
+                            </p>
+                          )}
                         </Show>
                         <Show when={row.said.length > 0}>
                           <ul class="chosen-said">
