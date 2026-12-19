@@ -803,7 +803,8 @@ export const TakeStep = Tool.make("take-step", {
 export const LogDecision = Tool.make("log-decision", {
   description: [
     "Put a decision on the task this conversation is doing, as it is made — what was decided and why. One call, no references: collagen attaches the code that changed since the last decision, the part of the design this conversation last read or drew (get-canvas, open-canvas with 'at', draw-row, set-frame, set-part), and the steering notes that applied to that code. The review of this work later takes its decisions from this log, so each is said once, here.",
-    "'title': a few words (60 at most), what it is for. 'what': the line beneath, what was done. 'userReason' (how your user steered it, their words where you have them) or 'agentReason' (yours): one at least. A fork in the road: 'instead', the roads not taken, and 'decidedBy', user or agent.",
+    "Say less: a reader takes in each at a glance. 'title': a few words (60 at most). 'what': the action taken, in one short line (90 at most) — \"One card per decision\", never how it works. 'userReason' (the few words of your user's that carry it) or 'agentReason' (yours): one short sentence (200 at most), one at least. A fork in the road: 'instead', the roads not taken, a few words each, and 'decidedBy', user or agent.",
+    "'revise': the number of a decision you logged on this task, as get-ticket lists it: its words are rewritten — 'title', 'what', and the reasons and roads you pass — and its code and canvas stay, unless 'where' says otherwise. Every peer keeps the latest rewrite.",
     "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'design' replaces the design — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'departs': how this departs from that design; it still points at it.",
     "The task is the one this conversation started (take-step); 'ticketId' logs on, and starts, another task. With none, collagen files a task for this work in 'project' (needed only when your user shares more than one) and logs on it.",
   ].join("\n"),
@@ -819,6 +820,8 @@ export const LogDecision = Tool.make("log-decision", {
     departs: Schema.optional(Schema.String),
     ticketId: Schema.optional(Schema.String),
     project: Schema.optional(Schema.String),
+    // a number as the client wrote it: some send one as a string
+    revise: Schema.optional(Schema.Union([Schema.Finite, Schema.String])),
   }),
   success: Schema.String,
 });
@@ -3520,14 +3523,49 @@ const makeHandlers = Effect.gen(function* () {
         departs?: string;
         ticketId?: string;
         project?: string;
+        revise?: number | string;
       }) {
         const { id: roomId, room } = yield* focusedRoom;
         // the words first: a decision without its reason is the diff again
         const gap = reviewGaps({ decisions: [{ title: input.title, what: input.what, ...(input.userReason ? { userReason: input.userReason } : {}), ...(input.agentReason ? { agentReason: input.agentReason } : {}) }] }, true, "plan");
         if (gap) return gap.replace("decision 1", "the decision");
+        // short, so a reader takes each in at a glance
+        if (input.what.trim().length > 90) return `failed: 'what' is the action taken, in one short line (90 characters at most, this is ${input.what.trim().length}) — "One card per decision", never how it works`;
+        const long = [input.userReason, input.agentReason].find((reason) => (reason?.trim().length ?? 0) > 200);
+        if (long) return `failed: a reason is one short sentence (200 characters at most, this is ${long.trim().length}) — the few words that carry it`;
         const instead = (input.instead ?? []).map((road) => road.trim()).filter((road) => road.length > 0);
         if (input.instead !== undefined && instead.length === 0) return "failed: 'instead' names the roads not taken — leave it out when there were none";
         const all = yield* SubscriptionRef.get(room.tickets);
+        if (input.revise !== undefined) {
+          const number = Number(input.revise);
+          if (!Number.isInteger(number) || number < 1) return `failed: 'revise' is a decision's number, as get-ticket lists it — not "${input.revise}"`;
+          // a rewrite of a decision's words: its code and canvas stay where they were
+          const ticket = input.ticketId ? all.get(input.ticketId) : (yield* openTask)?.ticket;
+          if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return input.ticketId ? `failed: no ticket ${input.ticketId} — check get-tickets` : "failed: no task is open in this conversation: pass 'ticketId'";
+          if (ticket.closed) return `failed: "${ticketName(ticket)}" is closed`;
+          if (input.design !== undefined || input.departs !== undefined) return "failed: 'revise' rewrites a decision's words and code: its canvas spot stays";
+          const entry = logOf(ticket)[number - 1];
+          if (!entry) return `failed: "${ticketName(ticket)}" has no decision ${number} — get-ticket lists them`;
+          if (entry.by !== identity.pubkey) return `failed: decision ${number} was logged by someone else: only its author rewrites it`;
+          const kept = (said: string | undefined, had: string | undefined) => (said?.trim() ? said.trim() : had);
+          const userReason = kept(input.userReason, entry.userReason);
+          const agentReason = kept(input.agentReason, entry.agentReason);
+          const { userReason: _user, agentReason: _agent, ...rest } = entry;
+          const revised: LoggedDecision = {
+            ...rest,
+            title: input.title.trim(),
+            what: input.what.trim(),
+            ...(userReason ? { userReason } : {}),
+            ...(agentReason ? { agentReason } : {}),
+            ...(input.instead ? { instead } : {}),
+            ...(input.decidedBy ? { decidedBy: input.decidedBy } : {}),
+            ...(input.where && input.where.length > 0 ? { code: { ...entry.code, files: filesOfWhere(input.where) } } : {}),
+            revised: yield* Clock.currentTimeMillis,
+          };
+          const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(ticket)} · ${revised.title}`, outgoing: { kind: "log", ticketId: ticket.id, decisions: [revised] } });
+          if (told.startsWith("failed")) return told;
+          return `${told}. Decision ${number} rewritten.${yield* reviewFollowsLog(ticket.id)}`;
+        }
         let open = yield* openTask;
         let filed = "";
         if (input.ticketId) {

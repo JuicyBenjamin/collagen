@@ -101,6 +101,12 @@ describe("a task is the log of its work", () => {
     const again = mergeReview(review, reviewFromLog(more.log!, review), 50);
     expect(again.decisions.map(({ id, logged }) => `${id}:${logged}`)).toEqual(["d1:e1", "d2:e3", "d3:e4"]);
 
+    // alice rewrites her first decision's words: every peer keeps the rewrite whichever copy came first, and the review shows it under the same id
+    const rewritten = logDecision(more, [{ ...decided, what: "Pay in the cart", revised: 60 }]) as Ticket;
+    expect(mergeTicket(rewritten, more)).toEqual(mergeTicket(more, rewritten));
+    const reread = mergeReview(again, reviewFromLog(mergeTicket(rewritten, more).log!, again), 70);
+    expect(reread.decisions.map(({ id, what }) => `${id}:${what}`)).toEqual(["d1:Pay in the cart", "d2:The button reads Pay", "d3:Card errors show by the field"]);
+
     // the one read the review page builds on: in order, each with its code moment and its design
     const read = decisionsOf(all.get("r1")!, all, [review]);
     expect(read.task).toBe("t1");

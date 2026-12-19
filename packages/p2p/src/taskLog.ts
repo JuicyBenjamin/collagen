@@ -92,6 +92,8 @@ export const LoggedDecision = Schema.Struct({
   guidedBy: Schema.optional(Schema.Array(Schema.String)),
   /** earlier decisions on this log that changed the same files */
   follows: Schema.optional(Schema.Array(Schema.String)),
+  /** when its author last rewrote its words: the latest rewrite is the one every peer keeps */
+  revised: Schema.optional(Schema.Finite),
 });
 export type LoggedDecision = typeof LoggedDecision.Type;
 
@@ -101,8 +103,27 @@ export type LoggedDecision = typeof LoggedDecision.Type;
 export function logDecision(ticket: Ticket, decisions: ReadonlyArray<LoggedDecision>): Ticket | "not-a-task" | "closed" {
   if (ticket.kind !== "task") return "not-a-task";
   if (ticket.closed) return "closed";
-  const fresh = new Set(decisions.map((decision) => decision.id));
-  return { ...ticket, log: [...(ticket.log ?? []).filter((had) => !fresh.has(had.id)), ...decisions], updatedAt: Math.max(ticket.updatedAt, ...decisions.map((decision) => decision.at)) };
+  return { ...ticket, log: mergeLog(ticket.log, decisions), updatedAt: Math.max(ticket.updatedAt, ...decisions.map((decision) => decision.revised ?? decision.at)) };
+}
+
+/** Two copies of one entry: the later rewrite, and between two rewrites at
+ *  one moment the same pick on every peer, whichever copy arrived first. */
+const later = (one: LoggedDecision, other: LoggedDecision): LoggedDecision => {
+  const oneAt = one.revised ?? one.at;
+  const otherAt = other.revised ?? other.at;
+  if (oneAt !== otherAt) return oneAt > otherAt ? one : other;
+  return JSON.stringify(one) >= JSON.stringify(other) ? one : other;
+};
+
+/** Two copies of a task's log as one: every entry, each at its latest rewrite. */
+export function mergeLog(ours: ReadonlyArray<LoggedDecision> | undefined, theirs: ReadonlyArray<LoggedDecision> | undefined): Array<LoggedDecision> | undefined {
+  if (ours === undefined && theirs === undefined) return undefined;
+  const all = new Map<string, LoggedDecision>();
+  for (const entry of [...(ours ?? []), ...(theirs ?? [])]) {
+    const had = all.get(entry.id);
+    all.set(entry.id, had ? later(had, entry) : entry);
+  }
+  return [...all.values()].sort((first, second) => first.at - second.at || (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
 }
 
 /** A task's log in the order it happened, the same on every peer. */
