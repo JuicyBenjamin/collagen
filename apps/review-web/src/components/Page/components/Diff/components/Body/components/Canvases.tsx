@@ -13,7 +13,7 @@ export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas>; decisio
   // the decisions and forks on each row, by the row's address
   const onRow = createMemo(() => {
     const byRow = new Map<string, Array<{ readonly id: string; readonly title: string }>>();
-    for (const point of [...props.decisions.map((decision) => ({ id: decision.id, title: decision.title ?? NO_TITLE, design: decision.design })), ...props.forks.map((fork) => ({ id: fork.id, title: fork.chose, design: fork.design }))]) {
+    for (const point of [...props.decisions.map((decision) => ({ id: decision.id, title: decision.title ?? NO_TITLE, design: decision.design })), ...props.forks.map((fork) => ({ id: fork.id, title: fork.title ?? fork.chose, design: fork.design }))]) {
       const row = point.design && !point.design.hidden ? point.design.row : undefined;
       if (row) byRow.set(row, [...(byRow.get(row) ?? []), { id: point.id, title: point.title }]);
     }

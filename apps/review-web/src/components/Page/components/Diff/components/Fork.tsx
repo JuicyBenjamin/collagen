@@ -12,7 +12,7 @@ import { Design } from "./Design";
 export function Fork(props: { fork: ForkData }) {
   return (
     <div class={["fork", { assumed: assumedNow.isGuess(props.fork), wrong: props.fork.verdict === "wrong" }]} title={props.fork.at}>
-      <p class="who">{props.fork.title ?? "Fork in the road"}</p>
+      <p class="who">{props.fork.title ?? "Fork"}</p>
       <Fork.Roads fork={props.fork} />
       <Fork.Reason fork={props.fork} />
     </div>
@@ -53,9 +53,9 @@ const whose = (fork: ForkData): string =>
     : fork.verdict
       ? `Guessed, ${fork.verdict === "confirmed" ? "confirmed" : fork.verdict === "corrected" ? "corrected" : "wrong"} by ${assumedNow.claimedBy() ?? "its author"}`
       : fork.by === "user"
-        ? "The person's call"
+        ? "Person's call"
         : fork.by === "agent"
-          ? "The agent's call"
+          ? "Agent's call"
           : "";
 
 /** Why the road was taken and whose call it was — or that it is assumed,

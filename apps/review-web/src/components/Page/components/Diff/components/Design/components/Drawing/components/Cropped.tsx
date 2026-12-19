@@ -39,8 +39,10 @@ function focused(document: Document, focus: Focus): ReadonlyArray<Element> {
  *  little of the page around it. The spot gone from the frame (it was drawn
  *  again) shows the frame and says so. `path`: the canvas there, a click
  *  away; none where the drawing sits inside something that is itself a
- *  control. `tall`: the most it stands, in steps of --spacing. */
-export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "theme" | "html" | "css">; parts: ReadonlyArray<CanvasPart>; path?: string; focus?: Focus; tall?: number }) {
+ *  control. `tall`: the most it stands, in steps of --spacing. `least`: the
+ *  smallest it is drawn, so it stays readable: past that, its top left is cut
+ *  to the room. */
+export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "theme" | "html" | "css">; parts: ReadonlyArray<CanvasPart>; path?: string; focus?: Focus; tall?: number; least?: number }) {
   const device = DEVICES[props.frame.device];
   const fold: Box = { x: 0, y: 0, width: device.width, height: device.height };
   const [cut, setCut] = createSignal<Box>(fold);
@@ -52,8 +54,9 @@ export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "th
     if (measured > 0) setRoom(measured);
   });
   onCleanup(() => observer.disconnect());
-  // as wide as the column lets it, no taller than a drawing stands, never larger than drawn
-  const scale = () => Math.min(room() / cut().width, spacePx(props.tall ?? MOST_TALL) / cut().height, 1);
+  // as wide as the column lets it, no taller than a drawing stands, never larger than drawn, nor smaller than readable
+  const tallPx = () => spacePx(props.tall ?? MOST_TALL);
+  const scale = () => Math.min(Math.max(Math.min(room() / cut().width, tallPx() / cut().height), props.least ?? 0), 1);
   const read = (iframe: HTMLIFrameElement) => {
     const document = iframe.contentDocument;
     if (!document) return;
@@ -81,7 +84,7 @@ export function Cropped(props: { frame: Pick<FrameDrawn, "name" | "device" | "th
     document.head.append(style);
     for (const element of found) element.setAttribute("data-decided", "");
   };
-  const size = () => ({ width: `${cut().width * scale()}px`, height: `${cut().height * scale()}px` });
+  const size = () => ({ width: `${Math.min(cut().width * scale(), room() || Number.POSITIVE_INFINITY)}px`, height: `${Math.min(cut().height * scale(), tallPx())}px` });
   // one frame, whether it is a link or not: drawn again, it would load again
   const drawn = (
     <iframe

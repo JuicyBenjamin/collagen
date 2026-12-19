@@ -14,7 +14,6 @@ import { Shelf } from "./components/Shelf";
 export function Diagram(props: { picture: Picture }) {
   const layout = createMemo(() => layoutOf(props.picture));
   const boxes = createMemo(() => new Map(props.picture.boxes.map((box) => [box.id, box])));
-  const spotted = () => props.picture.boxes.some((box) => box.spot !== undefined);
   const held = () => new Set(props.picture.boxes.flatMap((box) => box.code.map((span) => span.file))).size;
   // a file by its name, and its folder too where another file a box holds has the same name
   const label = createMemo(() => {
@@ -84,14 +83,14 @@ export function Diagram(props: { picture: Picture }) {
               <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} marker-end="url(#diagram-arrow)" />}</For>
               <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} marker-end="url(#diagram-arrow-lit)" />}</For>
             </svg>
-            <ToggleGroup class={["diagram-columns", { spotted: spotted() }]} aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
+            <ToggleGroup class="diagram-columns" aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
               <For each={layout().columns}>
                 {(column) => (
                   <div class="diagram-column">
                     <For each={column}>
                       {(slot) => (
                         <Switch>
-                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} spotted={spotted()} chosen={box().id === chosen()} onPick={() => setPicked(box().id)} />}</Match>
+                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} chosen={box().id === chosen()} onPick={() => setPicked(box().id)} />}</Match>
                           <Match when={slot.kind === "pass"}>
                             <span class="diagram-pass" data-slot={slot.id} />
                           </Match>
