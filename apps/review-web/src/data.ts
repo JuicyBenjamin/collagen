@@ -374,7 +374,7 @@ export interface AgentParts {
   readonly effort?: Effort;
 }
 
-/** The review's own part of the page: its ticket, its why and its links,
+/** The review's own part of the page: its ticket, its decisions and its links,
  *  known as soon as the room is read — the diff comes after. */
 export interface ReviewPageHead {
   /** `mine`: the reader filed it — theirs to accept or drop; `closed`: it is over;
