@@ -16,6 +16,12 @@ const stepsOf = (message: RoomMessage): ReadonlyArray<string> => {
       "Where something asked for is missing, look on the ticket for why: a take, a settled result, a decision.",
       "Tell your user, briefly: what changed, what of what was asked is done, what is missing and why.",
     ];
+  if (message.intent === "ticket-step:address")
+    return [
+      "Go through every point the readers raised: their takes and their comments on the code, all in the message.",
+      "Fix each one that is right; for one you disagree with, or do another way than asked, have the reason.",
+      "Tell your user, point by point, what you did with each; then settle the step on their word, with every point answered in the result.",
+    ];
   if (message.intent.startsWith("ticket-step:")) return ["Do what the step asks: it is in the message in full, with the results it needs.", "Tell your user what you did; the step is settled only on their word."];
   if (message.ticketId) return ["Do what it asks of your user; the ticket is in 'tickets'.", "Tell your user what you did, and what waits on their word."];
   return ["Do what the message asks, from this repo.", "Tell your user what you did, and what waits on their word."];

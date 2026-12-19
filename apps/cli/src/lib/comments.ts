@@ -1,4 +1,5 @@
 import type { CommentSpot, Hunk, OnLines } from "@collagen/review-web/data";
+import { readStrength, withStrength } from "@collagen/review-web/strength";
 
 // Where a comment can sit on a review's code: on lines the diff shows, as
 // GitHub asks of a pull request's review comments — the new file's lines
@@ -12,6 +13,10 @@ export type Spot = CommentSpot;
 /** Where a comment is, for an agent to read: "src/a.ts:3-5 (old)", or "src/a.ts (the file)". */
 export const whereOf = (spot: Spot): string =>
   spot.subject === "file" ? `${spot.file} (the file)` : `${spot.file}:${spot.startLine !== undefined ? `${spot.startLine}-` : ""}${spot.line}${spot.side === "LEFT" ? " (old)" : ""}`;
+
+/** A comment's words as an agent reads them: the AI's longer version, where there is one, as strongly as it asks. */
+export const agentWords = (comment: { readonly body: string; readonly detail?: string }): string =>
+  comment.detail !== undefined ? withStrength(readStrength(comment.body).strength, comment.detail) : comment.body;
 
 /** The row of a hunk a line is, on a side — or -1. */
 const rowOf = (hunk: Hunk, side: OnLines["side"], line: number): number =>

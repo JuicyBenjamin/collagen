@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { deriveThreadId, stepThreadId, type RoomMessage, type Ticket } from "@collagen/p2p";
-import { answeredInvestigations, isParticipant, myThreadFor, stepChanges, stepUpdateText } from "./ticketUpdates";
+import { deriveThreadId, stepThreadId, type ReviewComment, type RoomMessage, type Ticket } from "@collagen/p2p";
+import { answeredInvestigations, isParticipant, myThreadFor, stepChanges, stepInputs, stepUpdateText } from "./ticketUpdates";
 
 const ALICE = "a".repeat(64);
 const BOB = "b".repeat(64);
@@ -92,5 +92,55 @@ describe("an investigation answered", () => {
     expect(answeredInvestigations(new Map(), room(plan, closed))).toEqual([]);
     const done: Ticket = { ...plan, closed: { by: ALICE, ts: 3 } };
     expect(answeredInvestigations(room(done, question), room(done, closed))).toEqual([]);
+  });
+});
+
+describe("what a step is handed when it comes up", () => {
+  const review: Ticket = {
+    id: "r1",
+    project: "sandbox",
+    goal: "cache the diff",
+    createdBy: ALICE,
+    structureAt: 1,
+    kind: "review",
+    updatedAt: 1,
+    steps: [
+      { id: "bob", owner: BOB, intent: "review", description: "…", needs: [], status: "failed", result: "split the cache out\nand name it", updatedAt: 2 },
+      { id: "carol", owner: CAROL, intent: "review", description: "…", needs: [], status: "settled", result: "fine by me", updatedAt: 2 },
+      { id: "address", owner: ALICE, intent: "address", description: "…", needs: [], status: "pending", updatedAt: 1 },
+    ],
+  };
+  const comment = (author: string, authorName: string, body: string, detail?: string): ReviewComment => ({
+    id: `${authorName}-1`,
+    ticketId: "r1",
+    author,
+    authorName,
+    commit: "abc",
+    file: "src/cache.ts",
+    line: 12,
+    side: "RIGHT",
+    body,
+    ...(detail ? { detail } : {}),
+    ts: 3,
+  });
+
+  it("an author's address step: every take, a request for changes too, and the readers' comments, each to be answered", () => {
+    const handed = stepInputs(review, review.steps[2]!, [comment(BOB, "bob", "must: no global", "a global cache leaks across rooms"), comment(ALICE, "alice", "my own note")]);
+    expect(handed).toBe(
+      [
+        "What the readers said:",
+        "- bob (review, asked for changes): split the cache out\nand name it",
+        "- carol (review): fine by me",
+        "Their comments on the code:",
+        "- src/cache.ts:12, bob: must: a global cache leaks across rooms",
+        "Every point in these gets an answer: agreed and fixed (say what changed), disagreed (say why), or not done as asked (say why). The answers go in the settle-step result, point by point, none left out.",
+      ].join("\n"),
+    );
+  });
+
+  it("any other step: only what the steps it waited on settled", () => {
+    expect(stepInputs(ticket, ticket.steps[1]!, [])).toBe("");
+    const settled: Ticket = { ...ticket, steps: [{ ...ticket.steps[0]!, status: "settled", result: "found it" }, ticket.steps[1]!] };
+    expect(stepInputs(settled, settled.steps[1]!, [])).toBe("Settled inputs from earlier steps:\n- s1 (investigate): found it");
   });
 });
