@@ -1070,7 +1070,7 @@ const EDITS = Schema.optional(Schema.Array(Schema.Struct({ find: Schema.String, 
 export const DrawRow = Tool.make("draw-row", {
   description: [
     "Draw one row on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its frames go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each frame as you draw it, under your user's name. The answer says how each frame came out on the page: what is squeezed, sticking out or cut off, to fix with set-frame. Make several rows that differ, one call each: people compare them, upvote what they like in any of them, and the next row builds on that. When your user says in the chat what they think of a row or a frame, put it on the canvas before you draw on from it: place-sticker, in their words, on what it is about.",
-    "A row is your user's, in their column of the canvas, labelled by collagen with their initial and its number among theirs (B1, B2; K1 is Kristian's). 'basedOn' names the ones it builds on, anyone's, by label; put data-from=\"K1\" on each element taken from one, so people see where it came from. 'note' says what it tries, or what it takes from each row it builds on.",
+    "A row is your user's, in their column of the canvas, labelled by collagen with their initial and its number among theirs (B1, B2; K1 is Kristian's). 'basedOn' names the ones it builds on, anyone's, by label; put data-from=\"K1\" on each element taken from one, so people see where it came from. 'note': what it tries, or takes from each row it builds on, in one short line.",
     ...DRAW_HOW,
   ].join("\n"),
   parameters: Schema.Struct({
