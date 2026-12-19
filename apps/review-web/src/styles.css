@@ -985,8 +985,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    Charts take the page's own colours (its palette tokens), and a chart's
    colour always stands for something its legend or axis names */
 .audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); }
-/* the audit's charts and the review's diagram */
-:where(.audit, .code-diagram) {
+/* the audit's charts, the review's diagram and a fork's roads */
+:where(.audit, .code-diagram, .fork-roads) {
   /* the charts' own colours, checked for colour blindness on both surfaces:
      four categorical slots used in this order, one blue ramp for how much,
      and a quiet grey for what is only context */
@@ -1316,25 +1316,26 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 }
 .diagram-note { margin: 0 0 calc(var(--spacing) * 4); color: var(--dim); font-size: var(--text-sm); }
 /* many columns scroll across, the lines with them */
-.diagram-graph { display: grid; overflow-x: auto; scrollbar-width: thin; padding-bottom: calc(var(--spacing) * 2); }
+.diagram-graph { display: grid; grid-template-columns: minmax(0, 1fr); overflow-x: auto; scrollbar-width: thin; padding-bottom: calc(var(--spacing) * 2); }
 .diagram-lines, .diagram-columns { grid-area: 1 / 1; }
 .diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: var(--viz-context); stroke-opacity: 0.45; stroke-width: var(--border); }
 .diagram-lines marker path { fill: var(--viz-context); stroke: none; }
 .diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
 .diagram-lines marker path.lit { fill: var(--viz-1); stroke: none; }
-/* the gap between columns is where the lines turn: wide enough for a lane each */
-.diagram-columns { --slot: calc(var(--spacing) * 34); display: flex; align-items: start; gap: calc(var(--spacing) * 16); width: max-content; }
+/* the gap between columns is where the lines turn, its lanes spread across it; columns narrow so the whole diagram fits before it scrolls */
+.diagram-columns { --slot: calc(var(--spacing) * 34); display: flex; align-items: start; gap: calc(var(--spacing) * 10); width: 100%; }
 .diagram-columns.spotted { --slot: calc(var(--spacing) * 62); }
 /* every box one height, so boxes stand level across columns; a passing line's slot is thin, under them */
-.diagram-column { display: flex; flex-direction: column; gap: calc(var(--spacing) * 5); width: calc(var(--spacing) * 60); }
+.diagram-column { display: flex; flex-direction: column; gap: calc(var(--spacing) * 5); flex: 1 1 0; min-width: calc(var(--spacing) * 36); max-width: calc(var(--spacing) * 60); }
 .diagram-column > .diagram-box { height: var(--slot); flex: none; }
 .diagram-pass { height: calc(var(--spacing) * 2); }
 /* daisyUI draws a card's border in --color-base-200, which collagen's dark theme makes the page itself: the page's own line */
 .diagram-box { overflow: hidden; border-color: var(--line); background: var(--bg); cursor: pointer; }
 .diagram-box.chosen { border-color: var(--viz-1); }
 .diagram-box .card-body { gap: calc(var(--spacing) * 1); min-height: 0; }
-.diagram-box-name { justify-content: start; max-width: 100%; margin-inline-start: calc(var(--spacing) * -3); }
-.diagram-box-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a title wraps to two lines before it is cut: a narrow column keeps its words */
+.diagram-box-name { justify-content: start; max-width: 100%; height: auto; padding-block: calc(var(--spacing) * 1); text-align: start; margin-inline-start: calc(var(--spacing) * -3); }
+.diagram-box-name span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .diagram-box-what { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--dim); flex: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .diagram-box-files { margin: auto 0 0; font-size: var(--text-xs); color: var(--dim); }
 .diagram-blank { cursor: default; background: repeating-linear-gradient(45deg, var(--viz-empty) 0 calc(var(--spacing) * 1.5), transparent 0 calc(var(--spacing) * 3)); }

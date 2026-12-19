@@ -159,7 +159,7 @@ export const layoutOf = (picture: Picture): Layout => {
   const columns = slots.map((entries, index) => {
     const order = new Map(entries.map((entry, at) => [entry.slot.id, at]));
     const mean = (entry: { after: Array<string> }) => (entry.after.length === 0 ? Number.POSITIVE_INFINITY : entry.after.reduce((sum, id) => sum + place.get(id)!, 0) / entry.after.length);
-    const byMean = (a: (typeof entries)[number], b: (typeof entries)[number]) => mean(a) - mean(b) || order.get(a.slot.id)! - order.get(b.slot.id)!;
+    const byMean = (one: (typeof entries)[number], other: (typeof entries)[number]) => mean(one) - mean(other) || order.get(one.slot.id)! - order.get(other.slot.id)!;
     // the boxes, then the lines passing under them: a box's place is never taken by a line
     const boxes = entries.filter((entry) => entry.slot.kind === "box");
     const passes = entries.filter((entry) => entry.slot.kind === "pass").sort(byMean);
