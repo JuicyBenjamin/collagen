@@ -240,6 +240,35 @@ export interface Grouped {
   readonly outside: ReadonlyArray<string>;
 }
 
+/** The review page's tabs other than the code, each at an address of its
+ *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
+export const REVIEW_VIEWS = ["how-it-works", "decisions", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export type ReviewView = (typeof REVIEW_VIEWS)[number];
+/** What the page shows under its header: the code, unless its address names a view. */
+export type Tab = "code" | ReviewView;
+
+/** The tabs a changed file can be read in apart from the code. */
+export type ApartView = Extract<ReviewView, "tests" | "stories" | "lockfiles" | "generated" | "translations" | "migrations">;
+
+/** Each changed file read apart from the code, with the tab it is read in:
+ *  never in the Code tab, never marked viewed, never counted with the code.
+ *  One rule for the page and for review-progress. */
+export const apartFiles = (grouped: Grouped): ReadonlyMap<string, ApartView> => {
+  const apart = new Map<string, ApartView>();
+  const put = (view: ApartView, files: ReadonlyArray<{ readonly file: string }> | undefined) => {
+    for (const { file } of files ?? []) apart.set(file, view);
+  };
+  put("tests", grouped.tests);
+  put("stories", grouped.stories);
+  put("lockfiles", grouped.lockfiles);
+  put("generated", grouped.generated);
+  put("migrations", grouped.migrations);
+  // a translation set names its files by their hunks
+  const translated = new Set((grouped.translations ?? []).flatMap((set) => set.hunks));
+  put("translations", grouped.hunks.filter((hunk) => translated.has(hunk.id)));
+  return apart;
+};
+
 /** Where the change can be seen running: a page to open. */
 export interface Show {
   readonly id: string;

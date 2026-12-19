@@ -8,6 +8,7 @@ import { settingOf } from "../lib/settings";
 import { McpInfo } from "./McpInfo";
 import { StateStore } from "./StateStore";
 import { Rooms } from "./Rooms";
+import type { ReviewView } from "@collagen/review-web/data";
 import { commitOf, reviewTree } from "./ReviewView";
 
 // The review page, kept current and known about. Each open page holds a
@@ -19,8 +20,6 @@ import { commitOf, reviewTree } from "./ReviewView";
 // the agent's open-review) can bring that tab forward instead of opening
 // another.
 
-/** A view of the review page with an address of its own (review-web testsNow's hashes), that an agent can take the person to. */
-export type ReviewView = "decisions";
 
 export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages", {
   make: Effect.gen(function* () {

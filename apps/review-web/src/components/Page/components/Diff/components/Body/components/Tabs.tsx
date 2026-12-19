@@ -15,7 +15,7 @@ export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyA
         Code <span class="tab-count">{props.files}</span>
       </TabsTab>
       <Show when={props.machine}>
-        <TabsTab class="tab" value="machine">
+        <TabsTab class="tab" value="how-it-works">
           How it works
         </TabsTab>
       </Show>
