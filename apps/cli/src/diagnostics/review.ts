@@ -2,7 +2,7 @@ import { Effect, Schema, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
 import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
 import { agentWords, whereOf } from "../lib/comments";
-import { whyOpen } from "../lib/mergeTickets";
+import { decisionsOpen } from "../lib/mergeTickets";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { reviewRows } from "../lib/review";
 import { notesFollowed } from "../lib/steering";
@@ -10,15 +10,15 @@ import { notesIndex } from "../lib/steeringNotes";
 import { roomEdges, stackOf, stackPlace, stackRest } from "../lib/stack";
 import { diagnostic } from "./registry";
 
-/** The why behind a review ticket's change: what was decided, how the author's
+/** The decisions behind a review ticket's change: what was decided, how the author's
  *  person steered it, what their agent reasoned, and every fork in the road.
  *  Read on demand — this is the tool the reviewer's agent reaches for when
  *  their person says "I don't understand why this was done". */
 export const reviewContext = diagnostic<{ readonly ticketId: string; readonly about?: string; readonly anyway?: boolean }>({
   id: "review-context",
-  title: "why",
+  title: "decisions",
   summary:
-    "Why the code under review is the way it is — the half a diff cannot show — or, on a plan or a proposal, the author's thoughts behind what they intend; on a bug, the reporter's reading of the symptom; on an investigation, what is known, ruled out and, once over, found. Returns the author's summary, the branch and link, every decision (what was decided, how their user steered it, what their agent reasoned, and the file:line it produced) and every fork in the road (what was chosen over what, and why). Call it when your user questions a piece of the change (\"why is this here\", \"I don't like this part\") instead of guessing at intent, and relay what is there — never fill gaps from your own head. 'about' narrows it to one part: a file path, a symbol, or the phrase your user just used. 'updated' is when the author last revised it — the code and the why move while a review runs, so read it again rather than trusting what you read before. ON A PLAN, A PROPOSAL, A BUG OR AN INVESTIGATION your user gives a BLIND FIRST TAKE: until they have posted one (post-review), this answers with the goal alone — on a bug, the symptom alone; on an investigation, the question alone — their view before the author's has coloured it is the point. If they ask to see everything first, pass anyway: true, and tell them you did. Nothing leaves this machine: the record is already on the room's log.",
+    "Why the code under review is the way it is — the half a diff cannot show — or, on a plan or a proposal, the author's thoughts behind what they intend; on a bug, the reporter's reading of the symptom; on an investigation, what is known, ruled out and, once over, found. Returns the author's summary, the branch and link, every decision (what was decided, how their user steered it, what their agent reasoned, and the file:line it produced) and every fork in the road (what was chosen over what, and why). Call it when your user questions a piece of the change (\"why is this here\", \"I don't like this part\") instead of guessing at intent, and relay what is there — never fill gaps from your own head. 'about' narrows it to one part: a file path, a symbol, or the phrase your user just used. 'updated' is when the author last revised it — the code and the decisions move while a review runs, so read it again rather than trusting what you read before. ON A PLAN, A PROPOSAL, A BUG OR AN INVESTIGATION your user gives a BLIND FIRST TAKE: until they have posted one (post-review), this answers with the goal alone — on a bug, the symptom alone; on an investigation, the question alone — their view before the author's has coloured it is the point. If they ask to see everything first, pass anyway: true, and tell them you did. Nothing leaves this machine: the record is already on the room's log.",
   params: Schema.Struct({ ticketId: Schema.String, about: Schema.optional(Schema.String), anyway: Schema.optional(Schema.Boolean) }),
   // a review ticket shows a review section of its own, and enter there opens
   // the page — nothing to add to the diagnostics row
