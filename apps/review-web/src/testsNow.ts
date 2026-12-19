@@ -32,7 +32,10 @@ export const testsJudged = (files: ReadonlyArray<TestFile>) => {
 };
 
 /** The tab the address names, else the code. */
-const [tabNow, setTab] = createSignal<Tab>(REVIEW_VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? "code");
+const addressed = (): Tab => REVIEW_VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? "code";
+const [tabNow, setTab] = createSignal<Tab>(addressed());
+// an address given to the open page (an agent's open-review, a link, back and forward) moves no page: follow it here
+addEventListener("hashchange", () => setTab(addressed()));
 export const tab = tabNow;
 export const showTab = (shown: Tab) => {
   setTab(shown);
