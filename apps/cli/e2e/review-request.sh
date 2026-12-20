@@ -44,7 +44,7 @@ export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls"
 python3 -c 'import json,sys; p=sys.argv[1]; s=json.load(open(p)); s["preferredAi"]=None; json.dump(s, open(p,"w"))' "$CFG/state-bob-$SCN.json"
 start alice; start bob
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
-expect "alice's filing job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"filing","harness":"claude-code"}')" "filing a review asked of you: with Claude Code, model sonnet"
+expect "alice's filing job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"filing","harness":"claude-code"}')" "filing a review asked for: with Claude Code, model sonnet"
 
 # the thread between them, and what is on it for each
 pair() { call "$1" "$2" pending-threads '{}' | grep -oE '[0-9a-f]{16}' | head -1; }
@@ -68,7 +68,7 @@ wait_until "bob hears it waits on alice" "review-request:waiting.*Waits on alice
 expect "nothing ran" "$(cat "$OUT/claude.calls" 2>/dev/null | grep -c -- '"-p"')" "^0$"
 
 echo "## alice chooses just do it for others' asks, and says yes to this one"
-expect "set-steering takes the new kind" "$(call $A "$SA" set-steering '{"kind":"review","whose":"multiplayer","level":"auto"}')" "review: filing a review of your work someone asks for"
+expect "set-steering takes the new kind" "$(call $A "$SA" set-steering '{"kind":"review","whose":"multiplayer","level":"auto"}')" "review: filing a review someone asks for"
 FILING=$(call $A "$SA" review-request "$YES")
 expect "her yes starts the filing job" "$FILING" "Claude Code \(sonnet\) (is reading|will read)"
 wait_until "the job filed it, and bob hears so with the ticket" "filed the review ticket: Thing counts twice \[$UUID\]" bob_saw

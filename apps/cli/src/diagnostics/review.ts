@@ -34,7 +34,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       // a ticket still waiting on another (after) is its author's alone: its
       // readers take it in order, so to them it is not there yet
       if (ticket && !visibleTo(ticket, all, me)) return `failed: no ticket ${ticketId} — check get-tickets`;
-      // an epic: its aim, and what is in it — no decisions to weigh, no take to give
+      // an epic: its aim, and what is in it — no decisions to weigh, no verdict to give
       if (ticket?.kind === "epic") {
         const { parts, counted, done, unresolved } = epicParts(ticket, all);
         const status = epicStatus(ticket, all);
@@ -65,21 +65,21 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
             : `no decisions on this ticket — "${ticket.goal}" is a ${ticket.kind}, not a review, plan or proposal (its author would have filed it with ask-review, ask-plan or propose)`
           : `failed: no ticket ${ticketId} — check get-tickets`;
       }
-      // the blind first take: on a plan or a proposal, a reader's agent gets
-      // the goal alone until that reader has posted their own take. The log
+      // the blind first verdict: on a plan or a proposal, a reader's agent gets
+      // the goal alone until that reader has posted their own verdict. The log
       // is shared, so this hides nothing from anyone — it is a courtesy the
       // reader's agent keeps, and says when the person asked it not to
       if (ticket && !anyway && !decisionsOpen(ticket, me)) {
         // on a bug the fact is shown and the reading is not: the symptom, then
         // your person's own diagnosis, then the reporter's cause and suggestion
         if (ticket.kind === "bug" && review.bug) {
-          return `bug: "${ticket.goal}"\nsymptom: ${review.bug.symptom}\n\nThis is the blind first take. ${review.authorName}'s reading of it (cause, importance, suggestion, remedy) is on this ticket, but your user has not given theirs yet. Ask them what THEY make of the symptom — what is happening, how bad, what would fix it — and post it with post-review (failed: true asks the reporter for changes) — then call review-context again and the reporter's reading opens. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind take.`;
+          return `bug: "${ticket.goal}"\nsymptom: ${review.bug.symptom}\n\nThis is the blind first verdict. ${review.authorName}'s reading of it (cause, importance, suggestion, remedy) is on this ticket, but your user has not given theirs yet. Ask them what THEY make of the symptom — what is happening, how bad, what would fix it — and post it with post-review (failed: true asks the reporter for changes) — then call review-context again and the reporter's reading opens. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind verdict.`;
         }
         // on an investigation the question is shown and the asker's thinking is not
         if (ticket.kind === "investigation" && review.investigation) {
-          return `investigation: "${ticket.goal}"\nquestion: ${review.investigation.question}\n\nThis is the blind first take. ${review.authorName}'s thinking on it (what is known, what is ruled out${review.investigation.findings ? ", what was found" : ""}) is on this ticket, but your user has not given theirs yet. Ask them what THEY think the answer is, or how they would find out, and post it with post-review — then call review-context again and the asker's thinking opens. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind take.`;
+          return `investigation: "${ticket.goal}"\nquestion: ${review.investigation.question}\n\nThis is the blind first verdict. ${review.authorName}'s thinking on it (what is known, what is ruled out${review.investigation.findings ? ", what was found" : ""}) is on this ticket, but your user has not given theirs yet. Ask them what THEY think the answer is, or how they would find out, and post it with post-review — then call review-context again and the asker's thinking opens. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind verdict.`;
         }
-        return `${ticket.kind}: "${ticket.goal}"\n\nThis is the blind first take. ${review.authorName}'s thoughts (${review.decisions.length} decision(s), ${review.forks.length} fork(s)) are on this ticket, but your user has not taken a position yet. Ask them what THEY think of "${ticket.goal}" and post it with post-review (failed: true asks for changes) — then call review-context again and the thoughts open. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind take.`;
+        return `${ticket.kind}: "${ticket.goal}"\n\nThis is the blind first verdict. ${review.authorName}'s thoughts (${review.decisions.length} decision(s), ${review.forks.length} fork(s)) are on this ticket, but your user has not taken a position yet. Ask them what THEY think of "${ticket.goal}" and post it with post-review (failed: true asks for changes) — then call review-context again and the thoughts open. If they would rather read everything first, call review-context with anyway: true and tell them you skipped the blind verdict.`;
       }
       // a reader starting on a review gets its page, the diff read by intent,
       // in their browser (their openReviewPage setting; once a run)
@@ -176,7 +176,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
               })),
             }
           : {};
-      const canvasHint = drawnOn.length > 0 ? "\n\nCANVASES: what the code is checked against: the final row is the one to build. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a row's label) shows your user just that row, when they ask to see it. 'took': that person posted a take, and this is the row they back. 'from': the rows it was built on, how it landed." : "";
+      const canvasHint = drawnOn.length > 0 ? "\n\nCANVASES: what the code is checked against: the final row is the one to build. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a row's label) shows your user just that row, when they ask to see it. 'reviewed': that person posted a verdict, and this is the row they back. 'from': the rows it was built on, how it landed." : "";
       return toToon({ ...inStack, ...rows, ...comments, ...onCanvases }) + opened + drafting + stacked + notes + canvasHint + answer;
     }),
 });

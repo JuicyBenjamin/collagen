@@ -93,7 +93,7 @@ print("hunks", len(every), "once" if len(every) == len(set(every)) == len(code) 
 print("order", " ".join(u["title"] for u in g["units"]))'; }
 SHAPE=$(shape <<< "$DATA")
 echo "$SHAPE" | sed 's/^/    /'
-expect "read from alice's own clone, main...branch" "$SHAPE" "source clone main...feat/stream-export from your clone"
+expect "read from alice's own clone, main...branch" "$SHAPE" "source clone main...feat/stream-export from the clone"
 expect "every change shown once, in exactly one unit" "$SHAPE" "^hunks [0-9]+ once$"
 expect "no unit named: each change under the decision that points at it, titled by it — the export with its fork" "$SHAPE" "unit Stream the rows by decision hunks src/export.ts#[0-9]+ decisions d1 forks f1 unexplained $"
 expect "…the page under its own decision" "$SHAPE" "unit Page by id by decision hunks src/page.ts#[0-9]+ decisions d2 forks  unexplained $"
@@ -197,7 +197,7 @@ expect "…and of the tip when the page shows it" "$(sfn wholeFile "[\"$TICKET\"
 expect "what moved since, up to the commit the page shows: nothing yet on the older page" "$(sfn sinceViewed "[\"$TICKET\",\"src/use.ts\",\"$VIEWED_AT\",\"$VIEWED_AT\"]")" '^\{"hunks":\[\]\}$'
 expect "a type on the older page is the older code's, not the moved branch's" "$(sfn hoverAt "[\"$TICKET\",\"src/use.ts\",3,21,\"$VIEWED_AT\"]")" "const stream: \\(rows: any\\) => any"
 expect "…and on the page showing the tip, the tip's" "$(sfn hoverAt "[\"$TICKET\",\"src/use.ts\",3,21,\"$NOW\"]")" "const stream: \\(rows: number\\[\\]\\) => number"
-expect "…a commit the page names but the clone lacks is refused, not swapped for the tip" "$(sfn wholeFile "[\"$TICKET\",\"src/use.ts\",\"0000000000000000000000000000000000000000\"]")" "not in your clone"
+expect "…a commit the page names but the clone lacks is refused, not swapped for the tip" "$(sfn wholeFile "[\"$TICKET\",\"src/use.ts\",\"0000000000000000000000000000000000000000\"]")" "not in the clone"
 kill $CURL 2>/dev/null
 # o on a review open where its tab cannot be brought forward opens one
 # marked ?take, which the old tab hands over to: the marker serves the page

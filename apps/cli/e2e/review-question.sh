@@ -40,7 +40,7 @@ export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls" FAKE_CLAUDE_H
 python3 -c 'import json,sys; p=sys.argv[1]; s=json.load(open(p)); s["preferredAi"]=None; json.dump(s, open(p,"w"))' "$CFG/state-bob-$SCN.json"
 start alice; start bob
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
-expect "alice's answering job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"answering","harness":"claude-code"}')" "answering a question about your review: with Claude Code, model sonnet"
+expect "alice's answering job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"answering","harness":"claude-code"}')" "answering a question about a review: with Claude Code, model sonnet"
 D1='{"title":"Counts right again","what":"thing() doubles its count","userReason":"the dashboard shows half","where":["thing.js:1"]}'
 TICKET=$(call $A "$SA" ask-review "{\"title\":\"Thing counts twice\",\"project\":\"sandbox\",\"branch\":\"feat/review-me\",\"base\":\"main\",\"summary\":\"the dashboard is right again\",\"decisions\":[$D1]}" | grep -oE "$UUID" | head -1)
 wait_until "bob has her review" "Thing counts twice" call $B "$SB" get-tickets '{}'
