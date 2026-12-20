@@ -134,20 +134,26 @@ pictures of one place in the product, each with one sentence.
   picture, and where the task states it: its goal or a decision.
 - **Solution**: the same place now, what was added or removed marked.
 
-Under them, how it works, drawn from blocks: what someone does step by
-step, a tool's call, what stays the same, a record's fields before and
-after, who may do what, what happens by itself, what is gone. Each thing
-in a block says what it is in plain words, with the code's own label
-beneath it in quotes; collagen checks each label against the file it names
-and refuses what is not there.
+Under them, the blocks, under a key of their shapes: user flows step by
+step, interfaces (a tool, API endpoint or command, with its input, output
+and errors), what stays unchanged, data models before and after,
+permissions, automations, removals. Each thing in a block has a
+description in plain words, with the code's own label beneath it in
+quotes; collagen checks each label against the file it names and refuses
+what is not there.
 
-Last, the reader's call on the approach: Agree approves the review;
-Disagree asks which part and what instead, and asks for changes.
+Left to right is order in time; top to bottom is a list of separate things.
+A row too wide wraps to the next line like text and never turns to fit.
 
-These are the first blocks. When none can hold a part of a change, the
-agent says so instead of bending it to fit: the Visual shows that part as
-not shown, with the reason, and a link to propose the block it would need as an
-issue on collagen's repository.
+Last, set apart from the picture, the question "Is this the right
+approach?": Agree approves the review; Disagree asks which part and what
+instead, and asks for changes. It is the same verdict as the review pill's,
+and once given it shows there and here.
+
+These are the first blocks. When none fits a part of a change, the agent
+says so instead of bending it to fit: the Visual shows "No block fits" for
+that part, with the reason, and a link to propose the block it would need
+as an issue on collagen's repository.
 
 Read each picture left to right:
 
@@ -156,8 +162,8 @@ Read each picture left to right:
 | Box | Element: on screen |
 | Pill | Action: done to it |
 | Rounded box | Result: on screen afterwards |
-| Box with double sides | Code: a tool or API, with what it takes, gives and refuses |
-| Box with a heavy left side | Trigger: what starts something by itself |
+| Box with a heavy left side | Trigger: what starts an automation |
+| Box with double sides | Handler: the code an automation runs |
 
 A dashed arrow is a Failure, with its cause on it. Green is Added; struck
 through in red is Removed.
