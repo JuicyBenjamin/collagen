@@ -3169,6 +3169,7 @@ const makeHandlers = Effect.gen(function* () {
           ...(state.declined.length > 0 ? [`Turned away: ${list(state.declined.map((turned) => (turned.reason ? `${turned.name} (${turned.reason})` : turned.name)))}`] : []),
           ...(state.admitFailed.length > 0 ? [`Admits that failed: ${list(state.admitFailed.map((failure) => `${failure.name} — ${failure.why} (${agoText(state.now, failure.at)} ago)`))}`] : []),
           ...(state.otherProtocol.length > 0 ? [`On another protocol, unread: ${list(state.otherProtocol.map((peer) => `${peer.key} (${peer.protocol})`))}`] : []),
+          `Peers on this room: ${state.peers.found} found, ${state.peers.open} connected, ${state.peers.connecting} connecting, ${state.peers.failed} failed attempts${state.peers.why ? ` (last: ${state.peers.why})` : ""}`,
           `Swarm (every room): ${state.open} open, ${state.connecting} connecting`,
           troubles.length > 0 ? `Recent warnings and errors on this machine, every room, UTC:\n${troubles.join("\n")}` : "No recent warnings or errors on this machine.",
         ].join("\n");

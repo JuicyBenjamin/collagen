@@ -720,6 +720,7 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
           admitFailed: said.admitFailed.map((failure) => ({ name: nameOf(failure.key), why: failure.why, at: failure.at })),
           open: said.swarm.open,
           connecting: said.swarm.connecting,
+          peers: said.peers,
         };
         return state;
       });

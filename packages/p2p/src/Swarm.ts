@@ -92,6 +92,21 @@ export interface SwarmHealth {
   readonly otherProtocol: ReadonlyMap<string, string>;
 }
 
+/** The peers found on one topic (a room's), and how reaching them goes:
+ *  what tells "nobody is online" from "they are, and cannot be reached". */
+export interface TopicPeers {
+  /** peers the DHT found on the topic */
+  readonly found: number;
+  /** of those, connected now */
+  readonly open: number;
+  /** of those, with an attempt in flight */
+  readonly connecting: number;
+  /** attempts that closed without opening since each peer's last connection */
+  readonly failed: number;
+  /** why the last attempt failed: the error's code, else its message */
+  readonly why: string | null;
+}
+
 export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
   make: Effect.gen(function* () {
     const config = yield* SwarmConfig;
@@ -121,6 +136,23 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
     const discoveries = new Map<string, any>();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let swarm: any = null;
+    /** per peer, why the last attempt to reach them failed; cleared when one opens */
+    const lastFailure = new Map<string, string>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const watched = new WeakSet<any>();
+    /** Hyperswarm keeps an attempt's error to itself: hear it on every
+     *  attempt, so a room can say why its peers are not reached. */
+    const watchAttempts = () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      for (const attempt of swarm._allConnections as Iterable<any>) {
+        if (watched.has(attempt)) continue;
+        watched.add(attempt);
+        const key = b4a.toString(attempt.remotePublicKey, "hex");
+        attempt.on("error", (error: Error & { code?: string }) => {
+          if (!(swarm.connections as Set<unknown>).has(attempt)) lastFailure.set(key, error.code ?? error.message);
+        });
+      }
+    };
 
     const forEachHook = (run: (topicHex: string, hooks: TopicHooks) => Effect.Effect<void>) =>
       Effect.forEach([...hooksByTopic.entries()], ([topicHex, hooks]) => run(topicHex, hooks), { discard: true });
@@ -169,6 +201,7 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       const key = b4a.toString(info.publicKey, "hex");
       const who = `${key.slice(0, 12)} ${conn.isInitiator ? "out" : "in"} ${conn.rawStream?.remoteHost ?? "?"}:${conn.rawStream?.remotePort ?? "?"}`;
       runFork(Effect.log(`swarm connection: ${who}`));
+      lastFailure.delete(key);
       // One connection carries two protocols over Protomux: Corestore
       // replication (the rooms' logs) and our envelopes. Protomux.from reuses
       // the muxer Corestore attaches, so both ride the same framing.
@@ -230,6 +263,7 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       hyperswarm.on("connection", onConnection);
       // peers get their topics as discovery finds them, often after the
       // connection already exists — sweep so late topics still get a greet
+      hyperswarm.on("update", watchAttempts);
       hyperswarm.on("update", () => runFork(Effect.forEach([...connByKey.keys()], greetKnownTopics, { discard: true })));
       // hyperswarm then pings every connection (a dead one times out in UDX
       // within ~15 s) and looks the rooms up again
@@ -400,6 +434,22 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       }),
     );
 
+    /** The peers found on one topic, and how reaching them goes. */
+    const peersOn = (topicHex: string) =>
+      Effect.sync((): TopicPeers => {
+        const onTopic = swarm ? [...(swarm.peers as Map<string, PeerInfo>).values()].filter((peer) => peer.topics.some((topic) => b4a.toString(topic, "hex") === topicHex)) : [];
+        const keys = onTopic.map((peer) => b4a.toString(peer.publicKey, "hex"));
+        const open = keys.filter((key) => connByKey.has(key));
+        const why = keys.map((key) => lastFailure.get(key)).find((reason) => reason !== undefined) ?? null;
+        return {
+          found: onTopic.length,
+          open: open.length,
+          connecting: onTopic.filter((peer, index) => !connByKey.has(keys[index]!) && (swarm._allConnections.has(peer.publicKey) as boolean)).length,
+          failed: onTopic.filter((_, index) => !connByKey.has(keys[index]!)).reduce((sum, peer) => sum + peer.attempts, 0),
+          why,
+        };
+      });
+
     return {
       identity: config.identity,
       /** This identity's Corestore — rooms keep their logs in namespaces of it. */
@@ -410,6 +460,7 @@ export class Swarm extends Context.Service<Swarm>()("p2p/Swarm", {
       listen,
       write,
       health,
+      peersOn,
     } as const;
   }),
 }) {

@@ -22,6 +22,7 @@ const healthy: RoomState = {
   admitFailed: [],
   open: 1,
   connecting: 0,
+  peers: { found: 1, open: 1, connecting: 0, failed: 0, why: null },
 };
 
 describe("what keeps a room from working", () => {
@@ -48,9 +49,12 @@ describe("what keeps a room from working", () => {
     expect(troubleOf({ ...healthy, admitFailed: [{ name: "nina", why: "writer add timed out", at: 40_000 }] })?.what).toBe("Letting nina into the room's log failed 60 s ago: writer add timed out");
   });
 
-  it("is nobody connected only when the swarm has no connection at all", () => {
-    expect(troubleOf({ ...healthy, here: [], open: 0 })?.what).toBe("No member of the room is connected (mille away).");
-    expect(troubleOf({ ...healthy, here: [], open: 1 })).toBe(null);
+  it("is the room's own members out of reach, whatever another room has connected", () => {
+    const cutOff = { ...healthy, here: [], open: 3 };
+    expect(troubleOf({ ...cutOff, peers: { found: 0, open: 0, connecting: 0, failed: 0, why: null } })?.what).toBe("No member of the room is connected (mille away).");
+    expect(troubleOf({ ...cutOff, peers: { found: 2, open: 0, connecting: 0, failed: 4, why: "HOLEPUNCH_ABORTED" } })?.what).toBe(
+      "2 devices of this room found online, none reached after 4 attempts: punching through the two networks failed (HOLEPUNCH_ABORTED).",
+    );
   });
 });
 
