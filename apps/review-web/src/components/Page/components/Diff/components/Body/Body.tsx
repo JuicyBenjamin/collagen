@@ -200,7 +200,7 @@ export function Body(props: { data: ReviewPageData }) {
       <footer class="note">
         <p>
           A review or comment sent from here goes to the pull request on its host, under the
-          reader's account, and the verdict to the collagen ticket, as their take.
+          reader's account, and the verdict to the collagen ticket.
         </p>
         <p title={props.data.source.detail}>
           {props.data.source.kind === "clone"
