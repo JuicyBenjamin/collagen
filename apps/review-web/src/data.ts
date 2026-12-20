@@ -543,6 +543,10 @@ export interface ReviewPageHead {
     readonly machine?: Machine;
     /** what the change does, drawn, when its author drew it */
     readonly visual?: Visual;
+    /** no Visual: its author's one sentence on why there is nothing to draw */
+    readonly noVisual?: string;
+    /** no Visual: its author's steering draws none */
+    readonly visualOff?: boolean;
     /** where the change can be seen running */
     readonly shows?: ReadonlyArray<Show>;
     readonly ts: number;

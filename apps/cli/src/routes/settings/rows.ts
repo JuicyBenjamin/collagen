@@ -51,6 +51,7 @@ export const STEER_WORDS: Record<SteeringAt, string> = {
   guidance: "guidance pass",
   admit: "letting in",
   epics: "epics",
+  visual: "Visual",
 };
 
 /** Whose doing a steering row is about: yours (single player), or another person's (multiplayer). */

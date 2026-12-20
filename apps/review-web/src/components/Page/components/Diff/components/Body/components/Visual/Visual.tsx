@@ -16,6 +16,7 @@ import { Picture } from "./components/Picture";
 import { Change } from "./components/Change";
 import { Part } from "./components/Part";
 import { Shape } from "./components/Shape";
+import { Absent } from "./components/Absent";
 import { Thing } from "./components/Thing";
 
 /** One use as a picture, slot by slot: what they see (a box), what they do
@@ -274,3 +275,4 @@ function Checked(props: {
 }
 
 Visual.Checked = Checked;
+Visual.Absent = Absent;

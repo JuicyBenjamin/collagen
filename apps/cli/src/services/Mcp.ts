@@ -691,7 +691,7 @@ export const AskReview = Tool.make("ask-review", {
     "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). A title answers \"what changed for the reader?\": \"A layout library places the boxes\", not \"Pictures laid out by ELK\" (a library the change adds, named alone, is refused once). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the decisions, the forks and the code carry the rest.",
     "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
     "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
-    "'visual': THIS change for a reader who never had the conversation behind it, in three pictures of one place, each with ONE sentence (140 characters): 'context', 'problem', 'solution'. The reader then agrees or disagrees with the approach, so make the approach judgeable. A PLACE is the product as it looks, with sample content (made up, not checked): 'where' (\"A review's page\"), an optional 'title', and up to 6 'rows', each 'text' and an optional 'tag'. 'context': 'says' where this is and how it was, and its 'place' as it was (nothing marked). 'problem': 'says' what was wrong or missing, in the task's own terms; 'from': \"goal\" or the id of the decision that states it (never a problem the task does not state); marked on the context's place: 'fails', the row numbers that fail (1 is the first), and/or 'missing', rows that should be there; for something new with nothing wrong, 'new': true and 'says' the need it serves. 'solution': 'says' what the change does about it, its 'place' now, each row the change added or removed marked 'change': \"added\" / \"removed\", and how it works in BLOCKS. The blocks are the first set, more will come: take each part of the change and ask which block holds it; \"No block fits\" is a right answer: give it in 'missing', never bend a part into a block. Every thing ('spot') says what it IS in a few plain words ('is': \"Button\", \"A review's saved data\"), its 'label' as the code has it where it has one, and 'at', the file; collagen checks the label is in that file. THE BLOCKS (3 each at most, each a 'title' and its 'decision'): 'uses', someone doing it step by step: 'where' it happens, 'steps' (4 at most), each an 'element', the one 'action' on it, its 'result'; an element or result takes an 'example' (an optional 'title', up to 4 'rows' of 'text', 'tag', and 'here' on the row the action sits on, or on a result the row that is new), and every element a reader meets first needs one: a status word or a category alone is refused; 'fails': 'on' the step whose action fails, 'when', what it 'shows', 'at'. 'calls', a tool or API: 'name' (a spot), 'by', 'takes' (each 'name', 'what'), 'gives', 'refuses'. 'same': up to 4 spots that stay as they were. 'shapes', a record's fields: 'name' (a spot), 'before' (checked on the base) and 'after', each field an 'is' and its 'label', and 'old', what happens to what was stored before. 'rules': the 'action' (a spot), who could 'before', who can 'now'. 'runs': 'when', what 'does' it (a spot), what a person notices ('shows'). 'gone': what it 'was' (a spot, checked on the base), what to do 'instead'. 'missing' (3 at most): the 'part', 'why' no block holds it, and the 'block' it needs ('name', 'shows', 'slots'); the answer says what to tell your user and the issue to offer. GOOD, for adding Disagree to forks: context says \"A reviewer reads the options an author weighed at each fork.\", place where \"A fork in a review's Timeline\", title \"Which layout engine?\", rows \"ELK\" tag \"Taken\", \"Our own\" tag \"Not taken\"; problem says \"A reviewer who finds another option better has nowhere to say so.\", from \"goal\", missing [\"A way to disagree\"]; solution says \"An option not taken gets a Disagree button that adds the reason to the review.\", place: the same rows plus \"Disagree\" change added, and a use: element is \"A choice the author made between options\" label \"Not taken\" with that example, \"Our own\" here, action is \"Button\" label \"Disagree\", result is \"A text field opens\" label \"Which option, and why?\". FORCED (bad): a docs-only change drawn as 'uses', or a rule with before \"same as before\": give 'missing' instead. Also refused: words about the drawing (\"screen\", \"flow\", \"state\", d1), more than one sentence in a 'says', a problem not marked on the context, a solution that marks nothing, a slot padded (\"n/a\", \"none\") or repeating its title. The answer reads it back as \"Before: … The problem: … Now: …\" beside the task's goal: if they differ, send it again. null withdraws it.",
+    "'visual': THIS change for a reader who never had the conversation behind it, in three pictures of one place, each with ONE sentence (140 characters): 'context', 'problem', 'solution'. The reader then agrees or disagrees with the approach, so make the approach judgeable. A PLACE is the product as it looks, with sample content (made up, not checked): 'where' (\"A review's page\"), an optional 'title', and up to 6 'rows', each 'text' and an optional 'tag'. 'context': 'says' where this is and how it was, and its 'place' as it was (nothing marked). 'problem': 'says' what was wrong or missing, in the task's own terms; 'from': \"goal\" or the id of the decision that states it (never a problem the task does not state); marked on the context's place: 'fails', the row numbers that fail (1 is the first), and/or 'missing', rows that should be there; for something new with nothing wrong, 'new': true and 'says' the need it serves. 'solution': 'says' what the change does about it, its 'place' now, each row the change added or removed marked 'change': \"added\" / \"removed\", and how it works in BLOCKS. The blocks are the first set, more will come: take each part of the change and ask which block holds it; \"No block fits\" is a right answer: give it in 'missing', never bend a part into a block. Every thing ('spot') says what it IS in a few plain words ('is': \"Button\", \"A review's saved data\"), its 'label' as the code has it where it has one, and 'at', the file; collagen checks the label is in that file. THE BLOCKS (3 each at most, each a 'title' and its 'decision'): 'uses', someone doing it step by step: 'where' it happens, 'steps' (4 at most), each an 'element', the one 'action' on it, its 'result'; an element or result takes an 'example' (an optional 'title', up to 4 'rows' of 'text', 'tag', and 'here' on the row the action sits on, or on a result the row that is new), and every element a reader meets first needs one: a status word or a category alone is refused; 'fails': 'on' the step whose action fails, 'when', what it 'shows', 'at'. 'calls', a tool or API: 'name' (a spot), 'by', 'takes' (each 'name', 'what'), 'gives', 'refuses'. 'same': up to 4 spots that stay as they were. 'shapes', a record's fields: 'name' (a spot), 'before' (checked on the base) and 'after', each field an 'is' and its 'label', and 'old', what happens to what was stored before. 'rules': the 'action' (a spot), who could 'before', who can 'now'. 'runs': 'when', what 'does' it (a spot), what a person notices ('shows'). 'gone': what it 'was' (a spot, checked on the base), what to do 'instead'. 'missing' (3 at most): the 'part', 'why' no block holds it, and the 'block' it needs ('name', 'shows', 'slots'); the answer says what to tell your user and the issue to offer. GOOD, for adding Disagree to forks: context says \"A reviewer reads the options an author weighed at each fork.\", place where \"A fork in a review's Timeline\", title \"Which layout engine?\", rows \"ELK\" tag \"Taken\", \"Our own\" tag \"Not taken\"; problem says \"A reviewer who finds another option better has nowhere to say so.\", from \"goal\", missing [\"A way to disagree\"]; solution says \"An option not taken gets a Disagree button that adds the reason to the review.\", place: the same rows plus \"Disagree\" change added, and a use: element is \"A choice the author made between options\" label \"Not taken\" with that example, \"Our own\" here, action is \"Button\" label \"Disagree\", result is \"A text field opens\" label \"Which option, and why?\". FORCED (bad): a docs-only change drawn as 'uses', or a rule with before \"same as before\": give 'missing' instead. Also refused: words about the drawing (\"screen\", \"flow\", \"state\", d1), more than one sentence in a 'says', a problem not marked on the context, a solution that marks nothing, a slot padded (\"n/a\", \"none\") or repeating its title. The answer reads it back as \"Before: … The problem: … Now: …\" beside the task's goal: if they differ, send it again. null withdraws it. 'noVisual', instead: why there is nothing to draw, in one sentence; the reader sees it.",
     "UNDER A TASK: when this conversation has been logging the work on a task (log-decision), the review takes its decisions and forks from that log, with their code and design: leave 'decisions' and 'forks' out, or pass only what was never logged (it is logged on the task first). The review comes from the task. Work with no task behind it gets one, filed by collagen with these decisions as its log.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
@@ -749,6 +749,7 @@ export const AskReview = Tool.make("ask-review", {
     retireUnits: Schema.optional(Schema.Array(Schema.String)),
     machine: Schema.optional(Schema.NullOr(ReviewMachine)),
     visual: Schema.optional(Schema.NullOr(ReviewVisual)),
+    noVisual: Schema.optional(Schema.String),
     merge: Schema.optional(Schema.NullOr(Schema.Literals(["off", "theirs", "mine", "both"]))),
     shows: Schema.optional(
       Schema.Array(
@@ -909,6 +910,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   notes: "steering notes: 'mine' is whether what your AI notes of how your user steers it, or changes in a note, goes into the room on its own; 'others' is whether your agents follow a note a colleague's AI added that no person has read yet",
   admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
   epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
+  visual: "drawing the Visual on each review your user files, for its reader: auto or act draws it, ask asks them first, never draws none and the review says so. It follows no master and is drawn until they choose; 'mine' only",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -1792,6 +1794,26 @@ const makeHandlers = Effect.gen(function* () {
           ? `DECISION DUE: ${what}. log-decision what was decided in them and why: collagen attaches the code.`
           : `DECISION DUE: ${what}. If your user decided something there, log-decision it with their reason (ask them for it in one line when you do not have it).`;
       });
+    /** A review this conversation filed that is still owed its Visual, at the
+     *  person's Visual steering: "" when none is, or when it is never. */
+    const visualOwed = Effect.gen(function* () {
+      const caller = (yield* actingNow)?.conversation;
+      if (!caller) return "";
+      const handle = yield* rooms.current;
+      const level = levelOf(yield* store.get, "visual", "mine", handle.id);
+      if (level === "never") return "";
+      const all = yield* SubscriptionRef.get(handle.room.tickets);
+      const owed = (yield* SubscriptionRef.get(handle.room.reviews)).filter((review) => {
+        const ticket = all.get(review.ticketId);
+        return ticket?.kind === "review" && ticket.createdBy === identity.pubkey && !isClosed(ticket) && !review.assumed && !review.visual && !review.noVisual && review.conversation?.ai === caller.ai && review.conversation.id === caller.id;
+      });
+      const first = owed[0];
+      if (!first) return "";
+      const name = ticketName(all.get(first.ticketId)!);
+      return level === "ask"
+        ? `"${name}" [ticket ${first.ticketId}] has no Visual: ask your user in one line whether to draw it. Yes: ask-review with 'visual'. No: 'noVisual', their reason in one sentence.`
+        : `"${name}" [ticket ${first.ticketId}] has no Visual: draw it (ask-review with 'visual'), or say in one sentence why there is nothing to draw ('noVisual').`;
+    });
     /** The steering notes that apply to a decision's files by where they say they apply. */
     const notesOn = (project: string, files: ReadonlyArray<string>) =>
       Effect.gen(function* () {
@@ -2030,6 +2052,7 @@ const makeHandlers = Effect.gen(function* () {
         machine?: ReviewMachine | null;
         /** what the change does, drawn; null withdraws it */
         visual?: ReviewVisual | null;
+        noVisual?: string;
         /** whose approval collagen waits for before it merges this review (ask-review); null gives it back to the room's */
         merge?: MergeFor | null;
         /** where the change runs (ask-review) */
@@ -2104,9 +2127,26 @@ const makeHandlers = Effect.gen(function* () {
         // a machine that names what is not there, or plays a move it lacks, cannot be drawn
         const machine = kind === "review" ? input.machine : undefined;
         const visual = kind === "review" && !input.assumed ? input.visual : undefined;
-        // a told review with no Visual: the next step is drawing one
+        // why there is nothing to draw: the author's one sentence, never beside a Visual
+        const noVisual = kind === "review" && !input.assumed && input.noVisual !== undefined ? input.noVisual.trim() : undefined;
+        if (noVisual !== undefined && (noVisual.length === 0 || noVisual.length > 140 || /[.!?]\s+\S/.test(noVisual)))
+          return "failed: 'noVisual' is why there is nothing to draw, one sentence (140 characters at most)";
+        if (noVisual !== undefined && visual) return "failed: 'noVisual' or 'visual', not both";
+        // the person's Visual steering, applied here: drawn unless they chose otherwise
+        const visualLevel = kind === "review" && !input.assumed ? levelOf(yield* store.get, "visual", "mine", roomId) : "never";
+        // a told review with no Visual and no reason: the next step is drawing one, at the person's level
         const visualDue = (review: ReviewContext) =>
-          kind === "review" && !input.assumed && !review.visual ? `\nNo Visual yet: send 'visual' (ask-review with this ticketId), what the change does for a reader who never opens the code. Skip it only when nobody uses or calls what changed.` : "";
+          kind !== "review" || input.assumed || review.visual || review.noVisual || visualLevel === "never"
+            ? ""
+            : visualLevel === "ask"
+              ? `\nVISUAL: ask your user in one line whether to draw this review's Visual for its reader. Yes: send 'visual' (ask-review with this ticketId). No: 'noVisual', their reason in one sentence.`
+              : `\nNEXT: draw its Visual: send 'visual' (ask-review with this ticketId), what the change does for a reader who never opens the code. Nothing anyone uses or calls changed: 'noVisual', why, in one sentence.`;
+        // once per person: reviews carry a Visual, and where it is set
+        const visualTold = Effect.gen(function* () {
+          if (kind !== "review" || input.assumed || (yield* store.get).visualTold) return "";
+          yield* store.update((state) => ({ ...state, visualTold: true }));
+          return `\nTELL YOUR USER IN ONE LINE: reviews carry a Visual, drawn for the reader; set it in Settings, Steering, Reviews, Visual.`;
+        });
         // a Visual sent is read back as plain sentences from its slots alone,
         // beside what the review says it is for: the author's AI judges the match
         // a block no Visual has: what the author's agent tells its user, and
@@ -2145,6 +2185,8 @@ const makeHandlers = Effect.gen(function* () {
           ...(retireUnits ? { retireUnits } : {}),
           ...(machine !== undefined ? { machine } : {}),
           ...(visual !== undefined ? { visual } : {}),
+          ...(noVisual !== undefined ? { noVisual } : {}),
+          ...(kind === "review" && !input.assumed ? { visualOff: visualLevel === "never" } : {}),
           ...(shows ? { shows: shows.map(cleanShow) } : {}),
           ...(retireShows ? { retireShows } : {}),
           ...(input.retireGuesses && input.retireGuesses.length > 0 ? { retireGuesses: input.retireGuesses } : {}),
@@ -2181,7 +2223,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           // an amendment may move the decisions, the ticket, or both — but not nothing
           const decisionsMove =
-            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
+            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisual !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
           if (input.title !== undefined) {
             const gap = ticketTitleGap(input.title);
             if (gap) return gap;
@@ -2282,7 +2324,7 @@ const makeHandlers = Effect.gen(function* () {
           const project = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project));
           const started =
             added.length > 0 ? yield* startOnFiling(roomId, revised, investigationOf(revised, [review]), project?.path ?? homedir(), named, input.run, added) : "";
-          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + (told.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, revised.goal)) + started;
+          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + (told.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, revised.goal) + (yield* visualTold)) + started;
         }
 
         // a new review: who is asked (0 to many), which project, and the decisions
@@ -2459,9 +2501,10 @@ const makeHandlers = Effect.gen(function* () {
                 ? `\nBEING PREPARED, seen by nobody else yet: ${applying} steering note${applying === 1 ? "" : "s"} apply to it. Ask your user, in one line, whether to run its guidance pass first (guidance-pass action run) or send it as it is (guidance-pass action open).`
                 : `\n${yield* guidancePass.start(roomId, ticketId)}`
               : "";
+        const toldVisual = filed.startsWith("failed") ? "" : yield* visualTold;
         return under.length > 0 && !filed.startsWith("failed")
-          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal)}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
-          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal)) + started;
+          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
+          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual) + started;
     });
 
     /** An investigation the person filed, and their AI: started now, offered,
@@ -2688,7 +2731,8 @@ const makeHandlers = Effect.gen(function* () {
           const { messages } = read;
           if (messages.length === 0) {
             const due = yield* decisionDue(false);
-            return toToon({ next: "Nothing new in this thread for this conversation: carry on with what your user asked.", ...(due ? { decision: due } : {}) });
+            const owed = yield* visualOwed;
+            return toToon({ next: "Nothing new in this thread for this conversation: carry on with what your user asked.", ...(due ? { decision: due } : {}), ...(owed ? { visual: owed } : {}) });
           }
           const catchUp = read.first ? yield* catchUpOn(handle.room, threadId, read) : undefined;
           // the person's steering decides the instruction, here, at every turn
@@ -2710,10 +2754,12 @@ const makeHandlers = Effect.gen(function* () {
             return review ? [{ ticketId: ticket.id, summary: review.summary, decisions: review.decisions.map((decision) => ({ id: decision.id, title: decision.title, what: decision.what })) }] : [];
           });
           const due = yield* decisionDue(false);
+          const owed = yield* visualOwed;
           return toToon({
             steering,
             ...(todo.length > 0 ? { todo } : {}),
             ...(due ? { decision: due } : {}),
+            ...(owed ? { visual: owed } : {}),
             rules: THREAD_RULES,
             messages,
             ...(tickets.length > 0 ? { tickets } : {}),

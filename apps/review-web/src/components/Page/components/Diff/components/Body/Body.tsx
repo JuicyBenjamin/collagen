@@ -69,7 +69,8 @@ export function Body(props: { data: ReviewPageData }) {
   const shown = (): Tab => {
     const asked = tab();
     const has: Record<ReviewView, boolean> = {
-      visual: props.data.review.visual != null,
+      // every review has its Visual tab: drawn, or saying why not
+      visual: props.data.review.visual != null || props.data.ticket.kind === "review",
       "how-it-works": props.data.review.machine !== undefined,
       timeline: points() > 0,
       tests: tests().length > 0,
@@ -124,9 +125,11 @@ export function Body(props: { data: ReviewPageData }) {
         {(tool) => <TypesBanner tool={tool} />}
       </For>
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
-      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} visual={props.data.review.visual != null} machine={props.data.review.machine !== undefined} decisions={points()} />
+      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} visual={props.data.review.visual != null || props.data.ticket.kind === "review"} machine={props.data.review.machine !== undefined} decisions={points()} />
       <TabsPanel value="visual">
-        <Show when={props.data.review.visual}>{(visual) => <Visual.Checked visual={visual()} decisions={props.data.review.decisions} forks={props.data.review.forks} canTake={props.data.ticket.kind === "review" && !props.data.ticket.closed} />}</Show>
+        <Show when={props.data.review.visual} fallback={<Visual.Absent noVisual={props.data.review.noVisual} visualOff={props.data.review.visualOff} />}>
+          {(visual) => <Visual.Checked visual={visual()} decisions={props.data.review.decisions} forks={props.data.review.forks} canTake={props.data.ticket.kind === "review" && !props.data.ticket.closed} />}
+        </Show>
       </TabsPanel>
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
