@@ -6,7 +6,7 @@ import { Unit } from "./components/Unit";
 import { lastTabs } from "./lastTabs";
 
 /** Everything under the header that waits on the diff: the units with their
- *  code and why, the decisions and forks outside it, and the page's footer.
+ *  code and its decisions, the decisions and forks outside it, and the page's footer.
  *  It arrives the moment the diff is read. */
 export function Diff(props: { head: ReviewPageHead; data: ReviewPageData }) {
   return (

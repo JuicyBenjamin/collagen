@@ -53,7 +53,7 @@ guide and the screen cannot say two different things (a test holds this table to
 | `bug` | a symptom, with its reporter's reading of cause, importance and fix | what do you make of the symptom — your diagnosis before theirs | its reporter — fixed, planned, or let be |
 | `plan` | something its author intends to do, and how | do you agree, what would you change, what am I missing | its author — having folded the takes in and decided |
 | `task` | agreed work: a goal, and steps someone owns or anyone may take | do your step, and settle it when it is done | its author — when the work is over |
-| `review` | code that exists, with the why behind it | read the change against its reasons; approve it, or ask for changes | its author — once they have acted on the reviews |
+| `review` | code that exists, with the decisions behind it | read the change against its reasons; approve it, or ask for changes | its author — once they have acted on the reviews |
 
 ## How a step gets done
 
@@ -112,7 +112,7 @@ Bob's settled result becomes the input to alice's review step, which is delivere
 on her thread with bob — the same conversation where she would have asked in the first
 place.
 
-## Review tickets: the why travels with the code
+## Review tickets: the decisions travel with the code
 
 A code review normally shows only the output — the *what*. The reviewer sees a diff and
 has to guess at intent: why this shape, why not the obvious other one, what was the person
@@ -132,7 +132,7 @@ branch and the link:
 | forks | every point where the work could have gone another way: `at` (`file:line` of the code the choice produced), `chose`, `instead`, `why`, and `by` — the person's call or the agent's |
 
 The agent gathers these by reading back over the conversation it just had. A review with
-no decisions, or a decision with no why at all, is **refused** before anything leaves —
+no decisions, or a decision with no reason at all, is **refused** before anything leaves —
 half a review is the review a diff already gives you.
 
 Like every ticket it belongs to a **project**: one of the projects your user shares in
@@ -147,11 +147,11 @@ branch and the remote from it. A project they don't share is refused.
 | Asked | The ticket |
 | --- | --- |
 | one, or several | a `review-<name>` step each, plus your `address` step, which needs all of them so nothing is addressed half-read |
-| nobody | just your `address` step — the ticket sits in the room with the why on it |
+| nobody | just your `address` step — the ticket sits in the room with the decisions on it |
 
 A review nobody was asked for is pushed to no one: no step delivery, no nudge, nothing in
 anyone's inbox. It is there to be read, which is what makes it work on your own — a second
-agent of yours reads the room and reviews with the why in hand.
+agent of yours reads the room and reviews with the decisions in hand.
 
 **Reviews are posted, not claimed.** Whoever reads the change calls `post-review`, and it
 lands on a step of their own (`review-<them>`): the peer who was asked posts onto the step
@@ -169,7 +169,7 @@ A review is not a snapshot. The author changes things — before anyone reads it
 after the feedback — so the record has to move with them, or people are reviewing a ticket
 that no longer exists.
 
-- The why goes on the room's log beside the ticket, so it is there whether or not its
+- The decisions go on the room's log beside the ticket, so they are there whether or not its
   author is online, and the record's author is its only writer.
 - `ask-review` with a `ticketId` **amends** it: add a decision for what changed and why,
   repeat a decision's id to correct one that no longer holds, pass the new `branch` or
@@ -177,7 +177,7 @@ that no longer exists.
 - Everyone the ticket concerns is **told it was revised** — a `ticket-update` on the
   thread their agent knows the ticket by, saying where the code is now and that what they
   read before may be stale. `review-context` carries an `updated` stamp, and the ticket
-  page shows how long ago the why last moved.
+  page shows how long ago the decisions last moved.
 - When the author has acted on the feedback they settle their own `address` step, and the
   ticket is done.
 
@@ -186,10 +186,10 @@ ticket in a row, and `get-ticket` shows the headline only (branch → base, the 
 many decisions and forks). When their person
 says *"I don't understand why this was made"*, their agent calls `review-context` —
 whole, or narrowed with `about` to one file, symbol or phrase — and relays what is there.
-Then both sides are reviewing the same thing: the what **and** the why.
+Then both sides are reviewing the same thing: the what **and** the decisions.
 
 ::: tip Human in the loop
-The why quotes how a person steered their work, so `ask-review` runs only when they ask
+The decisions quote how a person steered their work, so `ask-review` runs only when they ask
 for a review. What went is on the record: the outbox shows the whole text, every `you:`
 line included.
 :::
@@ -279,7 +279,7 @@ a disproven cause, a score that was wrong.
 
 Judging a bug assigns nothing. When the takes are in, what comes next names the bug in
 `from`: a plan when the fix needs deciding, the fix's review when it is done — and the
-reviewers read the symptom, cause and suggestion beside the review's why.
+reviewers read the symptom, cause and suggestion beside the review's decisions.
 
 A ticket written by a **newer collagen** than yours shows as kind `unknown` with one line:
 update collagen to see this ticket. Nothing is lost — the record is kept and read once you
@@ -306,7 +306,7 @@ Three layers, and the order matters:
 | your **thoughts** — this, this and this, what you ruled out, why | yours, in your words | the reader, after their own take |
 | the **insight** — what your agent found, checked, or would add | your agent's, marked as such | same |
 
-The record is the review's why, with a tense: a decision's `what` / `the user:` / `the
+The record is the review's decisions, with a tense: a decision's `what` / `the user:` / `the
 agent:` already separate your words from your agent's, and a plan's forks are a review's
 forks before the line exists.
 
@@ -381,7 +381,7 @@ line on the report before it was a line in the plan.
 
 A ticket carries `from`: the ids of the tickets it follows. At review time, asked why
 the export streams, the reviewer's agent walks back to the plan's conclusion and the fork
-that chose it, and to the proposal's why for who needed the export at all — so a dispute
+that chose it, and to the proposal's decisions for who needed the export at all — so a dispute
 about the code is settled against what was agreed, not re-argued from scratch. Abundance of context, none of it pushed: `review-context`
 follows the chain only when the person asks.
 
@@ -432,7 +432,7 @@ gives its blind take, you build it, it reviews the result.
 
 Built: `report-bug` (the symptom required, the reading optional and merged field by field,
 the blind take on the symptom alone), `ask-plan` and `propose` (peers and `work` optional; `work` is an outline on the
-why, each item with a stable `id` and an optional suggested `owner`, never a step;
+decisions, each item with a stable `id` and an optional suggested `owner`, never a step;
 `retireWork` withdraws items by id), takes with `post-review` — your own included,
 attributed on the row as `self ✓` — the blind first take in `review-context`
 (`anyway: true` to skip it, and the agent says so), revising the same ticket — the goal,
@@ -516,11 +516,11 @@ close and reopen with who said so and why.
 | `take-step` | take a task step nobody has: it is yours from then on, as if you had been asked |
 | `get-tickets` | the open tickets in the room you're looking at, a row each: id, kind, project, title and the line beneath it, status, whose move it is, its epic, when anything last happened on it (UTC); `kind` narrows it, `closed: true` lists the closed ones instead |
 | `get-ticket` | one ticket in full, by id: its goal, steps with owners resolved to names and their results, what it follows and waits on, its epic; a review ticket also shows its headline |
-| `ask-review` | ask for a review of the code, with the why: summary, branch/base/link, decisions and forks — the record and the reasons in one write. `peers` is 0 to many (none = nobody in particular, the ticket sits in the room); `ticketId` amends it as the code moves |
+| `ask-review` | ask for a review of the code, with the decisions: summary, branch/base/link, decisions and forks — the record and the reasons in one write. `peers` is 0 to many (none = nobody in particular, the ticket sits in the room); `ticketId` amends it as the code moves |
 | `post-review` | put your user's review on a review ticket — asked or not; it lands on a step of their own, and posting again revises it |
 | `review-comments` | comments on a review's code: `draft` them while reviewing for your user (on this machine, under their lines on the review page, for your user to add to their review, edit or decline); on your user's word, `accept` drafts into their review and `submit` it — said in the room and, with an open pull request someone else opened, on it as one review with their verdict (on your user's own, collagen only), held back while its comments were written on different commits until each is `keep`t or declined — `decline` or `list` |
-| `review-context` | read the why behind a review ticket, on demand — all of it, or the part `about` a file, symbol or phrase; on an epic, its aim and every ticket in it |
-| `ask-why` | why some code is the way it is, from its history: the merge that last changed a line (git blame), the latest that touched a file, or a pull request by number — each with the review tickets it came from and a few of their decisions and forks, those about the file first (guesses marked); `review-context` reads the rest |
+| `review-context` | read the decisions behind a review ticket, on demand — all of it, or the part `about` a file, symbol or phrase; on an epic, its aim and every ticket in it |
+| `code-decisions` | why some code is the way it is, from its history: the merge that last changed a line (git blame), the latest that touched a file, or a pull request by number — each with the review tickets it came from and a few of their decisions and forks, those about the file first (guesses marked); `review-context` reads the rest |
 | `epic` | the room's epics, only when asked: `create` (title, goal, summary, tickets to put in), `add`, `remove`, `exclude`/`include` and `order` tickets, `close` (once everything in it is resolved) and `reopen` (with a reason) — by anyone; `rename` (a new title, and goal or summary if they change) — by its author, as any ticket's title is |
 
 Prefer a ticket over a chain of `send-to-peer` when the work has more than one step or
@@ -570,7 +570,7 @@ reviewer never answered or whose work was abandoned — like merging a pull requ
 a review, it is their call. Nothing is deleted, and nobody else can close it for them.
 `enter` opens the
 ticket's own page — the tab bar gives way to a `‹ overview › ticket …` crumb. Its header
-is the meta: goal, state, age, project, creator, and the people (`bob ↻  carol ✓`). Its body: **why**,
+is the meta: goal, state, age, project, creator, and the people (`bob ↻  carol ✓`). Its body: **decisions**,
 on a review ticket — the branch, the counts and the author's summary, with `enter` opening
 the whole of it as a page (each decision with `the user:` and `the agent:` lines and the
 `file:line` it produced, then the forks with the road not taken);

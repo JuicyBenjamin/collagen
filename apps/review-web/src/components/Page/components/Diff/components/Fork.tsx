@@ -22,7 +22,7 @@ export function Fork(props: { fork: ForkData }) {
       <p>
         Chose <strong>{props.fork.chose}</strong> over {props.fork.instead}.
       </p>
-      <div class="fork-why">
+      <div class="fork-reason">
         <Markdown text={props.fork.why} />
       </div>
       <Show when={assumedNow.isGuess(props.fork) && props.fork.basis}>

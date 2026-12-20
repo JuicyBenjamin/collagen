@@ -6,7 +6,7 @@ import { rowTitle } from "./ticketSummary";
 
 /** A ticket as a list row: what it is, the line beneath its title, where it
  *  stands and whose move it is — enough to pick one; its steps, results and
- *  why are a get-ticket away. An epic's status says how far along it is. */
+ *  decisions are a get-ticket away. An epic's status says how far along it is. */
 export const ticketRow = (ticket: Ticket, nameFor: (key: string) => string, heldBy: ReadonlyArray<string>, all: ReadonlyMap<string, Ticket>, review?: ReviewContext, place?: StackPlace) => {
   const closed = isClosed(ticket, all);
   const progress = () => {
@@ -34,8 +34,8 @@ export const ticketRow = (ticket: Ticket, nameFor: (key: string) => string, held
 };
 
 /** A ticket as the agent reads it: keys resolved to names, needs joined. A
- *  review ticket also says where the code is and how much why came with it —
- *  the why itself is not here on purpose: it is read on demand, when the
+ *  review ticket also says where the code is and how many decisions came with it —
+ *  the decisions themselves are not here on purpose: it is read on demand, when the
  *  person asks (review-context), not poured into every listing. */
 export const ticketView = (
   ticket: Ticket,
@@ -85,7 +85,7 @@ export const ticketView = (
   /** how its author closed it: done, or dropped (one closed before this was asked reads as done) */
   ...(ticket.kind !== "epic" && closedAs(ticket) ? { closedAs: closedAs(ticket)! } : {}),
   ...(ticket.kind === "epic" ? becauseLine(ticket, all, me) : ticket.closed?.reason ? { closedBecause: ticket.closed.reason } : {}),
-  /** a review your user finished: their verdict (or how they closed it) and when, as its page shows it — "changed since" when its why was revised after */
+  /** a review your user finished: their verdict (or how they closed it) and when, as its page shows it — "changed since" when its decisions were revised after */
   ...yoursLine(ticket, review, me),
   ...(review
     ? { review: `${reviewHeadline(review)} — call review-context {ticketId} when your user asks why something is the way it is` }
@@ -184,6 +184,6 @@ function partsLine(epic: Ticket, all: ReadonlyMap<string, Ticket>, me: string): 
  *  decides it, said for this reader (a ticket they may not see is unnamed). */
 function becauseLine(epic: Ticket, all: ReadonlyMap<string, Ticket>, me: string): { closedBecause?: string; openBecause?: string } {
   const status = epicStatus(epic, all);
-  const why = epicBecause(status, all, me);
-  return why ? (status.closed ? { closedBecause: why } : { openBecause: why }) : {};
+  const because = epicBecause(status, all, me);
+  return because ? (status.closed ? { closedBecause: because } : { openBecause: because }) : {};
 }

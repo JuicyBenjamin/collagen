@@ -46,7 +46,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
           : destination.name === "room/attach"
             ? [...trailOf(destination.back), "attach"]
             : destination.name === "room/review"
-              ? [...trailOf(destination.back), "why"]
+              ? [...trailOf(destination.back), "decisions"]
               : destination.name === "room/people"
                 ? [...trailOf(destination.back), "people"]
                 : destination.name === "room/waiting"
@@ -69,7 +69,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
           : page.name === "room/attach"
             ? { trail: trailOf(page.back), label: "attach", back: page.back, focus: "ticket-diagnostics" }
             : page.name === "room/review"
-              ? { trail: trailOf(page.back), label: "why", back: page.back, focus: "ticket-review" }
+              ? { trail: trailOf(page.back), label: "decisions", back: page.back, focus: "ticket-review" }
               : page.name === "room/people"
                 ? { trail: trailOf(page.back), label: "people", back: page.back, focus: "people" }
                 : page.name === "room/waiting" || page.name === "room/log"

@@ -24,9 +24,9 @@ export function Composer(props: { file: string; onClose: () => void }) {
     setHandedOff(true);
     // drawn now: written as the comment is sent, it waited with the sending and the box stood beside its own comment
     flush();
-    const refuse = (why: string) => {
+    const refuse = (reason: string) => {
       setHandedOff(false);
-      setRefused(why);
+      setRefused(reason);
     };
     try {
       const result = single ? await hostNow.comment(spot, text) : await hostNow.addToReview(spot, text);
@@ -70,7 +70,7 @@ export function Composer(props: { file: string; onClose: () => void }) {
         }}
       />
       <StrengthPicker value={strength()} onChange={setStrength} />
-      <Show when={refused()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+      <Show when={refused()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
       <div class="composer-actions">
         <button type="button" class="btn btn-sm" onClick={() => props.onClose()}>
           Cancel

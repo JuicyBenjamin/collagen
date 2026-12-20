@@ -300,7 +300,7 @@ export const github: RepoHost = {
       if (onFiles.length > 0) {
         const node = typeof made?.node_id === "string" ? made.node_id : null;
         if (id === null || node === null) return { error: "gh answered something else than asked" };
-        const drop = (why: string) => runGh(["api", "-X", "DELETE", `${repo}/reviews/${id}`]).pipe(Effect.as({ error: why }));
+        const drop = (reason: string) => runGh(["api", "-X", "DELETE", `${repo}/reviews/${id}`]).pipe(Effect.as({ error: reason }));
         for (const comment of onFiles) {
           const added = yield* runGh(["api", "graphql", "-f", `query=${FILE_THREAD}`, "-f", `review=${node}`, "-f", `path=${comment.file}`, "-f", `body=${comment.body}`]);
           if (!added.ok) return yield* drop(refusal(added.error));

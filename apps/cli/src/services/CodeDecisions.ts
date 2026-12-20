@@ -3,20 +3,20 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { Effect, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
 import type { HostMerge } from "./RepoHost";
-import { mergeOn, mergesTouching, whyRows } from "../lib/askWhy";
+import { mergeOn, mergesTouching, decisionRows } from "../lib/codeDecisions";
 import { firstRef, run } from "../lib/gitRun";
-import { whyOpen } from "../lib/mergeTickets";
+import { decisionsOpen } from "../lib/mergeTickets";
 import { projectKey } from "../lib/projects";
 import { IdentityService } from "./Identity";
 import { MergeHistory, namesIn, timelineOf } from "./MergeHistory";
 import { Rooms } from "./Rooms";
 import { StateStore } from "./StateStore";
 
-// The ask-why tool: from a line, a file or a merge back to the merges that
-// made the code what it is, and the why on the tickets they came from.
+// The code-decisions tool: from a line, a file or a merge back to the merges that
+// made the code what it is, and the decisions on the tickets they came from.
 
 /** What is asked about: a pull request merged, or a file — and a line of it. */
-export interface WhyQuery {
+export interface CodeQuery {
   readonly project?: string;
   readonly file?: string;
   readonly line?: number;
@@ -35,10 +35,10 @@ const lines = (out: string | null): ReadonlyArray<string> =>
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
 
-/** The why behind some code, for an agent: the merges asked about (or that
+/** The decisions behind some code, for an agent: the merges asked about (or that
  *  last changed a line, or touched a file), the tickets they came from, and
  *  a few of each ticket's decisions and forks. Text, or `failed: …`. */
-export const askWhy = (roomId: string, query: WhyQuery) =>
+export const codeDecisions = (roomId: string, query: CodeQuery) =>
   Effect.gen(function* () {
     if (query.file === undefined && query.pull === undefined)
       return "failed: name a file (and a line), or a pull request";
@@ -157,24 +157,24 @@ export const askWhy = (roomId: string, query: WhyQuery) =>
         ? timeline.merges.map((entry) => [entry.merge.number, entry.tickets] as const)
         : [],
     );
-    const rows = whyRows(
+    const rows = decisionRows(
       picked.map((merge) => ({ merge, tickets: from.get(merge.number) ?? [] })),
-      // someone else's plan, proposal or bug keeps its why until the reader's own take
+      // someone else's plan, proposal or bug keeps its decisions until the reader's own take
       new Map(
         reviews.flatMap((review) => {
           const ticket = tickets.get(review.ticketId);
-          return ticket && whyOpen(ticket, me) ? [[review.ticketId, review] as const] : [];
+          return ticket && decisionsOpen(ticket, me) ? [[review.ticketId, review] as const] : [];
         }),
       ),
       inRepo,
       nameFor,
     );
     const more = rows.tickets.some((row) => row.more.length > 0)
-      ? "\n\nThe rest of a ticket's why: review-context {ticketId}."
+      ? "\n\nThe rest of a ticket's decisions: review-context {ticketId}."
       : "";
     const none =
       rows.tickets.length === 0
-        ? "\n\nNo ticket is tied to these merges: there is no recorded why. Read the pull request instead."
+        ? "\n\nNo ticket is tied to these merges: there are no recorded decisions. Read the pull request instead."
         : "";
     return toToon({ ...asked, project: project.name, ...rows }) + more + none;
   });

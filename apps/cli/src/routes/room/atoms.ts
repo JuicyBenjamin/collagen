@@ -115,7 +115,7 @@ export const outboxAtom = runtimeAtom.atom(
   })),
 );
 
-/** The why behind the focused room's review tickets, as the log has it. */
+/** The decisions behind the focused room's review tickets, as the log has it. */
 export const reviewsAtom = runtimeAtom.atom(
   Stream.unwrap(Effect.gen(function* () {
     return (yield* Rooms).watch((handle) => SubscriptionRef.changes(handle.room.reviews));

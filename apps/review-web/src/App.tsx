@@ -12,7 +12,7 @@ import { sameParts } from "./sameParts";
 import { ticketId } from "./ticket";
 
 // The review page: a review ticket's diff read by purpose (components/Page).
-// Here, only what it reads: the review's own part (title, why) from the
+// Here, only what it reads: the review's own part (title, decisions) from the
 // room, its diff, and its state, live. Each part of the page waits on its
 // own read and arrives as soon as that is in (components/Arrives).
 
@@ -45,7 +45,7 @@ const keepHead = (head: ReviewPageHead) =>
 
 export function App() {
   // the review's state, from a live server function held open while the
-  // page is: a token that moves when its why is revised, the ticket moves,
+  // page is: a token that moves when its decisions are revised, the ticket moves,
   // or the branch's commit in the clone changes — opened again whenever the
   // connection breaks (collagen restarted), its first value catching up
   const state = createMemo(() => lasting(() => overSocket("changes", ticketId)));
@@ -54,7 +54,7 @@ export function App() {
   // its data, read again whenever that state moves — what is on screen
   // stays until the new data is in. The head is read on its own only until
   // the diff is first in: after that it is the data's own, so the title and
-  // the why above never show a later moment than the code beneath them
+  // the decisions above never show a later moment than the code beneath them
   let read = false;
   // what is the same as last time stays the same objects: only what changed is drawn again
   let last: ReviewPageData | undefined;

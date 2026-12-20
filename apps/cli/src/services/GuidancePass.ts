@@ -30,9 +30,9 @@ export interface Shortfall {
   readonly what: string;
 }
 
-/** The files a review's why names, its parts' places without their lines. */
-export const filesOfWhy = (why: { readonly decisions: ReadonlyArray<{ readonly where: ReadonlyArray<string> }>; readonly units?: ReadonlyArray<{ readonly where: ReadonlyArray<string> }> }): ReadonlyArray<string> => [
-  ...new Set([...why.decisions, ...(why.units ?? [])].flatMap((part) => part.where).map((place) => place.replace(/:[\d,\-–]+$/, ""))),
+/** The files a review's decisions name, its parts' places without their lines. */
+export const filesOfDecisions = (review: { readonly decisions: ReadonlyArray<{ readonly where: ReadonlyArray<string> }>; readonly units?: ReadonlyArray<{ readonly where: ReadonlyArray<string> }> }): ReadonlyArray<string> => [
+  ...new Set([...review.decisions, ...(review.units ?? [])].flatMap((part) => part.where).map((place) => place.replace(/:[\d,\-–]+$/, ""))),
 ];
 
 export class GuidancePass extends Context.Service<GuidancePass>()("cli/GuidancePass", {
@@ -47,20 +47,20 @@ export class GuidancePass extends Context.Service<GuidancePass>()("cli/GuidanceP
 
     const handleOf = (roomId: string) => SubscriptionRef.get(rooms.handles).pipe(Effect.map((all) => all.find((handle) => handle.id === roomId)));
 
-    /** The review, its why, the notes that apply to it, and its project's folder here. */
+    /** The review, its decisions, the notes that apply to it, and its project's folder here. */
     const reviewOf = (roomId: string, ticketId: string) =>
       Effect.gen(function* () {
         const handle = yield* handleOf(roomId);
         if (!handle) return null;
         const ticket = (yield* SubscriptionRef.get(handle.room.tickets)).get(ticketId);
-        const why = (yield* SubscriptionRef.get(handle.room.reviews)).find((candidate) => candidate.ticketId === ticketId);
-        if (!ticket || !why || ticket.createdBy !== self.pubkey) return null;
-        const files = filesOfWhy(why);
+        const review = (yield* SubscriptionRef.get(handle.room.reviews)).find((candidate) => candidate.ticketId === ticketId);
+        if (!ticket || !review || ticket.createdBy !== self.pubkey) return null;
+        const files = filesOfDecisions(review);
         const notes = notesOf(yield* SubscriptionRef.get(handle.room.notes), yield* SubscriptionRef.get(handle.room.noteTurns), ticket.project).filter(
           (now) => !now.retired && (!now.words.where || now.words.where.length === 0 || files.some((file) => appliesTo(now.words.where, file))),
         );
         const path = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project))?.path ?? null;
-        return { handle, ticket, why, notes, path };
+        return { handle, ticket, review, notes, path };
       });
 
     /** The ticket's preparing mark set or taken off: the author's own structure, a revision of their clock. */
@@ -101,8 +101,8 @@ export class GuidancePass extends Context.Service<GuidancePass>()("cli/GuidanceP
         const found = yield* reviewOf(roomId, ticketId);
         if (!found) return "failed: no review of your user's by that id";
         if (found.notes.length === 0) return yield* open(roomId, ticketId, "no steering note applies to it");
-        const { ticket, why, notes } = found;
-        const range = why.branch ? `${why.base ?? "main"}...${why.branch}` : "the working tree";
+        const { ticket, review, notes } = found;
+        const range = review.branch ? `${review.base ?? "main"}...${review.branch}` : "the working tree";
         const prompt = [
           `You are a guidance pass collagen runs for your user before anyone else reads their review "${ticket.title ?? ticket.goal}" (ticket ${ticket.id}), round ${round} of ${ROUNDS}.`,
           `Check ONLY this: does the change follow each steering note below — how the people in this room want things done here? Not whether the change is right; that is the reviewers'. Read the change with \`git diff ${range}\` and the files it touches.`,
@@ -149,21 +149,21 @@ export class GuidancePass extends Context.Service<GuidancePass>()("cli/GuidanceP
         const work = levelOf(yield* store.get, "work", "mine", roomId);
         if (round >= ROUNDS || (work !== "act" && work !== "auto") || !found.ticket.conversation) {
           yield* keep(ticketId, { roomId, round, stage: "stuck", findings: listed, at: now });
-          const why = round >= ROUNDS ? `stopped after ${ROUNDS} rounds` : !found.ticket.conversation ? "no conversation of theirs is known to have built it" : "their work steering does not let it be fixed on its own";
+          const reason = round >= ROUNDS ? `stopped after ${ROUNDS} rounds` : !found.ticket.conversation ? "no conversation of theirs is known to have built it" : "their work steering does not let it be fixed on its own";
           yield* tellBuilder(
             roomId,
             found.ticket,
             "guidance-pass:stuck",
-            `The guidance pass on your user's review "${found.ticket.title ?? found.ticket.goal}" ${why}; still short of:\n${listed}\nIt stays being prepared, seen by nobody else. Tell your user, in one line, and let them choose: fix it (then guidance-pass action fixed), or send it as it is (guidance-pass action open, on their word).`,
+            `The guidance pass on your user's review "${found.ticket.title ?? found.ticket.goal}" ${reason}; still short of:\n${listed}\nIt stays being prepared, seen by nobody else. Tell your user, in one line, and let them choose: fix it (then guidance-pass action fixed), or send it as it is (guidance-pass action open, on their word).`,
           );
-          return `stuck: ${why}. Your user decides: fix it, or open it as it is.`;
+          return `stuck: ${reason}. Your user decides: fix it, or open it as it is.`;
         }
         yield* keep(ticketId, { roomId, round, stage: "fixing", findings: listed, at: now });
         yield* tellBuilder(
           roomId,
           found.ticket,
           "guidance-pass:fix",
-          `Your user's guidance pass (round ${round} of ${ROUNDS}) found their review "${found.ticket.title ?? found.ticket.goal}" short of the room's steering notes:\n${listed}\nFix it now, on its branch, without asking them — their steering lets you. Then amend the review's why (ask-review with ticketId "${ticketId}": a decision per fix, guidedBy ["note:<id>"]) and call guidance-pass action fixed with ticketId "${ticketId}". The review stays hidden from everyone else until it passes.`,
+          `Your user's guidance pass (round ${round} of ${ROUNDS}) found their review "${found.ticket.title ?? found.ticket.goal}" short of the room's steering notes:\n${listed}\nFix it now, on its branch, without asking them — their steering lets you. Then amend the review's decisions (ask-review with ticketId "${ticketId}": a decision per fix, guidedBy ["note:<id>"]) and call guidance-pass action fixed with ticketId "${ticketId}". The review stays hidden from everyone else until it passes.`,
         );
         return `handed to the conversation that built it to fix (round ${round} of ${ROUNDS}).`;
       });

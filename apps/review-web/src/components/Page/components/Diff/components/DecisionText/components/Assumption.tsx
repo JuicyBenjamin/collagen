@@ -7,22 +7,22 @@ const SURE = { high: "someone said why", medium: "the evidence points there", lo
 
 /** What a guess rests on and how sure the AI is — in place of the person's
  *  words and the agent's reasons a told decision has. */
-export function AssumedWhy(props: { decision: Decision }) {
+export function AssumedReasons(props: { decision: Decision }) {
   return (
     <>
       <Show when={props.decision.basis}>
         {(basis) => (
-          <div class="why-part">
+          <div class="decisions-part">
             <p class="who">Rests on</p>
             <p class="quote">{basis()}</p>
           </div>
         )}
       </Show>
       <Show when={props.decision.agentWhy}>
-        {(why) => (
-          <div class="why-part">
+        {(reason) => (
+          <div class="decisions-part">
             <p class="who">The AI's reading</p>
-            <Markdown text={why()} />
+            <Markdown text={reason()} />
           </div>
         )}
       </Show>

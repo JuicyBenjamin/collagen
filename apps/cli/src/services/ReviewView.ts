@@ -25,7 +25,7 @@ import { StateStore } from "./StateStore";
 import { shownShows } from "../lib/shows";
 
 // The review page's data: the diff of a review ticket's branch, read from
-// the reviewer's own clone, laid out under the why (lib/reviewView). Served
+// the reviewer's own clone, laid out under the decisions (lib/reviewView). Served
 // by the running instance beside /mcp, on loopback, read-only — a take still
 // goes back through the person's agent (post-review), one path into the log.
 
@@ -124,7 +124,7 @@ export const readDiff = (
     if (!review.branch) return { kind: "none", why: "this review names no branch" } satisfies ReadDiff;
     const base = review.base ?? "main";
     const branch = review.branch;
-    let why: string;
+    let reason: string;
     // the branch unread (no clone, or not in it): the host may still have it
     let unread = true;
     if ("path" in clone) {
@@ -135,14 +135,14 @@ export const readDiff = (
       const got = yield* fromClone(clone.path, base, branch, fetch, host?.pullRef, merged);
       if (got.diff) return { kind: "clone", diff: got.diff, why: got.why, commit: "commit" in got ? got.commit : undefined, forked: got.forked } satisfies ReadDiff;
       unread = got.diff === null;
-      why = got.diff === null ? got.why : `${branch} has no changes against ${base}`;
-    } else why = clone.noClone;
-    if (!host || !review.link) return { kind: "none", why } satisfies ReadDiff;
+      reason = got.diff === null ? got.why : `${branch} has no changes against ${base}`;
+    } else reason = clone.noClone;
+    if (!host || !review.link) return { kind: "none", why: reason } satisfies ReadDiff;
     const link = review.link;
     const compare = (note: string) =>
       host.compare(link, base, branch).pipe(Effect.map((hosted) => (hosted ? ({ kind: "host", diff: hosted, why: `${base}...${branch} from ${host.name} (${note})` } satisfies ReadDiff) : null)));
     if (!("path" in clone)) {
-      const hosted = yield* compare(`no clone: ${why}`);
+      const hosted = yield* compare(`no clone: ${reason}`);
       if (hosted) return hosted;
     }
     const named = yield* host.pull(link, branch);
@@ -150,17 +150,17 @@ export const readDiff = (
       // in the clone first: a commit there is what a comment can be drafted on
       const got = yield* fromPull(clone.path, named.pull, host, fetch);
       if (got.diff) return { kind: "clone", diff: got.diff, why: got.why, commit: got.commit, forked: got.forked } satisfies ReadDiff;
-      why = `${why}; ${got.diff === null ? got.why : `#${named.pull.number} has no changes`}`;
+      reason = `${reason}; ${got.diff === null ? got.why : `#${named.pull.number} has no changes`}`;
     }
     if (unread && "path" in clone) {
-      const hosted = yield* compare(why);
+      const hosted = yield* compare(reason);
       if (hosted) return hosted;
     }
     if ("pull" in named) {
       const hosted = yield* host.pullDiff(link, named.pull.number);
-      if (hosted) return { kind: "host", diff: hosted, why: `#${named.pull.number} from ${host.name} (${why})` } satisfies ReadDiff;
+      if (hosted) return { kind: "host", diff: hosted, why: `#${named.pull.number} from ${host.name} (${reason})` } satisfies ReadDiff;
     }
-    return { kind: "none", why } satisfies ReadDiff;
+    return { kind: "none", why: reason } satisfies ReadDiff;
   });
 
 /** The code a review's branch holds, for reading it as code (type hints,
@@ -252,7 +252,7 @@ const withYours = (yours: YourReview | undefined, comments: number) => (yours ? 
 const saidBy = (room: { readonly comments: SubscriptionRef.SubscriptionRef<ReadonlyArray<ReviewComment>> }, ticketId: string, me: string) =>
   SubscriptionRef.get(room.comments).pipe(Effect.map((comments) => comments.filter((comment) => comment.ticketId === ticketId && comment.author === me).length));
 
-/** The review's own part of the page — ticket, why, links — read from the
+/** the review's own part of the page — ticket, decisions, links — read from the
  *  room alone: no clone, no diff, so it is there at once, before the code is. */
 /** A steering note named in a decision's guidedBy ("note:<id>") as the reader knows it: by its title now. */
 const guidedByNotes = (decisions: ReviewContext["decisions"], titleOf: (id: string) => string | null): ReviewContext["decisions"] =>
@@ -380,7 +380,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
   return null;
 });
 
-/** A review ticket on this machine: the ticket, its why, and the project's
+/** A review ticket on this machine: the ticket, its decisions, and the project's
  *  clone when this machine has located it. */
 export const reviewNamed = (ticketId: string) =>
   Effect.gen(function* () {

@@ -13,8 +13,8 @@ export function Forks(props: { title: string; forks: ReadonlyArray<ForkData> }) 
           <h2>{props.title}</h2>
         </div>
         <div class="decision-main" />
-        <details class="why" open={wide()} ref={animateDetails}>
-          <summary>Why</summary>
+        <details class="decisions" open={wide()} ref={animateDetails}>
+          <summary>Decisions</summary>
           <div>
             <For each={props.forks}>{(fork) => <Fork fork={fork} />}</For>
           </div>

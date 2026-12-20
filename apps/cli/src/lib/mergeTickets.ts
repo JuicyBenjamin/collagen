@@ -85,11 +85,11 @@ export const reviewedCode = (
   me: string,
   host: Pick<RepoHost, "pullIn">,
 ): ReadonlyArray<ReviewedCode> => {
-  const why = new Map(reviews.map((context) => [context.ticketId, context] as const));
+  const reviewOf = new Map(reviews.map((context) => [context.ticketId, context] as const));
   const key = projectKey(project);
   return [...all.values()].flatMap((ticket): ReadonlyArray<ReviewedCode> => {
     if (ticket.kind !== "review" || projectKey(ticket.project) !== key || !visibleTo(ticket, all, me)) return [];
-    const context = why.get(ticket.id);
+    const context = reviewOf.get(ticket.id);
     const pull = context?.link ? host.pullIn(context.link) : null;
     const commits = [...new Set(comments.filter((comment) => comment.ticketId === ticket.id).map((comment) => comment.commit))];
     return [
@@ -122,7 +122,7 @@ export const lineage = (ids: ReadonlyArray<string>, all: ReadonlyMap<string, Tic
   return out;
 };
 
-/** Whether `me` reads a ticket's why: on someone else's plan, proposal or
+/** Whether `me` reads a ticket's decisions: on someone else's plan, proposal or
  *  bug, not until they have posted their own take — the blind first take. */
-export const whyOpen = (ticket: Ticket, me: string): boolean =>
+export const decisionsOpen = (ticket: Ticket, me: string): boolean =>
   !isJudged(ticket.kind) || ticket.kind === "review" || ticket.createdBy === me || ticket.steps.some((step) => isTake(step) && step.owner === me && (step.status === "settled" || step.status === "failed"));

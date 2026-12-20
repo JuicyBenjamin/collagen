@@ -13,7 +13,7 @@ import { isMigration, schemaChanges } from "./migrations";
 // order it is built: what something is made of before what uses it. The author's agent names the units; what it leaves out goes under the
 // decision that points at it, so every section still says what it is for;
 // what nothing points at is "Not explained". Each unit carries the decisions
-// that shaped it — its why. A group of repeated uses — files that only apply
+// that shaped it — its decisions. A group of repeated uses — files that only apply
 // another unit's change, each the same way — is a unit too, read right after
 // the unit it uses, with the files that do not match the rest named. Tests
 // are in no unit: they are read apart, each judged by its title (lib/tests).
@@ -239,7 +239,7 @@ export function groupByUnit(
   hunks.forEach((hunk, index) => !fileFirst.has(hunk.file) && fileFirst.set(hunk.file, index));
   const tidy = (ids: ReadonlyArray<string>) => [...ids].sort((a, b) => fileFirst.get(fileOf.get(a)!)! - fileFirst.get(fileOf.get(b)!)! || order.get(a)! - order.get(b)!);
 
-  // the why of each unit: the decisions and forks whose lines fall in it
+  // the decisions of each unit: the decisions and forks whose lines fall in it
   const claims = new Map<string, Array<string>>(); // hunk id → decision ids
   const unmatched: Record<string, ReadonlyArray<string>> = {};
   for (const decision of review.decisions) {

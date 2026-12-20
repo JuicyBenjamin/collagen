@@ -442,7 +442,7 @@ export function stickerLines(stickers: ReadonlyArray<Sticker>, proposals: Readon
   }
   if (places.size === 0) return [];
   const quoted = (note: string) => JSON.stringify(note);
-  const why = (people: ReadonlyArray<{ readonly name: string; readonly note?: string }>) => people.map((person) => `${person.name}${person.note ? ` (${quoted(person.note)})` : ""}`).join(", ");
+  const named = (people: ReadonlyArray<{ readonly name: string; readonly note?: string }>) => people.map((person) => `${person.name}${person.note ? ` (${quoted(person.note)})` : ""}`).join(", ");
   return [
     "stickers (build on what is liked, leave out what is not, answer what is said; what one sits on is what it means):",
     ...[...places.values()].map((place) => {
@@ -450,8 +450,8 @@ export function stickerLines(stickers: ReadonlyArray<Sticker>, proposals: Readon
       const disliked = place.said.get("dislike");
       const comments = place.said.get("comment");
       return `  ${place.where}: ${[
-        ...(liked ? [`liked by ${why(liked)}`] : []),
-        ...(disliked ? [`not liked by ${why(disliked)}`] : []),
+        ...(liked ? [`liked by ${named(liked)}`] : []),
+        ...(disliked ? [`not liked by ${named(disliked)}`] : []),
         ...(comments ?? []).map((comment) => `${comment.name} says ${quoted(comment.note ?? "")}`),
       ].join("; ")}`;
     }),

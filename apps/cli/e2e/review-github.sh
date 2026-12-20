@@ -250,8 +250,8 @@ expect "filed: who wrote it read from the pull request" "$ASSUMED" "BUILT FROM A
 AT=$(echo "$ASSUMED" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 QAT="{\"ticketId\":\"$AT\"}"
 CTX=$(call $A "$SA" review-context "$QAT")
-expect "review-context says the why is guessed, and from what" "$CTX" "assumed: .?alice.s AI guessed every decision and fork here about alice-gh.s code"
-expect "…each guess with what it rests on and how sure" "$CTX" "decisions\\[1\\]\\{id,title,what,assumedWhy,basis,confidence,where\\}:"
+expect "review-context says the decisions are guessed, and from what" "$CTX" "assumed: .?alice.s AI guessed every decision and fork here about alice-gh.s code"
+expect "…each guess with what it rests on and how sure" "$CTX" "decisions\\[1\\]\\{id,title,what,assumedReason,basis,confidence,where\\}:"
 expect "…the fork too" "$CTX" "a stream,paging,fewer round trips,the code,low"
 expect "the ticket is alice's to read: her review step, nobody to address it" "$(rows $A "$SA" "$AT" | grep -cE '^ +address,')" "^0$"
 DATA=$(sfn reviewData "[\"$AT\"]")
@@ -261,7 +261,7 @@ expect "…and the diff read from the clone, by unit" "$DATA" '"source":\{"kind"
 expect "…and who wrote it, as identities no host owns: the login on the pull request, the email on its commits" "$DATA" '"identities":\["github:alice-gh","git:e2e@collagen.test"\]'
 # built here, not inside "$( )": bash 3.2 mangles \" nested there
 TOLD="{\"ticketId\":\"$AT\",\"decisions\":[{\"title\":\"x\",\"what\":\"y\",\"agentWhy\":\"z\",\"where\":[\"src/export.ts\"]}],\"forks\":[]}"
-expect "a told why is never added to a guessed one" "$(call $A "$SA" ask-review "$TOLD")" "built from assumptions .{1,3} amend it with assume-review"
+expect "told decisions are never added to guessed ones" "$(call $A "$SA" ask-review "$TOLD")" "built from assumptions .{1,3} amend it with assume-review"
 MORE="{\"ticketId\":\"$AT\",\"decisions\":[{\"title\":\"Pages of a hundred\",\"what\":\"a page holds 100 rows\",\"why\":\"memory\",\"basis\":\"a constant in the code\",\"confidence\":\"medium\",\"where\":[\"src/page.ts:2\"]}]}"
 ADDED=$(call $A "$SA" assume-review "$MORE")
 expect "…and assume-review adds to it" "$ADDED" "review ticket updated .*2 decision\\(s\\)"
@@ -289,7 +289,7 @@ expect "…the confirmed guess" "$CTX" "d1,Stream the rows,rows go out as they a
 expect "…the corrected one, beside what was guessed" "$CTX" "d2,Pages of fifty,a page holds 50 rows,corrected,the phone app runs out of memory,..,a page holds 100 rows .{1,5}memory"
 expect "…and bob's own decision, told" "$CTX" "Sessions untouched,exports keep the session they run in,told,auth is out of scope"
 expect "…the fork marked wrong, with why" "$CTX" "a stream,paging,paging was never considered,wrong"
-expect "its guesser cannot guess on it any more: it is bob's" "$(call $A "$SA" assume-review "$MORE")" "that review's why is bob's to write"
+expect "its guesser cannot guess on it any more: it is bob's" "$(call $A "$SA" assume-review "$MORE")" "that review's decisions are bob's to write"
 expect "bob adds to it as to any review of his" "$(call $B "$SB" ask-review "{\"ticketId\":\"$AT\",\"decisions\":[{\"title\":\"CSV next\",\"what\":\"a CSV export follows\",\"userWhy\":\"finance asked\",\"where\":[\"src/export.ts\"]}],\"forks\":[]}")" "review ticket updated"
 DATA=$(sfn reviewData "[\"$AT\"]")
 expect "the page has it taken over, each guess's verdict" "$DATA" '"claimed":\{"guessedBy":"[0-9a-f]+","guessedByName":"alice"'

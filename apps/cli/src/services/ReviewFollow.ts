@@ -95,10 +95,10 @@ const diffAt = (found: Reviewed, tip: string | null) =>
 const followOne = (path: string, head: string, hunks: ReadonlyArray<Hunk>, commit: string, spot: Spot) =>
   Effect.gen(function* () {
     if (commit === head) return { spot, commit: head } satisfies Followed;
-    const outdated = (file: string, why: string, quote: ReadonlyArray<string>): Followed => ({
+    const outdated = (file: string, reason: string, quote: ReadonlyArray<string>): Followed => ({
       spot: { subject: "file", file },
       commit: head,
-      outdated: { was: wasOf(spot), why, quote: quote.slice(0, QUOTED) },
+      outdated: { was: wasOf(spot), why: reason, quote: quote.slice(0, QUOTED) },
     });
     if ((yield* run("git", ["cat-file", "-e", `${commit}^{commit}`], path, 5_000)) === null) return outdated(spot.file, "the commit it was written on is no longer in your clone", []);
     const moved = yield* movedFiles(path, commit, head);

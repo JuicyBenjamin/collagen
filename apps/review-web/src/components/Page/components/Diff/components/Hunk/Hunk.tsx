@@ -41,7 +41,7 @@ const skippedText = (skip: { readonly lines: number; readonly elsewhere: number 
   return skip.elsewhere === 0 ? `⋯ ${lines} unchanged` : `⋯ ${lines} — ${skip.elsewhere === 1 ? "a change" : `${skip.elsewhere} changes`} among them under another unit`;
 };
 
-/** How far below the window's top a file's header sticks — the why's rail
+/** How far below the window's top a file's header sticks — the decisions' rail
  *  sticks there too, so the two travel together (styles.css says the same). */
 const STUCK_AT = 24;
 
@@ -70,7 +70,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("scroll", soon, { passive: true });
   window.addEventListener("resize", soon, { passive: true });
   // the page moving under a still window — a file folding or opening above,
-  // a why closing — changes what is stuck without a scroll
+  // decisions closing — changes what is stuck without a scroll
   new ResizeObserver(soon).observe(document.body);
 }
 const watchStuck = (header: HTMLElement) => {
@@ -362,7 +362,7 @@ export function Hunk(props: {
               onChange={async () => {
                 // marking it folds it up into its header, which comes to the
                 // window's top, ticked, the next file rising in under it —
-                // the closing is what the reader sees (and the unit's why,
+                // the closing is what the reader sees (and the unit's decisions,
                 // when this was its last file, closes with it); unmarking
                 // holds the header where it was clicked
                 const marking = state() !== "viewed";
@@ -416,7 +416,7 @@ export function Hunk(props: {
       </Show>
       <Show when={!folded() && !asDocument()}>
         <div class="hunk-body">
-        <Show when={gapFailed()}>{(why) => <p class="whole-failed">Could not read the lines between: {why()}</p>}</Show>
+        <Show when={gapFailed()}>{(reason) => <p class="whole-failed">Could not read the lines between: {reason()}</p>}</Show>
         <Show when={gapShown()}>
           {(expanded) => (
             <div class="code gap">
@@ -427,8 +427,8 @@ export function Hunk(props: {
         <Show when={props.unexplained}>
           <p class="hunk-note">No decision covers this change.</p>
         </Show>
-        <Show when={failed()}>{(why) => <p class="whole-failed">Could not read the whole file: {why()}</p>}</Show>
-        <Show when={sinceFailed()}>{(why) => <p class="whole-failed">Could not show what changed since you viewed it: {why()} Showing the whole change.</p>}</Show>
+        <Show when={failed()}>{(reason) => <p class="whole-failed">Could not read the whole file: {reason()}</p>}</Show>
+        <Show when={sinceFailed()}>{(reason) => <p class="whole-failed">Could not show what changed since you viewed it: {reason()} Showing the whole change.</p>}</Show>
         <Show
           when={sinceMode()}
           fallback={

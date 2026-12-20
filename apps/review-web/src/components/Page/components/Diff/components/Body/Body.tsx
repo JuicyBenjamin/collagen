@@ -96,7 +96,7 @@ export function Body(props: { data: ReviewPageData }) {
       lastTabs.keep(counts);
     },
   );
-  // a why guessed, not told: every decision and fork drawn knows it
+  // decisions guessed, not told: every decision and fork drawn knows it
   createEffect(
     () => props.data.review.assumed,
     (assumed) => {
@@ -157,7 +157,7 @@ export function Body(props: { data: ReviewPageData }) {
             {/* by id: the data is read again whenever the review moves (a draft
                 accepted, a guess answered), and what was folded stays folded */}
             <For each={props.data.review.decisions} keyed={(decision) => decision.id}>
-              {(decision) => <BareDecision decision={decision()} why={props.data.source.detail} />}
+              {(decision) => <BareDecision decision={decision()} reason={props.data.source.detail} />}
             </For>
             <Forks title="Forks in the road" forks={props.data.review.forks} />
           </>
@@ -165,7 +165,7 @@ export function Body(props: { data: ReviewPageData }) {
       >
         {(grouped) => (
           <>
-            {/* by id, so a unit's folded why stays folded when the data is read again */}
+            {/* by id, so a unit's folded decisions stay folded when the data is read again */}
             <For each={grouped().units} keyed={(unit) => unit.id}>
               {(unit) => (
                 <Unit

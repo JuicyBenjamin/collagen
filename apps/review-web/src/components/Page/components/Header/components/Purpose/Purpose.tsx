@@ -5,7 +5,7 @@ import { Assumed } from "./components/Assumed";
 import { Headline } from "./components/Headline";
 
 /** What the change is for: its headline, the line beneath, and — when the
- *  why was guessed — whose guess it is. Read from the room, it is in before
+ *  decisions were guessed — whose guess it is. Read from the room, it is in before
  *  anything waits on the diff. */
 export function Purpose(props: { head: ReviewPageHead }) {
   return (

@@ -72,10 +72,10 @@ export function startLsp(command: string, args: ReadonlyArray<string>, cwd: stri
   let buffer: Buffer = Buffer.alloc(0);
   let closed = false;
 
-  const fail = (why: string) => {
+  const fail = (reason: string) => {
     for (const [, waiting] of pending) {
       clearTimeout(waiting.timer);
-      waiting.reject(new Error(why));
+      waiting.reject(new Error(reason));
     }
     pending.clear();
   };

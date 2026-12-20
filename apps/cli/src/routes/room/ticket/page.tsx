@@ -120,7 +120,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   // an epic is a folder: a page of its own, its tickets rather than steps
   if (ticket.kind === "epic") {
     const all = new Map(tickets.map((candidate) => [candidate.id, candidate]));
-    return <EpicPage epic={ticket} all={all} why={review} summaries={(candidate) => summarize(candidate, trace, me, heldBy(candidate, all, me), all)} nameFor={nameFor} me={me} />;
+    return <EpicPage epic={ticket} all={all} review={review} summaries={(candidate) => summarize(candidate, trace, me, heldBy(candidate, all, me), all)} nameFor={nameFor} me={me} />;
   }
   const threads = ticketThreads(ticket);
   const conversation = trace.filter((message) => aboutTicket(ticket, threads, message));
@@ -213,24 +213,24 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
         </text>
       ) : null}
 
-      {/* body: why — a review ticket carries the reasons behind the change.
+      {/* body: decisions — a review ticket carries the reasons behind the change.
           The headline here, the whole of it one enter away. */}
       {review ? (
         <Focusable
           id="ticket-review"
-          hint="enter why · o in browser · esc back"
+          hint="enter decisions · o in browser · esc back"
           flexDirection="column"
           flexShrink={0}
           onKey={(key) => {
             if (isEnter(key)) return navigate(to.review(ticketId, route)), true;
-            // the code itself, grouped under the why — a page of its own, in the browser
+            // the code itself, grouped under the decisions — a page of its own, in the browser
             if (key.name === "o") return (ticket.kind === "investigation" ? openInvestigationPage({ ticketId }) : openReviewPage({ ticketId })), true;
             return false;
           }}
         >
           {(focused) => (
             <>
-              <SectionTitle title="why" note={`${reviewHeadline(review, { link: false })} · updated ${age(review.ts, now)}`} focused={focused} />
+              <SectionTitle title="decisions" note={`${reviewHeadline(review, { link: false })} · updated ${age(review.ts, now)}`} focused={focused} />
               <text fg={theme.dim} wrapMode="word">
                 {"  "}
                 {review.summary}

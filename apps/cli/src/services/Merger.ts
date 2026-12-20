@@ -86,13 +86,13 @@ export const MergerDaemon = Layer.effectDiscard(
             const cause: Cause = level === "theirs" ? "others" : "mine";
             const gate = allow(state, "host", cause, (state.mergeYes ?? []).includes(ticket.id), handle.id);
             if ("merge" in ready && "held" in gate) {
-              const why =
+              const reason =
                 gate.held !== "ask"
                   ? `"${ticketName(ticket)}" (${ticket.id}) is approved as your user asked and #${found.pull.number} is ready, but collagen merges nothing on ${host.name} in their name: ${gate.why}. Tell your user in one line.`
                   : `"${ticketName(ticket)}" (${ticket.id}) is approved as your user asked and #${found.pull.number} is ready to merge. Their repo-host steering is ask first: ask them whether collagen should merge it on ${host.name} as them, through their own gh. On their yes, call merge-review {ticketId: "${ticket.id}"}.`;
-              if (told.get(ticket.id) !== why) {
-                told.set(ticket.id, why);
-                yield* tell(handle.id, ticket, trace, gate.held !== "ask" ? "not merged" : "ready to merge", why);
+              if (told.get(ticket.id) !== reason) {
+                told.set(ticket.id, reason);
+                yield* tell(handle.id, ticket, trace, gate.held !== "ask" ? "not merged" : "ready to merge", reason);
               }
               continue;
             }

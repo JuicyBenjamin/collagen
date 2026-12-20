@@ -47,7 +47,7 @@ export function stepChanges(prev: ReadonlyMap<string, Ticket>, next: ReadonlyMap
   return out;
 }
 
-/** Reviews whose why moved between two views of the room. The lifecycle of a
+/** Reviews whose decisions moved between two views of the room. The lifecycle of a
  *  review does not stop at the first read: the author changes the code, adds
  *  decisions for what changed, points the link at a new branch — and the
  *  people reading it have to hear about it, or the ticket they are reviewing
@@ -58,20 +58,25 @@ export function reviewChanges(
 ): ReadonlyArray<ReviewContext> {
   if (prev === null) return []; // what the log already held is history, not news
   // written again with nothing in it changed is not news: one notice per real change
-  return next.filter((review) => prev.get(review.ticketId) !== whyOf(review));
+  return next.filter((review) => prev.get(review.ticketId) !== decisionsOf(review));
 }
 
 /** What a review says, apart from who wrote it and when: the same words
- *  written again are the same why. */
-export const whyOf = (review: ReviewContext): string => {
-  const { author: _author, authorName: _authorName, agent: _agent, conversation: _conversation, ts: _ts, ...why } = review;
-  return JSON.stringify(why);
+ *  written again are the same decisions. */
+export const decisionsOf = (review: ReviewContext): string => {
+  const { author: _author, authorName: _authorName, agent: _agent, conversation: _conversation, ts: _ts, ...decisions } = review;
+  return JSON.stringify(decisions);
 };
 
-/** What a participant is told when the why behind a review is revised. */
+/** The news a reader's collagen gives its person of a review's decisions revised: what
+ *  Rooms sends now, and what an inbox written before the rename still holds. */
+export const REVISED_DECISIONS = "revised the decisions";
+export const REVISED_INTENTS: ReadonlyArray<string> = [`ticket-update:${REVISED_DECISIONS}`, "ticket-update:revised the why"];
+
+/** What a participant is told when the decisions behind a review are revised. */
 export const reviewUpdateText = (ticket: Ticket, review: ReviewContext, fresh: boolean): string =>
   [
-    `${actedBy(review.authorName, review.agent)} ${fresh ? "put the why behind" : "revised the why behind"} the ticket "${ticketName(ticket)}" (${ticket.id})`,
+    `${actedBy(review.authorName, review.agent)} ${fresh ? "put the decisions behind" : "revised the decisions behind"} the ticket "${ticketName(ticket)}" (${ticket.id})`,
     review.branch ? `now ${review.base ? `${review.branch} → ${review.base}` : review.branch}` : "",
     review.link ?? "",
     `${review.decisions.length} decision(s), ${review.forks.length} fork(s)`,

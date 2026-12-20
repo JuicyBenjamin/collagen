@@ -145,7 +145,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   report: "telling the conversation that filed an investigation what was found",
   close: "closing what a finished ticket grew from (its plan, proposal or bug), when its review is accepted or merged",
   review: "filing a review of your work someone asks for (your AI reads the conversation it was done in)",
-  forward: "asking a review's author's AI, from your chat on its page, what its why does not say",
+  forward: "asking a review's author's AI, from your chat on its page, what its decisions do not say",
   answer: "answering a question about your review from the conversation the work was done in",
   guidance: "a guidance pass on a review you file: your AI checks it against the steering notes that apply, and the conversation that built it fixes what falls short, before anyone else reads it",
   admit: "letting people into a room, turning them away, and taking them out — what your role in the room allows; it follows no master, and asks first until you choose",

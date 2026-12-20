@@ -152,7 +152,7 @@ identity's Corestore (`~/.config/collagen/store-<profile>`), with a
 - **Entries** (`LogOp`, Schema-validated in `apply`; bad entries skipped): `add-writer`,
   `member` (key + name, so offline peers still resolve), `ticket` (full record, merged with
   `mergeTicket`), `rename` (LWW by ts), `msg` (a `RoomMessage` with `to`), `attachment`
-  (a reference, first write wins), `review` (the why behind a review ticket, LWW by ts —
+  (a reference, first write wins), `review` (the decisions behind a review ticket, LWW by ts —
   its author is its only writer).
 - **View keys**: `ticket/<id>`, `member/<key>`, `meta/name`, `msg/<000…seq>` +
   `state/msgs` (the counter). `apply` reads and writes only the view — Autobase may
@@ -195,7 +195,7 @@ Every tool that writes to a room's log on the agent's behalf — `send-to-peer`,
 `attach-files` — goes through one door. Each validates its input (unknown peer or step fails at once) and hands
 `Outbox.send` a `Proposal`: room, recipient, title, and an `Outgoing` — plain data
 (`packages/p2p/src/schema.ts`): a message by peer *name*, a full ticket record, a review
-with its why, a step settlement, files, a transcript.
+with its decisions, a step settlement, files, a transcript.
 
 `Outbox.send(p)` hands it to **`Dispatch`** — the only place the cli appends anything to a
 room's log for the agent: it looks up the room, resolves the peer by name, applies a
@@ -309,7 +309,7 @@ What that needs, so nothing can brick:
   that still decode are kept, the rest are dropped, named in the log and written back.
   A stale outbox record must not cost the user their rooms.
 
-### Review tickets: the why as data
+### Review tickets: the decisions as data
 
 `ask-review` (`services/Mcp.ts`) builds two things from one call: a `Ticket` with
 `kind: "review"` (a `review-<name>` step per person asked — none when nobody was asked —
@@ -317,8 +317,8 @@ plus an `address` step the author owns that needs them all) and a `ReviewContext
 (`packages/p2p/src/review.ts`) — summary, branch/base/link, `decisions` (`what`,
 `userWhy`, `agentWhy`, `where[]`) and `forks` (`at`, `chose`, `instead`, `why`, `by`).
 Branch and link fall back to the shared project's own `.git` (`lib/gitInfo.ts`: HEAD, a
-worktree's `gitdir:` pointer, `origin` as an https URL). `lib/review.ts` refuses an empty
-why (`reviewGaps`) and renders it back (`reviewRows`, `reviewHeadline`). Both travel as
+worktree's `gitdir:` pointer, `origin` as an https URL). `lib/review.ts` refuses a review without
+decisions (`reviewGaps`) and renders it back (`reviewRows`, `reviewHeadline`). Both travel as
 one `Outgoing.kind = "review"`, so the record and the reasons land together, and the
 outbox keeps the whole text — every quoted line — as the receipt. `Dispatch` appends the ticket, then
 `LogOp { op: "review" }`; `RoomLog` keeps it at `review/<ticketId>` (later `ts` wins) and

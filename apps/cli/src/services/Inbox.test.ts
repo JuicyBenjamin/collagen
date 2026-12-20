@@ -24,7 +24,7 @@ describe("wantsPerson", () => {
 
   it("a ticket moving is the agent's context, not the person's job", () => {
     expect(wantsPerson(message("ticket-update:settled"))).toBe(false);
-    expect(wantsPerson(message("ticket-update:revised the why"))).toBe(false);
+    expect(wantsPerson(message("ticket-update:revised the decisions"))).toBe(false);
   });
 });
 

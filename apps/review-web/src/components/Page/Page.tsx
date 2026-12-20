@@ -9,7 +9,7 @@ import { Running } from "./components/Running";
 
 // One section per unit — what it achieves, a line on what it does, the
 // decisions that shaped it, then its code, each change shown once; beside
-// it, quieter, the full why (how the person steered each decision, what
+// it, quieter, the full decisions (how the person steered each decision, what
 // their agent reasoned) and the forks in the road. Last, the changes no
 // decision covers: "Not explained", itself a finding. Ids, pointers and
 // where the diff came from are plumbing — kept out of the reader's way.

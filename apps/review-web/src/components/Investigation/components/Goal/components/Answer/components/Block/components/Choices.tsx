@@ -16,7 +16,7 @@ export function Choices(props: { options: ReadonlyArray<{ readonly name: string;
             <span class={["badge badge-sm badge-soft inv-mark", CALL[option.call].badge]}>{CALL[option.call].word}</span>
             <span>
               <strong>{option.name}</strong>
-              {option.why && <span class="inv-why">{option.why}</span>}
+              {option.why && <span class="inv-reason">{option.why}</span>}
             </span>
           </li>
         )}

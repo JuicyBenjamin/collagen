@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { Conversation } from "./acting";
 import { ReviewMachine } from "./machine";
 
-// The why behind a change, as data. A code review normally shows only the
+// The decisions behind a change, as data. A code review normally shows only the
 // output — the what — and the reviewer has to guess the reasons. A review
 // ticket carries them: what was decided, how the person steered it, what the
 // agent reasoned, and every fork where the work could have gone another way.
@@ -21,7 +21,7 @@ export const Confidence = Schema.Literals(["high", "medium", "low"]);
 export type Confidence = typeof Confidence.Type;
 
 /** A review built from assumptions: its author did not file it in collagen,
- *  so no chat of theirs holds the why, and the reader's AI inferred it — the decisions and
+ *  so no chat of theirs holds the decisions, and the reader's AI inferred them — they and the
  *  forks are its guesses, each with what it was inferred from. `author`: who
  *  wrote the code (their login on the host, or their name); `sources`: what
  *  the AI read to infer it. */
@@ -281,7 +281,7 @@ export const ReviewContext = Schema.Struct({
   investigation: Schema.optional(InvestigationBrief),
   /** How the change works, drawn and played (see ReviewMachine). */
   machine: Schema.optional(ReviewMachine),
-  /** Present when the why was inferred, not told (see Assumed). */
+  /** Present when the decisions were inferred, not told (see Assumed). */
   assumed: Schema.optional(Assumed),
   /** Present once the code's author took an assumed review over (see Claimed). */
   claimed: Schema.optional(Claimed),
@@ -344,7 +344,7 @@ export interface ReviewDelta {
   readonly retireGoals?: ReadonlyArray<string>;
   /** The machine, whole: given replaces it, null withdraws it. */
   readonly machine?: ReviewMachine | null;
-  /** The why is inferred: who wrote the code, and what was read (see Assumed). */
+  /** The decisions are inferred: who wrote the code, and what was read (see Assumed). */
   readonly assumed?: Assumed;
   /** Guesses withdrawn by id (d1, f2 …) — only ever an assumed review's: a
    *  told decision is history, a guess that was wrong is not. */
@@ -638,7 +638,7 @@ export interface Answer {
   readonly what?: string;
   readonly chose?: string;
   readonly instead?: string;
-  /** their why — for a correction, the real reason; for a wrong guess, why it is wrong */
+  /** their reason — for a correction, the real one; for a wrong guess, why it is wrong */
   readonly userWhy?: string;
   readonly agentWhy?: string;
 }

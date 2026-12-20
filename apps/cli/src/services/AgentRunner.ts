@@ -20,7 +20,7 @@ const WOKEN = 500;
 const OWN_RUNS = 1000;
 
 /** How long a thread's news stands still before it wakes anyone: someone
- *  finishing their work acts several times in a row (revises the why,
+ *  finishing their work acts several times in a row (revises the decisions,
  *  settles a step, takes), and one wake carries all of it. */
 export const WakeQuiet = Context.Reference<Duration.Duration>("cli/WakeQuiet", { defaultValue: () => Duration.seconds(8) });
 /** The longest a burst holds a wake back, however long it goes on. */

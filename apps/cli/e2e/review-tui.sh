@@ -1,8 +1,8 @@
 #!/bin/bash
-# The why, on screen. alice's agent asks bob for a review (it goes out at once — there is no approval step). In her TUI the
+# The decisions, on screen. alice's agent asks bob for a review (it goes out at once — there is no approval step). In her TUI the
 # cursor goes down the overview to the tickets list, enter opens the review
-# ticket — a "why" section sits above the steps with the branch, the link and
-# the counts — ↑ reaches it, enter opens the why in full: every decision with
+# ticket — a "decisions" section sits above the steps with the branch, the link and
+# the counts — ↑ reaches it, enter opens the decisions in full: every decision with
 # how she steered it and what her agent reasoned, then the forks with the
 # file:line each produced. ← goes back to the ticket. Judged from the key
 # trace and the pty text.
@@ -22,14 +22,14 @@ mark() { echo "$1 $(wc -c < "$PTY")" >> "$MARKS"; }
   printf '\033'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M0_tickets
   printf 'o'; sleep 2; mark M0b_opened_in_browser
   printf '\r'; sleep 2; mark M1_opened
-  printf '\033[A'; sleep 1; mark M2_why_section
-  printf '\r'; sleep 2; mark M3_why_page
+  printf '\033[A'; sleep 1; mark M2_decisions_section
+  printf '\r'; sleep 2; mark M3_decisions_page
   printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M4_scrolled
   printf '\033[D'; sleep 2; mark M5_back_to_ticket; sleep 1; printf 'q' ) | \
   PATH="$OUT/bin:$PATH" HOME="$SHOME" COLLAGEN_DEV=1 COLLAGEN_LOG="$LOG" script -F -q "$PTY" bash -c "stty rows ${ROWS:-45} cols 120; $TUI" > /dev/null 2>&1 &
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; admitted bob
 
-echo "## alice's agent asks bob for a review, with the why"
+echo "## alice's agent asks bob for a review, with the decisions"
 D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userWhy":"she said make it look cool","agentWhy":"a frame is testable without a terminal","where":["src/lib/logoFrame.ts:60"]}'
 D2='{"title":"A fast boot is","what":"a fast boot is still held for one sweep","userWhy":"fine if it takes longer, for animation","where":["src/lib/opening.ts:14"]}'
 F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator","why":"no new dependency","by":"agent"}'
@@ -51,9 +51,9 @@ KEYS=$(cut -d' ' -f2 "$LOG.keys" 2>/dev/null | tr '\n' ' ')
 TEXT=$(perl -pe 's/\e\[[0-9;?]*[a-zA-Z]//g' "$PTY")
 expect "↓↓↓ from the tab bar reached the tickets list, past its tabs" "$KEYS" "tickets"
 expect "enter opened the ticket: the cursor landed on its steps" "$KEYS" "ticket-steps"
-expect "↑ from the steps reached the why section" "$KEYS" "ticket-review"
-expect "the ticket page says where the code is and how much why came with it" "$(echo "$TEXT" | grep -cE 'feat/opening-animation .{1,6} main')" "^[1-9]"
-expect "…the counts, not the why itself" "$(echo "$TEXT" | grep -cE '2 decisions .{1,6} 1 fork')" "^[1-9]"
+expect "↑ from the steps reached the decisions section" "$KEYS" "ticket-review"
+expect "the ticket page says where the code is and how many decisions came with it" "$(echo "$TEXT" | grep -cE 'feat/opening-animation .{1,6} main')" "^[1-9]"
+expect "…the counts, not the decisions themselves" "$(echo "$TEXT" | grep -cE '2 decisions .{1,6} 1 fork')" "^[1-9]"
 expect "…and the change in alice's own words" "$(echo "$TEXT" | grep -c 'glides into the header')" "^[1-9]"
 
 echo "## the mark for a review that asks for changes"
@@ -80,14 +80,14 @@ if [ "$HAVE_PYTE" = yes ]; then
 else
   echo "  skip  screen-level glyph checks (no pyte: pip install pyte, or set PYTE_PATH)"
 fi
-expect "enter opened the why in full: how she steered it" "$(echo "$TEXT" | grep -c 'the user: she said make it look cool')" "^[1-9]"
+expect "enter opened the decisions in full: how she steered it" "$(echo "$TEXT" | grep -c 'the user: she said make it look cool')" "^[1-9]"
 expect "…each decision headed by its title" "$(echo "$TEXT" | grep -c 'd1 A logo worth a look')" "^[1-9]"
 expect "…what was done beneath it" "$(echo "$TEXT" | grep -c 'pure frame functions for the logo')" "^[1-9]"
 expect "…what her agent reasoned" "$(echo "$TEXT" | grep -c 'the agent: a frame is testable')" "^[1-9]"
 expect "…where the decision landed" "$(echo "$TEXT" | grep -c 'src/lib/logoFrame.ts:60')" "^[1-9]"
 expect "…and the fork, with the road not taken" "$(echo "$TEXT" | grep -c 'instead of the Timeline animator')" "^[1-9]"
 expect "…pointing at the code the choice produced" "$(echo "$TEXT" | grep -c 'f1 src/components/Logo/Logo.tsx:87')" "^[1-9]"
-expect "the crumb says why, under the ticket's title" "$(echo "$TEXT" | grep -cE 'The logo glides into place.{0,20}why')" "^[1-9]"
+expect "the crumb says decisions, under the ticket's title" "$(echo "$TEXT" | grep -cE 'The logo glides into place.{0,20}decisions')" "^[1-9]"
 expect "← went back to the ticket" "$(echo "$KEYS" | tr ' ' '\n' | tail -3 | tr '\n' ' ')" "ticket-review"
 expect "o on the review ticket's row opened the review page in the browser" "$(cat "$OUT/opened" 2>/dev/null)" "^http://127.0.0.1:[0-9]+/room/[0-9a-f]{8}/ticket/${TICKET:0:8}$"
 kill_all; summary

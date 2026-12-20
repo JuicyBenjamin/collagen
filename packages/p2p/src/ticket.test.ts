@@ -138,7 +138,7 @@ describe("a review ticket asks 0 to many people", () => {
   const ALICE = "a".repeat(64);
   const BOB = { key: "b".repeat(64), name: "bob" };
   const CAROL = { key: "c".repeat(64), name: "carol" };
-  // nobody asked: the ticket carries the why and the author's own step. There
+  // nobody asked: the ticket carries the decisions and the author's own step. There
   // is NO placeholder step for "somebody, eventually" — a step exists when a
   // person has something on it.
   const unaddressed = ticket({

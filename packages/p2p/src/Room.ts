@@ -114,7 +114,7 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
     );
     // Transcripts attached to tickets (from the log) and peers asking us for one.
     const attachments = yield* SubscriptionRef.make<ReadonlyArray<Attachment>>([]);
-    // The why behind review tickets, as the log has it.
+    // The decisions behind review tickets, as the log has it.
     const reviews = yield* SubscriptionRef.make<ReadonlyArray<ReviewContext>>([]);
     // Comments on reviews' code, said in the room.
     const comments = yield* SubscriptionRef.make<ReadonlyArray<ReviewComment>>([]);
@@ -447,9 +447,9 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
         const roomLog = log;
         // nothing to hand over: a log from before encryption (it is moving), or none yet
         if (!roomLog || roomLog.encryptionKey === null) return;
-        const refuse = (why: string) =>
-          Effect.logWarning(`refused ${from.slice(0, 8)}'s invite ${inviteId.slice(0, 8)}: ${why}`).pipe(
-            Effect.andThen(send(from, { kind: "refused", inviteId, why })),
+        const refuse = (reason: string) =>
+          Effect.logWarning(`refused ${from.slice(0, 8)}'s invite ${inviteId.slice(0, 8)}: ${reason}`).pipe(
+            Effect.andThen(send(from, { kind: "refused", inviteId, why: reason })),
             Effect.catchTag("PeerNotConnected", () => Effect.void),
           );
         const now = yield* Clock.currentTimeMillis;
@@ -529,9 +529,9 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
         const sealed = moved.sealed[device];
         const opened = sealed ? openSealed(sealed, swarm.identity.keyPair) : null;
         if (!opened) {
-          const why = "this room moved to a new key while you were not among its members — ask one of them for an invite";
-          yield* SubscriptionRef.set(refusal, why);
-          return yield* Effect.logWarning(why);
+          const reason = "this room moved to a new key while you were not among its members — ask one of them for an invite";
+          yield* SubscriptionRef.set(refusal, reason);
+          return yield* Effect.logWarning(reason);
         }
         yield* Effect.log(`the room moved to its encrypted log ${moved.to.slice(0, 12)}… — following`);
         yield* dropLog;
@@ -1003,7 +1003,7 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
       yield* roomLog.append({ op: "rename", name, ts: now }).pipe(Effect.orDie);
     });
 
-    /** Put the why behind a review ticket on the log (its author writes it;
+    /** Put the decisions behind a review ticket on the log (its author writes it;
      *  an amendment carries the whole record and the later ts wins). */
     const shareReview = Effect.fn("Room.shareReview")(function* (review: ReviewContext) {
       const roomLog = yield* requireLog;
@@ -1056,7 +1056,7 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
       /** Shared tickets by id (as the log's view has them) + changes. */
       tickets,
       shareTicket,
-      /** The why behind each review ticket (as the log's view has it). */
+      /** The decisions behind each review ticket (as the log's view has it). */
       reviews,
       unseen,
       shareReview,

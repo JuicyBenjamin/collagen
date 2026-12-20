@@ -105,7 +105,7 @@ describe("a review's chat read back from the AI's own log", () => {
 
 describe("an answer that only the author can settle", () => {
   it("hands its last line's question over, and keeps the rest as the answer", () => {
-    expect(forwardOf("The why does not say.\n\nASK THE AUTHOR: why double inside thing()?")).toEqual({ answer: "The why does not say.", question: "why double inside thing()?" });
+    expect(forwardOf("The decisions do not say.\n\nASK THE AUTHOR: why double inside thing()?")).toEqual({ answer: "The decisions do not say.", question: "why double inside thing()?" });
     expect(forwardOf("It doubles because the export reads it too.")).toBeNull();
     expect(forwardOf("Nothing says.\n`ASK THE AUTHOR: why?`")).toEqual({ answer: "Nothing says.", question: "why?" });
   });

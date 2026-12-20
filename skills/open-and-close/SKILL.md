@@ -1,6 +1,6 @@
 ---
 name: open-and-close
-description: Use when anything on the review page (review-web) opens, closes, expands, collapses, appears, arrives with data or goes away — a why folding open, a file folding to its header, a popover, a panel, a row added to or taken from a list, a part read from the server. It comes in and goes out animated, never in one frame.
+description: Use when anything on the review page (review-web) opens, closes, expands, collapses, appears, arrives with data or goes away — decisions folding open, a file folding to its header, a popover, a panel, a row added to or taken from a list, a part read from the server. It comes in and goes out animated, never in one frame.
 ---
 
 # Open and close, animated
@@ -41,7 +41,7 @@ place because they see where things went.
   its own, or it cannot reach zero height.
 - **It always ends.** A tab out of sight runs no frames, so an animation
   can stall half way; the helpers settle it once its time is up, open or
-  closed. Awaiting Motion's own promise alone left a why shut at zero
+  closed. Awaiting Motion's own promise alone left the decisions shut at zero
   height.
 - **None when asked for less.** `prefers-reduced-motion: reduce` skips the
   animation (the helpers do); the open and close still happen.
@@ -53,9 +53,9 @@ The TUI is exempt: a terminal redraws in steps.
 
 ## Bugs this would have caught
 
-- The merge history's why folded open and shut in one frame, and the rows
+- The merge history's decisions folded open and shut in one frame, and the rows
   under it jumped.
-- Opened in a tab with no frames, that why stayed at zero height.
+- Opened in a tab with no frames, those decisions stayed at zero height.
 - A host bar placeholder was taken away and its part swept in from nothing:
   it appeared, vanished, appeared.
 - One sweep over the whole screen waited for the slowest read, and parts

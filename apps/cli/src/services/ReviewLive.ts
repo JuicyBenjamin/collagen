@@ -12,7 +12,7 @@ import { commitOf, reviewTree } from "./ReviewView";
 
 // The review page, kept current and known about. Each open page holds a
 // live server function (review-web src/api.ts, reviewChanges) on the
-// instance; its token moves when the review's why is revised (the author's agent amends it whenever the code
+// instance; its token moves when the review's decisions are revised (the author's agent amends it whenever the code
 // moves), when the ticket moves, or when the branch's commit in the
 // reader's clone changes — and the page reloads its data in place. The same
 // streams tell the instance which reviews have a page open, so `o` (and
@@ -30,7 +30,7 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
     const rooms = yield* Rooms;
     const open = new Map<string, number>();
     // reviews whose page this process opened on its own: once each, so a
-    // reader who closed it is not handed it again on every read of the why
+    // reader who closed it is not handed it again on every read of the decisions
     const started = new Set<string>();
     const isOpen = (id: string): boolean => (open.get(id) ?? 0) > 0;
 
@@ -137,7 +137,7 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
  *  `git rev-parse`, no network. */
 const COMMIT_EVERY = "4 seconds";
 
-/** The review's state as a token for an open page — the why's revision,
+/** The review's state as a token for an open page — the decisions' revision,
  *  the ticket as it stands, the branch's commit in the reader's clone, the
  *  comments drafted and said on it —
  *  current first, then each time it moves. While it is read, the review
@@ -155,14 +155,14 @@ export const reviewChanges = (ticketId: string): Stream.Stream<string, never, Ro
       const tree = yield* reviewTree(ticketId);
       const store = yield* StateStore;
       const token = Effect.gen(function* () {
-        const why = (yield* SubscriptionRef.get(room.reviews)).find((review) => review.ticketId === ticketId)?.ts ?? 0;
+        const revised = (yield* SubscriptionRef.get(room.reviews)).find((review) => review.ticketId === ticketId)?.ts ?? 0;
         const ticket = createHash("sha1").update(JSON.stringify((yield* SubscriptionRef.get(room.tickets)).get(ticketId) ?? null)).digest("hex");
         const commit = typeof tree === "string" || !tree.ref ? "" : ((yield* commitOf(tree.projectPath, tree.ref)) ?? "");
         // the comments on it: the drafts waiting here, and what the room said
         const drafts = (yield* store.get).drafts?.[ticketId] ?? [];
         const said = (yield* SubscriptionRef.get(room.comments)).filter((comment) => comment.ticketId === ticketId);
         const talk = createHash("sha1").update(JSON.stringify([drafts.map((draft) => draft.id), said.map((comment) => comment.id)])).digest("hex");
-        return `${why}|${commit}|${ticket}|${talk}`;
+        return `${revised}|${commit}|${ticket}|${talk}`;
       });
       // anything that might have moved it, then the token as it is now —
       // the same token twice says nothing

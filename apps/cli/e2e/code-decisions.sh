@@ -1,7 +1,7 @@
 #!/bin/bash
 # Why code is the way it is, from its history: alice's project is a real
 # clone whose main holds #5 (a merge commit) and #6 (a squash) — the stand-in
-# host (fake-gh.mjs) says so with those commits. Her review links #6. ask-why
+# host (fake-gh.mjs) says so with those commits. Her review links #6. code-decisions
 # from a line #6 changed gives #6, her ticket and the decision about that
 # file; from a line inside #5's merged branch gives #5, with no ticket; from
 # the file, or from #6 by number, the same; a line a merge without a pull
@@ -54,29 +54,29 @@ ASKED=$(call $A "$SA" ask-review "{\"title\":\"Paging the rows\",\"peers\":[],\"
 expect "her review is on the log" "$ASKED" "review ticket filed"
 
 echo "## from a line #6 changed"
-WHY=$(call $A "$SA" ask-why "{\"file\":\"$R/src/page.ts\",\"line\":1}")
-expect "the line, as git blames it" "$WHY" "asked: \"src/page.ts:1\""
-expect "…merged by #6" "$WHY" "6,Rows a page,feat/paging"
-expect "…from her ticket" "$WHY" "Paging the rows,you,told"
-expect "…the decision about the file" "$WHY" "A hundred rows a page"
-expect "…and not the one about another" "$(echo "$WHY" | grep -c 'the paging is documented')" "^0$"
-expect "…which is counted" "$WHY" "1 decision\(s\), 0 fork\(s\)"
+FOUND=$(call $A "$SA" code-decisions "{\"file\":\"$R/src/page.ts\",\"line\":1}")
+expect "the line, as git blames it" "$FOUND" "asked: \"src/page.ts:1\""
+expect "…merged by #6" "$FOUND" "6,Rows a page,feat/paging"
+expect "…from her ticket" "$FOUND" "Paging the rows,you,told"
+expect "…the decision about the file" "$FOUND" "A hundred rows a page"
+expect "…and not the one about another" "$(echo "$FOUND" | grep -c 'the paging is documented')" "^0$"
+expect "…which is counted" "$FOUND" "1 decision\(s\), 0 fork\(s\)"
 
 echo "## from a line inside #5's merged branch"
-WHY5=$(call $A "$SA" ask-why '{"project":"sandbox","file":"src/header.ts","line":1}')
-expect "the merge commit that holds it" "$WHY5" "5,Fix the header,fix/header"
-expect "…from no ticket" "$WHY5" "no recorded why"
+FOUND5=$(call $A "$SA" code-decisions '{"project":"sandbox","file":"src/header.ts","line":1}')
+expect "the merge commit that holds it" "$FOUND5" "5,Fix the header,fix/header"
+expect "…from no ticket" "$FOUND5" "no recorded decisions"
 
 echo "## from a line a merge without a pull request brought"
-expect "no merge, not the next one that holds it" "$(call $A "$SA" ask-why '{"project":"sandbox","file":"src/notes.ts","line":1}')" "pushed without a pull request"
+expect "no merge, not the next one that holds it" "$(call $A "$SA" code-decisions '{"project":"sandbox","file":"src/notes.ts","line":1}')" "pushed without a pull request"
 
 echo "## from the file, and from #6 by number"
-expect "the file: #6" "$(call $A "$SA" ask-why "{\"file\":\"$R/src/page.ts\"}")" "6,Rows a page"
-expect "#6: her ticket" "$(call $A "$SA" ask-why '{"pull":6}')" "Paging the rows"
-expect "a pull request not merged" "$(call $A "$SA" ask-why '{"pull":9}')" "^failed: #9 is not among"
+expect "the file: #6" "$(call $A "$SA" code-decisions "{\"file\":\"$R/src/page.ts\"}")" "6,Rows a page"
+expect "#6: her ticket" "$(call $A "$SA" code-decisions '{"pull":6}')" "Paging the rows"
+expect "a pull request not merged" "$(call $A "$SA" code-decisions '{"pull":9}')" "^failed: #9 is not among"
 
 echo "## a line not committed"
 printf 'export const more = 2;\n' >> "$R/src/page.ts"
-expect "has no merge" "$(call $A "$SA" ask-why "{\"file\":\"$R/src/page.ts\",\"line\":3}")" "not committed yet"
-expect "a line the file has not" "$(call $A "$SA" ask-why "{\"file\":\"$R/src/page.ts\",\"line\":99}")" "^failed: git cannot blame"
+expect "has no merge" "$(call $A "$SA" code-decisions "{\"file\":\"$R/src/page.ts\",\"line\":3}")" "not committed yet"
+expect "a line the file has not" "$(call $A "$SA" code-decisions "{\"file\":\"$R/src/page.ts\",\"line\":99}")" "^failed: git cannot blame"
 kill_all; summary

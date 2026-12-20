@@ -5,7 +5,7 @@ import { Clock, Context, Effect, Layer, Stream, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
 import { deriveThreadId, roomProjects, type Conversation, type QuestionLines, type ReviewAnswer, type ReviewContext, type ReviewGuess, type ReviewQuestionHeld, type ReviewQuestionStage, type RoomMessage, type Verdict } from "@collagen/p2p";
 import { MOST_READ, readable } from "../lib/reviewRequests";
-import { missingWhys, type MissingWhy } from "../lib/missingWhys";
+import { missingReasons, type MissingReason } from "../lib/missingReasons";
 import { parseDiff } from "../lib/reviewView";
 import { nextQuestion, type QuestionEvent } from "../lib/questionMachine";
 import { allow, levelOf, type Cause } from "../lib/steering";
@@ -21,7 +21,7 @@ import { ReviewRequests } from "./ReviewRequests";
 import { Rooms, type RoomHandle } from "./Rooms";
 import { StateStore } from "./StateStore";
 
-// A question about a review that its why does not answer, asked from a
+// A question about a review that its decisions do not answer, asked from a
 // reader's chat on the review page (ask-author). Both ends live here.
 //
 // The author's end: the question arrives on the room's log, and their
@@ -29,7 +29,7 @@ import { StateStore } from "./StateStore";
 // they raise it; ask first, their agent asks them; act or just do it,
 // collagen finds the conversation the work was done in and queues a job that
 // reads a copy of it and answers with review-question, without interrupting
-// it. The answer goes back to the asker and onto the review's why, marked as
+// it. The answer goes back to the asker and onto the review's decisions, marked as
 // read from the author's AI. When it finds a flaw, their work steering
 // decides: ask first, it is raised with them; act or just do it, it is
 // handed to the conversation that built the work, which fixes it there.
@@ -39,7 +39,7 @@ import { StateStore } from "./StateStore";
 
 /** What the asker reads of each stage, in the author's name. */
 /** Why a question cannot be answered for now, as the asker reads it. */
-const WHY: Record<NonNullable<ReviewAnswer["why"]>, (author: string) => string> = {
+const WAITING: Record<NonNullable<ReviewAnswer["why"]>, (author: string) => string> = {
   "not-chosen": (author) => `${author} has not turned on answering questions yet, so it waits until they do`,
   never: (author) => `${author} answers no questions on their own, so it waits on their word`,
   "no-conversation": (author) => `no conversation of ${author}'s holds this work, so their AI has nothing to answer from`,
@@ -66,8 +66,8 @@ const stageText = (stage: ReviewQuestionStage, author: string, extra = ""): stri
  *  and how to answer — with review-question, never in the room otherwise. */
 const answeringPrompt = (held: ReviewQuestionHeld, title: string, files: ReadonlyArray<string>, diff: string | null, person: string, server: string): string =>
   [
-    `${held.fromName} is reading ${person}'s review "${title}" and asks something its why does not answer. You answer it for ${person}, from the conversation the work was done in: what was decided there and why, never a guess.`,
-    `Read: ${files.join(", ")}${diff ? `, and the change itself, ${diff}` : ""}. The review's why is in the ${server} review-context tool, ticketId "${held.ticketId}".`,
+    `${held.fromName} is reading ${person}'s review "${title}" and asks something its decisions do not answer. You answer it for ${person}, from the conversation the work was done in: what was decided there and why, never a guess.`,
+    `Read: ${files.join(", ")}${diff ? `, and the change itself, ${diff}` : ""}. The review's decisions are in the ${server} review-context tool, ticketId "${held.ticketId}".`,
     held.lines ? `The question is about ${held.lines.file}, lines ${held.lines.from.line}–${held.lines.to.line}${held.commit ? ` at commit ${held.commit}` : ""}:\n\`\`\`diff\n${held.lines.text}\n\`\`\`` : "",
     `The question: ${held.question}`,
     held.guess ? `${held.fromName}'s AI could not wait for an answer and assumed: "${held.guess.what}". Say whether that holds, with verdict: "confirmed" (it does), "corrected" (partly: reply with the real reason) or "wrong" (reply with the real reason).` : "",
@@ -77,31 +77,31 @@ const answeringPrompt = (held: ReviewQuestionHeld, title: string, files: Readonl
     .join("\n\n");
 
 /** What an answering job is told when the reader asks for every missing
- *  why: each gap, and one why for each, from the conversation. */
-const whysPrompt = (held: ReviewQuestionHeld, title: string, files: ReadonlyArray<string>, diff: string | null, person: string, server: string, gaps: ReadonlyArray<MissingWhy> | null): string =>
+ *  reason: each gap, and one reason for each, from the conversation. */
+const missingReasonsPrompt = (held: ReviewQuestionHeld, title: string, files: ReadonlyArray<string>, diff: string | null, person: string, server: string, gaps: ReadonlyArray<MissingReason> | null): string =>
   [
-    `${held.fromName} is reading ${person}'s review "${title}" and asks for the whys it is missing. You give them for ${person}, from the conversation the work was done in: what was decided there and why, never a guess.`,
-    `Read: ${files.join(", ")}${diff ? `, and the change itself, ${diff}` : ""}. The review's why is in the ${server} review-context tool, ticketId "${held.ticketId}".`,
+    `${held.fromName} is reading ${person}'s review "${title}" and asks for the reasons it is missing. You give them for ${person}, from the conversation the work was done in: what was decided there and why, never a guess.`,
+    `Read: ${files.join(", ")}${diff ? `, and the change itself, ${diff}` : ""}. The review's decisions are in the ${server} review-context tool, ticketId "${held.ticketId}".`,
     gaps
       ? `What is missing:\n${gaps.map((gap) => ("decision" in gap ? `- decision ${gap.decision} ("${gap.title}") gives no reason` : `- no decision covers the change at ${gap.where}`)).join("\n")}`
       : `Find what is missing yourself: decisions that give no reason, and changes no decision covers.`,
-    `Answer with the ${server} review-question tool: {questionId: "${held.id}", whys: [{decision: "<id>", why: …} for a decision, {where: ["<file:line-line>"], title: what it does in a few words, why: …} for a change — changes that share one reason in one entry]}. Each why briefly, in plain words, as the conversation says it. Leave out a gap the conversation says nothing about. Read only: you change nothing.`,
+    `Answer with the ${server} review-question tool: {questionId: "${held.id}", reasons: [{decision: "<id>", reason: …} for a decision, {where: ["<file:line-line>"], title: what it does in a few words, reason: …} for a change — changes that share one reason in one entry]}. Each reason briefly, in plain words, as the conversation says it. Leave out a gap the conversation says nothing about. Read only: you change nothing.`,
   ]
     .filter((part) => part.length > 0)
     .join("\n\n");
 
-/** The question a whys ask carries: what an older author's collagen, which
+/** The question an ask for the missing reasons carries: what an older author's collagen, which
  *  reads it as one question, answers. */
-export const WHYS_QUESTION = "What are the whys this review is missing: the reasons for decisions that give none, and for the changes no decision covers?";
+export const MISSING_REASONS_QUESTION = "What are the reasons this review is missing: for decisions that give none, and for the changes no decision covers?";
 
-/** One why the author's AI gives for a gap (review-question whys). */
-export interface WhyGiven {
+/** One reason the author's AI gives for a gap (review-question reasons). */
+export interface ReasonGiven {
   /** the decision that gave no reason */
   readonly decision?: string;
   /** or the changes no decision covered */
   readonly where?: ReadonlyArray<string>;
   readonly title?: string;
-  readonly why: string;
+  readonly reason: string;
 }
 
 /** What the person's tool says to a question (review-question). */
@@ -113,8 +113,8 @@ export interface Respond {
   /** the answer itself — from the answering job, or written with them */
   readonly reply?: string;
   readonly flaw?: string;
-  /** on a question for every missing why: one for each gap */
-  readonly whys?: ReadonlyArray<WhyGiven>;
+  /** on a question for every missing reason: one for each gap */
+  readonly reasons?: ReadonlyArray<ReasonGiven>;
   /** on a reader's AI's guess at it: whether it holds */
   readonly verdict?: Verdict;
 }
@@ -127,8 +127,8 @@ export interface AskAuthor {
   readonly question: string;
   readonly lines?: QuestionLines;
   readonly commit?: string;
-  /** every missing why, not one question */
-  readonly whys?: boolean;
+  /** every missing reason, not one question */
+  readonly missing?: boolean;
 }
 
 /** Who answers a question about the person's own review: the conversation
@@ -223,14 +223,14 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         return { handle, ticket, review, path: project?.path ?? null };
       });
 
-    /** The review's why as the author's collagen revises it: written as it
+    /** The review's decisions as the author's collagen revises it: written as it
      *  is, so its stamp still names the conversation that filed it — never the
      *  answering job's, which would then be taken for the work. */
     const rewrite = (roomId: string, review: ReviewContext) =>
       Effect.gen(function* () {
         const handle = yield* handleOf(roomId);
         if (!handle) return;
-        yield* handle.room.shareReview(review).pipe(Effect.catch(() => Effect.logWarning("cannot revise the review's why: not admitted to the room log")));
+        yield* handle.room.shareReview(review).pipe(Effect.catch(() => Effect.logWarning("cannot revise the review's decisions: not admitted to the room log")));
       });
 
     // --- the author's end -----------------------------------------------------
@@ -240,11 +240,11 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
     const answerNow = (held: ReviewQuestionHeld, on: "allowed" | "yes") =>
       Effect.gen(function* () {
         const found = yield* reviewOf(held.roomId, held.ticketId);
-        const unreadable = (why: string) =>
+        const unreadable = (reason: string) =>
           Effect.gen(function* () {
             yield* move(held, "unreadable");
-            yield* tellAsker(held, "waiting", `${WHY["no-conversation"](yield* SubscriptionRef.get(nameRef))}.`, { why: "no-conversation" });
-            return `failed: ${why}`;
+            yield* tellAsker(held, "waiting", `${WAITING["no-conversation"](yield* SubscriptionRef.get(nameRef))}.`, { why: "no-conversation" });
+            return `failed: ${reason}`;
           });
         if (!found) return yield* unreadable(`no review ${held.ticketId} of your user's in this room`);
         if (!found.path) return yield* unreadable(`${found.ticket.project} is not a project your user has on this machine, so collagen cannot find the work`);
@@ -281,15 +281,15 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         // answering, and the asker told so, before the job can run: it may answer at once
         const answering = yield* move(held, on, { conversations: chosen });
         if (!answering) return `failed: it is ${held.stage} — it cannot be answered from there`;
-        const gaps = held.whys && work.diff ? missingWhys(found.review, parseDiff(work.diff)) : null;
+        const gaps = held.whys && work.diff ? missingReasons(found.review, parseDiff(work.diff)) : null;
         if (gaps && gaps.length === 0) {
           yield* move(answering, "answered");
           yield* tellAsker(held, "answered", "", { answer: "Nothing is missing: every decision gives its reason, and a decision covers every change." });
-          return "answered: the review's why is missing nothing";
+          return "answered: the review's decisions are missing nothing";
         }
         yield* tellAsker(held, "answering");
-        const prompt = held.whys ? whysPrompt(held, title, copied, diffFile, person, server, gaps) : answeringPrompt(held, title, copied, diffFile, person, server);
-        const said = yield* jobs.file({ roomId: held.roomId, requestId: held.id, title: held.whys ? `give ${held.fromName} the whys of "${title}"` : `answer ${held.fromName} on "${title}"`, prompt, cwd: found.path ?? homedir(), reads: [dir], cause: causeOf(held), onTicket: held.ticketId }, "answering");
+        const prompt = held.whys ? missingReasonsPrompt(held, title, copied, diffFile, person, server, gaps) : answeringPrompt(held, title, copied, diffFile, person, server);
+        const said = yield* jobs.file({ roomId: held.roomId, requestId: held.id, title: held.whys ? `give ${held.fromName} the missing reasons of "${title}"` : `answer ${held.fromName} on "${title}"`, prompt, cwd: found.path ?? homedir(), reads: [dir], cause: causeOf(held), onTicket: held.ticketId }, "answering");
         if (said.startsWith("failed")) {
           yield* move(answering, "ended");
           yield* tellAsker(held, "waiting");
@@ -330,7 +330,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
             yield* move(held, level === "ask" ? "asked" : "held");
             const author = yield* SubscriptionRef.get(nameRef);
             if (level === "ask") yield* tellAsker(held, "asking");
-            else yield* tellAsker(held, "waiting", `${WHY[level === "never" ? "never" : "not-chosen"](author)}.`, { why: level === "never" ? "never" : "not-chosen" });
+            else yield* tellAsker(held, "waiting", `${WAITING[level === "never" ? "never" : "not-chosen"](author)}.`, { why: level === "never" ? "never" : "not-chosen" });
             line =
               level === "unset"
                 ? `\nYour user's steering for answers is not chosen, so nothing was answered. Ask them once, in a line, to choose one (set-steering kind answer, whose ${cause}); then, for this one: ${reply}.`
@@ -349,9 +349,9 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         yield* Effect.forkChild(runner.runThread(message.threadId));
       });
 
-    /** The answer put on the review's why, marked as read from the author's
+    /** The answer put on the review's decisions, marked as read from the author's
      *  AI: the next reader does not ask again. */
-    const intoTheWhy = (held: ReviewQuestionHeld, reply: string) =>
+    const ontoTheDecisions = (held: ReviewQuestionHeld, reply: string) =>
       Effect.gen(function* () {
         const found = yield* reviewOf(held.roomId, held.ticketId);
         if (!found) return;
@@ -370,30 +370,30 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         yield* rewrite(held.roomId, { ...found.review, decisions: [...found.review.decisions, decision], ts: yield* Clock.currentTimeMillis });
       });
 
-    /** The whys given for the gaps, each where its gap is: on the decision
+    /** The reasons given for the gaps, each where its gap is: on the decision
      *  that gave no reason, or a decision of its own for changes none
      *  covered — marked as read from the author's AI. Says what went where. */
-    const whysOntoTheWhy = (held: ReviewQuestionHeld, given: ReadonlyArray<WhyGiven>) =>
+    const reasonsOntoTheDecisions = (held: ReviewQuestionHeld, given: ReadonlyArray<ReasonGiven>) =>
       Effect.gen(function* () {
         const found = yield* reviewOf(held.roomId, held.ticketId);
         if (!found) return null;
-        const basis = `read from ${yield* SubscriptionRef.get(nameRef)}'s AI, from the conversation the work was done in, answering ${held.fromName}'s ask for the missing whys — not told by them`;
+        const basis = `read from ${yield* SubscriptionRef.get(nameRef)}'s AI, from the conversation the work was done in, answering ${held.fromName}'s ask for the missing reasons — not told by them`;
         const filled: Array<string> = [];
         const decisions = found.review.decisions.map((decision) => {
-          const why = given.find((each) => each.decision === decision.id)?.why.trim();
-          if (!why || decision.userWhy?.trim() || decision.agentWhy?.trim()) return decision;
+          const reason = given.find((each) => each.decision === decision.id)?.reason.trim();
+          if (!reason || decision.userWhy?.trim() || decision.agentWhy?.trim()) return decision;
           filled.push(decision.title ?? decision.what);
-          return { ...decision, agentWhy: why, basis };
+          return { ...decision, agentWhy: reason, basis };
         });
         const ids = new Set(decisions.map((decision) => decision.id));
         let next = decisions.length + 1;
         const added: Array<(typeof decisions)[number]> = [];
-        for (const each of given.filter((candidate) => !candidate.decision && (candidate.where?.length ?? 0) > 0 && candidate.why.trim())) {
+        for (const each of given.filter((candidate) => !candidate.decision && (candidate.where?.length ?? 0) > 0 && candidate.reason.trim())) {
           while (ids.has(`d${next}`)) next++;
           ids.add(`d${next}`);
-          const why = each.why.trim();
-          const title = each.title?.trim() || (why.length > 60 ? `${why.slice(0, 57).trimEnd()}…` : why);
-          added.push({ id: `d${next}`, title, what: why, agentWhy: why, where: each.where!, basis });
+          const reason = each.reason.trim();
+          const title = each.title?.trim() || (reason.length > 60 ? `${reason.slice(0, 57).trimEnd()}…` : reason);
+          added.push({ id: `d${next}`, title, what: reason, agentWhy: reason, where: each.where!, basis });
           filled.push(title);
         }
         if (filled.length === 0) return [];
@@ -424,7 +424,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         return "raised with your user";
       });
 
-    /** One decision on the review's why changed, as the author's collagen writes it. */
+    /** One decision on the review's decisions changed, as the author's collagen writes it. */
     const changeDecision = (held: ReviewQuestionHeld, id: string, update: (decision: ReviewContext["decisions"][number]) => ReviewContext["decisions"][number]) =>
       Effect.gen(function* () {
         const found = yield* reviewOf(held.roomId, held.ticketId);
@@ -433,7 +433,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
       });
 
     /** A reader's AI guessed at a reason the review does not give: added to
-     *  the why at once, plainly a guess, for the author to settle. */
+     *  the decisions at once, plainly a guess, for the author to settle. */
     const guessed = (handle: RoomHandle, message: RoomMessage, seq: number | undefined) =>
       Effect.gen(function* () {
         const guess = message.reviewGuess!;
@@ -448,7 +448,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         const decision = { id, title, what: guess.what, agentWhy: guess.what, where: held.lines ? [`${held.lines.file}:${held.lines.from.line}`] : [], basis: `${message.fromName}'s AI assumes this, as ${yield* SubscriptionRef.get(nameRef)} could not answer: ${guess.basis}`, confidence: guess.confidence };
         yield* rewrite(handle.id, { ...found.review, decisions: [...found.review.decisions, decision], ts: yield* Clock.currentTimeMillis });
         yield* keep({ ...held, guess: { decision: id, what: guess.what } });
-        const line = `\n${message.fromName}'s AI assumed why, as your user could not answer: "${guess.what}". It is on your user's review's why as a guess (${id}). When they say whether it holds: review-question {questionId: "${held.id}", verdict: confirmed | corrected | wrong, reply: the real reason when it is not}.`;
+        const line = `\n${message.fromName}'s AI assumed the reason, as your user could not answer: "${guess.what}". It is on your user's review's decisions as a guess (${id}). When they say whether it holds: review-question {questionId: "${held.id}", verdict: confirmed | corrected | wrong, reply: the real reason when it is not}.`;
         yield* inbox.push(handle.id, { ...message, findings: `${message.findings}${line}` }, seq);
         yield* Effect.forkChild(runner.runThread(message.threadId));
       });
@@ -486,17 +486,17 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           yield* settleGuess(held, "confirmed", undefined);
           yield* move(held, "answered");
           yield* tellAsker(held, "answered", "", { answer: `${yield* SubscriptionRef.get(nameRef)} confirms the reason your AI assumed: ${held.guess.what}` });
-          return `confirmed; ${held.fromName} is told, and the guess on the review's why is marked confirmed.`;
+          return `confirmed; ${held.fromName} is told, and the guess on the review's decisions are marked confirmed.`;
         }
-        if (input.whys !== undefined) {
+        if (input.reasons !== undefined) {
           if (!held.whys) return "failed: this question asks one thing: reply with the answer";
           if (refused("answered")) return refused("answered")!;
-          const filled = yield* whysOntoTheWhy(held, input.whys);
+          const filled = yield* reasonsOntoTheDecisions(held, input.reasons);
           if (filled === null) return `failed: no review ${held.ticketId} of your user's in this room`;
           yield* move(held, "answered");
-          const answer = filled.length === 0 ? "The conversation that did the work says nothing of the missing whys." : `${filled.length === 1 ? "1 why" : `${filled.length} whys`} on the review: ${filled.join("; ")}.`;
+          const answer = filled.length === 0 ? "The conversation that did the work says nothing of the missing reasons." : `${filled.length === 1 ? "1 reason" : `${filled.length} reasons`} on the review: ${filled.join("; ")}.`;
           yield* tellAsker(held, "answered", "", { answer });
-          return `answered; ${held.fromName} is told, and ${filled.length === 1 ? "1 why is" : `${filled.length} whys are`} on the review's why, marked as read from your user's AI.`;
+          return `answered; ${held.fromName} is told, and ${filled.length === 1 ? "1 reason is" : `${filled.length} reasons are`} on the review's decisions, marked as read from your user's AI.`;
         }
         if (input.reply !== undefined) {
           const reply = input.reply.trim();
@@ -508,14 +508,14 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           if (refused(handed ? "fixing" : "answered")) return refused(handed ? "fixing" : "answered")!;
           yield* move(held, handed ? "fixing" : "answered");
           yield* tellAsker(held, "answered", "", { answer: reply, ...(flaw ? { flaw } : {}) });
-          // a guess already on the why is settled by the answer; with none, the answer goes on as read from the author's AI
+          // a guess already on the decisions are settled by the answer; with none, the answer goes on as read from the author's AI
           if (held.guess) {
             const verdict = input.verdict ?? "corrected";
             yield* settleGuess(held, verdict, reply);
-            if (verdict === "wrong") yield* intoTheWhy(held, reply);
-          } else yield* intoTheWhy(held, reply);
+            if (verdict === "wrong") yield* ontoTheDecisions(held, reply);
+          } else yield* ontoTheDecisions(held, reply);
           const then = flaw ? ` It found a flaw: ${yield* flawed(held, flaw)}.` : "";
-          return `answered; ${held.fromName} has it, and the review's why has it, marked as read from your user's AI.${then}`;
+          return `answered; ${held.fromName} has it, and the review's decisions have it, marked as read from your user's AI.${then}`;
         }
         if (input.answer !== true) return "failed: pass answer: true (your user's yes), decline (their no), reply (the answer), or nothing to list the questions";
         // their yes lets ask first and never through, never a level not chosen
@@ -554,7 +554,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
 
     // --- the asker's end ------------------------------------------------------
 
-    /** Ask a review's author's AI what its why does not say: the question
+    /** Ask a review's author's AI what its decisions do not say: the question
      *  goes on the log for them (offline, they get it when back). */
     const ask = (roomId: string, input: AskAuthor) =>
       Effect.gen(function* () {
@@ -562,13 +562,13 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         if (!found) return `failed: no review ticket ${input.ticketId} in this room`;
         const author = found.review.authorName;
         const id = input.id ?? crypto.randomUUID();
-        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.whys ? { whys: true } : {}) };
+        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { whys: true } : {}) };
         // single player: the person's own review — the conversation of theirs that did the work answers, as their own answering steering says, and nothing goes to the room
         if (found.ticket.createdBy === identity.pubkey) {
           const me = yield* SubscriptionRef.get(nameRef);
           const message: RoomMessage = { id: crypto.randomUUID(), threadId: deriveThreadId(identity.pubkey, identity.pubkey, found.ticket.project), from: identity.pubkey, fromName: me, to: identity.pubkey, project: found.ticket.project, intent: "review-question", findings: `Your user asks about their own review "${found.ticket.title ?? found.ticket.goal}"${input.lines ? `, ${input.lines.file} line ${input.lines.from.line}` : ""}: ${input.question}`, ts: yield* Clock.currentTimeMillis, ticketId: input.ticketId, reviewQuestion: question };
           yield* asked(found.handle, message, undefined);
-          return `asked the conversation that did the work, on this machine: it answers as your user's answering steering for their own questions says, and the answer comes back to the review page's chat and onto the review's why. TELL YOUR USER ONLY THIS: "asked the conversation that did the work".`;
+          return `asked the conversation that did the work, on this machine: it answers as your user's answering steering for their own questions says, and the answer comes back to the review page's chat and onto the review's decisions. TELL YOUR USER ONLY THIS: "asked the conversation that did the work".`;
         }
         const done = yield* outbox.send({
           roomId,
@@ -587,11 +587,11 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         if (done._tag === "refused") return done.text;
         const sent: Heard = { roomId, fromName: author, answer: { id, ticketId: input.ticketId, stage: "waiting" } };
         yield* SubscriptionRef.update(heard, (all) => [...all, sent].slice(-200));
-        return `${done.text}: asked ${author}'s AI. Their collagen answers from the conversation the work was done in, as their steering allows; the answer comes back to the review page's chat and onto the review's why. TELL YOUR USER ONLY THIS: "asked ${author}'s AI".`;
+        return `${done.text}: asked ${author}'s AI. Their collagen answers from the conversation the work was done in, as their steering allows; the answer comes back to the review page's chat and onto the review's decisions. TELL YOUR USER ONLY THIS: "asked ${author}'s AI".`;
       });
 
     /** A guess at a reason the author could not give, sent to their review's
-     *  why, as the reader's AI made it on the reader's word. */
+     *  decisions, as the reader's AI made it on the reader's word. */
     const assume = (roomId: string, guess: ReviewGuess) =>
       Effect.gen(function* () {
         const found = yield* reviewOf(roomId, guess.ticketId);
@@ -600,15 +600,15 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         if (found.ticket.createdBy === identity.pubkey) {
           const message: RoomMessage = { id: crypto.randomUUID(), threadId: deriveThreadId(identity.pubkey, identity.pubkey, found.ticket.project), from: identity.pubkey, fromName: yield* SubscriptionRef.get(nameRef), to: identity.pubkey, project: found.ticket.project, intent: "review-guess", findings: `Your AI assumes why: ${guess.what}`, ts: yield* Clock.currentTimeMillis, ticketId: guess.ticketId, reviewGuess: guess };
           yield* guessed(found.handle, message, undefined);
-          return "sent: it goes on your user's review's why as a guess, for the conversation that did the work to confirm, correct or reject.";
+          return "sent: it goes on your user's review's decisions as a guess, for the conversation that did the work to confirm, correct or reject.";
         }
         const done = yield* outbox.send({
           roomId,
           to: author,
           title: `${found.ticket.project} · a guess at "${found.ticket.title ?? found.ticket.goal}"`,
-          outgoing: { kind: "message", peer: author, project: found.ticket.project, intent: "review-guess", findings: `${yield* SubscriptionRef.get(nameRef)}'s AI assumes why: ${guess.what}`, ticketId: guess.ticketId, reviewGuess: guess },
+          outgoing: { kind: "message", peer: author, project: found.ticket.project, intent: "review-guess", findings: `${yield* SubscriptionRef.get(nameRef)}'s AI assumes the reason: ${guess.what}`, ticketId: guess.ticketId, reviewGuess: guess },
         });
-        return done._tag === "refused" ? done.text : `sent: it goes on ${author}'s review's why as a guess, for them to confirm, correct or reject.`;
+        return done._tag === "refused" ? done.text : `sent: it goes on ${author}'s review's decisions as a guess, for them to confirm, correct or reject.`;
       });
 
     /** How a question the person asked stands: kept for the chat, and on

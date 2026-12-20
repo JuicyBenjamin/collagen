@@ -12,11 +12,11 @@ import type { Marks } from "../marks";
 export class ReviewBackend extends Context.Service<
   ReviewBackend,
   {
-    /** the review's why, ticket and links alone — from the room, no diff read */
+    /** the review's decisions, ticket and links alone — from the room, no diff read */
     readonly head: (ticketId: string) => Effect.Effect<ReviewPageHead | null>;
-    /** the review: its why, its diff laid out under it, where both came from */
+    /** the review: its decisions, its diff laid out under it, where both came from */
     readonly data: (ticketId: string) => Effect.Effect<ReviewPageData | null>;
-    /** the review's state as a token — its why's revision, the ticket, the
+    /** the review's state as a token — its decisions' revision, the ticket, the
      *  branch's commit in the clone — current first, then each time it
      *  moves; a reconnect starts again from the current one */
     readonly changes: (ticketId: string) => Stream.Stream<string>;

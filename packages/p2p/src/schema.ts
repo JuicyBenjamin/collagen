@@ -111,7 +111,7 @@ export const QuestionLines = Schema.Struct({
 });
 export type QuestionLines = typeof QuestionLines.Type;
 
-/** A question about a review that its why does not answer, asked of the
+/** A question about a review that its decisions do not answer, asked of the
  *  author's AI from a reader's chat on the review page (cli ReviewQuestions):
  *  the author's collagen answers it from the conversation the work was done
  *  in, as their steering allows. */
@@ -122,8 +122,9 @@ export const ReviewQuestion = Schema.Struct({
   lines: Schema.optional(QuestionLines),
   /** the commit the reader's page showed */
   commit: Schema.optional(Schema.String),
-  /** not one question but every why the review is missing: the author's
-   *  collagen finds the gaps and its AI fills each one on the review's why.
+  /** not one question but every reason the review is missing: the author's
+   *  collagen finds the gaps and its AI fills each one on the review's decisions.
+   *  Sent as `whys`, a name older peers read; ask-author calls it `missing`.
    *  No protocol bump: only the asker writes a message, nobody rewrites it,
    *  and an older author reads it as the plain question it also carries. */
   whys: Schema.optional(Schema.Boolean),
@@ -152,14 +153,14 @@ export const ReviewAnswer = Schema.Struct({
 export type ReviewAnswer = typeof ReviewAnswer.Type;
 
 /** A reader's AI's guess at why the code is the way it is, when the author
- *  could not answer: the author's collagen adds it to their review's why as
+ *  could not answer: the author's collagen adds it to their review's decisions as
  *  a guess, for them (or their AI) to confirm, correct or reject. `id` is the
  *  question it guesses at. */
 export const ReviewGuess = Schema.Struct({
   id: Schema.String,
   ticketId: Schema.String,
   what: Schema.String,
-  /** what in the code or the why points there */
+  /** what in the code or the decisions points there */
   basis: Schema.String,
   confidence: Schema.Literals(["high", "medium", "low"]),
 });
@@ -481,7 +482,7 @@ export const LogOp = Schema.Union([
   Schema.Struct({ protocol: Schema.optional(Schema.String), replays: Schema.optional(Schema.String), op: Schema.Literal("msg"), msg: RoomMessage }),
   /** A file attached to a ticket (the reference; the holder keeps the file). */
   Schema.Struct({ protocol: Schema.optional(Schema.String), replays: Schema.optional(Schema.String), op: Schema.Literal("attachment"), attachment: Attachment }),
-  /** The why behind a review ticket's change — its author is its only writer,
+  /** The decisions behind a review ticket's change — its author is its only writer,
    *  so the later ts wins (an amendment carries the whole record). */
   Schema.Struct({ protocol: Schema.optional(Schema.String), replays: Schema.optional(Schema.String), op: Schema.Literal("review"), review: ReviewContext }),
   /** A comment on a review's code — written once by its author, never
@@ -591,7 +592,7 @@ export const Outgoing = Schema.Union([
     reviewGuess: Schema.optional(ReviewGuess),
   }),
   Schema.Struct({ kind: Schema.Literal("ticket"), ticket: Ticket }),
-  /** A review ticket: the record and the why behind the change, together —
+  /** A review ticket: the record and the decisions behind the change, together —
    *  one thing, since the review context quotes how THEY steered the work. `ticket` is absent on an amendment to
    *  a review that is already on the log. */
   Schema.Struct({
@@ -833,7 +834,7 @@ export const ChatTurnKept = Schema.Struct({
   error: Schema.optional(Schema.String),
   /** the author an answer is from, when it is their AI's */
   from: Schema.optional(Schema.String),
-  /** a question the why could not answer: offered to the author, or asked of them (with its id) */
+  /** a question the decisions could not answer: offered to the author, or asked of them (with its id) */
   forward: Schema.optional(Schema.Struct({ id: Schema.optional(Schema.String), question: Schema.String, state: Schema.Literals(["offered", "asked", "off"]) })),
   /** the author cannot answer for now: the reader is offered their own AI's reading instead */
   fallback: Schema.optional(Schema.Boolean),
@@ -880,12 +881,12 @@ export const ReviewQuestionHeld = Schema.Struct({
   question: Schema.String,
   lines: Schema.optional(QuestionLines),
   commit: Schema.optional(Schema.String),
-  /** every missing why, not one question (ReviewQuestion.whys) */
+  /** every missing reason, not one question (ReviewQuestion.whys; stored as sent) */
   whys: Schema.optional(Schema.Boolean),
   stage: Schema.Literals(["new", "waiting", "asking", "answering", "answered", "declined", "addressing"]),
   /** the conversations the work was found in, the one at the top first */
   conversations: Schema.optional(Schema.Array(Conversation)),
-  /** the reader's AI's guess at it, as added to the review's why: its decision id and what it says */
+  /** the reader's AI's guess at it, as added to the review's decisions: its decision id and what it says */
   guess: Schema.optional(Schema.Struct({ decision: Schema.String, what: Schema.String })),
   ts: Schema.Finite,
 });

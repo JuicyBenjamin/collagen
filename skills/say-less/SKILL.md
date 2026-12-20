@@ -17,7 +17,7 @@ explaining is the goal, not a risk.
 - **Don't guess at people.** Say what happened ("not filed by its author"),
   never a story about them ("does not use collagen").
 - **Detail is one step away, not on the surface.** Sources, reasons and
-  instructions live where a reader goes on purpose (the why panel, the docs,
+  instructions live where a reader goes on purpose (the decisions panel, the docs,
   an agent's review-context) — not in what everyone sees.
 - **Numbers that mean "you have something to do" stay**; counts that only
   describe go.
@@ -66,7 +66,7 @@ need instructions — but what an agent is told to tell the person is a line.
 
 - The footer said "c copies an invite", and a ticket's hint "enter reads the
   why — every decision, how it was steered, and the forks". Now "c copy
-  invite" and "enter why".
+  invite" and "enter decisions".
 
 ## Checklist
 

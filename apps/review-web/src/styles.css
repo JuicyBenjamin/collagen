@@ -1,6 +1,6 @@
 /* The page's palette, from the daisyUI theme on show (themes.css); code
    colours come from TanStack Highlight's themes, injected in main.tsx. The
-   code is the loudest thing on the page; the why sits beside it, quieter.
+   code is the loudest thing on the page; the decisions sit beside it, quieter.
    A shade a theme has no variable for is mixed from the ones it has;
    collagen's own theme keeps its exact shades (--collagen-*). */
 :root {
@@ -95,8 +95,8 @@ header h1 { font-size: var(--text-2xl); line-height: 1.3; margin: 0 0 calc(var(-
 .summary { margin: calc(var(--spacing) * 2) 0 0; max-width: 72ch; font-size: var(--text-base); line-height: 1.5; color: var(--dim); }
 header h1.purpose { margin: calc(var(--spacing) * 2.5) 0 0; max-width: 40ch; font-size: var(--text-2xl); line-height: 1.35; font-weight: 600; }
 
-/* a decision: the code in the main column, the why beside it */
-section.decision { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 70); grid-template-areas: "title title" "main why"; column-gap: calc(var(--spacing) * 7); margin-top: calc(var(--spacing) * 12); align-items: start; }
+/* a decision: the code in the main column, the decisions beside it */
+section.decision { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 70); grid-template-areas: "title title" "main decisions"; column-gap: calc(var(--spacing) * 7); margin-top: calc(var(--spacing) * 12); align-items: start; }
 section.decision > h2, section.decision > .decision-head { grid-area: title; }
 .decision-head { margin-bottom: calc(var(--spacing) * 3.5); }
 .decision-head h2 { margin-bottom: calc(var(--spacing) * 1); }
@@ -105,38 +105,38 @@ section.decision > h2, section.decision > .decision-head { grid-area: title; }
 .guided-by code { font-size: var(--text-xs); color: var(--fg); background: var(--bg); border: var(--border) solid var(--line); border-radius: var(--radius-field); padding: 0 calc(var(--spacing) * 1.25); }
 .decision-what { margin: 0; max-width: 72ch; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
 section.decision > .decision-main { grid-area: main; min-width: 0; }
-section.decision > .why { grid-area: why; }
-/* narrow: the code keeps the width; the why folds under the title */
-/* the why folded (a unit read, or folded by hand): no column kept for it —
-   the code takes the width, as everything above it does, and the folded why
+section.decision > .decisions { grid-area: decisions; }
+/* narrow: the code keeps the width; the decisions fold under the title */
+/* the decisions folded (a unit read, or folded by hand): no column kept for it —
+   the code takes the width, as everything above it does, and the folded decisions
    is a line under the title */
-section.decision:has(> details.why:not([open])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "why" "main"; }
-section.decision > details.why:not([open]) { position: static; margin-bottom: calc(var(--spacing) * 3.5); }
-section.decision > details.why:not([open]) summary { margin-bottom: 0; }
+section.decision:has(> details.decisions:not([open])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "decisions" "main"; }
+section.decision > details.decisions:not([open]) { position: static; margin-bottom: calc(var(--spacing) * 3.5); }
+section.decision > details.decisions:not([open]) summary { margin-bottom: 0; }
 @media (max-width: 82.5rem) {
-  section.decision { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "why" "main"; }
-  section.decision > .why { margin-bottom: calc(var(--spacing) * 3.5); }
+  section.decision { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "decisions" "main"; }
+  section.decision > .decisions { margin-bottom: calc(var(--spacing) * 3.5); }
 }
 section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(--spacing) * 3.5); max-width: 72ch; }
 .lead { color: var(--dim); margin-bottom: calc(var(--spacing) * 1); }
 .empty { color: var(--dim); font-style: italic; }
-/* where a decision's code would be, with none to read: why, never a blank */
+/* where a decision's code would be, with none to read: the reason, never a blank */
 .no-code { margin-bottom: calc(var(--spacing) * 4); padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3.5); border: var(--border) dashed var(--line); border-radius: var(--radius-box); font-size: var(--text-sm); }
 .no-code p { margin: 0; }
-.no-code-why { color: var(--warn); }
+.no-code-reason { color: var(--warn); }
 .no-code .empty { margin-top: calc(var(--spacing) * 1); font: var(--text-xs) ui-monospace, SFMono-Regular, Menlo, monospace; }
 
-.why { position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 6) - var(--float-room)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: var(--text-sm); line-height: 1.55; color: var(--dim); border-left: calc(var(--border) * 2) solid var(--line); padding-left: calc(var(--spacing) * 4); min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 82.5rem) { .why { position: static; max-height: none; overflow-y: visible; } .why:not([open]) summary { margin-bottom: 0; } }
-.why summary::before { content: "▸ "; }
-.why[open] summary::before { content: "▾ "; }
-.why summary { cursor: pointer; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); list-style: none; margin-bottom: calc(var(--spacing) * 2.5); }
-.why summary::-webkit-details-marker { display: none; }
-.why-part, .fork { margin-bottom: calc(var(--spacing) * 4); }
+.decisions { position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 6) - var(--float-room)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; font-size: var(--text-sm); line-height: 1.55; color: var(--dim); border-left: calc(var(--border) * 2) solid var(--line); padding-left: calc(var(--spacing) * 4); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 82.5rem) { .decisions { position: static; max-height: none; overflow-y: visible; } .decisions:not([open]) summary { margin-bottom: 0; } }
+.decisions summary::before { content: "▸ "; }
+.decisions[open] summary::before { content: "▾ "; }
+.decisions summary { cursor: pointer; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); list-style: none; margin-bottom: calc(var(--spacing) * 2.5); }
+.decisions summary::-webkit-details-marker { display: none; }
+.decisions-part, .fork { margin-bottom: calc(var(--spacing) * 4); }
 .who { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); margin-bottom: calc(var(--spacing) * 0.5); }
 .quote { font-style: italic; }
 .fork strong { color: var(--fg); font-weight: 600; }
-.fork-why { margin-top: calc(var(--spacing) * 0.5); }
+.fork-reason { margin-top: calc(var(--spacing) * 0.5); }
 .stale { font-size: var(--text-xs); color: var(--warn); }
 
 /* the code */
@@ -150,13 +150,13 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .hunk-group { margin-bottom: calc(var(--spacing) * 4); border: var(--border) solid var(--line); border-radius: var(--radius-box); background: var(--panel); overflow: clip; overflow-clip-margin: var(--border); }
 .hunk { display: contents; }
 /* the file's header — its name, Whole file, Viewed — stays at the top of the
-   window while its hunk is read, as the why beside it does, and keeps its
+   window while its hunk is read, as the decisions beside it does, and keeps its
    rounded top there. It is a square of the page's own colour laid over the
    card's top edge, the rounded panel drawn inside it: at rest its corners
    are the page around the card, stuck they hide what scrolls beneath. */
 /* sticky, and over the peeks and threads that scroll under it, which are sticky too */
 .hunk .file { position: sticky; top: calc(var(--spacing) * 6); z-index: 1; margin: calc(var(--border) * -1) calc(var(--border) * -1) 0; background: var(--bg); }
-/* stuck, the header sits a little below the window's top, level with the why's
+/* stuck, the header sits a little below the window's top, level with the decisions'
    rail; the band above it is the page's own colour, so nothing shows through */
 .hunk .file.stuck { box-shadow: 0 calc(var(--spacing) * -6.25) 0 var(--bg); }
 .hunk .file::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; margin: calc(var(--spacing) * -2.25) calc(var(--spacing) * -3.25); background: var(--panel); border: var(--border) solid var(--line); border-radius: var(--radius-box) var(--radius-box) 0 0; }
@@ -186,14 +186,14 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .hunk .file.continued .head { color: var(--faint); }
 
 .hunk-note { margin: 0; padding: calc(var(--spacing) * 1) calc(var(--spacing) * 3); font-size: var(--text-xs); color: var(--warn); border-bottom: var(--border) solid var(--line); }
-/* the why beside a unit: one block per decision that shaped it */
-.why-decision { margin-bottom: calc(var(--spacing) * 4.5); padding-bottom: calc(var(--spacing) * 3.5); border-bottom: var(--border) dashed var(--line); }
-.why-decision:last-of-type { border-bottom: 0; }
-.why-title { margin: 0; color: var(--fg); font-weight: 600; font-size: var(--text-sm); }
-.why-what { margin: calc(var(--spacing) * 0.5) 0 calc(var(--spacing) * 1.5); }
+/* the decisions beside a unit: one block per decision that shaped it */
+.decisions-item { margin-bottom: calc(var(--spacing) * 4.5); padding-bottom: calc(var(--spacing) * 3.5); border-bottom: var(--border) dashed var(--line); }
+.decisions-item:last-of-type { border-bottom: 0; }
+.decisions-title { margin: 0; color: var(--fg); font-weight: 600; font-size: var(--text-sm); }
+.decisions-what { margin: calc(var(--spacing) * 0.5) 0 calc(var(--spacing) * 1.5); }
 .also-in { margin: calc(var(--spacing) * 1.5) 0 0; font-size: var(--text-xs); }
-.unit-why { margin: calc(var(--spacing) * 2) 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 1.5); }
-.unit-why .who { margin: 0 calc(var(--spacing) * 1) 0 0; }
+.unit-decisions { margin: calc(var(--spacing) * 2) 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 1.5); }
+.unit-decisions .who { margin: 0 calc(var(--spacing) * 1) 0 0; }
 .chip { font: var(--text-sm) -apple-system, sans-serif; color: var(--fg); background: var(--panel); border: var(--border) solid var(--line); border-radius: calc(infinity * 1px); padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 2.5); cursor: pointer; }
 .chip::after { content: " ▸"; color: var(--faint); }
 .chip:hover { border-color: var(--accent); color: var(--accent); }
@@ -212,8 +212,8 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .verdict-mark { margin: 0 0 calc(var(--spacing) * 1); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: var(--dim); }
 .verdict-mark.confirmed { color: var(--sign-add); }
 .verdict-mark.wrong { color: var(--sign-del); }
-.why-title.wrong, .why-what.wrong { text-decoration: line-through; text-decoration-color: var(--sign-del); color: var(--dim); }
-.why-part.guessed p:last-child { color: var(--faint); }
+.decisions-title.wrong, .decisions-what.wrong { text-decoration: line-through; text-decoration-color: var(--sign-del); color: var(--dim); }
+.decisions-part.guessed p:last-child { color: var(--faint); }
 .chip.wrong { text-decoration: line-through; color: var(--dim); }
 .fork.wrong { opacity: 0.7; }
 .unit-size { margin: calc(var(--spacing) * 1.5) 0 0; font-size: var(--text-xs); color: var(--faint); }
@@ -223,7 +223,7 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .uses-rest { margin-bottom: calc(var(--spacing) * 4); }
 .uses-rest > summary { margin-bottom: calc(var(--spacing) * 3); font-size: var(--text-sm); color: var(--dim); cursor: pointer; user-select: none; }
 .differs { margin: 0 0 calc(var(--spacing) * 1.5); font-size: var(--text-xs); font-weight: 600; color: var(--warn); }
-.why-decision.flash { animation: flash 1.2s ease-out; }
+.decisions-item.flash { animation: flash 1.2s ease-out; }
 @keyframes flash { from { background: var(--panel); box-shadow: calc(var(--spacing) * -4.5) 0 0 var(--accent); } to { background: transparent; box-shadow: none; } }
 section.unexplained .decision-what { color: var(--warn); }
 :where(.wrap) > nav .nav-unexplained .nav-what { color: var(--warn); }
@@ -514,51 +514,51 @@ a.stack-step:hover { color: var(--accent); text-decoration: underline; }
 
 /* the progress, kept in view once the header's has scrolled away — at the
    right edge of the page's content, beside the reasons, not lost in a big
-   window's corner; the why beside the code stops above it (--float-room) */
+   window's corner; the decisions beside the code stop above it (--float-room) */
 /* the corner's parts, the chat and the assistant: a z-index, over the sticky file headers, which have one */
 .corner { position: fixed; right: max(calc(var(--spacing) * 4.5), calc((100% - calc(var(--spacing) * 410)) / 2 + calc(var(--spacing) * 6))); bottom: calc(var(--spacing) * 4.5); z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--spacing) * 2.5); }
 
 
-/* a unit: its head (and the why's toggle, top right, where the why opens),
-   then its code with the why's panel beside it — or, on a narrow window,
+/* a unit: its head (and the decisions' toggle, top right, where the decisions open),
+   then its code with the decisions' panel beside it — or, on a narrow window,
    unfolding under the head. The panel's size is Motion's to animate
-   (whyPanel.ts); folded it is nothing and takes no space. */
+   (decisionsPanel.ts); folded it is nothing and takes no space. */
 section.decision.unit { display: block; }
 .unit-head { display: flex; align-items: flex-start; gap: calc(var(--spacing) * 5); }
 .unit-head > .decision-head { flex: 1; min-width: 0; }
-.why-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 1.75); font: var(--text-xs) -apple-system, sans-serif; color: var(--dim); background: var(--panel); border: var(--border) solid var(--line); border-radius: var(--radius-field); padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2); cursor: pointer; }
-.why-toggle:hover, .why-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
-.why-toggle.on { color: var(--fg); }
+.decisions-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: calc(var(--spacing) * 1.75); font: var(--text-xs) -apple-system, sans-serif; color: var(--dim); background: var(--panel); border: var(--border) solid var(--line); border-radius: var(--radius-field); padding: calc(var(--spacing) * 1.25) calc(var(--spacing) * 2); cursor: pointer; }
+.decisions-toggle:hover, .decisions-toggle:focus-visible { color: var(--accent); border-color: var(--accent); }
+.decisions-toggle.on { color: var(--fg); }
 /* beside the code: a square as high as a file's header bar (35px), its corners too, so it reads
    as a tab of the header row — level with it, open or folded */
 .rail-toggle { width: calc(var(--spacing) * 8.75); height: calc(var(--spacing) * 8.75); padding: 0; border-radius: var(--radius-box); }
 .unit-body { display: flex; align-items: flex-start; }
 .unit-body > .decision-main { flex: 1; min-width: 0; }
-/* the rail beside the code: the toggle, then the why — sticking together */
-/* as tall as the window at most — a long why scrolls inside the rail, on its own,
+/* the rail beside the code: the toggle, then the decisions — sticking together */
+/* as tall as the window at most — a long decisions column scrolls inside the rail, on its own,
    while the code stays put; the rail still sticks beside the unit it explains */
-.why-rail { flex: none; position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 6) - var(--float-room)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--spacing) * 2.5); margin-left: calc(var(--spacing) * 4); }
-.why-panel { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; width: 0; height: 0; }
-.why-panel > .why { position: static; max-height: none; overflow-y: visible; width: calc(var(--spacing) * 70); box-sizing: border-box; }
-/* a why that scrolls softens the ends with more beyond them, as the top of the
-   page does: a blurred fade that sticks to the edge (data-above/-below, whyPanel) */
-/* drawn only where there is more: unmarked, they would add their height to a short why */
-.why-panel::before, .why-panel::after { content: ""; position: sticky; display: none; height: calc(var(--spacing) * 14); pointer-events: none; backdrop-filter: blur(calc(var(--spacing) * 0.5)); }
+.decisions-rail { flex: none; position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 6) - var(--float-room)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--spacing) * 2.5); margin-left: calc(var(--spacing) * 4); }
+.decisions-panel { min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; width: 0; height: 0; }
+.decisions-panel > .decisions { position: static; max-height: none; overflow-y: visible; width: calc(var(--spacing) * 70); box-sizing: border-box; }
+/* a decisions column that scrolls softens the ends with more beyond them, as the top of the
+   page does: a blurred fade that sticks to the edge (data-above/-below, decisionsPanel) */
+/* drawn only where there is more: unmarked, they would add their height to a short column */
+.decisions-panel::before, .decisions-panel::after { content: ""; position: sticky; display: none; height: calc(var(--spacing) * 14); pointer-events: none; backdrop-filter: blur(calc(var(--spacing) * 0.5)); }
 /* tall and gentle: the blur thins out over the whole height, so the text eases away rather than smearing */
-.why-panel::before { top: 0; margin-bottom: calc(var(--spacing) * -14); background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 0%, transparent)); mask-image: linear-gradient(black 15%, transparent); -webkit-mask-image: linear-gradient(black 15%, transparent); }
-.why-panel::after { bottom: 0; margin-top: calc(var(--spacing) * -14); background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg)); mask-image: linear-gradient(transparent, black 85%); -webkit-mask-image: linear-gradient(transparent, black 85%); }
-.why-panel[data-above]::before, .why-panel[data-below]::after { display: block; animation: fade-edge 0.2s; }
+.decisions-panel::before { top: 0; margin-bottom: calc(var(--spacing) * -14); background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 0%, transparent)); mask-image: linear-gradient(black 15%, transparent); -webkit-mask-image: linear-gradient(black 15%, transparent); }
+.decisions-panel::after { bottom: 0; margin-top: calc(var(--spacing) * -14); background: linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg)); mask-image: linear-gradient(transparent, black 85%); -webkit-mask-image: linear-gradient(transparent, black 85%); }
+.decisions-panel[data-above]::before, .decisions-panel[data-below]::after { display: block; animation: fade-edge 0.2s; }
 /* opening or closing, no fades: the reasons overflow the moving panel only for the moment it moves */
-.why-panel[data-moving]::before, .why-panel[data-moving]::after { display: none; }
+.decisions-panel[data-moving]::before, .decisions-panel[data-moving]::after { display: none; }
 @keyframes fade-edge { from { opacity: 0; } }
 .head-toggle { display: none; margin-top: calc(var(--spacing) * 0.75); padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5); }
 @media (max-width: 82.5rem) {
   .unit-body { flex-direction: column; align-items: stretch; }
-  .why-rail { order: -1; position: static; max-height: none; margin-left: 0; align-items: stretch; }
+  .decisions-rail { order: -1; position: static; max-height: none; margin-left: 0; align-items: stretch; }
   .rail-toggle { display: none; }
   .head-toggle { display: inline-flex; }
-  .why-panel { overflow: hidden; width: auto; height: 0; }
-  .why-panel > .why { width: auto; }
+  .decisions-panel { overflow: hidden; width: auto; height: 0; }
+  .decisions-panel > .decisions { width: auto; }
 }
 
 /* what was said on GitHub apart from the lines: reviews, the conversation */
@@ -597,8 +597,8 @@ section.decision.unit { display: block; }
 /* unchanged blocks left out between two changes */
 .md-gap { margin: calc(var(--spacing) * 2.5) 0 calc(var(--spacing) * 2.5) calc(var(--spacing) * -3); border-top: var(--border) dashed var(--line); }
 .md-reading { margin: 0; padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 5); color: var(--faint); font-size: var(--text-sm); }
-/* the why's own words: as quiet as the rest of the why */
-.why-part .md, .fork-why .md { color: inherit; }
+/* the decisions' own words: as quiet as the rest of the column */
+.decisions-part .md, .fork-reason .md { color: inherit; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p, .md ul, .md ol, .md blockquote, .md pre, .md .md-table { margin: 0 0 calc(var(--spacing) * 2); }
@@ -662,7 +662,7 @@ section.decision.unit { display: block; }
 .merges-more { color: var(--dim); margin: 0 0 0 calc(var(--spacing) * 6); }
 .merge { scroll-margin-top: calc(var(--spacing) * 6); }
 .merge.target > .merge-title a { color: var(--accent); }
-/* what a merge grew from: a ticket a line, its kind's mark first, its why
+/* what a merge grew from: a ticket a line, its kind's mark first, its decisions
    folded under it — the line on the left joins them */
 .lineage { list-style: none; margin: calc(var(--spacing) * 2.5) 0 0 calc(var(--spacing) * 1.5); padding: 0 0 0 calc(var(--spacing) * 2); border-left: calc(var(--border) * 2) solid var(--line); display: grid; gap: calc(var(--spacing) * 0.5); }
 .lineage-row { display: flex; align-items: center; gap: calc(var(--spacing) * 2.5); padding: calc(var(--spacing) * 0.75) calc(var(--spacing) * 2.5); font-size: var(--text-sm); }
@@ -681,7 +681,7 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .lineage-item.review .lineage-name { font-weight: 600; }
 .lineage-item.closed:not(.review) .lineage-name { color: var(--dim); }
 .lineage-by { color: var(--dim); font-size: var(--text-sm); white-space: nowrap; }
-.lineage-item.review .lineage-why { color: var(--kind-review); }
+.lineage-item.review .lineage-count { color: var(--kind-review); }
 .lineage-decisions { display: grid; gap: calc(var(--spacing) * 3); padding: calc(var(--spacing) * 1) calc(var(--spacing) * 2.5) calc(var(--spacing) * 2.5) calc(var(--spacing) * 8.75); }
 .lineage-decision p { margin: 0; overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--dim); }
 .lineage-decision .lineage-decision-title { color: var(--fg); font-weight: 600; margin-bottom: calc(var(--spacing) * 0.5); }
@@ -727,7 +727,7 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 /* a box a part sits in (the host's section): the fainter shade */
 .host-activity.sk { background: var(--sk-block); }
 .sk .hunk .file, .sk tr td { background: none; }
-/* the why column of a unit's placeholder stands open beside the code, as a
+/* the decisions column of a unit's placeholder stands open beside the code, as a
    wide window shows it (folded under the title on a narrow one) */
 .sk-icon { display: inline-block; width: calc(var(--spacing) * 3.75); height: calc(var(--spacing) * 3); }
 .sk a { pointer-events: none; }
@@ -825,8 +825,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .tests-file { margin-top: calc(var(--spacing) * 12); }
 .tests-file-name { margin: 0 0 calc(var(--spacing) * 2.5); font-size: var(--text-sm); font-weight: 400; }
 .tests-file-name code { color: var(--dim); }
-.tests-why { margin: 0 0 calc(var(--spacing) * 3.5); padding-left: calc(var(--spacing) * 3.5); border-left: calc(var(--border) * 2) solid var(--line); font-size: var(--text-sm); color: var(--dim); }
-.tests-why p { margin: 0 0 calc(var(--spacing) * 1); }
+.tests-decisions { margin: 0 0 calc(var(--spacing) * 3.5); padding-left: calc(var(--spacing) * 3.5); border-left: calc(var(--border) * 2) solid var(--line); font-size: var(--text-sm); color: var(--dim); }
+.tests-decisions p { margin: 0 0 calc(var(--spacing) * 1); }
 .tests-group { margin-bottom: calc(var(--spacing) * 3.5); }
 .tests-describe { margin: 0 0 calc(var(--spacing) * 1.5); font-size: var(--text-sm); color: var(--dim); }
 .tests-list { list-style: none; margin: 0; padding: 0; border: var(--border) solid var(--line); border-radius: var(--radius-box); background: var(--panel); }
@@ -943,11 +943,11 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .inv-ranking { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: calc(var(--spacing) * 5) calc(var(--spacing) * 16) max-content minmax(0, 1fr); column-gap: calc(var(--spacing) * 3); row-gap: calc(var(--spacing) * 2); align-items: start; }
 .inv-ranking li { display: contents; }
 .inv-number { color: var(--faint); font-variant-numeric: tabular-nums; }
-.inv-why { color: var(--dim); }
+.inv-reason { color: var(--dim); }
 .inv-choices { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--spacing) * 2); }
 .inv-choices li { display: grid; grid-template-columns: calc(var(--spacing) * 16) minmax(0, 1fr); column-gap: calc(var(--spacing) * 3); align-items: start; }
 .inv-choices li > span:last-child { display: flex; flex-direction: column; }
-.inv-choices .inv-why { font-size: var(--text-sm); }
+.inv-choices .inv-reason { font-size: var(--text-sm); }
 .inv-follow { margin-left: calc(var(--spacing) * 6); display: flex; flex-direction: column; gap: calc(var(--spacing) * 2.5); }
 .inv-follow-if { font-size: var(--text-sm); color: var(--dim); }
 .inv-follow h4 { margin: calc(var(--spacing) * -2) 0 0; font-size: var(--text-sm); font-weight: 600; display: flex; align-items: center; gap: calc(var(--spacing) * 2.5); }

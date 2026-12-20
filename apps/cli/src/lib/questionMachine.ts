@@ -60,7 +60,7 @@ const STATES: ReadonlyArray<{ readonly id: QuestionState; readonly name: string;
   { id: "waiting", name: "Waiting", shows: "the asker reads why it waits, and may have their AI assume the reason instead" },
   { id: "asking", name: "Asking", shows: "the author's agent asks them whether their AI may answer" },
   { id: "answering", name: "Answering", shows: "a job reads a copy of the conversation the work was done in" },
-  { id: "answered", name: "Answered", shows: "the answer is in the asker's chat and on the review's why" },
+  { id: "answered", name: "Answered", shows: "the answer is in the asker's chat and on the review's decisions" },
   { id: "declined", name: "Declined", shows: "the asker reads that the author declined, and may have their AI assume the reason" },
   { id: "addressing", name: "Being fixed", shows: "the conversation that built the work fixes what the answer found wrong" },
 ];
@@ -68,7 +68,7 @@ const STATES: ReadonlyArray<{ readonly id: QuestionState; readonly name: string;
 /** The table as a review's machine: its states, every move, and one walk-through. */
 export const questionMachine = (): ReviewMachine => ({
   title: "A question about a review",
-  summary: "A question the review's why does not answer, as the author's collagen holds it: one state at a time, and only these moves; anything else is refused.",
+  summary: "A question the review's decisions do not answer, as the author's collagen holds it: one state at a time, and only these moves; anything else is refused.",
   sources: [
     { id: "asker", name: "The asker", gives: "the question, from their chat on the review page (ask-author)" },
     { id: "steering", name: "The author's steering", gives: "whether their AI answers on its own, asks them, or waits" },
@@ -82,7 +82,7 @@ export const questionMachine = (): ReviewMachine => ({
     play: [
       { from: "steering", moves: [{ actor: "question", to: "asking" }], says: "A colleague's question arrives; the author's steering is ask first, so their agent asks them." },
       { from: "author", moves: [{ actor: "question", to: "answering" }], says: "They say yes: a job reads the conversation the work was done in." },
-      { from: "job", moves: [{ actor: "question", to: "addressing" }], says: "The answer goes to the asker and onto the why; it found a flaw, and their work steering hands it to the conversation that built the work." },
+      { from: "job", moves: [{ actor: "question", to: "addressing" }], says: "The answer goes to the asker and onto the decisions; it found a flaw, and their work steering hands it to the conversation that built the work." },
     ],
   },
 });

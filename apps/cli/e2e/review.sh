@@ -1,11 +1,11 @@
 #!/bin/bash
-# Review tickets: the why travels with the code. alice's agent asks bob for a
+# Review tickets: the decisions travel with the code. alice's agent asks bob for a
 # review and brings what a diff cannot show — the branch and the github link
 # (read from the project's own git), a summary, the decisions with how alice
 # steered each one, and the forks in the road with the file:line each produced.
-# bob's side sees a review ticket and pulls the why on demand, whole or one
-# part at a time. A review with no why is refused before anything leaves, and
-# only the author writes their own why. No CLI runs.
+# bob's side sees a review ticket and pulls the decisions on demand, whole or one
+# part at a time. A review with no decisions are refused before anything leaves, and
+# only the author writes their own decisions. No CLI runs.
 source "$(dirname "$0")/lib.sh"
 kill_all; fresh_logs; prep_profiles; testnet
 
@@ -23,11 +23,11 @@ python3 -c 'import json,sys; json.dump({"preferredAi":"mock:codex","rooms":{"st-
 start alice; start bob; start carol --room st-test3
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; wait_for_peer $A "$SA" carol; SB=$(mcp $B); SC=$(mcp $C); admitted bob; admitted carol
 
-echo "## a review with no why is refused before anything leaves"
-NOWHY='{"title":"The opening animation","peers":["bob"],"project":"sandbox","summary":"the opening animation","decisions":[],"forks":[]}'
-expect "no decisions: refused, and told to mine the conversation" "$(call $A "$SA" ask-review "$NOWHY")" "failed: pass the decisions behind the change"
-BADWHY='{"title":"X","peers":["bob"],"project":"sandbox","summary":"x","decisions":[{"title":"Pure frame functions","what":"pure frame functions"}],"forks":[]}'
-expect "a decision with no why at all: refused, naming which" "$(call $A "$SA" ask-review "$BADWHY")" "decision 1 .{1,3}pure frame functions.{1,3} has no why"
+echo "## a review with no decisions are refused before anything leaves"
+NODECISIONS='{"title":"The opening animation","peers":["bob"],"project":"sandbox","summary":"the opening animation","decisions":[],"forks":[]}'
+expect "no decisions: refused, and told to mine the conversation" "$(call $A "$SA" ask-review "$NODECISIONS")" "failed: pass the decisions behind the change"
+NOREASON='{"title":"X","peers":["bob"],"project":"sandbox","summary":"x","decisions":[{"title":"Pure frame functions","what":"pure frame functions"}],"forks":[]}'
+expect "a decision with no reason at all: refused, naming which" "$(call $A "$SA" ask-review "$NOREASON")" "decision 1 .{1,3}pure frame functions.{1,3} has no reason"
 NOPROJ='{"title":"X","peers":["bob"],"project":"nope","summary":"x","decisions":[{"title":"A","what":"a","userWhy":"b"}],"forks":[]}'
 expect "a project alice does not share: refused with what she does share" "$(call $A "$SA" ask-review "$NOPROJ")" "not a project your user shares in this room .{0,10}theirs: sandbox"
 NOPEER='{"title":"X","peers":["kristian"],"project":"sandbox","summary":"x","decisions":[{"title":"A","what":"a","userWhy":"b"}],"forks":[]}'
@@ -53,37 +53,37 @@ expect "…and it says what to report: that the ticket was filed, nothing else" 
 TICKET=$(echo "$ASKED" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 
 echo "## bob's side: a review ticket whose headline says where the code is"
-# a row says its title, and under it the review's summary once the why lands (the branch's goal until then)
+# a row says its title, and under it the review's summary once the decisions lands (the branch's goal until then)
 wait_until "bob sees it by its title" "The opening animation: the logo starts" goals $B "$SB"
-# the ticket and its why are two log ops; the headline needs the second
-wait_until "…and the why has landed beside it" "2 decisions" rows $B "$SB" "$TICKET"
+# the ticket and its decisions are two log ops; the headline needs the second
+wait_until "…and the decisions have landed beside it" "2 decisions" rows $B "$SB" "$TICKET"
 TICKETS=$(rows $B "$SB" "$TICKET")
 expect "the ticket knows it is a review" "$TICKETS" "kind: review"
 expect "…the branch off main and the link, read from alice's repo — she passed neither" "$TICKETS" "feat/opening-animation .{1,6} main.{1,20}github.com/JuicyBenjamin/collagen/tree/feat/opening-animation"
-expect "…and the listing carries the headline, not the why itself" "$TICKETS" "2 decisions .{1,6} 1 fork"
-expect "…bob's step says to read the why only when his person asks" "$TICKETS" "review-context .{1,3}ticketId.{1,3} when your person asks"
+expect "…and the listing carries the headline, not the decisions themselves" "$TICKETS" "2 decisions .{1,6} 1 fork"
+expect "…bob's step says to read the decisions only when his person asks" "$TICKETS" "review-context .{1,3}ticketId.{1,3} when your person asks"
 expect "…and what alice wants looked at" "$TICKETS" "the timing constants"
 
-echo "## the why, on demand"
-WHY=$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\"}")
-expect "the decision's headline" "$WHY" "A logo worth a look"
-expect "what alice asked for, in her words" "$WHY" "she said make it look cool"
-expect "what her agent reasoned" "$WHY" "testable without a terminal"
-expect "where the decision landed" "$WHY" "src/lib/logoFrame.ts:60"
-expect "what guided it: a skill and an agent file" "$WHY" "skill: frontend-design, CLAUDE.md"
-expect "the fork: the road taken, the road not taken, and why" "$WHY" "setInterval at 30 fps.*Timeline animator.*no new dependency"
-expect "…with the file:line the choice produced" "$WHY" "src/components/Logo/Logo.tsx:87"
+echo "## the decisions, on demand"
+DECISIONS=$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\"}")
+expect "the decision's headline" "$DECISIONS" "A logo worth a look"
+expect "what alice asked for, in her words" "$DECISIONS" "she said make it look cool"
+expect "what her agent reasoned" "$DECISIONS" "testable without a terminal"
+expect "where the decision landed" "$DECISIONS" "src/lib/logoFrame.ts:60"
+expect "what guided it: a skill and an agent file" "$DECISIONS" "skill: frontend-design, CLAUDE.md"
+expect "the fork: the road taken, the road not taken, and why" "$DECISIONS" "setInterval at 30 fps.*Timeline animator.*no new dependency"
+expect "…with the file:line the choice produced" "$DECISIONS" "src/components/Logo/Logo.tsx:87"
 
 ABOUT=$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\",\"about\":\"opening.ts\"}")
 expect "one part at a time: only the decision about that file" "$ABOUT" "collagen first in the middle"
 expect "…and not the others" "$(echo "$ABOUT" | grep -c 'make it look cool')" "^0$"
 expect "…it says how much of the review that was" "$ABOUT" "1 of 2 decisions, 0 of 1 forks"
-expect "asking about something the why never mentions says so" "$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\",\"about\":\"the database\"}")" "nothing in the why mentions .{1,3}the database"
+expect "asking about something the decisions never mentions says so" "$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\",\"about\":\"the database\"}")" "no decision mentions .{1,3}the database"
 
 echo "## the page opens when a reader starts on the review — once, and only if they want it"
 opened() { cat "$OUT/$1.opened" 2>/dev/null | grep -c "/ticket/${TICKET:0:8}" ; }
-expect "bob starting on the review opened its page in his browser" "$WHY" "review page opened: http://127.0.0.1:[0-9]+/room/[0-9a-f]{8}/ticket/${TICKET:0:8}"
-expect "…once: reading the why again does not hand it to him again" "$(opened bob)" "^1$"
+expect "bob starting on the review opened its page in his browser" "$DECISIONS" "review page opened: http://127.0.0.1:[0-9]+/room/[0-9a-f]{8}/ticket/${TICKET:0:8}"
+expect "…once: reading the decisions again does not hand it to him again" "$(opened bob)" "^1$"
 expect "alice's own reads of her review open nothing" "$(call $A "$SA" review-context "{\"ticketId\":\"$TICKET\"}" | grep -c 'review page opened')" "^0$"
 expect "the switches, listed: on unless switched off" "$(call $B "$SB" set-settings '{}')" "openReviewPage: on \(default\)"
 expect "open-review opens it when asked, whatever the switch" "$(call $B "$SB" open-review "{\"ticketId\":\"$TICKET\"}")" "review page opened"
@@ -92,16 +92,16 @@ expect "carol's agent switches it off for her" "$(call $C "$SC" set-settings '{"
 expect "…so her starting on the review opens nothing" "$(call $C "$SC" review-context "{\"ticketId\":\"$TICKET\"}" | grep -c 'review page opened')" "^0$"
 expect "…and nothing was handed to a browser" "$(opened carol)" "^0$"
 
-echo "## a plain ticket has no why to read"
+echo "## a plain ticket has no decisions to read"
 OTHER=$(call $A "$SA" create-ticket '{"title":"why does the render flicker","goal":"why does the render flicker","project":"sandbox","steps":[{"id":"s1","owner":"bob","intent":"investigate","description":"look at the frame"}]}')
 OID=$(echo "$OTHER" | grep -oE 'id: [0-9a-f-]{36}' | head -1 | cut -d' ' -f2)
 wait_until "bob sees the plain ticket too" "flicker" goals $B "$SB"
-expect "review-context says a task carries no why" "$(call $B "$SB" review-context "{\"ticketId\":\"$OID\"}")" "is a task, not a review, plan or proposal"
+expect "review-context says a task carries no decisions" "$(call $B "$SB" review-context "{\"ticketId\":\"$OID\"}")" "is a task, not a review, plan or proposal"
 expect "open-review on a task: refused, only a review has a page" "$(call $B "$SB" open-review "{\"ticketId\":\"$OID\"}")" "is a task, not a review"
 
-echo "## the why grows as the work does — and only its author writes it"
+echo "## the decisions grows as the work does — and only its author writes it"
 AMEND_BOB="{\"ticketId\":\"$TICKET\",\"decisions\":[{\"title\":\"Bob's own idea\",\"what\":\"bob's own idea\",\"agentWhy\":\"mine\"}]}"
-expect "bob cannot write alice's why (his reading goes to her as a message)" "$(call $B "$SB" ask-review "$AMEND_BOB")" "is alice's to write"
+expect "bob cannot write alice's decisions (his reading goes to her as a message)" "$(call $B "$SB" ask-review "$AMEND_BOB")" "alice's to write"
 AMEND="{\"ticketId\":\"$TICKET\",\"link\":\"https://github.com/JuicyBenjamin/collagen/pull/23\",\"decisions\":[{\"title\":\"The sheen sweeps until\",\"what\":\"the sheen sweeps until the app is up\",\"userWhy\":\"she asked for the wait to look intentional, not stuck\",\"where\":[\"src/lib/logoFrame.ts:74\"]}]}"
 AMENDED=$(call $A "$SA" ask-review "$AMEND")
 expect "alice adds a third decision" "$AMENDED" "review ticket updated .*3 decision\(s\)"
@@ -114,7 +114,7 @@ expect "a correction by id replaces the decision, it does not pile up" "$(call $
 wait_until "bob reads the corrected words" "fine if it takes longer for animation" call $B "$SB" review-context "{\"ticketId\":\"$TICKET\"}"
 expect "an amendment with nothing in it is refused" "$(call $A "$SA" ask-review "{\"ticketId\":\"$TICKET\"}")" "nothing to amend"
 
-echo "## 0 reviewers: the ticket sits in the room with the why on it"
+echo "## 0 reviewers: the ticket sits in the room with the decisions on it"
 OPEN_D='{"title":"The sheen is a","what":"the sheen is a gaussian band, not a gradient sweep","userWhy":"he asked for it to look cool","where":["src/lib/logoFrame.ts:74"]}'
 OPEN_ASK="{\"title\":\"review the sheen\",\"project\":\"sandbox\",\"goal\":\"review the sheen\",\"summary\":\"the sheen that sweeps while the app boots\",\"decisions\":[$OPEN_D],\"forks\":[]}"
 OPENED=$(call $A "$SA" ask-review "$OPEN_ASK")
@@ -125,7 +125,7 @@ wait_until "bob sees it in the room" "review the sheen" goals $B "$SB"
 OPEN_ROWS=$(rows $B "$SB" "$OPEN_TICKET")
 expect "there is no review step yet: a step exists when a person has something on it" "$OPEN_ROWS" "steps\[1\]"
 expect "…only the author's own step, which is how the ticket finishes" "$OPEN_ROWS" "address,alice,address,(pending|suspended)"
-expect "bob's agent can read the why of a review nobody addressed to him" "$(call $B "$SB" review-context "{\"ticketId\":\"$OPEN_TICKET\"}")" "gaussian band"
+expect "bob's agent can read the decisions of a review nobody addressed to him" "$(call $B "$SB" review-context "{\"ticketId\":\"$OPEN_TICKET\"}")" "gaussian band"
 # bob runs a mock: anything DELIVERED to him is settled at once. Nothing is.
 sleep 2
 expect "nothing was pushed to bob" "$(grep -c "ticket ${OPEN_TICKET:0:8}.*actionable" "$OUT/bob.log")" "^0$"
@@ -198,17 +198,17 @@ expect "…and nobody is told bob failed" "$(grep -c 'bob failed' "$OUT/carol.lo
 
 echo "## the ticket keeps up with the code: a revision reaches its readers"
 REV="{\"ticketId\":\"$MANY_TICKET\",\"branch\":\"feat/evict-v2\",\"link\":\"https://github.com/JuicyBenjamin/collagen/pull/24\",\"decisions\":[{\"title\":\"The sweep is per\",\"what\":\"the sweep is per read, not per open\",\"userWhy\":\"he asked after bob's read: never brick\",\"where\":[\"packages/p2p/src/RoomLog.ts:150\"]}]}"
-expect "alice revises the why after the reviews" "$(call $A "$SA" ask-review "$REV")" "review ticket updated .*2 decision\(s\)"
-wait_until "bob is told the why moved, on the thread he knows the ticket by" "revised the why" bash -c "cat '$OUT/bob.log'"
-expect "…and it is the ticket he already knows, not a new one" "$(grep 'revised the why' "$OUT/bob.log" | tail -1)" "ticket ${MANY_TICKET:0:8}"
-expect "…carol too" "$(grep -c 'revised the why' "$OUT/carol.log")" "^[1-9]"
-# one line: the why is multi-line text, and these checks span its rows
-WHY_NOW=$(call $B "$SB" review-context "{\"ticketId\":\"$MANY_TICKET\"}" | tr '\n' ' ')
-expect "reading it again gives the current why" "$WHY_NOW" "per read, not per open"
-expect "…the new branch and pull request" "$WHY_NOW" "feat/evict-v2.*pull/24"
-expect "…and when it was last revised" "$WHY_NOW" "updated: .{0,3}2026"
+expect "alice revises the decisions after the reviews" "$(call $A "$SA" ask-review "$REV")" "review ticket updated .*2 decision\(s\)"
+wait_until "bob is told the decisions moved, on the thread he knows the ticket by" "revised the decisions" bash -c "cat '$OUT/bob.log'"
+expect "…and it is the ticket he already knows, not a new one" "$(grep 'revised the decisions' "$OUT/bob.log" | tail -1)" "ticket ${MANY_TICKET:0:8}"
+expect "…carol too" "$(grep -c 'revised the decisions' "$OUT/carol.log")" "^[1-9]"
+# one line: the decisions are multi-line text, and these checks span its rows
+DECISIONS_NOW=$(call $B "$SB" review-context "{\"ticketId\":\"$MANY_TICKET\"}" | tr '\n' ' ')
+expect "reading it again gives the current decisions" "$DECISIONS_NOW" "per read, not per open"
+expect "…the new branch and pull request" "$DECISIONS_NOW" "feat/evict-v2.*pull/24"
+expect "…and when it was last revised" "$DECISIONS_NOW" "updated: .{0,3}2026"
 
-echo "## it outlives the connection: bob reads the why with alice gone"
+echo "## it outlives the connection: bob reads the decisions with alice gone"
 stop alice
-expect "the why is on the room's log, not fetched from alice" "$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\"}")" "she said make it look cool"
+expect "the decisions are on the room's log, not fetched from alice" "$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\"}")" "she said make it look cool"
 kill_all; summary

@@ -5,7 +5,7 @@ import { spacePx } from "~/lengths";
 // A file folding to its header — marked viewed, or folded again by its
 // chevron — closes over a quarter of a second instead of vanishing, so what
 // comes after it slides up rather than jumping. Animated with Motion, as the
-// why beside it is; none at all when the reader asks their system for less.
+// decisions beside it are; none at all when the reader asks their system for less.
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 /** How long a file's code takes to fold away: long enough to be seen
@@ -111,7 +111,7 @@ function carry(card: HTMLElement, headed: number, carried: ReadonlyArray<HTMLEle
 }
 
 /** How long a fold takes to settle: the file's code closing, then its unit's
- *  why folding when that was the unit's last file open. */
+ *  decisions folding when that was the unit's last file open. */
 const SETTLING = 0.8;
 
 /** Keep `element` — the header or button the reader just clicked — where it
@@ -150,7 +150,7 @@ export function holdInPlace(element: HTMLElement | undefined): Promise<void> {
  *  from where it is, over the fold's own time and curve — one motion, so the
  *  reader sees the file close into its header and the next file come up
  *  under it, rather than being taken somewhere — and keep it there while
- *  the page settles (the unit's why folding with it), until the reader scrolls. */
+ *  the page settles (the unit's decisions folding with it), until the reader scrolls. */
 export function glideToTop(section: Element | undefined): Promise<void> {
   if (!section) return Promise.resolve();
   const from = section.getBoundingClientRect().top;

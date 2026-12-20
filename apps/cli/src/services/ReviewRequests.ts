@@ -229,11 +229,11 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
     const fileNow = (held: ReviewAskHeld, on: "allowed" | "yes", named?: ReadonlyArray<string>) =>
       Effect.gen(function* () {
         // nothing to file from: it waits on the author, and the asker is told — never left where it was
-        const unreadable = (why: string, extra = "", also: Partial<ReviewAskHeld> = {}) =>
+        const unreadable = (reason: string, extra = "", also: Partial<ReviewAskHeld> = {}) =>
           Effect.gen(function* () {
             yield* move(held, "unreadable", also);
             yield* tellAsker(held, "waiting", extra);
-            return `failed: ${why}`;
+            return `failed: ${reason}`;
           });
         const state = yield* store.get;
         const project = roomProjects(state, held.roomId).find((candidate) => sameName(candidate.name, held.project));
@@ -357,7 +357,7 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
           yield* tellHere(
             held,
             "review-request:unsure",
-            `The filing job could not tell which conversation holds the why for ${held.fromName}'s review ask on ${held.branch ?? held.link}: ${input.unsure.trim()}\n${toToon({ candidates })}\nASK YOUR USER, in one line, which to use: review-request {requestId: "${held.id}", file: true, conversations: [its id]}.`,
+            `The filing job could not tell which conversation holds the decisions for ${held.fromName}'s review ask on ${held.branch ?? held.link}: ${input.unsure.trim()}\n${toToon({ candidates })}\nASK YOUR USER, in one line, which to use: review-request {requestId: "${held.id}", file: true, conversations: [its id]}.`,
           );
           return "noted: nothing filed, and your user is asked which conversation to use.";
         }

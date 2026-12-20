@@ -32,7 +32,7 @@ export function Question(props: { ticketId: string; question: QuestionView; numb
           </Show>
         </p>
         <Show when={props.question.then}>{(then) => <p class="inv-then">Yes looks into: {then()}</p>}</Show>
-        <Show when={said()}>{(why) => <p class="host-error">{why()}</p>}</Show>
+        <Show when={said()}>{(reason) => <p class="host-error">{reason()}</p>}</Show>
       </div>
       <Show
         when={props.question.answer}

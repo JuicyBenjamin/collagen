@@ -27,7 +27,7 @@ export interface Hunk {
 /** What an old ticket's decision, filed before titles, shows in its place. */
 export const NO_TITLE = "Old ticket — no title";
 
-/** A decision behind the change, as the review's why records it. */
+/** A decision behind the change, as the review's decisions records it. */
 export interface Decision {
   readonly id: string;
   /** Its headline, a few words; absent only on an old ticket's. */
@@ -62,7 +62,7 @@ export interface Guess {
 export type Confidence = "high" | "medium" | "low";
 
 /** A review built from assumptions: who wrote the code (not on collagen),
- *  and what the reader's AI read to infer the why. */
+ *  and what the reader's AI read to infer the decisions. */
 export interface Assumed {
   readonly author: string;
   readonly sources: ReadonlyArray<string>;
@@ -95,7 +95,7 @@ export interface Unit {
   readonly by: "author" | "decision" | "unexplained";
   /** hunk ids, a file's together, in diff order */
   readonly hunks: ReadonlyArray<string>;
-  /** the decisions whose lines fall in this unit, by id, in the why's order */
+  /** the decisions whose lines fall in this unit, by id, in the decisions' order */
   readonly decisions: ReadonlyArray<string>;
   /** the forks whose `at` falls in this unit's hunks */
   readonly forks: ReadonlyArray<Fork>;
@@ -230,13 +230,13 @@ export interface Grouped {
   readonly migrations?: ReadonlyArray<MigrationFile>;
   readonly hunks: ReadonlyArray<Hunk>;
   /** per decision id, its pointers that matched no change: the code there
-   *  did not move, or the why is older than the branch */
+   *  did not move, or the decisions are older than the branch */
   readonly unmatched: Readonly<Record<string, ReadonlyArray<string>>>;
   /** forks that fall in no hunk of the diff */
   readonly looseForks: ReadonlyArray<Fork>;
   /** decisions in no unit, by id: their pointers match no change (stale
    *  after an edit or a rebase), or they point at none — still shown, the
-   *  why is the review's whether or not the diff carries its code */
+   *  decisions are the review's whether or not the diff carries its code */
   readonly outside: ReadonlyArray<string>;
 }
 
@@ -293,7 +293,7 @@ export interface MachineVersion {
 export type ReviewedAs = "approved" | "changes requested" | "commented" | "accepted" | "dropped";
 
 /** The reader's own finish of a review: what, when (ms), and whether the
- *  change moved after it (a push, its why revised), so another is due. */
+ *  change moved after it (a push, its decisions revised), so another is due. */
 export interface YourReview {
   readonly as: ReviewedAs;
   readonly at: number;
@@ -337,7 +337,7 @@ export interface ReviewPageHead {
     readonly agent?: string;
     readonly decisions: ReadonlyArray<Decision>;
     readonly forks: ReadonlyArray<Fork>;
-    /** present when the why was inferred, not told */
+    /** present when the decisions were inferred, not told */
     readonly assumed?: Assumed;
     /** present once the code's author took it over: whose AI guessed it */
     readonly claimed?: {
@@ -747,7 +747,7 @@ export interface MergeTicket {
   readonly decisions: ReadonlyArray<MergeDecision>;
 }
 
-/** A decision on a ticket a merge came from: what, and the why behind it. */
+/** A decision on a ticket a merge came from: what, and the decisions behind it. */
 export interface MergeDecision {
   readonly title: string;
   readonly what: string;
@@ -1083,7 +1083,7 @@ export interface ChatTurn {
   readonly error?: string;
   /** the review's author whose AI this answer is from; absent: the reader's own AI */
   readonly from?: string;
-  /** a question the why could not answer: offered to the author (a button,
+  /** a question the decisions could not answer: offered to the author (a button,
    *  as the reader's forwarding steering asks), asked of them, or not sent */
   readonly forward?: { readonly id?: string; readonly question: string; readonly state: "offered" | "asked" | "off" };
   /** the author cannot answer for now: offer the reader their own AI's reading instead (assume the reason, or look at it critically) */

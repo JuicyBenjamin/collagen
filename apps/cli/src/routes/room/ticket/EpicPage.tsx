@@ -20,14 +20,14 @@ import { age, atRest, epicProgress, progressLabel, rowTitle, STATE_LABEL, type T
 export function EpicPage({
   epic,
   all,
-  why,
+  review,
   summaries,
   nameFor,
   me,
 }: {
   epic: Ticket;
   all: ReadonlyMap<string, Ticket>;
-  why: ReviewContext | undefined;
+  review: ReviewContext | undefined;
   summaries: (t: Ticket) => TicketSummary;
   nameFor: (key: string) => string;
   /** who is reading: a ticket in it that waits on another is its author's alone */
@@ -78,10 +78,10 @@ export function EpicPage({
         {"  "}
         <span fg={theme.epic}>epic</span> — {KINDS.epic.what} · started by {nameFor(epic.createdBy)}
       </text>
-      {why?.summary ? (
+      {review?.summary ? (
         <text fg={theme.fg} wrapMode="word" marginTop={1} flexShrink={0}>
           {"  "}
-          {why.summary}
+          {review.summary}
         </text>
       ) : null}
       {!closed && parts.length > 0 && unresolved.length === 0 && !because ? (

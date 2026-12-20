@@ -4,9 +4,9 @@ import { closedAs, IMPORTANCE, isTake, type Assumed, type BugReport, type Confid
 import type { YourReview } from "@collagen/review-web/data";
 import { actedBy } from "./agents";
 
-/** A review's why, as the agent hands it over and as a reader gets it back.
- *  The point of the whole thing: a diff shows the what, and the reviewer has
- *  to guess the why. Here the why is data — the person's steering and the
+/** A review's decisions, as the agent hands them over and as a reader gets them back.
+ *  The point of the whole thing: a diff shows what changed, and the reviewer has
+ *  to guess why. Here the decisions are data — the person's steering and the
  *  agent's reasoning, plus every fork where the work could have gone another
  *  way, each pointing at the code it produced. */
 
@@ -90,7 +90,7 @@ export interface ReviewInput {
   readonly link?: string;
   readonly decisions?: ReadonlyArray<DecisionInput>;
   readonly forks?: ReadonlyArray<ForkInput>;
-  /** A proposal's outline, and the ids withdrawn from it — changes to the why too. */
+  /** A proposal's outline, and the ids withdrawn from it — changes to the decisions too. */
   readonly outline?: ReadonlyArray<unknown>;
   readonly retireOutline?: ReadonlyArray<string>;
   /** A bug report, whole or in part, and the optional fields withdrawn. */
@@ -105,7 +105,7 @@ export interface ReviewInput {
   /** Where the change runs, and the ids withdrawn. */
   readonly shows?: ReadonlyArray<unknown>;
   readonly retireShows?: ReadonlyArray<string>;
-  /** the why is inferred, not told (see p2p Assumed) */
+  /** the decisions are inferred, not told (see p2p Assumed) */
   readonly assumed?: Assumed;
   /** guesses withdrawn, by id */
   readonly retireGuesses?: ReadonlyArray<string>;
@@ -114,13 +114,13 @@ export interface ReviewInput {
 const blank = (text: string | undefined): boolean => (text ?? "").trim().length === 0;
 
 /** What is missing before this is worth a reviewer's time, said as the thing
- *  to go and do. A review without the why is the status quo, so the tool
+ *  to go and do. A review without its decisions is the status quo, so the tool
  *  refuses it rather than sending half of one. `amending` relaxes the
  *  wholesale checks: a later call adds to a review that already stands. */
 export type JudgedKind = "review" | "plan" | "proposal" | "bug" | "investigation";
 
-/** What is missing before this is worth a reader's time. A review without a
- *  summary and a why is the status quo, so it is refused. A plan's summary is
+/** What is missing before this is worth a reader's time. A review with no
+ *  summary and no decisions is the status quo, so it is refused. A plan's summary is
  *  its thinking in a paragraph; a proposal is the cheap kind — an idea is a
  *  goal and at least one thought, nothing more is demanded. */
 export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKind = "review"): string | null => {
@@ -181,9 +181,9 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
       return `failed: ${at}'s title is ${decision.title.trim().length} characters ("${decision.title.slice(0, 40)}…") — a title is a headline of a few words, ${TITLE_MAX} at most: what the decision is for, not how. The detail belongs in 'what', beneath it.`;
     }
     if (blank(decision.userWhy) && blank(decision.agentWhy)) {
-      return `failed: ${at} ("${decision.what.slice(0, 40)}") has no why. 'userWhy' is how your user steered it — what they asked for or ruled out, in their words where you have them; 'agentWhy' is your own reason. One of them at least, or the reviewer is guessing again.`;
+      return `failed: ${at} ("${decision.what.slice(0, 40)}") has no reason. 'userWhy' is how your user steered it — what they asked for or ruled out, in their words where you have them; 'agentWhy' is your own reason. One of them at least, or the reviewer is guessing again.`;
     }
-    // a review's why sits beside the code it explains: one pointing nowhere is
+    // a review's decisions sit beside the code it explains: one pointing nowhere is
     // read beside nothing (a revised one keeps its pointers when it names none)
     if (kind === "review" && (decision.where ?? []).every(blank) && (decision.where !== undefined || decision.id === undefined)) {
       return `failed: ${at} ("${decision.what.slice(0, 40)}") has no 'where'. Point at the code it shaped — a file, or file:line — every place, when it is a rule applied across the change (each hunk it decided). A decision to leave code alone points at that code: the page shows it as kept.`;
@@ -198,7 +198,7 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
   return null;
 };
 
-/** One line: where the code is and how much why came with it. The link is
+/** One line: where the code is and how many decisions came with it. The link is
  *  left out where the line has to fit a terminal row — the page shows it. */
 export const reviewHeadline = (review: ReviewContext, options?: { readonly link?: boolean }): string => {
   const where = review.branch ? (review.base ? `${review.branch} → ${review.base}` : review.branch) : "";
@@ -214,7 +214,7 @@ const hay = (item: ReviewDecision | ReviewFork | OutlineItem): string =>
     .join(" ")
     .toLowerCase();
 
-/** The whole why, or the part of it that is about something — a file, a
+/** All the decisions, or the part of them that is about something — a file, a
  *  symbol, a phrase the reader just used ("the retry loop"). Filtering keeps
  *  a big review answerable one question at a time. */
 export const reviewRows = (review: ReviewContext, about?: string, reader?: string) => {
@@ -236,10 +236,10 @@ export const reviewRows = (review: ReviewContext, about?: string, reader?: strin
       ...(review.branch ? { branch: review.base ? `${review.branch} → ${review.base}` : review.branch } : {}),
       ...(review.link ? { link: review.link } : {}),
       summary: review.summary,
-      // nobody told this why: it was inferred, and from what
+      // nobody told these decisions: they were inferred, and from what
       ...(review.assumed && !review.claimed ? { assumed: `${review.authorName}'s AI guessed every decision and fork here about ${review.assumed.author}'s code, from ${review.assumed.sources.join(", ")} — each with what it rests on and how sure it is` } : {}),
       ...(review.claimed ? { takenOver: `${review.claimed.guessedByName}'s AI guessed this; ${review.authorName}, who wrote the code, answered each guess (confirmed, corrected — with what was guessed — or wrong); one with no verdict is still a guess` } : {}),
-      // reviews outlive the first read: this is the why as it stands NOW
+      // reviews outlive the first read: these are the decisions as they stand NOW
       updated: new Date(review.ts).toISOString(),
       ...(query.length > 0
         ? {
@@ -252,7 +252,7 @@ export const reviewRows = (review: ReviewContext, about?: string, reader?: strin
       review.claimed
         ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, verdict: decision.verdict ?? (decision.basis !== undefined ? "still a guess" : "told"), userWhy: decision.userWhy ?? "", agentWhy: decision.agentWhy ?? "", guessed: decision.guess ? `${decision.guess.what}${decision.guess.why ? ` — ${decision.guess.why}` : ""}` : "", where: decision.where.join(" ") }
         : review.assumed
-        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, assumedWhy: decision.agentWhy ?? "", basis: decision.basis ?? "", confidence: decision.confidence ?? "", where: decision.where.join(" ") }
+        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, assumedReason: decision.agentWhy ?? "", basis: decision.basis ?? "", confidence: decision.confidence ?? "", where: decision.where.join(" ") }
         : {
             id: decision.id,
             title: decision.title ?? NO_TITLE,
@@ -328,14 +328,14 @@ export const REMEDY_WORDS = {
   new: "the system that should handle this does not exist",
 } as const;
 
-/** What an assumed review is missing: the why it carries is a guess, so a
+/** What an assumed review is missing: the decisions it carries are guesses, so a
  *  reader must be able to weigh each one — what it was inferred from and how
  *  sure the AI is — and nothing in it may pass for the author's own words. */
 export const assumedGaps = (input: ReviewInput, amending: boolean): string | null => {
   const assumed = input.assumed;
   if (!amending && (!assumed || blank(assumed.author))) return "failed: pass 'author' — who wrote the code (their login on the host, or their name); with a pull request link it is read from the host";
   if (!amending && (assumed?.sources ?? []).filter((source) => !blank(source)).length === 0) {
-    return "failed: pass 'sources' — what you read to infer the why: the pull request's description, its commits, a linked ticket (\"JIRA-123\"), the code itself. A reader weighs a guess by what it rests on.";
+    return "failed: pass 'sources' — what you read to infer the decisions: the pull request's description, its commits, a linked ticket (\"JIRA-123\"), the code itself. A reader weighs a guess by what it rests on.";
   }
   for (const [index, decision] of (input.decisions ?? []).entries()) {
     const at = decision.id ?? `assumption ${index + 1}`;
@@ -353,7 +353,7 @@ export const assumedGaps = (input: ReviewInput, amending: boolean): string | nul
 
 /** The reader's own finish of a review in the room, the later of two: their
  *  take on it (a verdict) and, on one they filed, its close. `since`: its
- *  why was revised after the take. None while they have given neither. */
+ *  decisions were revised after the take. None while they have given neither. */
 export const yourFinish = (ticket: Ticket, review: ReviewContext | undefined, me: string): YourReview | undefined => {
   const takes = ticket.steps.filter((step) => step.owner === me && isTake(step) && (step.status === "settled" || step.status === "failed"));
   const take = takes.reduce<(typeof takes)[number] | undefined>((latest, step) => (!latest || step.updatedAt >= latest.updatedAt ? step : latest), undefined);

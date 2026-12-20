@@ -34,7 +34,7 @@ export const outgoingSummary = (proposal: Proposal): OutgoingSummary => {
     case "review":
       return outgoing.ticket
         ? { kind: "review", project: outgoing.ticket.project, target: person(proposal.to), subject: ticketName(outgoing.ticket) }
-        : { kind: "review", project: null, target: person(proposal.to), subject: `more why · ${outgoing.review.summary}` };
+        : { kind: "review", project: null, target: person(proposal.to), subject: `more decisions · ${outgoing.review.summary}` };
     case "post-review":
       return { kind: "review", project: null, target: person(proposal.to), subject: "your review" };
     case "settle":
@@ -78,11 +78,11 @@ export function proposalText(proposal: Proposal): string {
       ].filter((part) => part.length > 0);
       // your own words are in here: this is the text to read before it goes
       return [
-        outgoing.ticket ? `a review of "${ticketName(outgoing.ticket)}"` : "more why for a review already on the ticket",
+        outgoing.ticket ? `a review of "${ticketName(outgoing.ticket)}"` : "more decisions for a review already on the ticket",
         ...(head.length > 0 ? [head.join(" · ")] : []),
         review.summary,
         "",
-        "why it is the way it is — this goes on the room's log for everyone in it:",
+        "the decisions — this goes on the room's log for everyone in it:",
         ...review.decisions.map((decision) => `- ${decision.id} ${decision.title ?? `(${NO_TITLE})`}\n    ${decision.what}${decision.userWhy ? `\n    you: ${decision.userWhy}` : ""}${decision.agentWhy ? `\n    agent: ${decision.agentWhy}` : ""}${decision.guidedBy && decision.guidedBy.length > 0 ? `\n    guided by: ${decision.guidedBy.join(", ")}` : ""}${decision.where.length > 0 ? `\n    ${decision.where.join(", ")}` : ""}`),
         ...(review.units && review.units.length > 0 ? ["", "units — how the code reads:", ...review.units.map((unit) => `- ${unit.id} ${unit.title}${unit.usesOf ? ` (uses of ${unit.usesOf})` : ""}${unit.what ? `\n    ${unit.what}` : ""}\n    ${unit.where.join(", ")}`)] : []),
         ...(review.forks.length > 0 ? ["", "forks in the road:"] : []),

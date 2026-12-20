@@ -23,7 +23,7 @@ export interface LogView {
   readonly attachments: ReadonlyArray<Attachment>;
   /** comments on reviews' code, in the order their keys sort (ticket, then id) */
   readonly comments: ReadonlyArray<ReviewComment>;
-  /** The why behind each review ticket, one per ticket. */
+  /** The decisions behind each review ticket, one per ticket. */
   readonly reviews: ReadonlyArray<ReviewContext>;
   /** Signed acts about who may do what, and about whose device a key is, in log order (foldAcl reads them). */
   readonly acl: ReadonlyArray<SignedAct>;
@@ -71,7 +71,7 @@ export interface RoomLog {
   readonly evictStale: Effect.Effect<number>;
   /** Older records we could read, written back in the current shape. */
   readonly rewriteMigrated: Effect.Effect<number>;
-  /** Our own tickets and whys the view lost (an eviction before a migration
+  /** Our own tickets and decisions the view lost (an eviction before a migration
    *  existed, or by a build that could not read them), put back. null when it could not run yet (not writable) — try again later. */
   readonly restoreOwn: Effect.Effect<number | null>;
   /** Fires after the view changed or our writer status did. */
@@ -533,8 +533,8 @@ export const openRoomLog = (
       if (!base.writable) return null;
       const folded = yield* Effect.promise(async () => {
         const out = new Map<string, Ticket>();
-        // our own whys too: the newest we wrote for each ticket
-        const whys = new Map<string, ReviewContext>();
+        // our own reviews too: the newest we wrote for each ticket
+        const ownReviews = new Map<string, ReviewContext>();
         const core = base.local;
         for (let index = 0; index < core.length; index++) {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -549,8 +549,8 @@ export const openRoomLog = (
           }
           const logOp = migrateOp(raw) ?? Option.getOrUndefined(decodeOp(raw));
           if (logOp?.op === "review") {
-            const had = whys.get(logOp.review.ticketId);
-            if (!had || supersedes(logOp.review, had)) whys.set(logOp.review.ticketId, logOp.review);
+            const had = ownReviews.get(logOp.review.ticketId);
+            if (!had || supersedes(logOp.review, had)) ownReviews.set(logOp.review.ticketId, logOp.review);
           }
           if (!logOp || logOp.op !== "ticket") continue;
           const have = out.get(logOp.ticket.id);
@@ -566,24 +566,24 @@ export const openRoomLog = (
           const current = row ? readTicket(row.value)?.value : undefined;
           if (!current || contributes(current, ticket)) missing.push(ticket);
         }
-        // a why is whole, later ts wins: ours goes back when the room has none
+        // a review is whole, later ts wins: ours goes back when the room has none
         // (evicted by a build that could not read it) or an older one
-        const lostWhys: ReviewContext[] = [];
-        for (const [id, why] of whys) {
+        const lostReviews: ReviewContext[] = [];
+        for (const [id, review] of ownReviews) {
           const row = await base.view.get(`review/${id}`);
-          if (!row || strictlySupersedes(why, row.value as ReviewContext)) lostWhys.push(why);
+          if (!row || strictlySupersedes(review, row.value as ReviewContext)) lostReviews.push(review);
         }
-        return { missing, lostWhys };
+        return { missing, lostReviews };
       });
       let restored = 0;
-      for (const why of folded.lostWhys) {
-        const ok = yield* append({ op: "review", review: why, protocol: PROTOCOL_VERSION }).pipe(
+      for (const review of folded.lostReviews) {
+        const ok = yield* append({ op: "review", review, protocol: PROTOCOL_VERSION }).pipe(
           Effect.as(true),
-          Effect.catch((error) => Effect.logWarning(`restore failed for the why of ticket ${why.ticketId}: ${error.message}`).pipe(Effect.as(false))),
+          Effect.catch((error) => Effect.logWarning(`restore failed for the decisions of ticket ${review.ticketId}: ${error.message}`).pipe(Effect.as(false))),
         );
         if (ok) restored++;
       }
-      if (folded.lostWhys.length > 0) yield* Effect.log(`restored this machine's own why on ${folded.lostWhys.length} ticket(s): ${folded.lostWhys.map((why) => why.ticketId.slice(0, 8)).join(", ")}`);
+      if (folded.lostReviews.length > 0) yield* Effect.log(`restored this machine's own decisions on ${folded.lostReviews.length} ticket(s): ${folded.lostReviews.map((review) => review.ticketId.slice(0, 8)).join(", ")}`);
       for (const ticket of folded.missing) {
         const ok = yield* append({ op: "ticket", ticket }).pipe(
           Effect.as(true),

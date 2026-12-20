@@ -57,8 +57,8 @@ describe("a ticket's row in get-tickets", () => {
   it("a review's line beneath its title is its summary, not its branch", () => {
     const review = ticketOf("r1", { kind: "review", goal: "review lean-get-tickets", steps: [] });
     const all = new Map([[review.id, review]]);
-    const why = { ...emptyReview("r1", "alice", "Alice"), summary: "The list is short" };
-    expect(ticketRow(review, names, [], all, why).subtitle).toBe("The list is short");
+    const context = { ...emptyReview("r1", "alice", "Alice"), summary: "The list is short" };
+    expect(ticketRow(review, names, [], all, context).subtitle).toBe("The list is short");
     expect(ticketRow(review, names, [], all).subtitle).toBe("review lean-get-tickets");
   });
 

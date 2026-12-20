@@ -7,11 +7,11 @@ import type { Level } from "./steering";
 // these steps come back from next-step, never into the person's chat.
 
 /** The steps for one piece of news, at act or auto. What they need comes in
- *  the same answer (next-step): the ticket, and a revised why's decisions. */
+ *  the same answer (next-step): the ticket, and revised decisions. */
 const stepsOf = (message: RoomMessage): ReadonlyArray<string> => {
   if (message.intent.startsWith("ticket-update:"))
     return [
-      "What changed is in the message; the ticket as it stands is in 'tickets'; a revised why's decisions are in 'whys'.",
+      "What changed is in the message; the ticket as it stands is in 'tickets'; revised decisions are in 'revised'.",
       "Check it against what was asked on the ticket and in this thread: did it happen?",
       "Where something asked for is missing, look on the ticket for why: a take, a settled result, a decision.",
       "Tell your user, briefly: what changed, what of what was asked is done, what is missing and why.",

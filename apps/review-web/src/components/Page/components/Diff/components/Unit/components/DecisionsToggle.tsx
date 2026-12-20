@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 
 /** Opens and folds a unit's decisions: a sidebar icon, and on the head's toggle a word for it too. */
-export function WhyToggle(props: {
+export function DecisionsToggle(props: {
   open: boolean;
   onToggle: () => void;
   controls: string;
@@ -11,7 +11,7 @@ export function WhyToggle(props: {
   return (
     <button
       type="button"
-      class={["why-toggle", props.class, { on: props.open }]}
+      class={["decisions-toggle", props.class, { on: props.open }]}
       aria-expanded={props.open ? "true" : "false"}
       aria-controls={props.controls}
       aria-label={props.open ? "Hide decisions" : "Show decisions"}

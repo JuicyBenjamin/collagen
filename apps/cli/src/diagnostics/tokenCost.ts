@@ -69,7 +69,7 @@ function ownRunsPart(runs: ReadonlyArray<OwnRun>): string {
   // what the person's steering started on its own (act or auto), not their yes to one run
   const steered = runs.filter((run) => run.level === "act" || run.level === "auto");
   const startedBySteering = [...new Set(steered.map((run) => run.why))]
-    .map((why) => ({ job: why, runs: steered.filter((run) => run.why === why).length }))
+    .map((job) => ({ job, runs: steered.filter((run) => run.why === job).length }))
     .sort((first, second) => second.runs - first.runs);
   return (
     `collagen's own runs: ${runs.length} · ${compact(input)} tokens in · ${compact(output)} out\n` +

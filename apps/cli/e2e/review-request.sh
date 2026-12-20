@@ -3,7 +3,7 @@
 # branch, which has no review ticket. Her collagen finds the conversation she
 # did the work in (a Claude Code session log on her machine), a filing job —
 # a stand-in `claude` (fake-claude.mjs) — reads a copy of it and files the
-# review ticket in her name with the why from it, and bob's review starts on
+# review ticket in her name with the decisions from it, and bob's review starts on
 # it: his step arrives, or the review he already wrote goes on as his take.
 # Every stage comes back to bob on their thread. Covers her steering not
 # chosen (nothing runs until she chooses), just do it (filed on its own),
@@ -90,8 +90,8 @@ expect "it is alice's, filed in her name" "$T" "createdBy: alice"
 expect "…on her branch" "$T" "feat/review-me"
 expect "…naming the conversation it was read from" "$T" "claude-code $SESSION"
 expect "bob is the one asked: his review step" "$T" "review-bob,bob,review,(pending|suspended)"
-WHY="{\"ticketId\":\"$TICKET\"}"
-expect "her why is her own words, from that conversation" "$(call $B "$SB" review-context "$WHY")" "dashboard shows half since the batch change"
+ASKED_FOR="{\"ticketId\":\"$TICKET\"}"
+expect "her decisions are her own words, from that conversation" "$(call $B "$SB" review-context "$ASKED_FOR")" "dashboard shows half since the batch change"
 wait_until "bob's review starts: his step reaches him on their thread" "ticket-step:review" bob_saw
 expect "…his agent is told to start it" "$(cat "$BOBSAW")" "start the review as their work steering allows"
 
