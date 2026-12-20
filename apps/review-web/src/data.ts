@@ -361,6 +361,17 @@ export interface PageSettings {
   readonly assistant: { readonly id: AssistantId; readonly name: string } | null;
 }
 
+/** How hard the agent thought on its turn, as its harness names it. */
+export type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+
+/** The agent that wrote something, in its parts: "Claude Code (Opus 5.5,
+ *  medium effort)" is harness "Claude Code", model "Opus 5.5", effort "medium". */
+export interface AgentParts {
+  readonly harness: string;
+  readonly model?: string;
+  readonly effort?: Effort;
+}
+
 /** The review's own part of the page: its ticket, its why and its links,
  *  known as soon as the room is read — the diff comes after. */
 export interface ReviewPageHead {
@@ -383,7 +394,7 @@ export interface ReviewPageHead {
     readonly link?: string;
     readonly authorName: string;
     /** which of the author's agents wrote it (Claude Code, Codex …) */
-    readonly agent?: string;
+    readonly agent?: AgentParts;
     readonly decisions: ReadonlyArray<Decision>;
     readonly forks: ReadonlyArray<Fork>;
     /** present when the decisions were inferred, not told */

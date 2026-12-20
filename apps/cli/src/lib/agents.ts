@@ -1,6 +1,7 @@
 import { Effect, Option } from "effect";
 import { McpSchema } from "effect/ai";
 import type { Acting } from "@collagen/p2p";
+import type { AgentParts, Effort } from "@collagen/review-web/data";
 import { harnessOfClient, Harnesses, homesOf, type Harness, type Homes } from "../services/Harness";
 
 // Which agent is acting. Every tool call arrives over an MCP connection, and
@@ -56,8 +57,8 @@ export const modelName = (id: string): string => {
 /** The model a label names, as its maker calls it: "Claude Code (Sonnet
  *  5.5, medium effort)" is "Claude Sonnet 5.5"; a label with no model, none. */
 export const modelOfLabel = (label: string): string | undefined => {
-  const model = /\(([^,)]+)/.exec(label)?.[1]?.trim();
-  if (!model || model.endsWith(" effort")) return undefined;
+  const model = agentOfLabel(label).model;
+  if (!model) return undefined;
   return /^(Opus|Sonnet|Haiku|Fable) /.test(model) ? `Claude ${model}` : model;
 };
 
@@ -66,6 +67,20 @@ export const modelOfLabel = (label: string): string | undefined => {
 export const agentLabel = (name: string, turn: Turn | null): string => {
   const turnSaid = [turn?.model ? modelName(turn.model) : undefined, turn?.effort ? `${turn.effort} effort` : undefined].filter((part) => part !== undefined);
   return turnSaid.length > 0 ? `${name} (${turnSaid.join(", ")})` : name;
+};
+
+const EFFORTS: Record<string, Effort> = { none: "none", minimal: "minimal", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" };
+
+/** A label taken apart again, as agentLabel put it together: "Claude Code
+ *  (Opus 5.5, high effort)" is harness, model and effort. Labels are stored
+ *  on records peers wrote, so this is where one is read. */
+export const agentOfLabel = (label: string): AgentParts => {
+  const bracketed = /^(.*?) ?\(([^()]+)\)$/.exec(label);
+  if (!bracketed) return { harness: label };
+  const said = bracketed[2]!.split(", ");
+  const model = said.find((part) => !part.endsWith(" effort"));
+  const effort = EFFORTS[said.find((part) => part.endsWith(" effort"))?.replace(/ effort$/, "") ?? ""];
+  return { harness: bracketed[1]!, ...(model ? { model } : {}), ...(effort ? { effort } : {}) };
 };
 
 /** The agent behind the tool call being handled — its name with its turn's

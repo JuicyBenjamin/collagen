@@ -11,6 +11,7 @@ import type { HostView, HostWrite, ReviewPageData, ReviewPageHead, SinceResult, 
 import { parseDiff } from "../lib/reviewView";
 import { boardPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
 import { yourFinish } from "../lib/review";
+import { agentOfLabel } from "../lib/agents";
 import { importsAmong } from "../lib/imports";
 import { groupByUnit, uncovered, type Imports } from "../lib/units";
 import { isStory, isTest } from "../lib/tests";
@@ -278,7 +279,7 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: review.agent } : {}), decisions: guidedByNotes(review.decisions, noteTitle), forks: review.forks, ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: guidedByNotes(review.decisions, noteTitle), forks: review.forks, ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
   };
 };

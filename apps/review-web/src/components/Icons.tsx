@@ -55,3 +55,26 @@ export const Refresh = (props: { size?: number }) => (
     <path d="M8 16H3v5" />
   </Icon>
 );
+
+/** An agent: the harness that wrote something. */
+export const Bot = (props: { size?: number }) => (
+  <Icon size={props.size}>
+    <path d="M12 8V4H8" />
+    <rect width="16" height="12" x="4" y="8" rx="2" />
+    <path d="M2 14h2" />
+    <path d="M20 14h2" />
+    <path d="M15 13v2" />
+    <path d="M9 13v2" />
+  </Icon>
+);
+
+const BARS = ["M4 20v-2", "M8 20v-5", "M12 20v-8", "M16 20v-11", "M20 20v-14"];
+
+/** How hard an agent thought: five rising bars, `level` of them lit. */
+export const Effort = (props: { level: number; size?: number }) => (
+  <Icon size={props.size}>
+    {BARS.map((bar, index) => (
+      <path d={bar} class={index < props.level ? undefined : "icon-unlit"} />
+    ))}
+  </Icon>
+);

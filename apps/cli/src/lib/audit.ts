@@ -6,7 +6,7 @@ import {
   type Ticket,
 } from "@collagen/p2p";
 import type { AuditPage } from "@collagen/review-web/data";
-import { modelName, modelOfLabel } from "./agents";
+import { agentOfLabel, modelName, modelOfLabel } from "./agents";
 import { levelOf, STEERING_KINDS, STEERING_LABEL } from "./steering";
 import { byTool, kindOf, tokensOf, type SessionCost } from "./tokenCost";
 
@@ -137,7 +137,7 @@ export const auditPage = (input: AuditInput): AuditPage => {
       .map((name) => ({ name, acts: names.filter((each) => each === name).length }))
       .sort((a, b) => b.acts - a.acts);
   const harnesses = counted(
-    agents.map((label) => label.replace(/\s*\(.*$/, "").trim()).filter((name) => name.length > 0),
+    agents.map((label) => agentOfLabel(label).harness).filter((name) => name.length > 0),
   );
   const models = counted(
     agents
