@@ -6,8 +6,8 @@ import { mergeNow } from "~/mergeNow";
 export const LEVELS: ReadonlyArray<{ readonly value: Level; readonly label: string }> = [
   { value: "off", label: "never" },
   { value: "theirs", label: "when someone else approves" },
-  { value: "mine", label: "when I accept" },
-  { value: "both", label: "when they approve and I accept" },
+  { value: "mine", label: "on accept" },
+  { value: "both", label: "on approval and accept" },
 ];
 export const labelOf = (level: Level) => LEVELS.find((option) => option.value === level)!.label;
 
