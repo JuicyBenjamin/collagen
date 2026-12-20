@@ -1,8 +1,7 @@
 import { Effect, Schema, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
-import { readStrength, withStrength } from "@collagen/review-web/strength";
 import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
-import { whereOf } from "../lib/comments";
+import { agentWords, whereOf } from "../lib/comments";
 import { whyOpen } from "../lib/mergeTickets";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { reviewRows } from "../lib/review";
@@ -100,8 +99,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
               comments: said.map((comment) => ({
                 by: comment.authorName,
                 at: whereOf(comment),
-                // an agent reads the AI's longer version, where there is one, as strongly as it asks
-                body: comment.detail !== undefined ? withStrength(readStrength(comment.body).strength, comment.detail) : comment.body,
+                body: agentWords(comment),
                 ...(comment.host ? { onHost: comment.host.url } : {}),
               })),
             }

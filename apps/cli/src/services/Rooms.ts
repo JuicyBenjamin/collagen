@@ -4,7 +4,7 @@ import { joinedRoom } from "../lib/merging";
 import { Clock, Context, Effect, Exit, Layer, Scope, Stream, SubscriptionRef } from "effect";
 import { PROTOCOL_VERSION, Room, RoomConfig, Swarm, actionableSteps, gated, isTake, parseInvite, permitted, postReview, roomProjects, settleStep, shortRoomId, stepThreadId, visibleTo, type Conversation, type RoomMessage, type Ticket } from "@collagen/p2p";
 import { readProfileFile, upsertActiveRoom, upsertRoom, writeProfileFile, type RoomEntry } from "../config/profileFile";
-import { answeredInvestigations, findingsText, investigationAnsweredText, isParticipant, myThreadFor, reviewChanges, reviewUpdateText, stepChanges, whyOf, stepUpdateText, stepUpdateWhat, weighInText } from "../lib/ticketUpdates";
+import { answeredInvestigations, findingsText, investigationAnsweredText, isParticipant, myThreadFor, reviewChanges, reviewUpdateText, stepChanges, stepInputs, whyOf, stepUpdateText, stepUpdateWhat, weighInText } from "../lib/ticketUpdates";
 import { NET } from "../app/net";
 import { waitersOf, type RoomState } from "../lib/roomHealth";
 import { AgentRunner } from "./AgentRunner";
@@ -189,11 +189,9 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
                           : `\nTheir steering for others' investigations started their AI on it: ${said}${level === "act" ? " Tell them, in one line." : ""}`;
                       })
                     : "";
+                const comments = yield* SubscriptionRef.get(room.comments);
                 for (const step of mine) {
-                  const settled = ticket.steps
-                    .filter((other) => other.status === "settled" && step.needs.includes(other.id))
-                    .map((other) => `- ${other.id} (${other.intent}): ${other.result ?? ""}`)
-                    .join("\n");
+                  const inputs = stepInputs(ticket, step, comments);
                   const threadId = stepThreadId(ticket, step);
                   const message: RoomMessage = {
                     id: crypto.randomUUID(),
@@ -203,9 +201,7 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
                     to: identity.pubkey,
                     project: ticket.project,
                     intent: `ticket-step:${step.intent}`,
-                    findings: `${creatorName} asks your user to "${step.intent}" for the ticket "${ticket.goal}" (${ticket.id}, step ${step.id}).\nThe step, in full: ${step.description}${
-                      settled ? `\nSettled inputs from earlier steps:\n${settled}` : ""
-                    }\n${steer} When they say it is done (or declined), call settle-step with ticketId "${ticket.id}", stepId "${step.id}", and the result they want to send — it goes out as you call it.${investigating}`,
+                    findings: `${creatorName} asks your user to "${step.intent}" for the ticket "${ticket.goal}" (${ticket.id}, step ${step.id}).\nThe step, in full: ${step.description}${inputs ? `\n${inputs}` : ""}\n${steer} When they say it is done (or declined), call settle-step with ticketId "${ticket.id}", stepId "${step.id}", and the result they want to send — it goes out as you call it.${investigating}`,
                     ts: now,
                   };
                   yield* Effect.log(`⧉ ticket ${ticket.id.slice(0, 8)} step ${step.id} actionable`);

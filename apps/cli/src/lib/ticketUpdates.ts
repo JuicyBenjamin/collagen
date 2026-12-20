@@ -1,5 +1,6 @@
-import { type InvestigationBrief, type OwnedStep, type ReviewContext, type RoomMessage, type StepStatus, type Ticket, deriveThreadId, isJudged, isOwned, isTake, stepThreadId, ticketName } from "@collagen/p2p";
+import { type InvestigationBrief, type OwnedStep, type ReviewComment, type ReviewContext, type RoomMessage, type StepStatus, type Ticket, type TicketStep, deriveThreadId, isJudged, isOwned, isTake, stepThreadId, ticketName } from "@collagen/p2p";
 import { actedBy } from "./agents";
+import { agentWords, whereOf } from "./comments";
 import { aboutTicket, ticketThreads } from "./ticketSummary";
 
 /** Everyone a ticket concerns: its creator, its step owners, and anyone who
@@ -99,6 +100,27 @@ export const stepUpdateText = (change: StepChange, actorName: string): string =>
   const what = stepUpdateWhat(change);
   const did = what === change.to ? `${what} step` : `${what} on`;
   return `${actorName} ${did} ${change.step.id} (${change.step.intent}) on the ticket "${ticketName(change.ticket)}" (${change.ticket.id}): ${firstLine(change.step.result ?? "")}`;
+};
+
+/** What a step that just came up is handed with it. Any step: what the steps
+ *  it waited on said. An author's address step: every take posted on the
+ *  ticket, a ↻ as much as a ✓ (one open to the room waits on nobody by
+ *  name), and every comment its readers said on the code, with the rule that
+ *  each point gets an answer. Empty when there is nothing to hand. */
+export const stepInputs = (ticket: Ticket, step: TicketStep, comments: ReadonlyArray<ReviewComment>): string => {
+  const said = (other: TicketStep) => other.status === "settled" || (isTake(other) && other.status === "failed");
+  const address = step.intent === "address";
+  const inputs = ticket.steps.filter((other) => other.id !== step.id && said(other) && (address ? isTake(other) : step.needs.includes(other.id)));
+  const inputLines = inputs.map((other) => `- ${other.id} (${other.intent}${other.status === "failed" ? ", asked for changes" : ""}): ${other.result ?? ""}`);
+  if (!address) return inputLines.length > 0 ? `Settled inputs from earlier steps:\n${inputLines.join("\n")}` : "";
+  const remarks = comments.filter((comment) => comment.ticketId === ticket.id && comment.author !== ticket.createdBy);
+  const remarkLines = remarks.map((comment) => `- ${whereOf(comment)}, ${comment.authorName}: ${agentWords(comment)}`);
+  if (inputLines.length === 0 && remarkLines.length === 0) return "";
+  return [
+    ...(inputLines.length > 0 ? ["What the readers said:", ...inputLines] : []),
+    ...(remarkLines.length > 0 ? ["Their comments on the code:", ...remarkLines] : []),
+    "Every point in these gets an answer: agreed and fixed (say what changed), disagreed (say why), or not done as asked (say why). The answers go in the settle-step result, point by point, none left out.",
+  ].join("\n");
 };
 
 /** What the author of an investigation is told when findings come in on it:
