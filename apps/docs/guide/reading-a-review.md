@@ -125,6 +125,26 @@ agent reads and makes the same marks (`review-progress`). They never go to the r
 The plumbing stays out of the way: no decision ids, no pointer lists (each hunk names its
 file), and where the diff came from is one line at the foot of the page.
 
+## Visual
+
+What the change does, drawn by its author's agent so you get it without the
+code: one line on what it achieves, then each of its few parts as one
+picture. Every Visual uses the same notation, and a key above the pictures
+lists the shapes that one uses:
+
+| Shape | Is |
+| --- | --- |
+| Box | an element on screen; a box inside another is in it |
+| Pill | an action a person takes |
+| Rounded box | a state something is in |
+| Box with double sides | a function, tool or endpoint; click it for its contract |
+| Diamond | a choice, its outcomes on the arrows out |
+| Dot, ringed dot | where it starts and ends |
+
+A solid arrow leads to the next; a dashed one is the way it fails. A green
+edge is new, amber changed, red removed. Each part links to its decision on
+the Timeline and to its code.
+
 ## How it works
 
 A diff shows what changed in the code, not how the thing it builds behaves. When a change

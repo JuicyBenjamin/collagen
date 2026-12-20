@@ -787,50 +787,60 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 /* how it works: a machine drawn once, the things running it moving through
    its states beat by beat. Blue is what happens now; red, in the version
    before the change, what the change took out. */
-/* The Visual tab: what the change achieves, then each part as its picture,
-   one page top down. Boxes nest as the elements do; a flow is placed by a
-   layered drawing, its states and words absolute in the stage it sizes. */
-.visual { margin-top: calc(var(--spacing) * 10); max-width: calc(var(--spacing) * 220); column-gap: calc(var(--spacing) * 6); }
-.visual-achieves { margin: 0 0 calc(var(--spacing) * 8); font-size: var(--text-lg); }
+/* The Visual tab: what the change achieves, the key, then each part as one
+   picture in one notation. Shape alone says a node's kind and is the same
+   everywhere (similarity); an element holds what is in it (common region);
+   the way through runs on one line (continuity). An edge is coloured only
+   for what the change made new, changed or removed; nothing else varies. */
+.visual { --visual-ink: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); margin-top: calc(var(--spacing) * 10); max-width: calc(var(--spacing) * 220); }
+.visual-achieves { margin: 0 0 calc(var(--spacing) * 4); font-size: var(--text-lg); }
+.visual-key { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 6); padding: 0; list-style: none; font-size: var(--text-xs); color: var(--dim); }
+.visual-key li { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.visual-key-line { width: calc(var(--spacing) * 8); height: calc(var(--spacing) * 2); overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
 .visual-part { padding-block: calc(var(--spacing) * 6); border-top: var(--border) solid var(--line); }
 .visual-part-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin-bottom: calc(var(--spacing) * 4); }
 .visual-part-title { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .visual-ties { margin-left: auto; display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3); font-size: var(--text-xs); color: var(--dim); }
 .visual-ties button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
-.visual-ties .visual-decision { color: var(--accent); }
-/* A screen: its moments side by side, one grid row for the frames and one
-   for their names, so every frame is as tall as the tallest and every name
-   sits on one line; the action between two moments is centred on the frames. */
-.visual-screen { container-type: inline-size; }
-.visual-moments { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; column-gap: calc(var(--spacing) * 3); }
-.visual-moment { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: calc(var(--spacing) * 2); margin: 0; }
-.visual-moment-frame { background: var(--bg); border-color: var(--line); }
-.visual-moment-frame .card-body { padding: calc(var(--spacing) * 3); gap: calc(var(--spacing) * 2); }
-.visual-moment-name { font-size: var(--text-sm); font-weight: 600; }
-.visual-action { grid-row: 1; align-self: center; display: grid; justify-items: center; gap: calc(var(--spacing) * 1); font-size: var(--text-xs); font-weight: 600; color: var(--color-primary); white-space: nowrap; }
-.visual-action::after { content: ""; width: calc(var(--spacing) * 10); height: var(--border); background: currentColor; }
-@container (inline-size < 44rem) {
-  .visual-moments { grid-template-columns: minmax(0, 1fr) !important; grid-auto-flow: row; }
-  .visual-action { grid-row: auto; justify-self: start; padding-block: calc(var(--spacing) * 2); }
-  .visual-action::after { display: none; }
-  .visual-action::before { content: "\2193"; }
-}
-/* what is on a screen: an option and a row end in their mark (and a button,
-   where any option has one), set against the right edge so marks line up in
-   every frame, and the words take the rest */
-.visual-shown { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); border-radius: var(--radius-field); font-size: var(--text-sm); }
-.visual-shown.option { grid-template-columns: auto minmax(0, 1fr) auto; min-height: calc(var(--spacing) * 8); padding-inline: calc(var(--spacing) * 2); border: var(--border) solid var(--line); }
-.buttons .visual-shown.option { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-.visual-moments:not(.buttons) .visual-beside { display: none; }
-.visual-shown.row { grid-template-columns: minmax(0, 1fr) auto; min-height: calc(var(--spacing) * 8); padding-inline: calc(var(--spacing) * 2); border: var(--border) solid var(--line); }
-.visual-shown.field { grid-template-columns: minmax(0, 1fr) auto; }
-.visual-shown.button { justify-items: start; }
-.visual-shown.lit { background: color-mix(in oklab, var(--color-warning) 22%, transparent); }
-.visual-heading { font-weight: 600; }
-.visual-text { color: var(--dim); }
-.visual-label { overflow-wrap: break-word; }
-.visual-mark, .visual-beside { display: grid; justify-items: end; }
-.visual-pressed { outline: calc(var(--border) * 2) solid color-mix(in oklab, var(--color-primary) 40%, transparent); outline-offset: var(--border); }
+/* a picture: placed by a layered drawing, its nodes and words absolute in
+   the stage it sizes; column-gap is the space between nodes, row-gap an
+   element's inset around what it holds */
+.visual-picture { overflow-x: auto; overflow-y: hidden; padding-block: calc(var(--spacing) * 1); scrollbar-width: thin; }
+.visual-stage { position: relative; column-gap: calc(var(--spacing) * 6); row-gap: calc(var(--spacing) * 2); min-height: calc(var(--spacing) * 12); }
+.visual-links { position: absolute; top: 0; left: 0; overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
+.visual marker path { fill: var(--visual-ink); stroke: none; }
+.visual-links .fails, .visual-key-line .fails { stroke-dasharray: calc(var(--spacing) * 1.25) calc(var(--spacing) * 1); }
+.visual-node, .visual-link-label, .visual-stage .visual-end { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; }
+.visual-node.placed, .visual-link-label.placed, .visual-stage .visual-end.placed { visibility: visible; }
+.visual-node { display: grid; place-items: center; min-height: calc(var(--spacing) * 10); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4); border: var(--border) solid var(--visual-ink); background: var(--bg); color: inherit; font: inherit; font-size: var(--text-sm); }
+.visual-node.element { border-radius: 0; }
+.visual-node.element.holds { place-items: start; padding: calc(var(--spacing) * 2); background: transparent; }
+.visual-node.action { border-radius: 999rem; }
+.visual-node.state { border-radius: calc(var(--spacing) * 1.5); }
+.visual-node.function { border-inline-style: double; border-inline-width: calc(var(--border) * 4); }
+.visual-node.branch { padding: calc(var(--spacing) * 4) calc(var(--spacing) * 9); border: 0; background: none; }
+.visual-diamond { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--bg); stroke: var(--visual-ink); stroke-width: var(--border); }
+.visual-node-label { position: relative; }
+.visual-node.new { border-color: var(--color-success); }
+.visual-node.changed { border-color: var(--color-warning); }
+.visual-node.removed { border-color: var(--color-error); }
+.visual-node.removed .visual-node-label { text-decoration: line-through; }
+.visual-node.branch.new .visual-diamond { stroke: var(--color-success); }
+.visual-node.branch.changed .visual-diamond { stroke: var(--color-warning); }
+.visual-node.branch.removed .visual-diamond { stroke: var(--color-error); }
+button.visual-node { cursor: pointer; }
+button.visual-node:hover, button.visual-node.open { background: color-mix(in oklab, var(--color-primary) 14%, var(--bg)); }
+.visual-end { color: var(--color-base-content); display: inline-block; width: calc(var(--spacing) * 4); height: calc(var(--spacing) * 4); border-radius: 50%; background: currentColor; }
+.visual-end.end { border: var(--border) solid currentColor; box-shadow: inset 0 0 0 calc(var(--spacing) * 0.75) var(--bg); }
+.visual-link-label { font-size: var(--text-xs); color: var(--dim); }
+.visual-glyph { position: static; visibility: visible; display: inline-block; width: calc(var(--spacing) * 7); min-height: 0; height: calc(var(--spacing) * 4.5); padding: 0; }
+.visual-glyph.branch { position: relative; width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 5); padding: 0; }
+/* a function's contract opens under its picture */
+.visual-opens { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms ease, opacity 200ms ease; }
+.visual-opens.open { grid-template-rows: 1fr; opacity: 1; }
+.visual-opens > div { overflow: hidden; min-height: 0; }
+.visual-opens .visual-contract { margin-top: calc(var(--spacing) * 4); }
+@media (prefers-reduced-motion: reduce) { .visual-opens { transition: none; } }
 .visual-before { margin: calc(var(--spacing) * 3) 0 0; font-size: var(--text-sm); color: var(--dim); }
 .visual-before span { font-weight: 600; }
 .visual-contract { max-width: calc(var(--spacing) * 160); border: var(--border) solid var(--line); }
@@ -839,17 +849,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-contract-terms dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; padding-top: calc(var(--spacing) * 0.5); }
 .visual-contract-terms dd { margin: 0; }
 .visual-contract-terms ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--spacing) * 1); }
-.visual-flow { overflow-x: auto; overflow-y: hidden; padding-block: calc(var(--spacing) * 1); scrollbar-width: thin; }
-.visual-flow-stage { position: relative; column-gap: calc(var(--spacing) * 6); min-height: calc(var(--spacing) * 12); }
-.visual-flow-lines { position: absolute; top: 0; left: 0; overflow: visible; fill: none; stroke: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke-width: var(--border); }
-.visual-flow-lines marker path { fill: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke: none; }
-.visual-state, .visual-move { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; }
-.visual-state.placed, .visual-move.placed { visibility: visible; }
-.visual-state { padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3); border: var(--border) solid var(--line); border-radius: var(--radius-field); background: var(--bg); font-size: var(--text-sm); }
-.visual-state.start { border-radius: calc(var(--spacing) * 10); }
-.visual-state.success { border-color: var(--color-success); }
-.visual-state.failure { border-color: var(--color-error); color: var(--color-error); }
-.visual-move { font-size: var(--text-xs); color: var(--dim); }
 
 .machine { margin-top: calc(var(--spacing) * 12); max-width: calc(var(--spacing) * 295); font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
 .machine-head { display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 5); }

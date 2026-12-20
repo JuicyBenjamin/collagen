@@ -5,19 +5,27 @@ import { visualProblems, type ReviewVisual } from "./visual";
 
 const decode = Schema.decodeUnknownSync(ReviewContext);
 
-// The fork's Disagree, as its author's AI drew it: a screen in three
-// moments and the tool behind it.
+// The fork's Disagree, as its author's AI drew it: the option, the press,
+// the field, and what the reader's take becomes.
 const disagree: ReviewVisual = {
   achieves: "A reader says a fork should have gone another way; its author sees it.",
   parts: [
     {
-      kind: "screen",
       title: "Disagree with a fork",
       decision: "d1",
-      moments: [
-        { name: "A fork", shows: [{ kind: "option", label: "A list of cards", picked: true, mark: "Taken" }, { kind: "option", label: "A graph of cards", button: "Disagree", pressed: true }] },
-        { name: "Writing why", after: "Disagree", shows: [{ kind: "field", label: "Which option, and why?", button: "Send", lit: true }] },
-        { name: "Yours", after: "Send", shows: [{ kind: "option", label: "A graph of cards", mark: "Yours", lit: true }] },
+      nodes: [
+        { id: "fork", kind: "element", label: "A fork's options" },
+        { id: "option", kind: "element", label: "A graph of cards", in: "fork" },
+        { id: "press", kind: "action", label: "Disagree", change: "new" },
+        { id: "why", kind: "element", label: "Which option, and why?", change: "new" },
+        { id: "sent", kind: "state", label: "Yours, on the fork" },
+      ],
+      links: [
+        { from: "start", to: "option" },
+        { from: "option", to: "press" },
+        { from: "press", to: "why" },
+        { from: "why", to: "sent", label: "Send" },
+        { from: "sent", to: "end" },
       ],
     },
   ],
@@ -39,15 +47,15 @@ describe("a review's Visual", () => {
     expect(decode(JSON.parse(JSON.stringify(rewritten)))).toMatchObject({ summary: "amended", later: { drawn: true } });
   });
 
-  it("is refused past its limits, for a decision the review lacks, or for a moment no action reaches", () => {
+  it("is refused past its limits, for a decision the review lacks, or a node or holder that is not there", () => {
     expect(visualProblems(disagree, new Set(["d1"]))).toEqual([]);
-    const [screen] = disagree.parts;
-    if (screen?.kind !== "screen") throw new Error("the example is a screen");
+    const [part] = disagree.parts;
+    if (part === undefined) throw new Error("the example has a part");
     const wrong: ReviewVisual = {
       achieves: "x".repeat(101),
-      parts: [{ ...screen, decision: "d9", moments: [...screen.moments, { name: "Lost", shows: [] }, { name: "Fifth", after: "Again", shows: [] }] }],
+      parts: [{ ...part, decision: "d9", nodes: [...part.nodes, { id: "lost", kind: "state", label: "Lost", in: "press" }], links: [...part.links, { from: "sent", to: "nowhere" }] }],
     };
-    // achieves too long, d9 not on the review, five moments, the fourth with no action
+    // achieves too long, d9 not on the review, held by an action, a link to nothing
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(4);
   });
 });

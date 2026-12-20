@@ -337,48 +337,50 @@ export interface Machine {
 }
 
 /** What a change does, as its author drew it: a line on what it achieves,
- *  then its parts, each a screen, a flow or a contract. */
+ *  then its parts, each one picture in one notation. */
 export interface Visual {
   readonly achieves: string;
   readonly parts: ReadonlyArray<VisualPart>;
 }
 
-/** What a part ties to: its code (paths, `path:line`) and its decision;
- *  and how it was before, in a line, where the change altered it. */
-interface VisualTies {
+/** What a node is, and so its shape. */
+export type VisualKind = "element" | "action" | "state" | "function" | "branch";
+
+/** One thing in a picture: `in` the element that holds it, `change` what
+ *  the change did to it, `contract` a function's, as a caller meets it. */
+export interface VisualNode {
+  readonly id: string;
+  readonly kind: VisualKind;
+  readonly label: string;
+  readonly in?: string;
+  readonly change?: "new" | "changed" | "removed";
+  readonly contract?: VisualContract;
+}
+
+export interface VisualContract {
+  readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
+  readonly gives: string;
+  readonly refuses: ReadonlyArray<string>;
+}
+
+/** One leads to the other ("start" and "end" are the picture's ends). */
+export interface VisualLink {
+  readonly from: string;
+  readonly to: string;
+  readonly label?: string;
+  readonly fails?: boolean;
+}
+
+/** One of the change's functions as a picture, tied to its code and its
+ *  decision; and how it was before, in a line, where the change altered it. */
+export interface VisualPart {
   readonly title: string;
   readonly code?: ReadonlyArray<string>;
   readonly decision?: string;
   readonly before?: string;
+  readonly nodes: ReadonlyArray<VisualNode>;
+  readonly links: ReadonlyArray<VisualLink>;
 }
-
-/** One thing on a screen at one moment, with real words: `lit` is what the
- *  moment changed, `pressed` what is pressed to reach the next. */
-export interface VisualShown {
-  readonly kind: "heading" | "text" | "option" | "row" | "button" | "field";
-  readonly label: string;
-  readonly picked?: boolean;
-  readonly mark?: string;
-  readonly button?: string;
-  readonly lit?: boolean;
-  readonly pressed?: boolean;
-}
-
-/** A screen as a few moments of it, a flow as its states, or an API or tool as a caller meets it. */
-export type VisualPart =
-  | (VisualTies & { readonly kind: "screen"; readonly moments: ReadonlyArray<{ readonly name: string; readonly after?: string; readonly shows: ReadonlyArray<VisualShown> }> })
-  | (VisualTies & {
-      readonly kind: "flow";
-      readonly states: ReadonlyArray<{ readonly id: string; readonly label: string; readonly ends?: "success" | "failure" }>;
-      readonly moves: ReadonlyArray<{ readonly from: string; readonly to: string; readonly on?: string }>;
-    })
-  | (VisualTies & {
-      readonly kind: "contract";
-      readonly name: string;
-      readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
-      readonly gives: string;
-      readonly refuses: ReadonlyArray<string>;
-    });
 
 /** The machine as one version of the code has it. */
 export interface MachineVersion {

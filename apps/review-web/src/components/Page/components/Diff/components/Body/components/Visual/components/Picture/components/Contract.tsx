@@ -1,13 +1,13 @@
 import { For, Show } from "solid-js";
-import type { VisualPart } from "~/data";
+import type { VisualContract } from "~/data";
 
-/** An API or tool as a caller meets it: its name, what goes in, what comes
+/** A function as a caller meets it: its name, what goes in, what comes
  *  back, and what is refused. */
-export function Contract(props: { contract: Extract<VisualPart, { kind: "contract" }> }) {
+export function Contract(props: { name: string; contract: VisualContract }) {
   return (
     <div class="card visual-contract">
       <div class="card-body">
-        <code class="visual-contract-name">{props.contract.name}</code>
+        <code class="visual-contract-name">{props.name}</code>
         <dl class="visual-contract-terms">
           <Show when={props.contract.takes.length > 0}>
             <dt>Takes</dt>
