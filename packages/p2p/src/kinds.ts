@@ -31,25 +31,25 @@ export const KINDS: Record<TicketKind, KindInfo> = {
   },
   proposal: {
     what: "an idea, written down; owed to no one",
-    asks: "is it worth doing — and would you do it, or should I",
+    asks: "is it worth doing — and who does it",
     closes: "its author — when a plan grew out of it, or it was dropped",
     agent: "an idea owed to no one: your user's take goes on it with post-review; accepting assigns nothing — a plan filed with from this ticket (ask-plan) is what binds anyone",
   },
   plan: {
     what: "something its author intends to do, and how",
-    asks: "do you agree, what would you change, what am I missing",
+    asks: "agreement, changes, what is missing",
     closes: "its author — having folded the takes in and decided",
     agent: "an intention put up for judgment: your user's blind first take goes on it with post-review, and only then does review-context open the author's thoughts",
   },
   investigation: {
     what: "a question nobody can answer yet, with what is known and what is ruled out",
-    asks: "what is the answer — your findings before its author's thinking",
+    asks: "what is the answer — the reader's findings before its author's thinking",
     closes: "its author — answered, not answerable, or the wrong question, with the findings",
     agent: "a question: your user's own answer first, posted with post-review; review-context then opens what is known and ruled out; research sends their AI to find out (its findings come back as a take); what follows is filed with from this ticket",
   },
   bug: {
     what: "a symptom, with its reporter's reading of cause, importance and fix",
-    asks: "what do you make of the symptom — your diagnosis before theirs",
+    asks: "what the symptom means — the reader's diagnosis before the reporter's",
     closes: "its reporter — fixed, planned, or let be",
     agent: "a symptom: your user's own diagnosis first, posted with post-review; review-context then opens the reporter's cause, importance, suggestion and remedy",
   },
@@ -61,7 +61,7 @@ export const KINDS: Record<TicketKind, KindInfo> = {
   },
   task: {
     what: "agreed work: a goal, and steps someone owns or anyone may take",
-    asks: "do your step, and settle it when it is done",
+    asks: "do the step, and settle it when it is done",
     closes: "its author — when the work is over",
     agent: "agreed work: settle-step settles a step your user owns, when they say so — nobody else's; a step nobody has is anyone's, taken with take-step when your user says they will do it",
   },
