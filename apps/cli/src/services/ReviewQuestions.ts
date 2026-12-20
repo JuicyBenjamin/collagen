@@ -281,15 +281,15 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         // answering, and the asker told so, before the job can run: it may answer at once
         const answering = yield* move(held, on, { conversations: chosen });
         if (!answering) return `failed: it is ${held.stage} — it cannot be answered from there`;
-        const gaps = held.whys && work.diff ? missingReasons(found.review, parseDiff(work.diff)) : null;
+        const gaps = held.missing && work.diff ? missingReasons(found.review, parseDiff(work.diff)) : null;
         if (gaps && gaps.length === 0) {
           yield* move(answering, "answered");
           yield* tellAsker(held, "answered", "", { answer: "Nothing is missing: every decision gives its reason, and a decision covers every change." });
           return "answered: the review's decisions are missing nothing";
         }
         yield* tellAsker(held, "answering");
-        const prompt = held.whys ? missingReasonsPrompt(held, title, copied, diffFile, person, server, gaps) : answeringPrompt(held, title, copied, diffFile, person, server);
-        const said = yield* jobs.file({ roomId: held.roomId, requestId: held.id, title: held.whys ? `give ${held.fromName} the missing reasons of "${title}"` : `answer ${held.fromName} on "${title}"`, prompt, cwd: found.path ?? homedir(), reads: [dir], cause: causeOf(held), onTicket: held.ticketId }, "answering");
+        const prompt = held.missing ? missingReasonsPrompt(held, title, copied, diffFile, person, server, gaps) : answeringPrompt(held, title, copied, diffFile, person, server);
+        const said = yield* jobs.file({ roomId: held.roomId, requestId: held.id, title: held.missing ? `give ${held.fromName} the missing reasons of "${title}"` : `answer ${held.fromName} on "${title}"`, prompt, cwd: found.path ?? homedir(), reads: [dir], cause: causeOf(held), onTicket: held.ticketId }, "answering");
         if (said.startsWith("failed")) {
           yield* move(answering, "ended");
           yield* tellAsker(held, "waiting");
@@ -317,7 +317,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
             question: question.question,
             ...(question.lines ? { lines: question.lines } : {}),
             ...(question.commit ? { commit: question.commit } : {}),
-            ...(question.whys ? { whys: true } : {}),
+            ...(question.missing ? { missing: true } : {}),
             stage: "new",
             ts: message.ts,
           };
@@ -363,7 +363,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           id: `d${next}`,
           title,
           what: reply,
-          agentWhy: reply,
+          agentReason: reply,
           where: held.lines ? [`${held.lines.file}:${held.lines.from.line}`] : [],
           basis: `read from ${yield* SubscriptionRef.get(nameRef)}'s AI, from the conversation the work was done in, answering ${held.fromName}'s question — not told by them`,
         };
@@ -381,9 +381,9 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         const filled: Array<string> = [];
         const decisions = found.review.decisions.map((decision) => {
           const reason = given.find((each) => each.decision === decision.id)?.reason.trim();
-          if (!reason || decision.userWhy?.trim() || decision.agentWhy?.trim()) return decision;
+          if (!reason || decision.userReason?.trim() || decision.agentReason?.trim()) return decision;
           filled.push(decision.title ?? decision.what);
-          return { ...decision, agentWhy: reason, basis };
+          return { ...decision, agentReason: reason, basis };
         });
         const ids = new Set(decisions.map((decision) => decision.id));
         let next = decisions.length + 1;
@@ -393,7 +393,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           ids.add(`d${next}`);
           const reason = each.reason.trim();
           const title = each.title?.trim() || (reason.length > 60 ? `${reason.slice(0, 57).trimEnd()}…` : reason);
-          added.push({ id: `d${next}`, title, what: reason, agentWhy: reason, where: each.where!, basis });
+          added.push({ id: `d${next}`, title, what: reason, agentReason: reason, where: each.where!, basis });
           filled.push(title);
         }
         if (filled.length === 0) return [];
@@ -445,7 +445,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         while (ids.has(`d${next}`)) next++;
         const id = `d${next}`;
         const title = held.question.length > 60 ? `${held.question.slice(0, 57).trimEnd()}…` : held.question;
-        const decision = { id, title, what: guess.what, agentWhy: guess.what, where: held.lines ? [`${held.lines.file}:${held.lines.from.line}`] : [], basis: `${message.fromName}'s AI assumes this, as ${yield* SubscriptionRef.get(nameRef)} could not answer: ${guess.basis}`, confidence: guess.confidence };
+        const decision = { id, title, what: guess.what, agentReason: guess.what, where: held.lines ? [`${held.lines.file}:${held.lines.from.line}`] : [], basis: `${message.fromName}'s AI assumes this, as ${yield* SubscriptionRef.get(nameRef)} could not answer: ${guess.basis}`, confidence: guess.confidence };
         yield* rewrite(handle.id, { ...found.review, decisions: [...found.review.decisions, decision], ts: yield* Clock.currentTimeMillis });
         yield* keep({ ...held, guess: { decision: id, what: guess.what } });
         const line = `\n${message.fromName}'s AI assumed the reason, as your user could not answer: "${guess.what}". It is on your user's review's decisions as a guess (${id}). When they say whether it holds: review-question {questionId: "${held.id}", verdict: confirmed | corrected | wrong, reply: the real reason when it is not}.`;
@@ -458,7 +458,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
     const settleGuess = (held: ReviewQuestionHeld, verdict: Verdict, reply: string | undefined) =>
       changeDecision(held, held.guess!.decision, (decision) =>
         verdict === "corrected" && reply
-          ? { ...decision, what: reply, agentWhy: reply, verdict, guess: { what: decision.what, ...(decision.basis ? { basis: decision.basis } : {}) } }
+          ? { ...decision, what: reply, agentReason: reply, verdict, guess: { what: decision.what, ...(decision.basis ? { basis: decision.basis } : {}) } }
           : { ...decision, verdict },
       );
 
@@ -489,7 +489,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           return `confirmed; ${held.fromName} is told, and the guess on the review's decisions are marked confirmed.`;
         }
         if (input.reasons !== undefined) {
-          if (!held.whys) return "failed: this question asks one thing: reply with the answer";
+          if (!held.missing) return "failed: this question asks one thing: reply with the answer";
           if (refused("answered")) return refused("answered")!;
           const filled = yield* reasonsOntoTheDecisions(held, input.reasons);
           if (filled === null) return `failed: no review ${held.ticketId} of your user's in this room`;
@@ -562,7 +562,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         if (!found) return `failed: no review ticket ${input.ticketId} in this room`;
         const author = found.review.authorName;
         const id = input.id ?? crypto.randomUUID();
-        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { whys: true } : {}) };
+        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { missing: true } : {}) };
         // single player: the person's own review — the conversation of theirs that did the work answers, as their own answering steering says, and nothing goes to the room
         if (found.ticket.createdBy === identity.pubkey) {
           const me = yield* SubscriptionRef.get(nameRef);

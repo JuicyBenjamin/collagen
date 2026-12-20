@@ -24,7 +24,7 @@ body:has(.canvas) {
   grid-area: 1 / 1;
 }
 
-/* the endless surface: its proposals, screens, stickers and cursors share one
+/* the endless surface: its rows, frames, stickers and cursors share one
    cell at its origin, each moved to its place by its own translate */
 .canvas-world {
   display: grid;
@@ -62,7 +62,7 @@ body:has(.canvas) {
   margin: 0;
 }
 
-/* the ticket the canvas designs */
+/* the ticket the canvas is for */
 .canvas-ticket {
   max-width: calc(var(--spacing) * 70);
   overflow: hidden;
@@ -149,22 +149,26 @@ body:has(.canvas) {
   pointer-events: none;
 }
 
-/* --- proposals: big enough to read with the whole canvas in view --- */
+/* --- rows: big enough to read with the whole canvas in view --- */
 
-.canvas-proposal {
+.canvas-row {
   border-radius: calc(var(--spacing) * 12);
   background: color-mix(in oklab, var(--color-base-100) 70%, transparent);
   border: calc(var(--border) * 2) solid var(--color-base-300);
 }
+/* the row that gets built */
+.canvas-row[data-final] {
+  border: calc(var(--border) * 6) solid var(--color-success);
+}
 
-.canvas-proposal-head {
+.canvas-row-head {
   display: flex;
   align-items: flex-start;
   gap: calc(var(--spacing) * 8);
   padding: calc(var(--spacing) * 10) calc(var(--spacing) * 16) 0;
 }
 
-.canvas-proposal-label {
+.canvas-row-label {
   flex: none;
   min-width: calc(var(--spacing) * 24);
   padding: 0 calc(var(--spacing) * 6);
@@ -178,8 +182,8 @@ body:has(.canvas) {
   text-align: center;
 }
 
-/* the pick: a star beside the label, filled in its maker's colour */
-.canvas-proposal-star {
+/* the favorite: a star beside the label, filled in its maker's colour */
+.canvas-row-star {
   flex: none;
   width: calc(var(--spacing) * 22);
   height: calc(var(--spacing) * 22);
@@ -192,19 +196,34 @@ body:has(.canvas) {
   text-align: center;
   pointer-events: auto;
 }
-button.canvas-proposal-star {
+button.canvas-row-star {
   cursor: pointer;
 }
-button.canvas-proposal-star:hover {
+button.canvas-row-star:hover {
   background: color-mix(in oklab, var(--color-base-content) 8%, transparent);
   color: var(--color-base-content);
 }
-.canvas-proposal-star[data-picked] {
+.canvas-row-star[data-favorite] {
   color: var(--who);
 }
 
-/* the row the picks stand on, side by side */
-.canvas-picks-row {
+/* Final: a badge, or the control for whoever sets it, the label's height at any zoom */
+.canvas-row-final {
+  flex: none;
+  height: calc(var(--spacing) * 22);
+  padding: 0 calc(var(--spacing) * 6);
+  border-radius: calc(var(--spacing) * 6);
+  font-size: var(--text-5xl);
+  pointer-events: auto;
+}
+.canvas-row-final[aria-pressed="true"] {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-success-content);
+}
+
+/* the band the favorites stand on, side by side */
+.canvas-favorites-band {
   display: grid;
   place-items: start;
   border-radius: calc(var(--spacing) * 12);
@@ -213,7 +232,7 @@ button.canvas-proposal-star:hover {
   pointer-events: none;
 }
 /* to the row's left, its right edge 24px off it */
-.canvas-picks-row-name {
+.canvas-favorites-band-name {
   translate: calc(-100% - calc(var(--spacing) * 6)) calc(var(--spacing) * 24);
   transform-origin: right top;
   scale: max(1, calc(0.4 / var(--zoom)));
@@ -223,11 +242,11 @@ button.canvas-proposal-star:hover {
   white-space: nowrap;
 }
 
-.canvas-proposal-text {
+.canvas-row-text {
   min-width: 0;
 }
 
-.canvas-proposal-title {
+.canvas-row-title {
   margin: 0;
   font-size: var(--text-5xl);
   line-height: calc(var(--spacing) * 14);
@@ -235,7 +254,7 @@ button.canvas-proposal-star:hover {
   white-space: nowrap;
 }
 
-.canvas-proposal-note {
+.canvas-row-note {
   margin: calc(var(--spacing) * 1) 0 0;
   max-width: calc(var(--spacing) * 350);
   font-size: var(--text-2xl);
@@ -247,7 +266,7 @@ button.canvas-proposal-star:hover {
   overflow: hidden;
 }
 
-.canvas-proposal-by {
+.canvas-row-by {
   margin: calc(var(--spacing) * 3) 0 0 auto;
   display: flex;
   gap: calc(var(--spacing) * 6);
@@ -256,9 +275,9 @@ button.canvas-proposal-star:hover {
   white-space: nowrap;
 }
 
-/* --- screens: a device's viewport, the design inside it --- */
+/* --- frames: a device's viewport, the page inside it --- */
 
-.canvas-screen-name {
+.canvas-frame-name {
   margin: 0;
   height: calc(var(--spacing) * 14);
   font-size: var(--text-2xl);
@@ -267,7 +286,7 @@ button.canvas-proposal-star:hover {
   white-space: nowrap;
 }
 
-.canvas-screen[data-device="desktop"] .canvas-screen-name {
+.canvas-frame[data-device="desktop"] .canvas-frame-name {
   /* the browser's bar takes the room under the name */
   height: calc(var(--spacing) * 14);
   translate: 0 calc(var(--spacing) * -11);
@@ -275,13 +294,13 @@ button.canvas-proposal-star:hover {
 
 /* the viewport: the outline, both frames and what is drawn over them share
    one cell, in the order they come */
-.canvas-screen-view {
+.canvas-frame-view {
   display: grid;
   grid-template: 100% / 100%;
   overflow: hidden;
   border-radius: var(--radius-field);
-  background: var(--screen-bg);
-  color: var(--screen-fg);
+  background: var(--frame-bg);
+  color: var(--frame-fg);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -290,19 +309,19 @@ button.canvas-proposal-star:hover {
     0 calc(var(--spacing) * 6) calc(var(--spacing) * 12) calc(var(--spacing) * -4) rgb(0 0 0 / 0.35);
 }
 
-.canvas-screen[data-device="desktop"] .canvas-screen-view {
+.canvas-frame[data-device="desktop"] .canvas-frame-view {
   border-radius: 0 0 var(--radius-box) var(--radius-box);
   overflow: visible;
   clip-path: inset(calc(var(--spacing) * -11) 0 0 0 round calc(var(--spacing) * 2.5));
 }
 
-.canvas-screen-view > *,
-.canvas-screen-view::before {
+.canvas-frame-view > *,
+.canvas-frame-view::before {
   grid-area: 1 / 1;
 }
 
 /* a browser's bar, above the viewport */
-.canvas-screen[data-device="desktop"] .canvas-screen-view::before {
+.canvas-frame[data-device="desktop"] .canvas-frame-view::before {
   content: "";
   align-self: start;
   margin-top: calc(var(--spacing) * -11);
@@ -311,14 +330,14 @@ button.canvas-proposal-star:hover {
     radial-gradient(circle at calc(var(--spacing) * 6) calc(var(--spacing) * 5.5), #ff5f57 calc(var(--spacing) * 1.5), transparent calc(var(--spacing) * 1.75)),
     radial-gradient(circle at calc(var(--spacing) * 11.5) calc(var(--spacing) * 5.5), #febc2e calc(var(--spacing) * 1.5), transparent calc(var(--spacing) * 1.75)),
     radial-gradient(circle at calc(var(--spacing) * 17) calc(var(--spacing) * 5.5), #28c840 calc(var(--spacing) * 1.5), transparent calc(var(--spacing) * 1.75)),
-    linear-gradient(var(--screen-chrome-pill), var(--screen-chrome-pill)) 50% 50% / 40% calc(var(--spacing) * 6.5)
+    linear-gradient(var(--frame-chrome-pill), var(--frame-chrome-pill)) 50% 50% / 40% calc(var(--spacing) * 6.5)
       no-repeat,
-    var(--screen-chrome);
-  border-bottom: var(--border) solid var(--screen-line);
+    var(--frame-chrome);
+  border-bottom: var(--border) solid var(--frame-line);
 }
 
-.canvas-screen[data-device="tablet"] .canvas-screen-view,
-.canvas-screen[data-device="mobile"] .canvas-screen-view {
+.canvas-frame[data-device="tablet"] .canvas-frame-view,
+.canvas-frame[data-device="mobile"] .canvas-frame-view {
   border-radius: calc(var(--spacing) * 10);
   box-shadow:
     0 0 0 calc(var(--spacing) * 3) #1b1b1f,
@@ -327,12 +346,12 @@ button.canvas-proposal-star:hover {
 }
 
 /* the page itself: sandboxed, sized to the device, the pointer left to the canvas */
-/* drawn in passes: an outline shimmers, a rough screen is blurred until its detail comes */
-.canvas-screen-outline {
+/* drawn in passes: an outline shimmers, a rough frame is blurred until its detail comes */
+.canvas-frame-outline {
   border-radius: inherit;
   background:
-    linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--screen-fg) 7%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
-    color-mix(in oklab, var(--screen-fg) 4%, var(--screen-bg));
+    linear-gradient(100deg, transparent 30%, color-mix(in oklab, var(--frame-fg) 7%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+    color-mix(in oklab, var(--frame-fg) 4%, var(--frame-bg));
   animation: canvas-outline 1.8s linear infinite;
 }
 
@@ -346,7 +365,7 @@ button.canvas-proposal-star:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .canvas-screen-outline {
+  .canvas-frame-outline {
     animation: none;
   }
 }
@@ -354,7 +373,7 @@ button.canvas-proposal-star:hover {
 /* two frames: the pass showing, and the next one loading behind it; it fades
    in on top of the one before, which stays as it was until it is covered.
    They swap roles, and moving a frame reloads it: 'order' says which is on top */
-.canvas-screen-page {
+.canvas-frame-page {
   opacity: 0;
   visibility: hidden;
   display: block;
@@ -366,12 +385,12 @@ button.canvas-proposal-star:hover {
 }
 
 /* in play, the page showing is used as a page: pressed, typed in, scrolled */
-.canvas-screen[data-playing] .canvas-screen-page[data-front] {
+.canvas-frame[data-playing] .canvas-frame-page[data-front] {
   pointer-events: auto;
 }
 
 /* the element under the pointer, its name and size in its corner */
-.canvas-screen-hover {
+.canvas-frame-hover {
   order: 3;
   place-self: start;
   display: grid;
@@ -381,7 +400,7 @@ button.canvas-proposal-star:hover {
   pointer-events: none;
 }
 
-.canvas-screen-hover-tag {
+.canvas-frame-hover-tag {
   transform-origin: 0 0;
   scale: calc(1 / var(--zoom));
   padding: var(--border) calc(var(--spacing) * 1.5);
@@ -395,45 +414,45 @@ button.canvas-proposal-star:hover {
   white-space: nowrap;
 }
 
-.canvas-screen-fold {
+.canvas-frame-fold {
   order: 3;
   align-self: start;
   display: flex;
   justify-content: flex-end;
-  border-top: calc(var(--border) * 2) dashed color-mix(in oklab, var(--screen-fg) 35%, transparent);
+  border-top: calc(var(--border) * 2) dashed color-mix(in oklab, var(--frame-fg) 35%, transparent);
   pointer-events: none;
 }
 
-.canvas-screen-fold span {
+.canvas-frame-fold span {
   margin: calc(var(--spacing) * 1) calc(var(--spacing) * 2) 0 0;
   padding: 0 calc(var(--spacing) * 1.5);
   border-radius: var(--radius-selector);
   font-size: var(--text-xs);
-  background: var(--screen-fg);
-  color: var(--screen-bg);
+  background: var(--frame-fg);
+  color: var(--frame-bg);
 }
 
-/* each screen's own light or dark, for ui-sdk's parts as much as ours */
-.canvas-screen-view[data-theme="light"] {
+/* each frame's own light or dark, for ui-sdk's parts as much as ours */
+.canvas-frame-view[data-theme="light"] {
   color-scheme: light;
-  --screen-bg: #ffffff;
-  --screen-fg: #0f0f0f;
-  --screen-muted: #606060;
-  --screen-line: #e5e5e5;
-  --screen-fill: #f2f2f2;
-  --screen-chrome: #ececef;
-  --screen-chrome-pill: #ffffff;
+  --frame-bg: #ffffff;
+  --frame-fg: #0f0f0f;
+  --frame-muted: #606060;
+  --frame-line: #e5e5e5;
+  --frame-fill: #f2f2f2;
+  --frame-chrome: #ececef;
+  --frame-chrome-pill: #ffffff;
 }
 
-.canvas-screen-view[data-theme="dark"] {
+.canvas-frame-view[data-theme="dark"] {
   color-scheme: dark;
-  --screen-bg: #0f0f0f;
-  --screen-fg: #f1f1f1;
-  --screen-muted: #aaaaaa;
-  --screen-line: #303030;
-  --screen-fill: #272727;
-  --screen-chrome: #202124;
-  --screen-chrome-pill: #35363a;
+  --frame-bg: #0f0f0f;
+  --frame-fg: #f1f1f1;
+  --frame-muted: #aaaaaa;
+  --frame-line: #303030;
+  --frame-fill: #272727;
+  --frame-chrome: #202124;
+  --frame-chrome-pill: #35363a;
 }
 
 .canvas-cursor,
@@ -518,7 +537,7 @@ button.canvas-proposal-star:hover {
   }
 }
 
-/* stickers: a like or dislike where a person put it, in their colour, the same size at any zoom */
+/* stickers: an upvote or downvote where a person put it, in their colour, the same size at any zoom */
 /* only the chip and its buttons take the pointer: the rest of its box is the canvas's */
 .canvas-sticker {
   pointer-events: none;
@@ -539,7 +558,7 @@ button.canvas-proposal-star:hover {
   grid-area: 1 / 1;
 }
 
-/* inside the face's scale, so screen pixels: centred on its point, one sticker left for each before it on the spot */
+/* inside the face's scale, so frame pixels: centred on its point, one sticker left for each before it on the spot */
 .canvas-sticker-chip {
   translate: calc(-50% - var(--nth, 0) * calc(var(--spacing) * 8.5)) -50%;
   display: grid;
@@ -554,11 +573,11 @@ button.canvas-proposal-star:hover {
   cursor: default;
 }
 
-.canvas-sticker[data-kind="like"] .canvas-sticker-mark {
+.canvas-sticker[data-kind="upvote"] .canvas-sticker-mark {
   fill: #1a8f4c;
 }
 
-.canvas-sticker[data-kind="dislike"] .canvas-sticker-mark {
+.canvas-sticker[data-kind="downvote"] .canvas-sticker-mark {
   fill: #d03b3b;
 }
 
@@ -809,12 +828,12 @@ button.canvas-proposal-star:hover {
   color: var(--color-primary);
 }
 
-.canvas-tool[data-pressed][data-tool="like"] {
+.canvas-tool[data-pressed][data-tool="upvote"] {
   background: color-mix(in oklab, #2fbf6b 20%, transparent);
   color: #2fbf6b;
 }
 
-.canvas-tool[data-pressed][data-tool="dislike"] {
+.canvas-tool[data-pressed][data-tool="downvote"] {
   background: color-mix(in oklab, #ef5b5b 20%, transparent);
   color: #ef5b5b;
 }
@@ -835,16 +854,16 @@ button.canvas-proposal-star:hover {
   text-transform: uppercase;
 }
 
-/* placing a sticker: a screen takes the pointer, to outline what it lands on */
-.canvas:is([data-tool="like"], [data-tool="dislike"], [data-tool="comment"]) .canvas-screen-view {
+/* placing a sticker: a frame takes the pointer, to outline what it lands on */
+.canvas:is([data-tool="upvote"], [data-tool="downvote"], [data-tool="comment"]) .canvas-frame-view {
   pointer-events: auto;
 }
 
 /* stamping: the sticker is the pointer */
-.canvas[data-tool="like"],
-.canvas[data-tool="dislike"],
-.canvas[data-tool="like"] .canvas-screen-view,
-.canvas[data-tool="dislike"] .canvas-screen-view {
+.canvas[data-tool="upvote"],
+.canvas[data-tool="downvote"],
+.canvas[data-tool="upvote"] .canvas-frame-view,
+.canvas[data-tool="downvote"] .canvas-frame-view {
   cursor: none;
 }
 
@@ -878,31 +897,31 @@ button.canvas-sticker-chip {
   box-shadow: 0 calc(var(--spacing) * 1.5) calc(var(--spacing) * 3.5) rgb(0 0 0 / 0.45);
 }
 
-.canvas-screen-page[data-front] {
+.canvas-frame-page[data-front] {
   order: 2;
   opacity: 1;
   visibility: visible;
   transition: opacity 450ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-.canvas-screen-page[data-under] {
+.canvas-frame-page[data-under] {
   order: 1;
   opacity: 1;
   visibility: visible;
 }
 
-.canvas-screen-page[data-stage="rough"] {
+.canvas-frame-page[data-stage="rough"] {
   filter: blur(calc(var(--spacing) * 1.25)) saturate(0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .canvas-screen-page[data-front] {
+  .canvas-frame-page[data-front] {
     transition: none;
   }
 }
 
-/* a person's column: their name above their proposals */
-/* readable however far out: never under 20px on screen, grown up from the column's top */
+/* a person's column: their name above their rows */
+/* readable however far out: never under 20px on frame, grown up from the column's top */
 .canvas-column-head {
   display: flex;
   align-items: flex-end;
@@ -935,13 +954,13 @@ button.canvas-sticker-chip {
   white-space: nowrap;
 }
 
-/* what a proposal builds on, each in its maker's colour */
-.canvas-proposal-on {
+/* what a row builds on, each in its maker's colour */
+.canvas-row-on {
   display: flex;
   align-items: center;
   gap: calc(var(--spacing) * 2.5);
 }
-.canvas-proposal-source {
+.canvas-row-source {
   padding: 0 calc(var(--spacing) * 3);
   border-radius: var(--radius-box);
   border: calc(var(--border) * 2) solid var(--who);
@@ -949,8 +968,8 @@ button.canvas-sticker-chip {
   font-weight: 600;
 }
 
-/* what a screen took from someone else's proposal */
-.canvas-screen-from {
+/* what a frame took from someone else's row */
+.canvas-frame-from {
   order: 3;
   place-self: start;
   display: grid;
@@ -959,7 +978,7 @@ button.canvas-sticker-chip {
   outline-offset: calc(calc(var(--border) * -1) / var(--zoom));
   pointer-events: none;
 }
-.canvas-screen-from-tag {
+.canvas-frame-from-tag {
   transform-origin: 0 0;
   scale: calc(1 / var(--zoom));
   padding: 0 calc(var(--spacing) * 1.5);

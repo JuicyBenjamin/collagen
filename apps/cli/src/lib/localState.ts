@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { AdoptedThread, DraftComment, LocalState, Merging, OwnRun, Project, Proposal, QueuedJob, Settings, Steering, SteeringLevels, TranscriptAsk, ViewedMark, Worked, ChatKept, Conversation, Preparing } from "@collagen/p2p";
+import { AdoptedThread, DraftComment, LocalState, reasonsRenamed, Merging, OwnRun, Project, Proposal, QueuedJob, Settings, Steering, SteeringLevels, TranscriptAsk, ViewedMark, Worked, ChatKept, Conversation, Preparing } from "@collagen/p2p";
 import { checkedThemes } from "@collagen/review-web/themeData";
 
 /** Reading the user's own state file must never cost them their rooms.
@@ -47,6 +47,9 @@ export const salvageState = (text: string): Salvaged => {
   } catch {
     return { state: emptyState, dropped: ["the state file is not readable JSON — starting fresh"] };
   }
+  // what a build before protocol 16 kept under its old names (a question
+  // asking for every missing reason, a queued review's reasons)
+  raw = reasonsRenamed(raw);
   // an older build's one level was the work handed to the agent, and only that:
   // it chose nothing about acting outside collagen
   const level = decode(Steering, asRecord(raw)?.steering);

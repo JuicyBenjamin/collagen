@@ -16,7 +16,7 @@ printf 'b\n' > "$R/api.ts"; git -C "$R" add -A; git -C "$R" commit -qm change
 
 start alice
 SA=$(mcp $A)
-D1='{"title":"Export streams","what":"rows are streamed","userWhy":"the export times out","where":["api.ts"]}'
+D1='{"title":"Export streams","what":"rows are streamed","userReason":"the export times out","where":["api.ts"]}'
 ask() { call $A "$SA" ask-review "$1"; }
 
 echo "## a credential on the ticket is refused"

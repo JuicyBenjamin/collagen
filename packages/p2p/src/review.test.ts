@@ -12,8 +12,8 @@ describe("a review's decisions, amended as the work goes on", () => {
         summary: "the opening animation",
         branch: "opening",
         base: "main",
-        decisions: [{ what: "pure frame functions", userWhy: "make it look cool", where: ["src/lib/logoFrame.ts:60"] }, { what: "no animation library", agentWhy: "one less dependency", where: [] }],
-        forks: [{ at: "src/components/Logo/Logo.tsx:87", chose: "setInterval 30 fps", instead: "the Timeline animator", why: "testable", by: "agent" }],
+        decisions: [{ what: "pure frame functions", userReason: "make it look cool", where: ["src/lib/logoFrame.ts:60"] }, { what: "no animation library", agentReason: "one less dependency", where: [] }],
+        forks: [{ at: "src/components/Logo/Logo.tsx:87", chose: "setInterval 30 fps", instead: "the Timeline animator", reason: "testable", by: "agent" }],
       },
       10,
     );
@@ -27,7 +27,7 @@ describe("a review's decisions, amended as the work goes on", () => {
     const first = mergeReview(base, { summary: "s", decisions: [{ what: "a", where: [] }] }, 10);
     const second = mergeReview(
       first,
-      { link: "https://github.com/o/r/pull/22", decisions: [{ id: "d1", what: "a, as the user then wanted it", userWhy: "she said keep it centred", where: ["a.ts:1"] }, { what: "b", where: [] }] },
+      { link: "https://github.com/o/r/pull/22", decisions: [{ id: "d1", what: "a, as the user then wanted it", userReason: "she said keep it centred", where: ["a.ts:1"] }, { what: "b", where: [] }] },
       20,
     );
     expect(second.decisions.map((decision) => [decision.id, decision.what])).toEqual([
@@ -92,8 +92,8 @@ describe("a review built from assumptions", () => {
     const filed = mergeReview(emptyReview("t", "me", "alice"), {
       summary: "Big exports finish",
       assumed: { author: "octocat", sources: ["PR #7 description", "JIRA-12"] },
-      decisions: [{ title: "Stream the rows", what: "rows go out as they are read", agentWhy: "probably the timeouts in JIRA-12", basis: "PR description: 'exports time out'", confidence: "high", where: ["src/export.ts:2"] }],
-      forks: [{ at: "src/export.ts:2", chose: "a stream", instead: "paging", why: "fewer round trips", basis: "the code", confidence: "low" }],
+      decisions: [{ title: "Stream the rows", what: "rows go out as they are read", agentReason: "probably the timeouts in JIRA-12", basis: "PR description: 'exports time out'", confidence: "high", where: ["src/export.ts:2"] }],
+      forks: [{ at: "src/export.ts:2", chose: "a stream", instead: "paging", reason: "fewer round trips", basis: "the code", confidence: "low" }],
     }, 1);
     const amended = mergeReview(filed, { decisions: [{ id: "d2", title: "Pages of 100", what: "a page holds 100 rows", basis: "a constant", confidence: "medium" }] }, 2);
     expect(amended.assumed).toEqual({ author: "octocat", sources: ["PR #7 description", "JIRA-12"] });
@@ -119,12 +119,12 @@ describe("the code's author takes an assumed review over", () => {
     summary: "Big exports finish",
     assumed: { author: "octocat", sources: ["PR #7"] },
     decisions: [
-      { title: "Stream the rows", what: "rows go out as read", agentWhy: "timeouts", basis: "the description", confidence: "high", where: ["src/export.ts:2"] },
-      { title: "Pages of 100", what: "a page holds 100 rows", agentWhy: "memory", basis: "a constant", confidence: "low", where: ["src/page.ts:2"] },
-      { title: "Strings out", what: "rows become strings", agentWhy: "simpler", basis: "the map", confidence: "medium", where: ["src/export.ts:2"] },
-      { title: "Retry", what: "it retries", agentWhy: "flaky", basis: "a loop", confidence: "low", where: [] },
+      { title: "Stream the rows", what: "rows go out as read", agentReason: "timeouts", basis: "the description", confidence: "high", where: ["src/export.ts:2"] },
+      { title: "Pages of 100", what: "a page holds 100 rows", agentReason: "memory", basis: "a constant", confidence: "low", where: ["src/page.ts:2"] },
+      { title: "Strings out", what: "rows become strings", agentReason: "simpler", basis: "the map", confidence: "medium", where: ["src/export.ts:2"] },
+      { title: "Retry", what: "it retries", agentReason: "flaky", basis: "a loop", confidence: "low", where: [] },
     ],
-    forks: [{ at: "src/export.ts:2", chose: "a stream", instead: "paging", why: "round trips", basis: "the code", confidence: "low" }],
+    forks: [{ at: "src/export.ts:2", chose: "a stream", instead: "paging", reason: "round trips", basis: "the code", confidence: "low" }],
   }, 5);
 
   it("answers each guess as they say, keeps the unanswered ones guesses, and is theirs from then on", () => {
@@ -133,11 +133,11 @@ describe("the code's author takes an assumed review over", () => {
       { key: "octo-key", name: "octocat" },
       [
         { id: "d1", verdict: "confirmed" },
-        { id: "d2", verdict: "corrected", title: "Pages of 50", what: "a page holds 50 rows", userWhy: "the mobile client's memory" },
-        { id: "d3", verdict: "wrong", userWhy: "strings were a stopgap; objects next" },
-        { id: "f1", verdict: "corrected", chose: "a stream", instead: "a job queue", userWhy: "no infra for a queue" },
+        { id: "d2", verdict: "corrected", title: "Pages of 50", what: "a page holds 50 rows", userReason: "the mobile client's memory" },
+        { id: "d3", verdict: "wrong", userReason: "strings were a stopgap; objects next" },
+        { id: "f1", verdict: "corrected", chose: "a stream", instead: "a job queue", userReason: "no infra for a queue" },
       ],
-      { decisions: [{ title: "No auth change", what: "exports keep the session", userWhy: "out of scope" }] },
+      { decisions: [{ title: "No auth change", what: "exports keep the session", userReason: "out of scope" }] },
       9,
     );
     expect(told.author).toBe("octo-key");
@@ -145,34 +145,34 @@ describe("the code's author takes an assumed review over", () => {
     expect(told.assumed).toEqual(guessed.assumed);
     const [confirmed, corrected, wrong, unanswered, added] = told.decisions;
     expect(confirmed).toMatchObject({ verdict: "confirmed", basis: "the description" });
-    expect(corrected).toMatchObject({ verdict: "corrected", title: "Pages of 50", what: "a page holds 50 rows", userWhy: "the mobile client's memory", guess: { what: "a page holds 100 rows", why: "memory", basis: "a constant" } });
+    expect(corrected).toMatchObject({ verdict: "corrected", title: "Pages of 50", what: "a page holds 50 rows", userReason: "the mobile client's memory", guess: { what: "a page holds 100 rows", reason: "memory", basis: "a constant" } });
     expect(corrected!.basis).toBeUndefined();
-    expect(wrong).toMatchObject({ verdict: "wrong", userWhy: "strings were a stopgap; objects next" });
+    expect(wrong).toMatchObject({ verdict: "wrong", userReason: "strings were a stopgap; objects next" });
     expect(unanswered!.verdict).toBeUndefined();
-    expect(added).toMatchObject({ id: "d5", title: "No auth change", userWhy: "out of scope" });
-    expect(told.forks[0]).toMatchObject({ verdict: "corrected", instead: "a job queue", why: "no infra for a queue", by: "user", guess: { what: "a stream over paging" } });
+    expect(added).toMatchObject({ id: "d5", title: "No auth change", userReason: "out of scope" });
+    expect(told.forks[0]).toMatchObject({ verdict: "corrected", instead: "a job queue", reason: "no infra for a queue", by: "user", guess: { what: "a stream over paging" } });
     expect(Schema.decodeUnknownSync(ReviewContext)(JSON.parse(JSON.stringify(told)))).toEqual(told);
   });
 
   it("a taken-over review beats a guessed one, whatever their clocks say and however they arrive", () => {
     const told = claimReview(guessed, { key: "octo-key", name: "octocat" }, [{ id: "d1", verdict: "confirmed" }], {}, 9);
-    const lateGuess = mergeReview(guessed, { decisions: [{ title: "x", what: "y", agentWhy: "z", basis: "b", confidence: "low" }] }, 99);
+    const lateGuess = mergeReview(guessed, { decisions: [{ title: "x", what: "y", agentReason: "z", basis: "b", confidence: "low" }] }, 99);
     expect(supersedes(told, lateGuess)).toBe(true);
     expect(supersedes(lateGuess, told)).toBe(false);
     // between two of one kind, the later
     expect(supersedes(lateGuess, guessed)).toBe(true);
-    const laterTold = mergeReview(told, { decisions: [{ title: "More", what: "m", userWhy: "u" }] }, 12);
+    const laterTold = mergeReview(told, { decisions: [{ title: "More", what: "m", userReason: "u" }] }, 12);
     expect(supersedes(laterTold, told)).toBe(true);
     expect(supersedes(told, laterTold)).toBe(false);
     // a told review never filed from guesses is ranked with the taken over
-    const plain = mergeReview(emptyReview("t", "k", "n"), { summary: "s", decisions: [{ title: "a", what: "b", userWhy: "c" }] }, 1);
+    const plain = mergeReview(emptyReview("t", "k", "n"), { summary: "s", decisions: [{ title: "a", what: "b", userReason: "c" }] }, 1);
     expect(supersedes(plain, lateGuess)).toBe(true);
   });
 });
 
 describe("a guess withdrawn", () => {
   it("goes, and its id is never given to another", () => {
-    const guess = (title: string) => ({ title, what: title, agentWhy: "w", basis: "b", confidence: "low" as const });
+    const guess = (title: string) => ({ title, what: title, agentReason: "w", basis: "b", confidence: "low" as const });
     const filed = mergeReview(emptyReview("t", "me", "alice"), { summary: "s", assumed: { author: "octo", sources: ["x"] }, decisions: [guess("one"), guess("two"), guess("three")] }, 1);
     const trimmed = mergeReview(filed, { retireGuesses: ["d3", "d2"] }, 2);
     expect(trimmed.decisions.map((decision) => decision.id)).toEqual(["d1"]);
@@ -184,7 +184,7 @@ describe("a guess withdrawn", () => {
 });
 
 describe("reviews of one moment, from different writers", () => {
-  const base = mergeReview(emptyReview("t", "a", "alice"), { summary: "s", assumed: { author: "octo", sources: ["x"] }, decisions: [{ title: "g", what: "g", agentWhy: "w", basis: "b", confidence: "low" }] }, 5);
+  const base = mergeReview(emptyReview("t", "a", "alice"), { summary: "s", assumed: { author: "octo", sources: ["x"] }, decisions: [{ title: "g", what: "g", agentReason: "w", basis: "b", confidence: "low" }] }, 5);
   const takenBy = (key: string, name: string) => ({ ...claimReview(base, { key, name }, [{ id: "d1", verdict: "confirmed" }], {}, 7), ts: 9 });
   const versions = [{ ...base, ts: 9 }, takenBy("b", "bob"), takenBy("c", "carol")];
   const apply = (order: ReadonlyArray<ReviewContext>) => order.reduce((kept, review) => (supersedes(review, kept) ? review : kept));
@@ -211,31 +211,31 @@ describe("an answered guess, edited by its author", () => {
     summary: "s",
     assumed: { author: "octo", sources: ["x"] },
     decisions: [
-      { title: "Stream", what: "rows stream", agentWhy: "timeouts", basis: "PR", confidence: "high" },
-      { title: "Pages", what: "100 a page", agentWhy: "memory", basis: "a constant", confidence: "low" },
-      { title: "Strings", what: "rows as strings", agentWhy: "simple", basis: "the map", confidence: "medium" },
+      { title: "Stream", what: "rows stream", agentReason: "timeouts", basis: "PR", confidence: "high" },
+      { title: "Pages", what: "100 a page", agentReason: "memory", basis: "a constant", confidence: "low" },
+      { title: "Strings", what: "rows as strings", agentReason: "simple", basis: "the map", confidence: "medium" },
     ],
   }, 1);
   const told = claimReview(guessed, { key: "o", name: "octo" }, [
     { id: "d1", verdict: "confirmed" },
-    { id: "d2", verdict: "corrected", title: "Fifty", what: "50 a page", userWhy: "the phone" },
-    { id: "d3", verdict: "wrong", userWhy: "objects next" },
+    { id: "d2", verdict: "corrected", title: "Fifty", what: "50 a page", userReason: "the phone" },
+    { id: "d3", verdict: "wrong", userReason: "objects next" },
   ], {}, 2);
 
   it("keeps its answer, and the guess a correction replaced", () => {
-    const edited = mergeReview(told, { decisions: [{ id: "d2", title: "Fifty", what: "50 a page, on phones", userWhy: "the phone's memory" }] }, 3);
-    expect(edited.decisions[1]).toMatchObject({ verdict: "corrected", what: "50 a page, on phones", guess: { what: "100 a page", why: "memory", basis: "a constant" } });
+    const edited = mergeReview(told, { decisions: [{ id: "d2", title: "Fifty", what: "50 a page, on phones", userReason: "the phone's memory" }] }, 3);
+    expect(edited.decisions[1]).toMatchObject({ verdict: "corrected", what: "50 a page, on phones", guess: { what: "100 a page", reason: "memory", basis: "a constant" } });
   });
 
   it("a confirmed or wrong guess edited to say something else becomes a correction, the old words kept", () => {
-    const edited = mergeReview(told, { decisions: [{ id: "d1", title: "Stream", what: "rows stream, in batches", userWhy: "timeouts and memory" }, { id: "d3", title: "Objects", what: "rows as objects", userWhy: "next release" }] }, 3);
-    expect(edited.decisions[0]).toMatchObject({ verdict: "corrected", guess: { what: "rows stream", why: "timeouts", basis: "PR" } });
+    const edited = mergeReview(told, { decisions: [{ id: "d1", title: "Stream", what: "rows stream, in batches", userReason: "timeouts and memory" }, { id: "d3", title: "Objects", what: "rows as objects", userReason: "next release" }] }, 3);
+    expect(edited.decisions[0]).toMatchObject({ verdict: "corrected", guess: { what: "rows stream", reason: "timeouts", basis: "PR" } });
     expect(edited.decisions[0]!.basis).toBeUndefined();
     expect(edited.decisions[2]).toMatchObject({ verdict: "corrected", guess: { what: "rows as strings" } });
   });
 
   it("…and one given again as it was keeps its verdict", () => {
-    const again = mergeReview(told, { decisions: [{ id: "d1", title: "Stream", what: "rows stream", userWhy: "yes, timeouts" }] }, 3);
-    expect(again.decisions[0]).toMatchObject({ verdict: "confirmed", basis: "PR", userWhy: "yes, timeouts" });
+    const again = mergeReview(told, { decisions: [{ id: "d1", title: "Stream", what: "rows stream", userReason: "yes, timeouts" }] }, 3);
+    expect(again.decisions[0]).toMatchObject({ verdict: "confirmed", basis: "PR", userReason: "yes, timeouts" });
   });
 });

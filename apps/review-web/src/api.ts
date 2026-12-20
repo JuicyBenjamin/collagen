@@ -34,6 +34,13 @@ export const answerQuestion = async (ticketId: string, questionId: string, answe
   return run((backend) => backend.answerQuestion(ticketId, questionId, answer));
 };
 
+/** The person makes a row final on a canvas (its label), or clears it with
+ *  null — only ever on their click. What came of it. */
+export const setFinal = async (canvasId: string, row: string | null): Promise<string> => {
+  "use server";
+  return run((backend) => backend.setFinal(canvasId, row));
+};
+
 /** Types and peeks are of the code at the commit the page shows — the same
  *  code the reader is pointing at, even after the branch has moved on. */
 export const hoverAt = GET(async (ticketId: string, file: string, line: number, col: number, commit: string): Promise<HoverResult> => {

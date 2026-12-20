@@ -4,7 +4,7 @@
 // sides cannot drift. Plain types, no runtime: nothing here is bundled into
 // the cli.
 
-import type { DesignPart, Screen, StickerKind } from "./canvasData";
+import type { CanvasPart, Frame, StickerKind } from "./canvasData";
 
 export interface DiffLine {
   readonly kind: "+" | "-" | " ";
@@ -36,8 +36,8 @@ export interface Decision {
   readonly title?: string;
   /** What was done, in a line — beneath the title. */
   readonly what: string;
-  readonly userWhy?: string;
-  readonly agentWhy?: string;
+  readonly userReason?: string;
+  readonly agentReason?: string;
   readonly where: ReadonlyArray<string>;
   /** the skills and agent files that told the agent to do it this way */
   readonly guidedBy?: ReadonlyArray<string>;
@@ -56,7 +56,7 @@ export type GuessVerdict = "confirmed" | "corrected" | "wrong";
 /** A guess as the AI made it, kept beside the decision that replaced it. */
 export interface Guess {
   readonly what: string;
-  readonly why?: string;
+  readonly reason?: string;
   readonly basis?: string;
 }
 
@@ -76,7 +76,7 @@ export interface Fork {
   readonly at: string;
   readonly chose: string;
   readonly instead: string;
-  readonly why: string;
+  readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;
   readonly confidence?: Confidence;
@@ -374,7 +374,7 @@ export interface AgentParts {
   readonly effort?: Effort;
 }
 
-/** The review's own part of the page: its ticket, its why and its links,
+/** The review's own part of the page: its ticket, its decisions and its links,
  *  known as soon as the room is read — the diff comes after. */
 export interface ReviewPageHead {
   /** `mine`: the reader filed it — theirs to accept or drop; `closed`: it is over;
@@ -417,45 +417,49 @@ export interface ReviewPageHead {
   /** the stack as the room's own reviews make it, before the host is asked:
    *  so the row stands from the first paint, the host adding its pull requests */
   readonly stack?: Stack | null;
-  /** the canvases the review and the tickets it came from were designed on, the earliest first */
-  readonly designs?: ReadonlyArray<Design>;
+  /** the canvases the review and the tickets it came from were drawn on, the earliest first */
+  readonly canvases?: ReadonlyArray<ReviewCanvas>;
 }
 
-/** A canvas a ticket in a review's lineage was designed on: what each person
- *  picked on it, and what was said on what they picked. */
-export interface Design {
-  /** the ticket it designs */
+/** A canvas a ticket in a review's lineage was drawn on: its final row and
+ *  each person's favorite, with what was said on them. */
+export interface ReviewCanvas {
+  /** the ticket it is for */
   readonly ticket: { readonly id: string; readonly kind: MergeTicket["kind"]; readonly title: string };
   readonly canvas: { readonly id: string; readonly name: string; readonly path: string };
-  readonly proposals: number;
-  readonly picks: ReadonlyArray<DesignPicked>;
+  /** how many rows it holds */
+  readonly rows: number;
+  /** the final row first, then every other favorite, the first set first */
+  readonly chosen: ReadonlyArray<ChosenRow>;
 }
 
-/** A person's pick on a canvas: the proposal they stood behind. */
-export interface DesignPicked {
-  /** who picked it */
-  readonly by: string;
+/** A row someone chose: the final, a favorite, or both. */
+export interface ChosenRow {
   /** the canvas opened at it */
   readonly path: string;
-  /** the proposal's label ("B2"), title and what it tries */
+  /** its label ("B2"), title and what it tries */
   readonly label: string;
   readonly title: string;
   readonly note?: string;
-  readonly likes: number;
-  readonly dislikes: number;
-  /** each sticker on it that says something: a comment, or a like or dislike with its reason */
-  readonly said: ReadonlyArray<{ readonly kind: StickerKind; readonly note: string; readonly by: string; readonly screen?: string }>;
-  /** the proposals it was built on, the first made first: how it landed */
+  /** set on the final row: who made it final */
+  readonly final?: { readonly by: string };
+  /** whose favorite it is; 'took': they posted a take on the ticket */
+  readonly favoriteOf: ReadonlyArray<{ readonly by: string; readonly took?: true }>;
+  readonly upvotes: number;
+  readonly downvotes: number;
+  /** each sticker on it that says something: a comment, or an upvote or downvote with its reason */
+  readonly said: ReadonlyArray<{ readonly kind: StickerKind; readonly note: string; readonly by: string; readonly frame?: string }>;
+  /** the rows it was built on, the first made first: how it landed */
   readonly from: ReadonlyArray<{ readonly label: string; readonly title: string; readonly path: string }>;
-  /** set when its maker posted a take on the ticket: the design they
-   *  propose, drawn as the canvas draws it */
-  readonly proposed?: DesignDrawn;
+  /** set on the final row, and on a favorite of someone who posted a take:
+   *  its frames, drawn as the canvas draws them */
+  readonly drawn?: RowDrawn;
 }
 
-/** A proposal's screens in flow order, with the parts they use, to draw. */
-export interface DesignDrawn {
-  readonly screens: ReadonlyArray<Pick<Screen, "id" | "name" | "device" | "theme" | "html" | "css">>;
-  readonly parts: ReadonlyArray<DesignPart>;
+/** A row's frames in flow order, with the parts they use, to draw. */
+export interface RowDrawn {
+  readonly frames: ReadonlyArray<Pick<Frame, "id" | "name" | "device" | "theme" | "html" | "css">>;
+  readonly parts: ReadonlyArray<CanvasPart>;
 }
 
 export interface ReviewPageData extends ReviewPageHead {
@@ -853,9 +857,9 @@ export interface MergeDecision {
   readonly title: string;
   readonly what: string;
   /** what the person asked for, in their words */
-  readonly userWhy?: string;
+  readonly userReason?: string;
   /** the agent's reason for the shape it took */
-  readonly agentWhy?: string;
+  readonly agentReason?: string;
 }
 
 /** One merge into a project's default branch, with the tickets it came from — none, often. */
@@ -936,7 +940,7 @@ export interface OpenPull {
 export interface PullStack {
   readonly pulls: ReadonlyArray<OpenPull>;
   readonly chain: ReadonlyArray<PullTicket>;
-  /** the address of the canvas one of its tickets is designed on, the first that has one */
+  /** the address of the canvas one of its tickets is drawn on, the first that has one */
   readonly canvas?: string;
 }
 
@@ -978,7 +982,7 @@ export type AnswerBlockView =
       readonly options: ReadonlyArray<{
         readonly name: string;
         readonly fit: "best" | "good" | "partial" | "poor";
-        readonly why?: string;
+        readonly reason?: string;
       }>;
     }
   | {
@@ -986,7 +990,7 @@ export type AnswerBlockView =
       readonly options: ReadonlyArray<{
         readonly name: string;
         readonly call: "adopt" | "maybe" | "skip";
-        readonly why?: string;
+        readonly reason?: string;
       }>;
     };
 
@@ -1242,7 +1246,7 @@ export interface BoardCard {
   /** closed as dropped */
   readonly dropped: boolean;
   /** its canvas's address, when it has one */
-  readonly design: string | null;
+  readonly canvas: string | null;
 }
 
 /** boardData(roomId) — a room's tickets in to do, in progress and done, as

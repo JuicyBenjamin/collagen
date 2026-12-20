@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Toggle, ToggleGroup } from "@ui-sdk/solid/toggle";
 
-// Everyone on the canvas, once: who is here and whose designs are on it.
+// Everyone on the canvas, once: who is here and whose rows are on it.
 // Each is a daisyUI toggle button that shows or hides their column, their
 // count beside their name; one with nothing to show is disabled. The dot is
 // their colour, as on their cursor and their column. Their agents follow
@@ -12,8 +12,8 @@ export interface Person {
   readonly key: string;
   readonly name: string;
   readonly color: string;
-  /** their designs on the canvas */
-  readonly designs: number;
+  /** their rows on the canvas */
+  readonly rows: number;
   readonly agents: ReadonlyArray<string>;
 }
 
@@ -27,8 +27,8 @@ export function People(props: {
   const Name = (person: Person) => (
     <>
       {person.name}
-      <Show when={person.designs > 0}>
-        <span class="canvas-person-count">{person.designs}</span>
+      <Show when={person.rows > 0}>
+        <span class="canvas-person-count">{person.rows}</span>
       </Show>
       <For each={person.agents}>{(agent) => <span class="badge badge-xs badge-outline">{agent}</span>}</For>
     </>
@@ -39,7 +39,7 @@ export function People(props: {
         {(person) => (
           <Toggle
             value={person.key}
-            disabled={!props.toggles || person.designs === 0}
+            disabled={!props.toggles || person.rows === 0}
             class="btn btn-sm btn-ghost canvas-person"
             style={{ "--who": person.color }}
           >

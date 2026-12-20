@@ -20,7 +20,7 @@ const wordsOf = (block: AnswerBlock): string => {
       return block.rows.map((row) => row.what).join(" ");
     case "ranking":
     case "choices":
-      return block.options.map((option) => `${option.name} ${option.why ?? ""}`).join(" ");
+      return block.options.map((option) => `${option.name} ${option.reason ?? ""}`).join(" ");
   }
 };
 

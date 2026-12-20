@@ -69,7 +69,7 @@ const filed = await rpc(
         request,
         title: "Thing counts twice",
         summary: "The dashboard's count is right again.",
-        decisions: [{ title: "Counts right again", what: "thing() doubles its count", userWhy: said, agentWhy: "doubling inside thing() reaches every caller", where: ["thing.js"] }],
+        decisions: [{ title: "Counts right again", what: "thing() doubles its count", userReason: said, agentReason: "doubling inside thing() reaches every caller", where: ["thing.js"] }],
         forks: [],
       },
     },

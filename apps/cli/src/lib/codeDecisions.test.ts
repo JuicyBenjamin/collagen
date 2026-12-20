@@ -35,14 +35,14 @@ describe("the merge that put a commit on the branch", () => {
 });
 
 const ticket = (id: string): Ticket => ({ id, kind: "review", goal: `goal ${id}`, title: `Title ${id}`, createdBy: "k-ann", project: "shop", steps: [] }) as unknown as Ticket;
-const decision = (id: string, where: ReadonlyArray<string>, extra: Partial<ReviewDecision> = {}): ReviewDecision => ({ id, title: id, what: `what ${id}`, userWhy: `why ${id}`, where, ...extra });
+const decision = (id: string, where: ReadonlyArray<string>, extra: Partial<ReviewDecision> = {}): ReviewDecision => ({ id, title: id, what: `what ${id}`, userReason: `why ${id}`, where, ...extra });
 const review = (ticketId: string, decisions: ReadonlyArray<ReviewDecision>, extra: Partial<ReviewContext> = {}): ReviewContext => ({
   ticketId,
   author: "k-ann",
   authorName: "ann",
   summary: `summary ${ticketId}`,
   decisions,
-  forks: [{ id: "f1", at: "src/a.ts:3", chose: "a", instead: "b", why: "c" }],
+  forks: [{ id: "f1", at: "src/a.ts:3", chose: "a", instead: "b", reason: "c" }],
   ts: 0,
   ...extra,
 });

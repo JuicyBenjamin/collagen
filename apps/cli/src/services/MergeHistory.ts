@@ -212,8 +212,8 @@ export class MergeHistory extends Context.Service<MergeHistory>()("cli/MergeHist
               decisions: (decisionsOpen(ticket, me) ? (reviewOf.get(ticket.id)?.decisions ?? []) : []).map((decision) => ({
                 title: decision.title ?? decision.what,
                 what: decision.what,
-                ...(decision.userWhy ? { userWhy: decision.userWhy } : {}),
-                ...(decision.agentWhy ? { agentWhy: decision.agentWhy } : {}),
+                ...(decision.userReason ? { userReason: decision.userReason } : {}),
+                ...(decision.agentReason ? { agentReason: decision.agentReason } : {}),
               })),
             })),
           });

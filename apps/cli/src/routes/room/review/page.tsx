@@ -43,8 +43,8 @@ const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArra
     // the headline first, what was done beneath it
     para(`${decision.id} ${decision.title ?? `(${NO_TITLE})`}`, decision.title ? theme.fg : theme.dim, "  ");
     para(decision.what, theme.dim, "      ");
-    if (decision.userWhy) para(`the user: ${decision.userWhy}`, theme.accent, "      ");
-    if (decision.agentWhy) para(`the agent: ${decision.agentWhy}`, theme.dim, "      ");
+    if (decision.userReason) para(`the user: ${decision.userReason}`, theme.accent, "      ");
+    if (decision.agentReason) para(`the agent: ${decision.agentReason}`, theme.dim, "      ");
     if (decision.where.length > 0) out.push({ text: `      ${decision.where.join("  ")}`, color: theme.ok });
   }
 
@@ -56,7 +56,7 @@ const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArra
     out.push({ text: `  ${fork.id} ${fork.at}`, color: theme.ok });
     para(`chose ${fork.chose}`, theme.fg, "      ");
     para(`instead of ${fork.instead}`, theme.dim, "      ");
-    para(`${fork.why}${fork.by ? ` · ${fork.by === "user" ? "the user's" : "the agent's"} call` : ""}`, theme.warn, "      ");
+    para(`${fork.reason}${fork.by ? ` · ${fork.by === "user" ? "the user's" : "the agent's"} call` : ""}`, theme.warn, "      ");
   }
   return out;
 };

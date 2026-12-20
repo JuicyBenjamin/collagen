@@ -38,11 +38,11 @@ mark() { echo "$1 $(wc -c < "$PTY")" >> "$MARKS"; }
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; admitted bob
 
 echo "## alice's review is pull request #6"
-D1='{"title":"Rows a page","what":"the list reads a page of rows at a time","userWhy":"long lists were slow","where":["src/page.ts:1"]}'
+D1='{"title":"Rows a page","what":"the list reads a page of rows at a time","userReason":"long lists were slow","where":["src/page.ts:1"]}'
 uuid() { grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1; }
 # what the review grew from: her proposal, then her plan for it
-IDEA=$(call $A "$SA" propose '{"title":"Long lists in pages","project":"sandbox","goal":"long lists in pages","decisions":[{"title":"Pages","what":"a page of rows at a time","userWhy":"the list hangs"}]}' | uuid)
-PLAN=$(call $A "$SA" ask-plan "{\"title\":\"Page the rows\",\"project\":\"sandbox\",\"goal\":\"page the rows\",\"summary\":\"fifty rows a page\",\"from\":[\"$IDEA\"],\"decisions\":[{\"title\":\"Fifty a page\",\"what\":\"fifty rows\",\"agentWhy\":\"one screen\"}],\"forks\":[]}" | uuid)
+IDEA=$(call $A "$SA" propose '{"title":"Long lists in pages","project":"sandbox","goal":"long lists in pages","decisions":[{"title":"Pages","what":"a page of rows at a time","userReason":"the list hangs"}]}' | uuid)
+PLAN=$(call $A "$SA" ask-plan "{\"title\":\"Page the rows\",\"project\":\"sandbox\",\"goal\":\"page the rows\",\"summary\":\"fifty rows a page\",\"from\":[\"$IDEA\"],\"decisions\":[{\"title\":\"Fifty a page\",\"what\":\"fifty rows\",\"agentReason\":\"one screen\"}],\"forks\":[]}" | uuid)
 ASK="{\"title\":\"Paging the rows\",\"peers\":[],\"project\":\"sandbox\",\"base\":\"main\",\"branch\":\"feat/paging\",\"link\":\"https://github.com/acme/sandbox/pull/6\",\"summary\":\"rows come a page at a time\",\"from\":[\"$PLAN\"],\"decisions\":[$D1]}"
 ASKED=$(call $A "$SA" ask-review "$ASK")
 expect "the review ticket is on the log" "$ASKED" "review ticket filed"
@@ -73,7 +73,7 @@ HISTORY=$(sfn mergeHistory "[\"$ROOM\",\"sandbox\",50,false]")
 expect "its data: into main, the latest first" "$(echo "$HISTORY" | python3 -c 'import json,sys; d=json.load(sys.stdin)["history"]; print(d["base"], *[m["number"] for m in d["merges"]])')" "^main 6 5 1000 "
 expect "…#6 linked to its pull request, her ticket under it as hers" "$(echo "$HISTORY" | python3 -c 'import json,sys; m=json.load(sys.stdin)["history"]["merges"][0]; t=m["tickets"][-1]; print(m["url"], t["name"], t["author"], t["mine"])')" "^https://github.com/acme/sandbox/pull/6 Paging the rows you True$"
 expect "…what it grew from above it, each by its kind: her proposal, her plan, her review" "$(echo "$HISTORY" | python3 -c 'import json,sys; print(*[t["kind"] for t in json.load(sys.stdin)["history"]["merges"][0]["tickets"]])')" "^proposal plan review$"
-expect "…and what was decided on it, and why" "$(echo "$HISTORY" | python3 -c 'import json,sys; d=json.load(sys.stdin)["history"]["merges"][0]["tickets"][2]["decisions"][0]; print(d["title"], "/", d["userWhy"])')" "^Rows a page / long lists were slow$"
+expect "…and what was decided on it, and why" "$(echo "$HISTORY" | python3 -c 'import json,sys; d=json.load(sys.stdin)["history"]["merges"][0]["tickets"][2]["decisions"][0]; print(d["title"], "/", d["userReason"])')" "^Rows a page / long lists were slow$"
 expect "…a page of them, and more past it" "$(echo "$HISTORY" | python3 -c 'import json,sys; p=json.load(sys.stdin)["history"]; print(len(p["merges"]), p["more"])')" "^50 True$"
 MORE=$(sfn mergeHistory "[\"$ROOM\",\"sandbox\",150,false]")
 expect "scrolled on: the host's next page read, and nothing past the last" "$(echo "$MORE" | python3 -c 'import json,sys; p=json.load(sys.stdin)["history"]; print(len(p["merges"]), p["more"], p["merges"][-1]["number"])')" "^122 False 1119$"

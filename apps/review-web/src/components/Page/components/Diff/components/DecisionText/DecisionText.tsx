@@ -79,7 +79,7 @@ DecisionText.Reasons = function Reasons(props: { decision: Decision }) {
             <p class="who">The AI had guessed</p>
             <p>
               {guess().what}
-              {guess().why ? ` — ${guess().why}` : ""}
+              {guess().reason ? ` — ${guess().reason}` : ""}
             </p>
           </div>
         )}

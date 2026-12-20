@@ -78,7 +78,7 @@ export const stackPlace = (stack: Stack): StackPlace => {
 };
 
 /** The room's open review tickets in `project` the reader may see, with
- *  their why, each once. */
+ *  their decisions, each once. */
 const roomReviews = (all: ReadonlyMap<string, Ticket>, reviews: ReadonlyArray<ReviewContext>, me: string, project: string): ReadonlyArray<{ readonly ticket: Ticket; readonly review: ReviewContext & { readonly branch: string } }> =>
   reviews.flatMap((review) => {
     const ticket = all.get(review.ticketId);

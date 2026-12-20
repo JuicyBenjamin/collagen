@@ -23,12 +23,12 @@ export function Fork(props: { fork: ForkData }) {
         Chose <strong>{props.fork.chose}</strong> over {props.fork.instead}.
       </p>
       <div class="fork-reason">
-        <Markdown text={props.fork.why} />
+        <Markdown text={props.fork.reason} />
       </div>
       <Show when={assumedNow.isGuess(props.fork) && props.fork.basis}>
         <p class="fork-basis">Rests on: {props.fork.basis}</p>
       </Show>
-      <Show when={props.fork.guess}>{(guess) => <p class="fork-basis">The AI had guessed: {guess().what}{guess().why ? ` — ${guess().why}` : ""}</p>}</Show>
+      <Show when={props.fork.guess}>{(guess) => <p class="fork-basis">The AI had guessed: {guess().what}{guess().reason ? ` — ${guess().reason}` : ""}</p>}</Show>
     </div>
   );
 }

@@ -19,7 +19,7 @@ import { reviewHeadline } from "../../../lib/review";
 import { Arrow } from "../components/Arrow/Arrow";
 import { wrap } from "../../../lib/wrap";
 import { ticketsAtom } from "../overview/components/Tickets/atoms";
-import { designsAtom, openDesignAtom, runDiagnosticAtom, takeStepAtom } from "./atoms";
+import { canvasesAtom, openCanvasAtom, runDiagnosticAtom, takeStepAtom } from "./atoms";
 import { openInvestigationPageAtom, openReviewPageAtom } from "../review/atoms";
 import { EpicPage } from "./EpicPage";
 import { via } from "../../../lib/agents";
@@ -80,8 +80,8 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   const run = useAtomSet(runDiagnosticAtom);
   const openReviewPage = useAtomSet(openReviewPageAtom);
   const openInvestigationPage = useAtomSet(openInvestigationPageAtom);
-  const openDesign = useAtomSet(openDesignAtom);
-  const designs = AsyncResult.getOrElse(useAtomValue(designsAtom), () => ({}) as Record<string, { roomId: string; name: string; proposals: number }>);
+  const openCanvas = useAtomSet(openCanvasAtom);
+  const canvases = AsyncResult.getOrElse(useAtomValue(canvasesAtom), () => ({}) as Record<string, { roomId: string; name: string; rows: number }>);
   const outcome = useAtomValue(runDiagnosticAtom);
   const take = useAtomSet(takeStepAtom);
   const taking = useAtomValue(takeStepAtom);
@@ -149,7 +149,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   });
   const firstLineOf = (row: number) => lines.findIndex((line) => line.row === row);
   const context = { roomId, ticketId };
-  const design = designs[ticketId];
+  const canvas = canvases[ticketId];
   const available = diagnostics.flatMap((diagnostic) => {
     const params = diagnostic.fromContext(context);
     return params === null ? [] : [{ diagnostic, params }];
@@ -243,19 +243,19 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
         </Focusable>
       ) : null}
 
-      {/* its design: the ticket's canvas, in the browser */}
-      {design ? (
+      {/* the ticket's canvas, in the browser */}
+      {canvas ? (
         <Focusable
-          id="ticket-design"
+          id="ticket-canvas"
           hint="o in browser · esc back"
           flexDirection="column"
           flexShrink={0}
           onKey={(key) => {
-            if (key.name === "o" || isEnter(key)) return openDesign({ roomId: design.roomId, canvasId: ticketId }), true;
+            if (key.name === "o" || isEnter(key)) return openCanvas({ roomId: canvas.roomId, canvasId: ticketId }), true;
             return false;
           }}
         >
-          {(focused) => <SectionTitle title="canvas" note={`${design.name} · ${design.proposals} ${design.proposals === 1 ? "proposal" : "proposals"}`} focused={focused} />}
+          {(focused) => <SectionTitle title="canvas" note={`${canvas.name} · ${canvas.rows} ${canvas.rows === 1 ? "row" : "rows"}`} focused={focused} />}
         </Focusable>
       ) : null}
 

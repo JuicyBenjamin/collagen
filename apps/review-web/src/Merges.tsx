@@ -319,8 +319,8 @@ function Lineage(props: { ticket: MergeTicket; open: boolean }) {
                   <Show when={decision.title !== decision.what}>
                     <p>{decision.what}</p>
                   </Show>
-                  <Show when={decision.userWhy}>{(reason) => <blockquote>{reason()}</blockquote>}</Show>
-                  <Show when={decision.agentWhy}>
+                  <Show when={decision.userReason}>{(reason) => <blockquote>{reason()}</blockquote>}</Show>
+                  <Show when={decision.agentReason}>
                     {(reason) => <p class="lineage-decision-agent">{reason()}</p>}
                   </Show>
                 </div>

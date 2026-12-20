@@ -1,6 +1,6 @@
-import { partKey, type DesignPart, type PartMeasure, type Screen, type ScreenMeasure, type StickerElement } from "~/canvasData";
+import { partKey, type CanvasPart, type PartMeasure, type Frame, type FrameMeasure, type StickerElement } from "~/canvasData";
 
-// A screen as a page of its own: its HTML and CSS, with the canvas's shared
+// A frame as a page of its own: its HTML and CSS, with the canvas's shared
 // parts put in where it names them, in a sandboxed frame. Nothing in it
 // runs or loads: the frame allows no scripts and its policy no network, and
 // what could reach out (scripts, frames, links to stylesheets, refreshes)
@@ -12,7 +12,7 @@ const POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; fo
 const MOST_NESTED = 8;
 const LABEL_MAX = 40;
 
-/** What every screen starts from, under the parts' CSS and its own. */
+/** What every frame starts from, under the parts' CSS and its own. */
 const BASE_CSS = `
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -34,9 +34,9 @@ function hueOf(label: string): number {
   return hash % 360;
 }
 
-/** The screen's body with parts put in, placeholders coloured and
+/** The frame's body with parts put in, placeholders coloured and
  *  everything that could run or load taken out. */
-function bodyOf(html: string, parts: ReadonlyMap<string, DesignPart>, parser: DOMParser): string {
+function bodyOf(html: string, parts: ReadonlyMap<string, CanvasPart>, parser: DOMParser): string {
   const document = parser.parseFromString(`<!doctype html><body>${html}</body>`, "text/html");
   const fill = (root: ParentNode, depth: number) => {
     for (const used of [...root.querySelectorAll("part")]) {
@@ -66,14 +66,14 @@ function bodyOf(html: string, parts: ReadonlyMap<string, DesignPart>, parser: DO
   return document.body.innerHTML;
 }
 
-/** The whole document a screen's frame shows. */
-export function pageOf(screen: Pick<Screen, "html" | "css" | "theme">, parts: ReadonlyArray<DesignPart>): string {
+/** The whole document a frame's frame shows. */
+export function pageOf(frame: Pick<Frame, "html" | "css" | "theme">, parts: ReadonlyArray<CanvasPart>): string {
   const parser = new DOMParser();
   const byName = new Map(parts.map((part) => [partKey(part.name), part]));
   // a style element ends only at its closing tag: an AI's CSS cannot open markup of its own
   const style = (css: string) => `<style>${css.replace(/<\/style/gi, "<\\/style")}</style>`;
   const shared = parts.map((part) => part.css ?? "").join("\n");
-  return `<!doctype html><html data-theme="${screen.theme}" style="color-scheme: ${screen.theme}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">${style(BASE_CSS)}${style(shared)}${style(screen.css ?? "")}</head><body>${bodyOf(screen.html, byName, parser)}</body></html>`;
+  return `<!doctype html><html data-theme="${frame.theme}" style="color-scheme: ${frame.theme}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">${style(BASE_CSS)}${style(shared)}${style(frame.css ?? "")}</head><body>${bodyOf(frame.html, byName, parser)}</body></html>`;
 }
 
 const LANDMARKS = new Set(["header", "nav", "main", "aside", "footer", "section", "article", "h1", "h2", "h3", "form", "dialog"]);
@@ -105,7 +105,7 @@ export function labelOf(element: Element): string | undefined {
 }
 
 /** The element under a point of a drawn page, for a sticker put there: null
- *  when it is the page itself, or so big it is as good as the whole screen. */
+ *  when it is the page itself, or so big it is as good as the whole frame. */
 export function elementUnder(document: Document, left: number, top: number): StickerElement | null {
   const view = document.defaultView!;
   const under = document.elementFromPoint(left, top);
@@ -128,7 +128,7 @@ const clips = (style: CSSStyleDeclaration) => /hidden|clip/.test(style.overflowX
 
 /** A drawn page measured: every element's box in the page, what is wrong
  *  with it, and which of them are its landmarks. */
-export function measurePage(document: Document, version: string, shownHeight: number): ScreenMeasure {
+export function measurePage(document: Document, version: string, shownHeight: number): FrameMeasure {
   const view = document.defaultView!;
   const parts: PartMeasure[] = [];
   const boxes = new Map<Element, DOMRect>();
@@ -198,7 +198,7 @@ export function measurePage(document: Document, version: string, shownHeight: nu
   };
   [...document.body.children].forEach((child, index) => walk(child, String(index), 0, null, null, false, false));
   const root = document.documentElement;
-  // where the content ends: the frame's own height hides a page shorter than its screen
+  // where the content ends: the frame's own height hides a page shorter than its frame
   const contentEnd = Math.max(0, ...[...document.body.children].filter((child) => view.getComputedStyle(child).position !== "fixed").map((child) => child.getBoundingClientRect().bottom + view.scrollY));
   return { version, contentHeight: Math.max(root.scrollHeight, document.body.scrollHeight), contentWidth: root.scrollWidth, contentEnd: Math.round(contentEnd), parts, at: new Date().toISOString() };
 }

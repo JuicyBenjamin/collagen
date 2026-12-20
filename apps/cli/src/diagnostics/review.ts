@@ -4,7 +4,7 @@ import { readStrength, withStrength } from "@collagen/review-web/strength";
 import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
 import { whereOf } from "../lib/comments";
 import { whyOpen } from "../lib/mergeTickets";
-import { designsOf } from "../lib/designs";
+import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { reviewRows } from "../lib/review";
 import { notesFollowed } from "../lib/steering";
 import { notesIndex } from "../lib/steeringNotes";
@@ -144,29 +144,29 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
             })
           : null;
       const notes = index ? `\n\n${index}` : "";
-      // the canvases it and the tickets it came from were designed on: what was picked, and why
-      const designs = ticket && !about ? designsOf(canvases, context.roomId, ticket, all, me) : [];
-      const designed =
-        designs.length > 0
+      // the canvases it and the tickets it came from were drawn on: the final row, each favorite, and what was said
+      const drawnOn = ticket && !about ? reviewCanvasesOf(canvases, context.roomId, ticket, all, me) : [];
+      const onCanvases =
+        drawnOn.length > 0
           ? {
-              designs: designs.map((design) => ({
-                ticket: `${design.ticket.kind} "${design.ticket.title}"`,
-                canvas: `"${design.canvas.name}" (${design.canvas.id.slice(0, 8)})`,
-                proposals: design.proposals,
-                picks: design.picks.map((pick) => ({
-                  by: pick.by,
-                  ...(pick.proposed ? { proposes: true } : {}),
-                  design: `${pick.label} ${pick.title}`,
-                  ...(pick.from.length > 0 ? { from: pick.from.map((built) => built.label).join(", ") } : {}),
-                  ...(pick.note ? { tries: pick.note } : {}),
-                  likes: pick.likes,
-                  dislikes: pick.dislikes,
-                  said: pick.said.map((sticker) => `${sticker.kind} by ${sticker.by}${sticker.screen ? ` on ${sticker.screen}` : ""}: ${sticker.note}`),
+              canvases: drawnOn.map((each) => ({
+                ticket: `${each.ticket.kind} "${each.ticket.title}"`,
+                canvas: `"${each.canvas.name}" (${each.canvas.id.slice(0, 8)})`,
+                rows: each.rows,
+                chosen: each.chosen.map((row) => ({
+                  row: `${row.label} ${row.title}`,
+                  ...(row.final ? { final: `set by ${row.final.by}` } : {}),
+                  ...(row.favoriteOf.length > 0 ? { favoriteOf: row.favoriteOf.map((favorite) => `${favorite.by}${favorite.took ? " (took)" : ""}`).join(", ") } : {}),
+                  ...(row.from.length > 0 ? { from: row.from.map((built) => built.label).join(", ") } : {}),
+                  ...(row.note ? { tries: row.note } : {}),
+                  upvotes: row.upvotes,
+                  downvotes: row.downvotes,
+                  said: row.said.map((sticker) => `${sticker.kind} by ${sticker.by}${sticker.frame ? ` on ${sticker.frame}` : ""}: ${sticker.note}`),
                 })),
               })),
             }
           : {};
-      const canvasHint = designs.length > 0 ? "\n\nDESIGNS: what the code is checked against. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a pick's label) shows your user the pick, when they ask to see it. 'proposes': its maker posted a take, and this is the design they propose. 'from': the proposals it was built on, how it landed." : "";
-      return toToon({ ...inStack, ...rows, ...comments, ...designed }) + opened + drafting + stacked + notes + canvasHint + answer;
+      const canvasHint = drawnOn.length > 0 ? "\n\nCANVASES: what the code is checked against: the final row is the one to build. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a row's label) shows your user just that row, when they ask to see it. 'took': that person posted a take, and this is the row they back. 'from': the rows it was built on, how it landed." : "";
+      return toToon({ ...inStack, ...rows, ...comments, ...onCanvases }) + opened + drafting + stacked + notes + canvasHint + answer;
     }),
 });

@@ -65,8 +65,8 @@ export interface DecisionInput {
   readonly id?: string;
   readonly title: string;
   readonly what: string;
-  readonly userWhy?: string;
-  readonly agentWhy?: string;
+  readonly userReason?: string;
+  readonly agentReason?: string;
   readonly where?: ReadonlyArray<string>;
   readonly guidedBy?: ReadonlyArray<string>;
   /** an assumption's evidence, and how sure of it the AI is */
@@ -78,7 +78,7 @@ export interface ForkInput {
   readonly at: string;
   readonly chose: string;
   readonly instead: string;
-  readonly why: string;
+  readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;
   readonly confidence?: Confidence;
@@ -158,7 +158,7 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
   if (!amending && kind !== "bug" && kind !== "investigation" && decisions.length === 0) {
     return kind === "review"
       ? "failed: pass the decisions behind the change. Read back over THIS conversation and take them from it: what your user asked for, what they prefaced, what they ruled out, what you chose on your own and why. A review with no why is the review they already get from a diff."
-      : `failed: pass at least one decision — a thought behind the ${kind}: 'what' your user means, 'userWhy' in their words, or 'agentWhy' as yours. ${kind === "proposal" ? "One is enough: an idea written down is still an idea with a reason." : "Read back over THIS conversation and take them from it."}`;
+      : `failed: pass at least one decision — a thought behind the ${kind}: 'what' your user means, 'userReason' in their words, or 'agentReason' as yours. ${kind === "proposal" ? "One is enough: an idea written down is still an idea with a reason." : "Read back over THIS conversation and take them from it."}`;
   }
   // a review's summary is the page's headline: the purpose, not the build
   if (kind === "review" && input.summary !== undefined && input.summary.trim().length > SUMMARY_MAX) {
@@ -180,8 +180,8 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
     if (decision.title.trim().length > TITLE_MAX) {
       return `failed: ${at}'s title is ${decision.title.trim().length} characters ("${decision.title.slice(0, 40)}…") — a title is a headline of a few words, ${TITLE_MAX} at most: what the decision is for, not how. The detail belongs in 'what', beneath it.`;
     }
-    if (blank(decision.userWhy) && blank(decision.agentWhy)) {
-      return `failed: ${at} ("${decision.what.slice(0, 40)}") has no reason. 'userWhy' is how your user steered it — what they asked for or ruled out, in their words where you have them; 'agentWhy' is your own reason. One of them at least, or the reviewer is guessing again.`;
+    if (blank(decision.userReason) && blank(decision.agentReason)) {
+      return `failed: ${at} ("${decision.what.slice(0, 40)}") has no reason. 'userReason' is how your user steered it — what they asked for or ruled out, in their words where you have them; 'agentReason' is your own reason. One of them at least, or the reviewer is guessing again.`;
     }
     // a review's decisions sit beside the code it explains: one pointing nowhere is
     // read beside nothing (a revised one keeps its pointers when it names none)
@@ -193,7 +193,7 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
     const at = fork.id ?? `fork ${index + 1}`;
     if (blank(fork.at)) return `failed: ${at} has no 'at' — point at the code the choice produced (file:line)`;
     if (blank(fork.chose) || blank(fork.instead)) return `failed: ${at} needs both roads: 'chose' and 'instead'`;
-    if (blank(fork.why)) return `failed: ${at} has no 'why' — enough for the reviewer to judge the turn, not an essay`;
+    if (blank(fork.reason)) return `failed: ${at} has no 'reason' — enough for the reviewer to judge the turn, not an essay`;
   }
   return null;
 };
@@ -250,15 +250,15 @@ export const reviewRows = (review: ReviewContext, about?: string, reader?: strin
     },
     decisions: decisions.map((decision) =>
       review.claimed
-        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, verdict: decision.verdict ?? (decision.basis !== undefined ? "still a guess" : "told"), userWhy: decision.userWhy ?? "", agentWhy: decision.agentWhy ?? "", guessed: decision.guess ? `${decision.guess.what}${decision.guess.why ? ` — ${decision.guess.why}` : ""}` : "", where: decision.where.join(" ") }
+        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, verdict: decision.verdict ?? (decision.basis !== undefined ? "still a guess" : "told"), userReason: decision.userReason ?? "", agentReason: decision.agentReason ?? "", guessed: decision.guess ? `${decision.guess.what}${decision.guess.reason ? ` — ${decision.guess.reason}` : ""}` : "", where: decision.where.join(" ") }
         : review.assumed
-        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, assumedReason: decision.agentWhy ?? "", basis: decision.basis ?? "", confidence: decision.confidence ?? "", where: decision.where.join(" ") }
+        ? { id: decision.id, title: decision.title ?? NO_TITLE, what: decision.what, assumedReason: decision.agentReason ?? "", basis: decision.basis ?? "", confidence: decision.confidence ?? "", where: decision.where.join(" ") }
         : {
             id: decision.id,
             title: decision.title ?? NO_TITLE,
             what: decision.what,
-            userWhy: decision.userWhy ?? "",
-            agentWhy: decision.agentWhy ?? "",
+            userReason: decision.userReason ?? "",
+            agentReason: decision.agentReason ?? "",
             where: decision.where.join(" "),
             guidedBy: (decision.guidedBy ?? []).join(", "),
             // a reason read from the author's AI (a reader's question answered), or a reader's AI's guess, not told by them
@@ -267,7 +267,7 @@ export const reviewRows = (review: ReviewContext, about?: string, reader?: strin
             verdict: decision.verdict ?? (decision.basis !== undefined && decision.confidence !== undefined ? "still a guess" : ""),
           },
     ),
-    forks: forks.map((fork) => (review.claimed ? { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, verdict: fork.verdict ?? (fork.basis !== undefined ? "still a guess" : "told"), guessed: fork.guess ? fork.guess.what : "" } : review.assumed ? { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, basis: fork.basis ?? "", confidence: fork.confidence ?? "" } : { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, by: fork.by ?? "" })),
+    forks: forks.map((fork) => (review.claimed ? { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, verdict: fork.verdict ?? (fork.basis !== undefined ? "still a guess" : "told"), guessed: fork.guess ? fork.guess.what : "" } : review.assumed ? { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, basis: fork.basis ?? "", confidence: fork.confidence ?? "" } : { id: fork.id, at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, by: fork.by ?? "" })),
     // how the change reads, as its author's agent grouped it
     ...(review.units && review.units.length > 0 ? { units: review.units.map((unit) => ({ id: unit.id, title: unit.title, ...(unit.what ? { what: unit.what } : {}), where: unit.where.join(" "), ...(review.units!.some((other) => other.usesOf) ? { usesOf: unit.usesOf ?? "" } : {}) })) } : {}),
     // where it can be seen running: a page to open — one on its author's machine only to its author
@@ -339,7 +339,7 @@ export const assumedGaps = (input: ReviewInput, amending: boolean): string | nul
   }
   for (const [index, decision] of (input.decisions ?? []).entries()) {
     const at = decision.id ?? `assumption ${index + 1}`;
-    if (!blank(decision.userWhy)) return `failed: ${at} has a 'userWhy' — nobody told you why: the author is not in a chat with you. Put your reading of the reason in 'why', and what it rests on in 'basis'.`;
+    if (!blank(decision.userReason)) return `failed: ${at} has a 'userReason' — nobody told you why: the author is not in a chat with you. Put your reading of the reason in 'agentReason', and what it rests on in 'basis'.`;
     if (blank(decision.basis)) return `failed: ${at} ("${decision.what.slice(0, 40)}") has no 'basis' — the evidence for the reason: the timing, a linked issue, the fix before it. A guess with nothing under it cannot be checked.`;
     if (!decision.confidence) return `failed: ${at} has no 'confidence' in its reason — high (someone said why), medium (the evidence points there), or low (a hunch from the code)`;
   }

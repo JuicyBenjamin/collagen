@@ -29,7 +29,7 @@ export const CommentBox = () => (
   </Icon>
 );
 
-/** A design: a canvas's palette. */
+/** A canvas: a palette. */
 export const Palette = (props: { size?: number }) => (
   <Icon size={props.size}>
     <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />

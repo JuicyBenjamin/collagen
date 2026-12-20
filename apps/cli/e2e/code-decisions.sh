@@ -48,8 +48,8 @@ PY
 
 COLLAGEN_GH="$E2E/fake-gh.mjs" FAKE_GH_DIR="$GH" start alice
 SA=$(mcp $A)
-D1='{"title":"A hundred rows a page","what":"a page holds a hundred rows","userWhy":"ten meant endless clicking","where":["src/page.ts:1"]}'
-D2='{"title":"Docs","what":"the paging is documented","userWhy":"people asked","where":["docs/paging.md"]}'
+D1='{"title":"A hundred rows a page","what":"a page holds a hundred rows","userReason":"ten meant endless clicking","where":["src/page.ts:1"]}'
+D2='{"title":"Docs","what":"the paging is documented","userReason":"people asked","where":["docs/paging.md"]}'
 ASKED=$(call $A "$SA" ask-review "{\"title\":\"Paging the rows\",\"peers\":[],\"project\":\"sandbox\",\"base\":\"main\",\"branch\":\"feat/paging\",\"link\":\"https://github.com/acme/sandbox/pull/6\",\"summary\":\"rows come a page at a time\",\"decisions\":[$D1,$D2]}")
 expect "her review is on the log" "$ASKED" "review ticket filed"
 

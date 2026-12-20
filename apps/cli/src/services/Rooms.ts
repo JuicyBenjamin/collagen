@@ -104,7 +104,7 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
           running: yield* runningIn(roomId),
           awaiting: ((yield* store.get).reviewQuestions ?? [])
             .filter((held) => held.roomId === roomId && held.from !== identity.pubkey && (held.stage === "waiting" || held.stage === "asking"))
-            .map((held) => ({ ticketId: held.ticketId, what: held.whys ? "the missing reasons" : "a question about it" })),
+            .map((held) => ({ ticketId: held.ticketId, what: held.missing ? "the missing reasons" : "a question about it" })),
         };
       });
 

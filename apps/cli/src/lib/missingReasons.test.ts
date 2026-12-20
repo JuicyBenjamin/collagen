@@ -14,8 +14,8 @@ const hunk = (file: string, number: number, newStart: number, newLines: number):
 describe("the reasons a review is missing", () => {
   it("are the decisions that give no reason, then the changes no decision covers, by their lines", () => {
     const decisions = [
-      { id: "d1", title: "Rows map to text", what: "rows become text", userWhy: "the reader asked for it", where: ["src/rows.ts"] },
-      { id: "d2", title: "Paging is pinned", what: "pages stay put", agentWhy: "a scroll jumped", where: ["src/page.ts"] },
+      { id: "d1", title: "Rows map to text", what: "rows become text", userReason: "the reader asked for it", where: ["src/rows.ts"] },
+      { id: "d2", title: "Paging is pinned", what: "pages stay put", agentReason: "a scroll jumped", where: ["src/page.ts"] },
       { id: "d3", title: "Sizes are fixed", what: "sizes are hard-coded", where: ["src/size.ts"] },
     ];
     const hunks = [hunk("src/rows.ts", 0, 1, 3), hunk("src/size.ts", 1, 4, 2), hunk("src/routes.ts", 2, 10, 5), hunk("notes.txt", 3, 7, 1)];
@@ -23,7 +23,7 @@ describe("the reasons a review is missing", () => {
   });
 
   it("are none when every decision has a reason and covers its change", () => {
-    const decisions = [{ id: "d1", title: "Rows map to text", what: "rows become text", agentWhy: "a reader asked", where: ["src/rows.ts"] }];
+    const decisions = [{ id: "d1", title: "Rows map to text", what: "rows become text", agentReason: "a reader asked", where: ["src/rows.ts"] }];
     expect(missingReasons({ decisions, forks: [] }, [hunk("src/rows.ts", 0, 1, 3)])).toEqual([]);
   });
 });

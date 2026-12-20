@@ -1132,8 +1132,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .board-who { color: var(--faint); font-size: var(--text-xs); white-space: nowrap; }
 .board-who.mine { color: var(--accent); }
 .board-end { display: flex; align-items: center; gap: calc(var(--spacing) * 2); align-self: center; }
-.board-design { display: inline-flex; color: var(--faint); }
-.board-design:hover { color: var(--fg); }
+.board-canvas { display: inline-flex; color: var(--faint); }
+.board-canvas:hover { color: var(--fg); }
 /* a line of work, at rest: its latest card, the edges of those before it
    under it, and a line saying what they are; the pointer over it lights it
    a little. Clicked, it opens from the middle where it stands (its cards
@@ -1204,8 +1204,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .pulls-ticket:hover { color: var(--accent); }
 .pulls-ticket.closed { color: var(--dim); }
 .pulls-to { color: var(--dim); font-size: var(--text-xs); }
-.pulls-design { display: inline-flex; color: var(--dim); margin-left: calc(var(--spacing) * 0.5); }
-.pulls-design:hover { color: var(--fg); }
+.pulls-canvas { display: inline-flex; color: var(--dim); margin-left: calc(var(--spacing) * 0.5); }
+.pulls-canvas:hover { color: var(--fg); }
 .pulls-end { display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--spacing) * 2); }
 .pulls-end-split { align-self: stretch; justify-content: space-between; }
 /* the page's own link colour is not a button's */
@@ -1250,24 +1250,25 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .point-fork-body .who { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
 .point-fork-new { margin-top: calc(var(--spacing) * 2); }
 .point-composer { display: grid; gap: calc(var(--spacing) * 2); max-width: 72ch; padding-top: calc(var(--spacing) * 2); }
-.designs { display: grid; gap: calc(var(--spacing) * 6); margin-top: calc(var(--spacing) * 10); }
-.design-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
-.design-head .link { margin-left: auto; }
-.design-none { margin: calc(var(--spacing) * 2) 0 0; color: var(--dim); font-size: var(--text-sm); }
-.design-body { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }
-.design-body > :not(.design-flow) { max-width: 72ch; }
-.design-title { color: var(--fg); font-weight: 600; }
-.design-by, .design-who { color: var(--dim); font-size: var(--text-sm); }
-.design-note { margin: 0; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
-.design-said { display: grid; gap: calc(var(--spacing) * 1); margin: calc(var(--spacing) * 2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
-.design-said li { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); }
-.design-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; font-size: var(--text-sm); }
-/* a proposed design's screens in a row, scrolling sideways when they run past the page */
-.design-flow { display: flex; gap: calc(var(--spacing) * 4); margin: calc(var(--spacing) * 2) 0 0; padding: 0 0 calc(var(--spacing) * 2); list-style: none; overflow-x: auto; }
-.design-screen { display: grid; gap: calc(var(--spacing) * 1); color: var(--dim); font-size: var(--text-xs); text-decoration: none; }
-.design-screen-view { display: block; overflow: hidden; border: var(--border) solid var(--line); border-radius: var(--radius-box); }
+.canvases { display: grid; gap: calc(var(--spacing) * 6); margin-top: calc(var(--spacing) * 10); }
+.canvases-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
+.canvases-head .link { margin-left: auto; }
+.canvases-none { margin: calc(var(--spacing) * 2) 0 0; color: var(--dim); font-size: var(--text-sm); }
+.chosen { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }
+.chosen > :not(.chosen-flow) { max-width: 72ch; }
+.chosen-title { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); margin: 0; }
+.chosen-title .link { color: var(--fg); font-weight: 600; }
+.chosen-who { color: var(--dim); font-size: var(--text-sm); }
+.chosen-note { margin: 0; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
+.chosen-said { display: grid; gap: calc(var(--spacing) * 1); margin: calc(var(--spacing) * 2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.chosen-said li { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); }
+.chosen-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; font-size: var(--text-sm); }
+/* a row's frames side by side, scrolling sideways when they run past the page */
+.chosen-flow { display: flex; gap: calc(var(--spacing) * 4); margin: calc(var(--spacing) * 2) 0 0; padding: 0 0 calc(var(--spacing) * 2); list-style: none; overflow-x: auto; }
+.chosen-frame { display: grid; gap: calc(var(--spacing) * 1); color: var(--dim); font-size: var(--text-xs); text-decoration: none; }
+.chosen-frame-view { display: block; overflow: hidden; border: var(--border) solid var(--line); border-radius: var(--radius-box); }
 /* the page is only looked at here: a click goes to the canvas */
-.design-screen-view iframe { display: block; border: 0; pointer-events: none; }
+.chosen-frame-view iframe { display: block; border: 0; pointer-events: none; }
 
 /* The Diagram tab: the files in rows, each below what it uses, the lines
    between them drawn under the files in the same grid cell; the chosen

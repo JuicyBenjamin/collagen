@@ -4,8 +4,8 @@ import { reviewGaps, reviewHeadline, reviewRows, ticketTitleGap, unitTitleGap } 
 
 const full = {
   summary: "the opening animation",
-  decisions: [{ title: "A logo worth a look", what: "pure frame functions", userWhy: "she said make it look cool", where: ["src/lib/logoFrame.ts:60"] }],
-  forks: [{ at: "src/components/Logo/Logo.tsx:87", chose: "setInterval 30 fps", instead: "the Timeline animator", why: "no dependency, and testable" }],
+  decisions: [{ title: "A logo worth a look", what: "pure frame functions", userReason: "she said make it look cool", where: ["src/lib/logoFrame.ts:60"] }],
+  forks: [{ at: "src/components/Logo/Logo.tsx:87", chose: "setInterval 30 fps", instead: "the Timeline animator", reason: "no dependency, and testable" }],
 };
 
 const record: ReviewContext = {
@@ -17,10 +17,10 @@ const record: ReviewContext = {
   base: "main",
   link: "https://github.com/o/r/pull/22",
   decisions: [
-    { id: "d1", what: "pure frame functions", userWhy: "make it look cool", agentWhy: "testable frame by frame", where: ["src/lib/logoFrame.ts:60"] },
-    { id: "d2", what: "hold a fast boot", userWhy: "fine if it takes longer for animation", where: ["src/lib/opening.ts:14"] },
+    { id: "d1", what: "pure frame functions", userReason: "make it look cool", agentReason: "testable frame by frame", where: ["src/lib/logoFrame.ts:60"] },
+    { id: "d2", what: "hold a fast boot", userReason: "fine if it takes longer for animation", where: ["src/lib/opening.ts:14"] },
   ],
-  forks: [{ id: "f1", at: "src/components/Logo/Logo.tsx:87", chose: "setInterval", instead: "the Timeline animator", why: "one less dependency", by: "agent" }],
+  forks: [{ id: "f1", at: "src/components/Logo/Logo.tsx:87", chose: "setInterval", instead: "the Timeline animator", reason: "one less dependency", by: "agent" }],
   ts: 10,
 };
 
@@ -38,15 +38,15 @@ describe("what a review must carry", () => {
     const gap = reviewGaps({ ...full, decisions: [{ title: "A logo worth a look", what: "pure frame functions", where: [] }] }, false);
     expect(gap).toMatch(/decision 1 \("pure frame functions"\) has no reason/);
     // one of the two reasons is enough
-    expect(reviewGaps({ ...full, decisions: [{ title: "x", what: "x", agentWhy: "mine", where: ["a.ts"] }] }, false)).toBe(null);
+    expect(reviewGaps({ ...full, decisions: [{ title: "x", what: "x", agentReason: "mine", where: ["a.ts"] }] }, false)).toBe(null);
   });
 
   it("a review's decision points at the code it shaped, or is refused", () => {
-    expect(reviewGaps({ ...full, decisions: [{ title: "Links, not open()", what: "triggers render as links", agentWhy: "cmd-click works", where: [] }] }, false)).toMatch(/decision 1 \("triggers render as links"\) has no 'where'/);
+    expect(reviewGaps({ ...full, decisions: [{ title: "Links, not open()", what: "triggers render as links", agentReason: "cmd-click works", where: [] }] }, false)).toMatch(/decision 1 \("triggers render as links"\) has no 'where'/);
     // a revision of a decision keeps its pointers when it names none
-    expect(reviewGaps({ decisions: [{ id: "d1", title: "x", what: "x", agentWhy: "mine" }] }, true)).toBe(null);
+    expect(reviewGaps({ decisions: [{ id: "d1", title: "x", what: "x", agentReason: "mine" }] }, true)).toBe(null);
     // a plan's thoughts may come before any code
-    expect(reviewGaps({ ...full, decisions: [{ title: "x", what: "x", agentWhy: "mine", where: [] }] }, false, "plan")).toBe(null);
+    expect(reviewGaps({ ...full, decisions: [{ title: "x", what: "x", agentReason: "mine", where: [] }] }, false, "plan")).toBe(null);
   });
 
   it("a review's summary is a headline: a sentence or two, not the build", () => {
@@ -59,15 +59,15 @@ describe("what a review must carry", () => {
   });
 
   it("every decision has a title, and a title is a headline, not a sentence", () => {
-    expect(reviewGaps({ ...full, decisions: [{ title: " ", what: "pure frame functions", agentWhy: "mine", where: [] }] }, false)).toMatch(/decision 1 \("pure frame functions"\) has no 'title'/);
+    expect(reviewGaps({ ...full, decisions: [{ title: " ", what: "pure frame functions", agentReason: "mine", where: [] }] }, false)).toMatch(/decision 1 \("pure frame functions"\) has no 'title'/);
     const long = "Pure frame functions so that every frame of the logo can be tested without a terminal";
-    expect(reviewGaps({ ...full, decisions: [{ title: long, what: "pure frame functions", agentWhy: "mine", where: [] }] }, false)).toMatch(/title is \d+ characters .* 60 at most/);
+    expect(reviewGaps({ ...full, decisions: [{ title: long, what: "pure frame functions", agentReason: "mine", where: [] }] }, false)).toMatch(/title is \d+ characters .* 60 at most/);
   });
 
   it("a fork needs both roads, a reason, and a pointer", () => {
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, at: "" }] }, false)).toMatch(/point at the code/);
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, instead: "" }] }, false)).toMatch(/both roads/);
-    expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, why: "" }] }, false)).toMatch(/has no 'why'/);
+    expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, reason: "" }] }, false)).toMatch(/has no 'reason'/);
   });
 
   it("an amendment may be forks alone, but not empty", () => {
@@ -86,7 +86,7 @@ describe("reading a review back", () => {
   it("everything, by default", () => {
     const rows = reviewRows(record);
     expect(rows.decisions.map((decision) => decision.id)).toEqual(["d1", "d2"]);
-    expect(rows.decisions[0]?.userWhy).toBe("make it look cool");
+    expect(rows.decisions[0]?.userReason).toBe("make it look cool");
     expect(rows.forks[0]?.at).toBe("src/components/Logo/Logo.tsx:87");
   });
 

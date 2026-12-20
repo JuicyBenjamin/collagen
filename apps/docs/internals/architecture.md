@@ -315,7 +315,7 @@ What that needs, so nothing can brick:
 `kind: "review"` (a `review-<name>` step per person asked — none when nobody was asked —
 plus an `address` step the author owns that needs them all) and a `ReviewContext`
 (`packages/p2p/src/review.ts`) — summary, branch/base/link, `decisions` (`what`,
-`userWhy`, `agentWhy`, `where[]`) and `forks` (`at`, `chose`, `instead`, `why`, `by`).
+`userReason`, `agentReason`, `where[]`) and `forks` (`at`, `chose`, `instead`, `reason`, `by`).
 Branch and link fall back to the shared project's own `.git` (`lib/gitInfo.ts`: HEAD, a
 worktree's `gitdir:` pointer, `origin` as an https URL). `lib/review.ts` refuses a review without
 decisions (`reviewGaps`) and renders it back (`reviewRows`, `reviewHeadline`). Both travel as

@@ -27,12 +27,12 @@ const BUBBLE = "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6
 export function StickerMark(props: { readonly kind: StickerKind; readonly size?: number }): JSX.Element {
   return (
     <svg viewBox="0 0 24 24" width={props.size ?? 16} height={props.size ?? 16} aria-hidden="true" class="canvas-sticker-mark">
-      <path d={props.kind === "comment" ? BUBBLE : THUMB} transform={props.kind === "like" ? "translate(0 -1)" : props.kind === "dislike" ? "translate(0 25) scale(1 -1)" : undefined} />
+      <path d={props.kind === "comment" ? BUBBLE : THUMB} transform={props.kind === "upvote" ? "translate(0 -1)" : props.kind === "downvote" ? "translate(0 25) scale(1 -1)" : undefined} />
     </svg>
   );
 }
 
-const SAYS: Record<StickerKind, string> = { like: "likes", dislike: "doesn't like", comment: "on" };
+const SAYS: Record<StickerKind, string> = { upvote: "upvoted", downvote: "downvoted", comment: "on" };
 
 export function Stickers(props: {
   readonly placed: ReadonlyArray<Placed>;

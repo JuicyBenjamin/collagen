@@ -38,20 +38,20 @@ export const takeStepAtom = runtimeAtom.fn(
 );
 
 /** Each ticket's canvas, by the ticket's id: its name and how many
- *  proposals it holds. A canvas is made from a chat, so it is read again. */
-export const designsAtom = runtimeAtom.atom(
+ *  rows it holds. A canvas is made from a chat, so it is read again. */
+export const canvasesAtom = runtimeAtom.atom(
   Stream.unwrap(
     Effect.gen(function* () {
       const canvases = yield* Canvases;
       const rooms = yield* Rooms;
       const read = Effect.gen(function* () {
-        const designs: Record<string, { roomId: string; name: string; proposals: number }> = {};
+        const each: Record<string, { roomId: string; name: string; rows: number }> = {};
         for (const handle of yield* SubscriptionRef.get(rooms.handles)) {
           for (const canvas of canvases.list(handle.id)) {
-            if (canvases.ticketOf(canvas.id) === canvas.id) designs[canvas.id] = { roomId: handle.id, name: canvas.name, proposals: canvases.proposals(canvas.id).length };
+            if (canvases.ticketOf(canvas.id) === canvas.id) each[canvas.id] = { roomId: handle.id, name: canvas.name, rows: canvases.rows(canvas.id).length };
           }
         }
-        return designs;
+        return each;
       });
       return Stream.fromEffectSchedule(read, Schedule.spaced("2 seconds")).pipe(Stream.changesWith((first, second) => JSON.stringify(first) === JSON.stringify(second)));
     }),
@@ -59,7 +59,7 @@ export const designsAtom = runtimeAtom.atom(
 );
 
 /** A ticket's canvas, in the person's browser. */
-export const openDesignAtom = runtimeAtom.fn(
+export const openCanvasAtom = runtimeAtom.fn(
   Effect.fnUntraced(function* ({ roomId, canvasId }: { roomId: string; canvasId: string }) {
     yield* Effect.log(yield* (yield* ReviewPages).showCanvas(roomId, canvasId));
   }),

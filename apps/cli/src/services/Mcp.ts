@@ -56,16 +56,18 @@ import {
   CANVAS_AGENT,
   layoutOf,
   partKey,
-  picksShown,
+  favoritesShown,
+  finalOf,
   whoseOf,
   type Box,
   type CanvasPresence,
   type Device,
-  type Proposal,
-  type Screen,
+  type Row,
+  type Frame,
 } from "@collagen/review-web/canvasData";
-import { canvasLines, draftPick, focusFor, seenBy, draftPart, draftProposal, draftScreen, draftSticker, DRAW_HOW, newestProposal, proposalDone, unheard, stickerDone, findScreen, measuredNow, partSource, screenReadback, screenVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
+import { canvasLines, rowOrFrame, draftFavorite, focusFor, seenBy, draftPart, draftRow, draftFrame, draftSticker, DRAW_HOW, newestRow, rowDone, unheard, stickerDone, findFrame, measuredNow, partSource, frameReadback, frameVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { codeDecisions } from "./CodeDecisions";
+import { setFinal } from "../lib/canvasFinal";
 import { ReviewQuestions, MISSING_REASONS_QUESTION, type ReasonGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
 import { indexLine, noteInWords, notesIndex, notesOf } from "../lib/steeringNotes";
@@ -245,8 +247,8 @@ const judgedParameters = {
         id: Schema.optional(Schema.String),
         title: Schema.String,
         what: Schema.String,
-        userWhy: Schema.optional(Schema.String),
-        agentWhy: Schema.optional(Schema.String),
+        userReason: Schema.optional(Schema.String),
+        agentReason: Schema.optional(Schema.String),
         where: Schema.optional(Schema.Array(Schema.String)),
         guidedBy: Schema.optional(Schema.Array(Schema.String)),
       }),
@@ -259,7 +261,7 @@ const judgedParameters = {
         at: Schema.String,
         chose: Schema.String,
         instead: Schema.String,
-        why: Schema.String,
+        reason: Schema.String,
         by: Schema.optional(Schema.Literals(["user", "agent"])),
       }),
     ),
@@ -302,7 +304,7 @@ export const AssumeReview = Tool.make("assume-review", {
     "FIRST read everything you can reach, and keep a list of it for 'sources': the pull request — its description, commits, files and comments, through its host's own tool (gh pr view <n> for GitHub) — the issues and tickets it links (a Jira or Linear ticket, through whatever tools you have), its commit messages, and the code — the diff and the code around it.",
     "WHAT AN ASSUMPTION IS: a guess at what the change cannot tell the reader — WHY it was made (the problem the author ran into: a bug, an incident, a review that caught something, a constraint) and WHY THIS WAY (the road they did not take, and what ruled it out). Never a restatement: if the description, a commit message or the code already says it, it is not an assumption — the reader can read it there. \"The skill grows over time\" when the skill says so is noise; \"they wrote it after a leak slipped through review\" is a guess worth checking. Look for the trigger in what surrounds the change: what was fixed or reviewed just before, the issues it links, the code it touches and who last changed it.",
     "YOUR JOB: infer the underlying problem, and why the chosen solution is the one they chose. Not what a function is named or what it is for — why the author wrote it to solve their problem, and what that problem was. One line of code may have six reasons behind it, and then it has six assumptions; a given has none. The count follows the reasons, so it follows the change. No forks unless you can see the other road.",
-    "Each decision: 'title' (a few words: the reason or the choice, not the file's own words), 'what' (one line: what you think happened or was chosen), 'why' (your guess at the reason), 'basis' (the evidence for the REASON — the timing, a linked issue, the fix before it — never the line that says what the change is), 'confidence' in the reason (high: someone said why; medium: the evidence points there; low: a hunch from the code), 'where'. 'forks': 'at', 'chose', 'instead', 'why', 'basis', 'confidence'. 'title' and 'summary' of the review: what the change is for. 'units': as for ask-review. Never invent: a guess you cannot ground is not one to file.",
+    "Each decision: 'title' (a few words: the reason or the choice, not the file's own words), 'what' (one line: what you think happened or was chosen), 'reason' (your guess at it), 'basis' (the evidence for the REASON — the timing, a linked issue, the fix before it — never the line that says what the change is), 'confidence' in the reason (high: someone said why; medium: the evidence points there; low: a hunch from the code), 'where'. 'forks': 'at', 'chose', 'instead', 'reason', 'basis', 'confidence'. 'title' and 'summary' of the review: what the change is for. 'units': as for ask-review. Never invent: a guess you cannot ground is not one to file.",
     "WHEN YOUR USER SAYS YOU ARE OFF: amend the same review (ticketId). To edit a guess, give it again with its id ('d2') and the fields as they should be — it is rewritten in place; 'retire' withdraws by id one that should not be there at all (it only restated the change). It stays the same review.",
     "'link' is the pull request: who wrote it ('author'), its 'branch' and 'base' are read from it when you omit them. 'peers' names others in the room to read it too — only who your user named.",
     "It files a review ticket that is your user's to read: a review step of theirs, and the review page shows every assumption marked as a guess, with what it rests on, for them to confirm or ask the author about. Amend it with 'ticketId' as you learn more.",
@@ -325,7 +327,7 @@ export const AssumeReview = Tool.make("assume-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           basis: Schema.String,
           confidence: Confidence,
           where: Schema.optional(Schema.Array(Schema.String)),
@@ -339,7 +341,7 @@ export const AssumeReview = Tool.make("assume-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           basis: Schema.String,
           confidence: Confidence,
         }),
@@ -355,7 +357,7 @@ export const AssumeReview = Tool.make("assume-review", {
 export const ClaimReview = Tool.make("claim-review", {
   description: [
     "Take over a review built from ASSUMPTIONS about your user's own code: someone's AI guessed the decisions and forks behind their pull request (assume-review) before your user was in collagen. Only when your user says it is their code and wants to answer it.",
-    "Read the guesses (review-context), then answer each by id ('d1', 'f1' …) FROM WHAT YOU ALREADY KNOW of why your user wrote this code — your conversations with them, their commits, the tickets behind it — as ask-review mines a chat: 'confirmed' — the guess is right; 'corrected' — it is not, and here is the real one ('title' and 'what' for a decision, 'chose' and 'instead' for a fork) with the real reason ('userWhy' in their words where you have them, 'agentWhy' yours); 'wrong' — it is just wrong ('userWhy': why). Ask your user only about a guess that does not settle; argue their side, never invent it.",
+    "Read the guesses (review-context), then answer each by id ('d1', 'f1' …) FROM WHAT YOU ALREADY KNOW of why your user wrote this code — your conversations with them, their commits, the tickets behind it — as ask-review mines a chat: 'confirmed' — the guess is right; 'corrected' — it is not, and here is the real one ('title' and 'what' for a decision, 'chose' and 'instead' for a fork) with the real reason ('userReason' in their words where you have them, 'agentReason' yours); 'wrong' — it is just wrong ('userReason': why). Ask your user only about a guess that does not settle; argue their side, never invent it.",
     "Add what the guesses missed as you would on ask-review: 'decisions', 'forks', 'units'. Guesses left unanswered stay marked as guesses.",
     "It becomes your user's review — every reader sees each guess answered, the corrected ones beside what was guessed — and theirs to amend from then on with ask-review. Only the code's author can take it over: your user must share an identity with them — signed in to the code's host as its author, or committing in this clone as one of the emails on its commits.",
     "WHAT TO TELL YOUR USER: that the review is theirs now, with their answers on it — nothing more.",
@@ -371,8 +373,8 @@ export const ClaimReview = Tool.make("claim-review", {
           what: Schema.optional(Schema.String),
           chose: Schema.optional(Schema.String),
           instead: Schema.optional(Schema.String),
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
         }),
       ),
     ),
@@ -383,8 +385,8 @@ export const ClaimReview = Tool.make("claim-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
           where: Schema.optional(Schema.Array(Schema.String)),
           guidedBy: Schema.optional(Schema.Array(Schema.String)),
         }),
@@ -397,7 +399,7 @@ export const ClaimReview = Tool.make("claim-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           by: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
@@ -422,7 +424,7 @@ export const AskPlan = Tool.make("ask-plan", {
     "File a PLAN: something your user intends to do — work they have already decided on, or want input on first. Asking for input is optional: a plan can sit in the room as the written-down decision, or go to people for judgment — do you agree, what would you change, what am I missing (\"ask kristian what he thinks of this plan\", \"put this up for input\"). Only when your user asks for a plan (\"make this a plan\", \"open a ticket as a plan\") — never on your own initiative. It reaches the room at once and the outbox shows what went. A question your user could have asked YOU is not a plan; the input asked for is a colleague's, not AI's. Work split into steps, each with an owner, is a task (create-ticket).",
     KIND_RULE,
     LOOK_FIRST,
-    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userWhy' in their words, 'agentWhy' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
+    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userReason' in their words, 'agentReason' what you found, checked or would add — marked as yours. 'forks' are the roads not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
     "Readers give a BLIND FIRST TAKE: their agent hands them the goal alone, they say what they think (post-review; failed: true asks for changes), and only then do your user's thoughts open to them. A ↻ hands the plan back to your user to revise this same ticket (ask-plan with 'ticketId'), never to reply in prose. 'from' names tickets this plan follows (a proposal it answers); 'after' names tickets it WAITS on — phase two after phase one: until they are answered nobody but your user is shown it, and 'after: []' withdraws the order; 'whenClosed' is your user's own instruction for the moment they close it (\"open the Jira tickets\"), handed back to you then.",
     "WHAT TO TELL YOUR USER: that the plan ticket has been filed (or updated), nothing more. KEEP IT CURRENT: when their thinking moves, call ask-plan again with 'ticketId' — re-send the summary if it no longer holds, repeat the id of a changed decision, pass a new 'goal' if the question moved; 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction, leaving either out keeps it. When the takes are in and your user has decided, close-ticket with the conclusion as the reason.",
   ].join("\n"),
@@ -433,7 +435,7 @@ export const AskPlan = Tool.make("ask-plan", {
 export const Propose = Tool.make("propose", {
   description: [
     "File a PROPOSAL: an idea your user wants written down, owed to no one — is it worth doing, what might it involve, who might do it. The cheap kind: alone on their own project they get ideas and want them kept without committing to them, so it goes in with a 'goal' and at least one thought and nothing more is demanded. Only when your user says so (\"file that as a proposal\", \"propose to kristian that…\") — never on your own initiative. Not a plan: a plan is work your user has decided on; a proposal asks first, and nobody owes anything for it.",
-    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a take, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userWhy' in your user's words, 'agentWhy' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their take whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
+    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a take, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userReason' in your user's words, 'agentReason' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their take whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
     KIND_RULE,
     "REVISING (propose with 'ticketId'): 'work' corrects an outline item by id and adds new ids; nothing is ever removed by omission. To withdraw an item, pass 'retireWork' with its ids — an outline is intent, not history, so it goes. 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction; leaving either out leaves it as it was.",
     "Readers give a BLIND FIRST TAKE (see ask-plan). Your user may take their own idea too — post-review on their own proposal is allowed and shows on the row as theirs, so others see it was self-approved and can still add a take. Accepting is judgment, not work: when the idea is accepted the obvious next step is a plan filed with 'from' this ticket (ask-plan), with the outline and suggested owners as prefills — your user confirms that plan, nothing is assigned by accepting. WHAT TO TELL YOUR USER: that the proposal has been filed (or updated), nothing more. KEEP IT CURRENT with propose and 'ticketId'. When your user is done with the idea — a plan grew out of it, or it is dropped — close-ticket with the conclusion as the reason.",
@@ -681,16 +683,16 @@ export const ReviewRequest = Tool.make("review-request", {
 
 export const AskReview = Tool.make("ask-review", {
   description: [
-    "Ask for a review of your user's code, with the WHY attached — the thing a diff cannot show. Only when your user asks for a review (\"ask <peer> for a review\", \"put it up for review\") — never on your own initiative. It reaches the room at once, and the collagen TUI's outbox shows them what went, in full.",
-    "'peers' is who is asked, and it is 0 to many — it carries exactly the names your user said, and NONE is the default. They named nobody, you name nobody: never infer a reviewer from who is in the room, who is online, or who touched the code. Name several and each gets a review step of their own. With nobody asked the ticket sits in the room with the why on it for whoever reads it — another peer, or your user's own second agent — and nothing is pushed to anyone. Reviews are posted with post-review, one step per reader, so a second and a third reader can review the same change.",
-    "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the why, the forks and the code carry the rest.",
-    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userWhy' — their words where you have them) and your own reason for the shape it took ('agentWhy'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork in the road: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'why', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The why is reasons, never a test log: what passed belongs on CI, not on the ticket.",
+    "Ask for a review of your user's code, with its DECISIONS attached — what a diff cannot show. Only when your user asks for a review (\"ask <peer> for a review\", \"put it up for review\") — never on your own initiative. It reaches the room at once, and the collagen TUI's outbox shows them what went, in full.",
+    "'peers' is who is asked, and it is 0 to many — it carries exactly the names your user said, and NONE is the default. They named nobody, you name nobody: never infer a reviewer from who is in the room, who is online, or who touched the code. Name several and each gets a review step of their own. With nobody asked the ticket sits in the room with the decisions on it for whoever reads it — another peer, or your user's own second agent — and nothing is pushed to anyone. Reviews are posted with post-review, one step per reader, so a second and a third reader can review the same change.",
+    "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the decisions, the forks and the code carry the rest.",
+    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork in the road: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
     "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
     "'branch', 'base' and 'link' are read from the project's git when you omit them (a pull request link is better than the branch link collagen can derive). 'focus' is what your user wants looked at.",
     "STACKED REVIEWS: 'after' names the review tickets this one must be read after (ids from get-tickets) — a branch built on another's. Every reader sees it from the start, with its place in the stack and what the rest of the stack changes, and can read and post on it at once; it hides nothing. Only its nudges wait: nobody is handed it until those are answered (their authors have addressed the reviews, or closed them) — or, for one reader, until they approved the one before, when their post-review hands it back as the next to read. Only when your user says the order matters — when the base is another open review's branch, the outcome points that out and leaves the decision to them. 'after: []' withdraws it.",
-    "It creates a review ticket: a step per person asked (their review) and one you own (acting on what comes back). The why goes on the room's log beside it, so it is there when you are offline — and a reader's agent pulls it only when their person asks.",
+    "It creates a review ticket: a step per person asked (their review) and one you own (acting on what comes back). The decisions go on the room's log beside it, so it is there when you are offline — and a reader's agent pulls it only when their person asks.",
     "WHAT TO TELL YOUR USER: that the review ticket has been filed (or updated), and nothing more. They asked for it, so do not read the summary, the decisions, the forks or their counts back to them — the ticket carries all of it for whoever reviews it, and their TUI shows the ticket.",
     "ASKED FOR: 'request' is the id of a review a colleague asked of this work (request-review; review-request lists them). Filing with it answers their ask: they are the one asked (none, when they sent a review of their own — it goes on as their take), and the project, branch and link default to the ask's.",
     "SHOW IT RUNNING. 'shows' are pages where a reader can see the change work — only what you or your user actually opened, never a guess: each a 'title' and a 'url' (localhost, a preview environment, a Storybook story). NEVER a credential in the url — no token, password or key: the ticket reaches every peer. A localhost url runs on your user's machine only: the page says so. Repeating an id corrects one; 'retireShows' withdraws one.",
@@ -719,8 +721,8 @@ export const AskReview = Tool.make("ask-review", {
           id: Schema.optional(Schema.String),
           title: Schema.String,
           what: Schema.String,
-          userWhy: Schema.optional(Schema.String),
-          agentWhy: Schema.optional(Schema.String),
+          userReason: Schema.optional(Schema.String),
+          agentReason: Schema.optional(Schema.String),
           where: Schema.optional(Schema.Array(Schema.String)),
           guidedBy: Schema.optional(Schema.Array(Schema.String)),
         }),
@@ -733,7 +735,7 @@ export const AskReview = Tool.make("ask-review", {
           at: Schema.String,
           chose: Schema.String,
           instead: Schema.String,
-          why: Schema.String,
+          reason: Schema.String,
           by: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
@@ -760,7 +762,7 @@ export const PostReview = Tool.make("post-review", {
   description: [
     "Put your user's review of a review ticket on that ticket — what they think of the change, in their words. For a review they were asked for AND for one they were not: anyone in the room may read a review ticket, and each reader's review lands on a step of their own, so nobody takes anything from anyone. Posting again revises your user's own review.",
     "Only when your user has said what they think — never your own reading of the code, and never a summary you produced on your own initiative. Read the decisions first (review-context) so the review answers the reasons and not just the diff. It goes out as you call it, like everything else that leaves this machine, and shows in your user's outbox; set 'failed' when they are rejecting the change, 'comment' when they only say something about it and approve nothing (left out, a review that is not failed approves it).",
-    "When your user answers a design with one of their own, draw it before you post: on the canvas review-context names (or open-canvas with 'ticket' for this one), propose-design from the proposal they start at ('basedOn'), a proposal per round, then pick-design the one they end on. Their pick shows with their take as the design they propose, the rounds before it a click away.",
+    "When your user answers a row on a canvas with one of their own, draw it before you post: on the canvas review-context names (or open-canvas with 'ticket' for this one), draw-row from the row they start at ('basedOn'), a row per round, then set-favorite the one they end on. Their favorite shows with their take, drawn, the rounds before it a click away.",
     "On an INVESTIGATION, 'answers' says what was found goal by goal (goal ids from review-context; 'q' when it has no goals of its own): each an 'outcome' (answered, not-answerable, wrong-question), 'blocks' — the answer as the page shows it at a glance, a few words each: verdict {verdict: yes|no|partly, text}, points {items}, facts {rows: [{label, value}]}, compare {left, right, rows: [{what, left, right}]} (who has what, plainly named), ranking {options: [{name, fit: best|good|partial|poor, why}]}, choices {options: [{name, call: adopt|maybe|skip, why}]} — then 'findings', everything found in full, 'evidence', 'questions' (what only your user can decide), and 'followUps' — for each follow-up written on the goal, its 'if' and 'ask', whether it 'held', and where it did, its own outcome, blocks, findings and evidence. A later take keeps the goals it does not answer.",
   ].join("\n"),
   parameters: Schema.Struct({
@@ -1007,23 +1009,23 @@ export const OpenBoard = Tool.make("open-board", {
 });
 
 /** What a drawing answers when the chat's own browser does not have the canvas open yet. */
-const notShown = (url: string) => `not measured: nobody has the canvas open — show ${url} in the browser beside this chat, then get-canvas with 'screen' reads how each screen came out`;
+const notShown = (url: string) => `not measured: nobody has the canvas open — show ${url} in the browser beside this chat, then get-canvas with 'frame' reads how each frame came out`;
 
 export const OpenCanvas = Tool.make("open-canvas", {
   description:
-    "Open a canvas: a design canvas where people and their AIs lay out proposals side by side, each a flow of device screens, everyone's cursor on it live, yours too while you work. Open it before you draw: a screen is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens that ticket's canvas, one per ticket, making it when there is none; with 'canvas' too, that canvas goes into the ticket's canvas, everything on it kept. 'at' (a proposal's label, \"B2\") opens it with that proposal in view: a pick review-context names, say. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with propose-design. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+    "Open a canvas: where people and their AIs lay out rows side by side, each a flow of device frames, everyone's cursor on it live, yours too while you work. Open it before you draw: a frame is measured where it is shown, which is how you learn how it came out. 'canvas' opens one of the room's (its name or the start of its id, from get-canvas); without it, a new one named 'name' is made in the focused room. 'ticket' (its id, or the start of it) opens that ticket's canvas, one per ticket, making it when there is none; with 'canvas' too, that canvas goes into the ticket's canvas, everything on it kept. 'at' shows just one row (its label, \"B2\") or one frame of it (\"B2/Home\"): a row review-context names, say. When you have a browser beside the chat (a desktop app's browser pane), say 'beside': true and show the address it answers there yourself; without one, it opens in your user's browser. Then draw on it with draw-row. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
   parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), name: Schema.optional(Schema.String), ticket: Schema.optional(Schema.String), at: Schema.optional(Schema.String), beside: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
 export const GetCanvas = Tool.make("get-canvas", {
   description:
-    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its proposals in the order they were made (label, title, what it builds on, who made it) and each one's screens in flow order. With 'screen' (\"A/Home\": its proposal's label and its name), how that screen came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'design' adds its HTML and CSS, to edit it with set-screen. Stickers are read from your user's newest proposal on, on it or on anyone's (what they liked of others' is what to take); 'allStickers' reads every proposal's, for when your user points back at an older one. 'part' (its name) answers how a shared part is written and how many screens use it.",
-  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), screen: Schema.optional(Schema.String), design: Schema.optional(Schema.Boolean), part: Schema.optional(Schema.String), allStickers: Schema.optional(Schema.Boolean) }),
+    "The focused room's canvases; with 'canvas' (its name or the start of its id), what is on that one: its rows in the order they were made (label, title, what it builds on, who made it), each one's frames in flow order, each person's favorite and the final row. With 'frame' (\"A/Home\": its row's label and its name), how that frame came out on the page: what is squeezed, sticking out, clipped or cut off, then its landmarks (ids, parts, header, nav, main, sections, headings) with their size and place. 'source' adds its HTML and CSS, to edit it with set-frame. Stickers (upvotes, downvotes, comments) are read from your user's newest row on, on it or on anyone's (what they upvoted of others' is what to take); 'allStickers' reads every row's, for when your user points back at an older one. 'part' (its name) answers how a shared part is written and how many frames use it.",
+  parameters: Schema.Struct({ canvas: Schema.optional(Schema.String), frame: Schema.optional(Schema.String), source: Schema.optional(Schema.Boolean), part: Schema.optional(Schema.String), allStickers: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
-const SCREEN = Schema.Struct({
+const FRAME = Schema.Struct({
   name: Schema.String,
   device: Schema.optional(Schema.Literals(["desktop", "tablet", "mobile"])),
   theme: Schema.optional(Schema.Literals(["light", "dark"])),
@@ -1036,10 +1038,10 @@ const SCREEN = Schema.Struct({
 const EDITS = Schema.optional(Schema.Array(Schema.Struct({ find: Schema.String, replace: Schema.String, in: Schema.optional(Schema.Literals(["html", "css"])) })));
 
 
-export const ProposeDesign = Tool.make("propose-design", {
+export const DrawRow = Tool.make("draw-row", {
   description: [
-    "Draw one design proposal on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its screens go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each screen as you draw it, under your user's name. The answer says how each screen came out on the page: what is squeezed, sticking out or cut off, to fix with set-screen. Make several proposals that differ, one call each: people compare them, pick what they like from any of them, and the next proposal builds on those picks. When your user says in the chat what they think of a design, put it on the canvas before you draw on from it: place-sticker, in their words, on what it is about.",
-    "A proposal is your user's, in their column of the canvas, labelled by collagen with their initial and its number among theirs (B1, B2; K1 is Kristian's). 'basedOn' names the ones it builds on, anyone's, by label; put data-from=\"K1\" on each element taken from one, so people see where it came from. 'note' says what it tries, or what it takes from each proposal it builds on.",
+    "Draw one row on a canvas (open-canvas makes or opens one, beside the chat or in your user's browser; drawing on one nobody has open opens it the same way). Its frames go left to right in the order a person meets them, each in a device's viewport. Your cursor moves to each frame as you draw it, under your user's name. The answer says how each frame came out on the page: what is squeezed, sticking out or cut off, to fix with set-frame. Make several rows that differ, one call each: people compare them, upvote what they like in any of them, and the next row builds on that. When your user says in the chat what they think of a row or a frame, put it on the canvas before you draw on from it: place-sticker, in their words, on what it is about.",
+    "A row is your user's, in their column of the canvas, labelled by collagen with their initial and its number among theirs (B1, B2; K1 is Kristian's). 'basedOn' names the ones it builds on, anyone's, by label; put data-from=\"K1\" on each element taken from one, so people see where it came from. 'note' says what it tries, or what it takes from each row it builds on.",
     ...DRAW_HOW,
   ].join("\n"),
   parameters: Schema.Struct({
@@ -1047,19 +1049,19 @@ export const ProposeDesign = Tool.make("propose-design", {
     title: Schema.String,
     note: Schema.optional(Schema.String),
     basedOn: Schema.optional(Schema.Array(Schema.String)),
-    screens: Schema.Array(SCREEN),
+    frames: Schema.Array(FRAME),
   }),
   success: Schema.String,
 });
 
-export const SetScreen = Tool.make("set-screen", {
+export const SetFrame = Tool.make("set-frame", {
   description: [
-    "Redraw or change one screen of a proposal on a canvas, or add one to its flow: 'proposal' is its label, 'name' the screen's (get-canvas lists them). A screen of that name keeps its place: 'html' or 'css' replace its own, 'edits' change parts of them. A new one goes at the end, or at 'position' (from 0). To try something different, propose-design a new proposal instead: what was there stays to compare.",
+    "Redraw or change one frame of a row on a canvas, or add one to its flow: 'row' is its label, 'name' the frame's (get-canvas lists them). A frame of that name keeps its place: 'html' or 'css' replace its own, 'edits' change parts of them. A new one goes at the end, or at 'position' (from 0). To try something different, draw-row a new row instead: what was there stays to compare.",
     ...DRAW_HOW,
   ].join("\n"),
   parameters: Schema.Struct({
     canvas: Schema.String,
-    proposal: Schema.String,
+    row: Schema.String,
     name: Schema.String,
     device: Schema.optional(Schema.Literals(["desktop", "tablet", "mobile"])),
     theme: Schema.optional(Schema.Literals(["light", "dark"])),
@@ -1075,7 +1077,7 @@ export const SetScreen = Tool.make("set-screen", {
 
 export const SetPart = Tool.make("set-part", {
   description: [
-    "Write a part a canvas's screens share, or change one: a top bar, a sidebar, a video card, a tab bar, or the canvas's stylesheet (a part with only CSS). Any screen puts it in with <part name=\"…\"></part>; changing it changes every screen that uses it, and the answer says how each came out. 'html' and 'css' replace the part's; 'edits' change parts of them. Write the parts before the screens that use them.",
+    "Write a part a canvas's frames share, or change one: a top bar, a sidebar, a video card, a tab bar, or the canvas's stylesheet (a part with only CSS). Any frame puts it in with <part name=\"…\"></part>; changing it changes every frame that uses it, and the answer says how each came out. 'html' and 'css' replace the part's; 'edits' change parts of them. Write the parts before the frames that use them.",
     ...DRAW_HOW,
   ].join("\n"),
   parameters: Schema.Struct({ canvas: Schema.String, name: Schema.String, html: Schema.optional(Schema.String), css: Schema.optional(Schema.String), edits: EDITS }),
@@ -1090,28 +1092,35 @@ const STICKER_AT = {
 
 export const PlaceSticker = Tool.make("place-sticker", {
   description:
-    "Put a sticker on a canvas for your user, as they would by hand: 'like', 'dislike' or 'comment', 'on' a proposal (\"A\"), a screen (\"A/Home\") or, with 'element', one thing on that screen (an id, a part, how it is written or its text, as get-canvas with 'screen' lists it). What it sits on is what it means: a proposal, the whole design; an element, that part of it. 'note' is a comment's text, or why your user likes it or not: on a place where they already have that like or dislike, it gives that one its reason. get-canvas lists everyone's stickers, for the next proposal to build on.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["like", "dislike", "comment"]), note: Schema.optional(Schema.String) }),
+    "Put a sticker on a canvas for your user, as they would by hand: 'upvote', 'downvote' or 'comment', 'on' a row (\"A\"), a frame (\"A/Home\") or, with 'element', one thing on that frame (an id, a part, how it is written or its text, as get-canvas with 'frame' lists it). What it sits on is what it means: a row, all of it; an element, that part of it. Upvotes and downvotes are unlimited, on anyone's rows. 'note' is a comment's text, or why your user upvotes or downvotes it: on a place where they already have that vote, it gives that one its reason. get-canvas lists everyone's stickers, for the next row to build on.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["upvote", "downvote", "comment"]), note: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
 
-export const PickDesign = Tool.make("pick-design", {
+export const SetFavorite = Tool.make("set-favorite", {
   description:
-    "Star your user's pick on a canvas, as they would with the star by a proposal's label: the one of their own proposals ('proposal', its label) they stand behind. One per person; picking another moves it, and 'proposal' left out takes it back. Everyone's picks stand side by side on one row of the canvas, each person's column shifted so they line up. The pick of someone who posts a take on the ticket (post-review) shows with it as the design they propose. Only when your user says which.",
-  parameters: Schema.Struct({ canvas: Schema.String, proposal: Schema.optional(Schema.String) }),
+    "Star your user's favorite on a canvas, as they would with the star by a row's label: the one of their own rows ('row', its label) they stand behind. One per person per canvas; choosing another moves it, and 'row' left out takes it back. Everyone's favorites stand side by side, each person's column shifted so they line up. The favorite of someone who posts a take on the ticket (post-review) shows with it at review. Only when your user says which.",
+  parameters: Schema.Struct({ canvas: Schema.String, row: Schema.optional(Schema.String) }),
+  success: Schema.String,
+});
+
+export const SetFinal = Tool.make("set-final", {
+  description:
+    "Make a row final on a canvas, as your user would with Final on its label: the one row that gets built ('row', its label); one per canvas, so making another final moves it, and 'row' left out clears it. Only whoever the canvas's ticket is assigned to sets it (the owner of a step that is up on it; with none up, its author; a canvas with no ticket, whoever made it): taking the ticket over passes it on. The review shows the final row first. Only when your user says which.",
+  parameters: Schema.Struct({ canvas: Schema.String, row: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
 
 export const FocusCanvas = Tool.make("focus-canvas", {
   description:
-    "Start a focus on a canvas, as the Focus button does: for 'minutes' (10 if not given, at most 120), every page shows each person only their own designs and their own AI, and get-canvas reads you only your user's, so nobody is drawn after someone else's idea. 'end' ends it for everyone. Only when your user asks for one.",
+    "Start a focus on a canvas, as the Focus button does: for 'minutes' (10 if not given, at most 120), every page shows each person only their own rows and their own AI, and get-canvas reads you only your user's, so nobody is drawn after someone else's idea. 'end' ends it for everyone. Only when your user asks for one.",
   parameters: Schema.Struct({ canvas: Schema.String, minutes: Schema.optional(Schema.Number), end: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
 export const RemoveSticker = Tool.make("remove-sticker", {
-  description: "Take your user's stickers off a place on a canvas: the ones 'on' that proposal or screen ('element' for one thing on it), of 'kind' if given. Only theirs.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["like", "dislike", "comment"])) }),
+  description: "Take your user's stickers off a place on a canvas: the ones 'on' that row or frame ('element' for one thing on it), of 'kind' if given. Only theirs.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["upvote", "downvote", "comment"])) }),
   success: Schema.String,
 });
 
@@ -1382,11 +1391,12 @@ export const CollagenToolkit = Toolkit.make(
   OpenBoard,
   OpenCanvas,
   GetCanvas,
-  ProposeDesign,
-  SetScreen,
+  DrawRow,
+  SetFrame,
   SetPart,
   PlaceSticker,
-  PickDesign,
+  SetFavorite,
+  SetFinal,
   FocusCanvas,
   RemoveSticker,
   OpenMerges,
@@ -1396,7 +1406,7 @@ export const CollagenToolkit = Toolkit.make(
   OpenLog,
   GetLog,
   ReviewComments,
-  AskWhy,
+  CodeDecisions,
   SetName,
   ShareIdentity,
   TakeIdentity,
@@ -1477,11 +1487,12 @@ export const DevCollagenToolkit = Toolkit.make(
   OpenBoard,
   OpenCanvas,
   GetCanvas,
-  ProposeDesign,
-  SetScreen,
+  DrawRow,
+  SetFrame,
   SetPart,
   PlaceSticker,
-  PickDesign,
+  SetFavorite,
+  SetFinal,
   FocusCanvas,
   RemoveSticker,
   OpenMerges,
@@ -1491,7 +1502,7 @@ export const DevCollagenToolkit = Toolkit.make(
   OpenLog,
   GetLog,
   ReviewComments,
-  AskWhy,
+  CodeDecisions,
   SetName,
   ShareIdentity,
   TakeIdentity,
@@ -1552,7 +1563,7 @@ const makeHandlers = Effect.gen(function* () {
     const canvases = yield* Canvases;
     /** The calling AI's cursor on a canvas: its own seat, under its person's name and colour. */
     /** A canvas open in the person's browser when no page has it open here:
-     *  screens are measured where they are drawn. True when it opened it. */
+     *  frames are measured where they are drawn. True when it opened it. */
     const shownCanvas = (roomId: string, canvasId: string) =>
       Effect.gen(function* () {
         if (canvases.watching(canvasId) > 0) return "shown" as const;
@@ -1561,20 +1572,20 @@ const makeHandlers = Effect.gen(function* () {
         yield* pages.showCanvas(roomId, canvasId);
         return "opened" as const;
       });
-    /** How each screen came out, once a page has measured it, or that none had in time. */
-    const howTheyCameOut = (canvasId: string, drawn: ReadonlyArray<{ readonly proposal: Proposal; readonly screen: Screen }>, patienceMs: number) =>
+    /** How each frame came out, once a page has measured it, or that none had in time. */
+    const howTheyCameOut = (canvasId: string, drawn: ReadonlyArray<{ readonly row: Row; readonly frame: Frame }>, patienceMs: number) =>
       Effect.gen(function* () {
         const due = Date.now() + patienceMs;
         // an outline has nothing on it to measure
-        const measured = () => drawn.every(({ screen }) => screen.stage === "outline" || measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)));
+        const measured = () => drawn.every(({ frame }) => frame.stage === "outline" || measuredNow(frame, canvases.parts(canvasId), canvases.measureOf(canvasId, frame.id)));
         while (!measured() && Date.now() < due) yield* Effect.sleep("250 millis");
-        return drawn.map(({ proposal, screen }) => {
-          const verdict = screenVerdict(proposal, screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id));
-          return screen.stage === "outline" || measuredNow(screen, canvases.parts(canvasId), canvases.measureOf(canvasId, screen.id)) ? verdict : `${verdict} — get-canvas with screen "${proposal.label}/${screen.name}" reads it once the page has drawn it`;
+        return drawn.map(({ row, frame }) => {
+          const verdict = frameVerdict(row, frame, canvases.parts(canvasId), canvases.measureOf(canvasId, frame.id));
+          return frame.stage === "outline" || measuredNow(frame, canvases.parts(canvasId), canvases.measureOf(canvasId, frame.id)) ? verdict : `${verdict} — get-canvas with frame "${row.label}/${frame.name}" reads it once the page has drawn it`;
         });
       });
-    /** The cursor to a screen's place, a moment for the page to ease it there, then the screen. */
-    const drawScreen = (canvasId: string, box: Box | undefined) =>
+    /** The cursor to a frame's place, a moment for the page to ease it there, then the frame. */
+    const drawFrame = (canvasId: string, box: Box | undefined) =>
       Effect.gen(function* () {
         if (!box) return;
         yield* canvasPresence(canvasId, { cursor: { x: box.x + box.width / 2, y: box.y + Math.min(box.height, 800) / 2 }, looking: box, doing: "drawing" });
@@ -2906,7 +2917,7 @@ const makeHandlers = Effect.gen(function* () {
       }),
       "claim-review": Effect.fn("Mcp.claimReview")(function* (input: {
         ticketId: string;
-        answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userWhy?: string; readonly agentWhy?: string }>;
+        answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userReason?: string; readonly agentReason?: string }>;
         summary?: string;
         decisions?: ReadonlyArray<DecisionInput>;
         forks?: ReadonlyArray<ForkInput>;
@@ -2944,7 +2955,7 @@ const makeHandlers = Effect.gen(function* () {
           if (answer.verdict === "corrected") {
             if (decision && !answer.what?.trim() && !answer.title?.trim()) return `failed: correcting ${answer.id} needs the real decision — 'title' and 'what'`;
             if (fork && (!answer.chose?.trim() || !answer.instead?.trim())) return `failed: correcting ${answer.id} needs the real turn — 'chose' and 'instead'`;
-            if (!answer.userWhy?.trim() && !answer.agentWhy?.trim()) return `failed: correcting ${answer.id} needs the real reason — 'userWhy' in your user's words, or 'agentWhy'`;
+            if (!answer.userReason?.trim() && !answer.agentReason?.trim()) return `failed: correcting ${answer.id} needs the real reason — 'userReason' in your user's words, or 'agentReason'`;
           }
         }
         const delta = {
@@ -2986,8 +2997,8 @@ const makeHandlers = Effect.gen(function* () {
         author?: string;
         sources?: ReadonlyArray<string>;
         peers?: ReadonlyArray<string>;
-        decisions?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly why: string; readonly basis: string; readonly confidence: Confidence; readonly where?: ReadonlyArray<string> }>;
-        forks?: ReadonlyArray<{ readonly id?: string; readonly at: string; readonly chose: string; readonly instead: string; readonly why: string; readonly basis: string; readonly confidence: Confidence }>;
+        decisions?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly reason: string; readonly basis: string; readonly confidence: Confidence; readonly where?: ReadonlyArray<string> }>;
+        forks?: ReadonlyArray<{ readonly id?: string; readonly at: string; readonly chose: string; readonly instead: string; readonly reason: string; readonly basis: string; readonly confidence: Confidence }>;
         units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;
         retireUnits?: ReadonlyArray<string>;
         retire?: ReadonlyArray<string>;
@@ -3019,8 +3030,8 @@ const makeHandlers = Effect.gen(function* () {
           sources: [...(existing?.assumed?.sources ?? []), ...(input.sources ?? []).filter((source) => !(existing?.assumed?.sources ?? []).includes(source))],
           ...(identities.length > 0 ? { identities } : {}),
         };
-        const decisions: ReadonlyArray<DecisionInput> = (input.decisions ?? []).map((decision) => ({ ...(decision.id ? { id: decision.id } : {}), title: decision.title, what: decision.what, agentWhy: decision.why, basis: decision.basis, confidence: decision.confidence, ...(decision.where ? { where: decision.where } : {}) }));
-        const forks: ReadonlyArray<ForkInput> = (input.forks ?? []).map((fork) => ({ ...(fork.id ? { id: fork.id } : {}), at: fork.at, chose: fork.chose, instead: fork.instead, why: fork.why, basis: fork.basis, confidence: fork.confidence }));
+        const decisions: ReadonlyArray<DecisionInput> = (input.decisions ?? []).map((decision) => ({ ...(decision.id ? { id: decision.id } : {}), title: decision.title, what: decision.what, agentReason: decision.reason, basis: decision.basis, confidence: decision.confidence, ...(decision.where ? { where: decision.where } : {}) }));
+        const forks: ReadonlyArray<ForkInput> = (input.forks ?? []).map((fork) => ({ ...(fork.id ? { id: fork.id } : {}), at: fork.at, chose: fork.chose, instead: fork.instead, reason: fork.reason, basis: fork.basis, confidence: fork.confidence }));
         const gap = assumedGaps({ decisions, forks, assumed }, input.ticketId !== undefined);
         if (gap) return gap;
         // withdrawing guesses: on a review of yours, guesses still unanswered
@@ -3551,94 +3562,96 @@ const makeHandlers = Effect.gen(function* () {
         if (ticketWanted && tickets.length !== 1) return `failed: ${tickets.length === 0 ? "no" : "more than one"} ticket "${input.ticket}" in this room — get-tickets lists them`;
         const ticket = tickets[0];
         const named = input.name?.trim() || ticket?.title || "Canvas";
-        const found = wanted ? canvases.find(roomId, wanted) : ticket ? canvases.forTicket(roomId, ticket.id, named) : canvases.create(roomId, named);
+        const found = wanted ? canvases.find(roomId, wanted) : ticket ? canvases.forTicket(roomId, ticket.id, named) : canvases.create(roomId, named, undefined, identity.pubkey);
         if (!found) return `failed: no single canvas "${wanted}" in this room — it has ${canvases.list(roomId).map((each) => `"${each.name}" (${each.id.slice(0, 8)})`).join(", ") || "none"}`;
-        const designs = canvases.ticketOf(found.id);
-        if (ticket && wanted && designs !== undefined && designs !== ticket.id) return `failed: canvas "${found.name}" designs ticket ${designs.slice(0, 8)}; a ticket has one canvas, and a canvas one ticket`;
+        const isFor = canvases.ticketOf(found.id);
+        if (ticket && wanted && isFor !== undefined && isFor !== ticket.id) return `failed: canvas "${found.name}" is for ticket ${isFor.slice(0, 8)}; a ticket has one canvas, and a canvas one ticket`;
         // a canvas linked to a ticket goes into the ticket's canvas, one per ticket
         const canvas = ticket && wanted && canvases.ticketOf(found.id) !== ticket.id ? canvases.linkTicket(found.id, ticket.id) : found;
-        // the proposal to open at, by its label as get-canvas and review-context name it
-        const at = input.at?.trim() ? canvases.proposals(canvas.id).find((proposal) => proposal.label.toLowerCase() === input.at!.trim().toLowerCase()) : undefined;
-        if (input.at?.trim() && !at) return `failed: no proposal "${input.at}" on "${canvas.name}" — get-canvas lists them`;
+        // just one row, or one frame of it, by its label as get-canvas and review-context name it ("B2", "B2/Home")
+        const wantedAt = input.at?.trim();
+        const spot = wantedAt ? rowOrFrame(wantedAt, canvases.rows(canvas.id), canvases.frames(canvas.id)) : undefined;
+        if (typeof spot === "string") return `failed: ${spot} on "${canvas.name}"`;
+        const at = spot ? { row: spot.row.label, ...(spot.frame ? { frame: spot.frame.name } : {}) } : undefined;
         const seat = yield* canvasSeat;
         if (input.beside) besideChat.add(seat);
         else besideChat.delete(seat);
-        const opened = input.beside ? `canvas: ${yield* pages.canvasUrl(roomId, canvas.id, at?.id)} — show it in the browser beside this chat now` : yield* pages.showCanvas(roomId, canvas.id, at?.id);
-        const count = canvases.proposals(canvas.id).length;
+        const opened = input.beside ? `canvas: ${yield* pages.canvasUrl(roomId, canvas.id, at)} — show it in the browser beside this chat now` : yield* pages.showCanvas(roomId, canvas.id, at);
+        const count = canvases.rows(canvas.id).length;
         const linked = canvases.ticketOf(canvas.id);
         const about = linked ? all.get(linked) : undefined;
-        return `${opened}\ncanvas "${canvas.name}" (${canvas.id.slice(0, 8)})${about ? `, designing ticket "${about.title ?? about.goal}"` : ""}, ${count} proposals on it. Next: ${count === 0 ? "propose-design" : "get-canvas to see them, or propose-design"} with canvas "${canvas.id.slice(0, 8)}".`;
+        return `${opened}\ncanvas "${canvas.name}" (${canvas.id.slice(0, 8)})${about ? `, for ticket "${about.title ?? about.goal}"` : ""}, ${count} rows on it. Next: ${count === 0 ? "draw-row" : "get-canvas to see them, or draw-row"} with canvas "${canvas.id.slice(0, 8)}".`;
       }),
-      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; screen?: string; design?: boolean; part?: string; allStickers?: boolean }) {
+      "get-canvas": Effect.fn("Mcp.getCanvas")(function* (input: { canvas?: string; frame?: string; source?: boolean; part?: string; allStickers?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const wanted = input.canvas?.trim();
         if (!wanted) {
           const all = canvases.list(roomId);
           return all.length === 0
             ? "no canvases in this room — open-canvas makes one"
-            : all.map((each) => `"${each.name}" (${each.id.slice(0, 8)})${canvases.ticketOf(each.id) ? `, designs ticket ${canvases.ticketOf(each.id)!.slice(0, 8)}` : ""}: ${canvases.proposals(each.id).length} proposals, ${canvases.watching(each.id)} open`).join("\n");
+            : all.map((each) => `"${each.name}" (${each.id.slice(0, 8)})${canvases.ticketOf(each.id) ? `, for ticket ${canvases.ticketOf(each.id)!.slice(0, 8)}` : ""}: ${canvases.rows(each.id).length} rows, ${canvases.watching(each.id)} open`).join("\n");
         }
         const canvas = canvases.find(roomId, wanted);
         if (!canvas) return `failed: no single canvas "${wanted}" in this room`;
-        const proposals = canvases.proposals(canvas.id);
-        const screens = canvases.screens(canvas.id);
+        const rows = canvases.rows(canvas.id);
+        const frames = canvases.frames(canvas.id);
         const parts = canvases.parts(canvas.id);
-        const layout = layoutOf(proposals, screens, picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
+        const layout = layoutOf(rows, frames, favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
         if (input.part) {
           const part = parts.find((each) => partKey(each.name) === partKey(input.part!));
-          return part ? partSource(part, screens, parts) : `failed: no part "${input.part}" on "${canvas.name}" — it has ${parts.map((each) => each.name).join(", ") || "none"}`;
+          return part ? partSource(part, frames, parts) : `failed: no part "${input.part}" on "${canvas.name}" — it has ${parts.map((each) => each.name).join(", ") || "none"}`;
         }
-        if (input.screen) {
+        if (input.frame) {
           const self = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-          const found = findScreen(input.screen, seenBy(proposals, self, canvases.focus(canvas.id), new Date()), screens);
+          const found = findFrame(input.frame, seenBy(rows, self, canvases.focus(canvas.id), new Date()), frames);
           if (typeof found === "string") return `failed: ${found} on "${canvas.name}"`;
-          const { proposal, screen } = found;
-          const box = layout.screens.get(screen.id);
+          const { row, frame } = found;
+          const box = layout.frames.get(frame.id);
           if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing: "reading" });
-          return screenReadback(proposal, screen, parts, canvases.measureOf(canvas.id, screen.id), input.design === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
+          return frameReadback(row, frame, parts, canvases.measureOf(canvas.id, frame.id), input.source === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
         }
-        // reading looks at what the feedback is about: the newest proposal, or all of them when asked
+        // reading looks at what the feedback is about: the newest row, or all of them when asked
         const reader = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const newestBox = input.allStickers ? undefined : layout.proposals.get(newestProposal(seenBy(proposals, reader, canvases.focus(canvas.id), new Date()), reader)?.id ?? "");
+        const newestBox = input.allStickers ? undefined : layout.rows.get(newestRow(seenBy(rows, reader, canvases.focus(canvas.id), new Date()), reader)?.id ?? "");
         const reading = newestBox ?? layout.bounds;
-        if (proposals.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
-        const lines = canvasLines(proposals, screens, parts, canvases.stickers(canvas.id), reader, { allStickers: input.allStickers === true, picks: layout.picks, focus: canvases.focus(canvas.id), now: new Date() });
-        return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — propose-design draws a proposal"])].join("\n");
+        if (rows.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
+        const lines = canvasLines(rows, frames, parts, canvases.stickers(canvas.id), reader, { allStickers: input.allStickers === true, favorites: layout.favorites, final: finalOf(canvases.finalSets(canvas.id), rows), focus: canvases.focus(canvas.id), now: new Date() });
+        return [`"${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.watching(canvas.id)} open:`, ...(lines.length > 0 ? lines : ["nothing yet — draw-row draws a row"])].join("\n");
       }),
-      "propose-design": Effect.fn("Mcp.proposeDesign")(function* (input: {
+      "draw-row": Effect.fn("Mcp.drawRow")(function* (input: {
         canvas: string;
         title: string;
         note?: string;
         basedOn?: ReadonlyArray<string>;
-        screens: ReadonlyArray<{ name: string; device?: Device; theme?: "light" | "dark"; height?: number; html?: string; css?: string; rough?: boolean }>;
+        frames: ReadonlyArray<{ name: string; device?: Device; theme?: "light" | "dark"; height?: number; html?: string; css?: string; rough?: boolean }>;
       }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
-        const existing = canvases.proposals(canvas.id);
+        const existing = canvases.rows(canvas.id);
         const by = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const drafted = draftProposal(input, existing, by, new Date());
+        const drafted = draftRow(input, existing, by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
-        const { proposal, screens } = drafted;
+        const { row, frames } = drafted;
         const opened = yield* shownCanvas(roomId, canvas.id);
         // where it all lands, worked out the way every page works it out
-        const layout = layoutOf([...existing, proposal], [...canvases.screens(canvas.id), ...screens], picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
-        const head = layout.proposals.get(proposal.id);
+        const layout = layoutOf([...existing, row], [...canvases.frames(canvas.id), ...frames], favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
+        const head = layout.rows.get(row.id);
         if (head) yield* canvasPresence(canvas.id, { cursor: { x: head.x, y: head.y }, looking: head, doing: "drawing" });
-        canvases.propose(canvas.id, proposal);
-        for (const screen of screens) {
-          yield* drawScreen(canvas.id, layout.screens.get(screen.id));
-          canvases.putScreen(canvas.id, screen);
+        canvases.putRow(canvas.id, row);
+        for (const frame of frames) {
+          yield* drawFrame(canvas.id, layout.frames.get(frame.id));
+          canvases.putFrame(canvas.id, frame);
         }
         yield* canvasPresence(canvas.id, {});
-        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, screens.map((screen) => ({ proposal, screen })), opened === "opened" ? 10_000 : 4_000);
-        const outlined = screens.every((screen) => screen.stage === "outline");
-        const ask = unheard(proposal, existing, canvases.stickers(canvas.id), by.name);
-        return [`${proposalDone(proposal, screens)} — on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}.${ask}${outlined ? "" : " How it came out:"}`, ...(outlined ? [] : report)].join("\n");
+        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, frames.map((frame) => ({ row, frame })), opened === "opened" ? 10_000 : 4_000);
+        const outlined = frames.every((frame) => frame.stage === "outline");
+        const ask = unheard(row, existing, canvases.stickers(canvas.id), by.name);
+        return [`${rowDone(row, frames)} — on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}.${ask}${outlined ? "" : " How it came out:"}`, ...(outlined ? [] : report)].join("\n");
       }),
-      "set-screen": Effect.fn("Mcp.setScreen")(function* (input: {
+      "set-frame": Effect.fn("Mcp.setFrame")(function* (input: {
         canvas: string;
-        proposal: string;
+        row: string;
         name: string;
         device?: Device;
         theme?: "light" | "dark";
@@ -3652,19 +3665,19 @@ const makeHandlers = Effect.gen(function* () {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
-        const proposals = canvases.proposals(canvas.id);
+        const rows = canvases.rows(canvas.id);
         const by = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const drafted = draftScreen(input, proposals, canvases.screens(canvas.id), by, new Date());
+        const drafted = draftFrame(input, rows, canvases.frames(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
-        const { proposal, screen, moved, redrawn: old } = drafted;
+        const { row, frame, moved, redrawn: old } = drafted;
         const opened = yield* shownCanvas(roomId, canvas.id);
-        for (const each of moved) canvases.putScreen(canvas.id, each);
-        const layout = layoutOf(proposals, [...canvases.screens(canvas.id).filter((each) => each.id !== screen.id), screen], picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
-        yield* drawScreen(canvas.id, layout.screens.get(screen.id));
-        canvases.putScreen(canvas.id, screen);
+        for (const each of moved) canvases.putFrame(canvas.id, each);
+        const layout = layoutOf(rows, [...canvases.frames(canvas.id).filter((each) => each.id !== frame.id), frame], favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
+        yield* drawFrame(canvas.id, layout.frames.get(frame.id));
+        canvases.putFrame(canvas.id, frame);
         yield* canvasPresence(canvas.id, {});
-        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, [{ proposal, screen }], opened === "opened" ? 10_000 : 4_000);
-        return [`${old ? "redrew" : "added"} ${proposal.label} · ${screen.name}${screen.stage === "rough" ? " rough" : ""} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
+        const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, [{ row, frame }], opened === "opened" ? 10_000 : 4_000);
+        return [`${old ? "redrew" : "added"} ${row.label} · ${frame.name}${frame.stage === "rough" ? " rough" : ""} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
       }),
       "set-part": Effect.fn("Mcp.setPart")(function* (input: { canvas: string; name: string; html?: string; css?: string; edits?: ReadonlyArray<SourceEdit> }) {
         const { id: roomId } = yield* focusedRoom;
@@ -3674,56 +3687,66 @@ const makeHandlers = Effect.gen(function* () {
         const drafted = draftPart(input, canvases.parts(canvas.id), by, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
         const { part, changed } = drafted;
-        const proposals = canvases.proposals(canvas.id);
+        const rows = canvases.rows(canvas.id);
         const after = [...canvases.parts(canvas.id).filter((each) => partKey(each.name) !== partKey(part.name)), part];
-        // a part with only CSS reaches every screen
-        const using = canvases.screens(canvas.id).flatMap((screen) => {
-          const proposal = proposals.find((each) => each.id === screen.proposal);
-          return proposal && (!part.html || usesPart(screen.html, part.name, after)) ? [{ proposal, screen }] : [];
+        // a part with only CSS reaches every frame
+        const using = canvases.frames(canvas.id).flatMap((frame) => {
+          const row = rows.find((each) => each.id === frame.row);
+          return row && (!part.html || usesPart(frame.html, part.name, after)) ? [{ row, frame }] : [];
         });
-        const layout = layoutOf(proposals, canvases.screens(canvas.id), picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
-        const first = using[0] && layout.screens.get(using[0].screen.id);
+        const layout = layoutOf(rows, canvases.frames(canvas.id), favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
+        const first = using[0] && layout.frames.get(using[0].frame.id);
         yield* canvasPresence(canvas.id, { ...(first ? { cursor: { x: first.x + first.width / 2, y: first.y }, looking: first } : {}), doing: "drawing" });
         canvases.putPart(canvas.id, part);
         yield* canvasPresence(canvas.id, {});
-        if (using.length === 0) return `${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}". ${part.html ? `Put it in a screen with <part name="${part.name}"></part>.` : "Its CSS reaches every screen."}`;
+        if (using.length === 0) return `${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}". ${part.html ? `Put it in a frame with <part name="${part.name}"></part>.` : "Its CSS reaches every frame."}`;
         const opened = yield* shownCanvas(roomId, canvas.id);
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, using, opened === "opened" ? 10_000 : 6_000);
-        return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} screens. How they came out:`, ...report].join("\n");
+        return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} frames. How they came out:`, ...report].join("\n");
       }),
-      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "like" | "dislike" | "comment"; note?: string }) {
+      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "upvote" | "downvote" | "comment"; note?: string }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
-        const proposals = canvases.proposals(canvas.id);
-        const screens = canvases.screens(canvas.id);
+        const rows = canvases.rows(canvas.id);
+        const frames = canvases.frames(canvas.id);
         const parts = canvases.parts(canvas.id);
-        const layout = layoutOf(proposals, screens, picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
-        const drafted = draftSticker(input, { proposals, screens, parts, stickers: canvases.stickers(canvas.id), proposalBoxes: layout.proposals }, (screenId) => canvases.measureOf(canvas.id, screenId), { ...self, agent: CANVAS_AGENT }, self.color, new Date());
+        const layout = layoutOf(rows, frames, favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
+        const drafted = draftSticker(input, { rows, frames, parts, stickers: canvases.stickers(canvas.id), rowBoxes: layout.rows }, (frameId) => canvases.measureOf(canvas.id, frameId), { ...self, agent: CANVAS_AGENT }, self.color, new Date());
         if (typeof drafted === "string") return `failed: ${drafted} on "${canvas.name}"`;
-        const origin = drafted.screen === undefined ? layout.proposals.get(drafted.proposal) : layout.screens.get(drafted.screen);
+        const origin = drafted.frame === undefined ? layout.rows.get(drafted.row) : layout.frames.get(drafted.frame);
         if (origin) yield* canvasPresence(canvas.id, { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y }, doing: "looking" });
         canvases.putSticker(canvas.id, drafted);
         yield* canvasPresence(canvas.id, origin ? { cursor: { x: origin.x + drafted.x, y: origin.y + drafted.y } } : {});
-        return `${stickerDone(drafted)}: ${stickerWhere(drafted, proposals, screens, parts)} on "${canvas.name}"`;
+        return `${stickerDone(drafted)}: ${stickerWhere(drafted, rows, frames, parts)} on "${canvas.name}"`;
       }),
-      "pick-design": Effect.fn("Mcp.pickDesign")(function* (input: { canvas: string; proposal?: string }) {
+      "set-favorite": Effect.fn("Mcp.setFavorite")(function* (input: { canvas: string; row?: string }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const self = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const proposals = canvases.proposals(canvas.id);
-        const pick = draftPick(input.proposal ?? null, proposals, self, new Date());
-        if (typeof pick === "string") return `failed: ${pick} on "${canvas.name}"`;
-        canvases.putPick(canvas.id, whoseOf(proposals)(self), pick);
-        if (!pick) return `took back your user's pick on "${canvas.name}"`;
-        const layout = layoutOf(proposals, canvases.screens(canvas.id), picksShown(canvases.picks(canvas.id), canvases.focus(canvas.id), new Date()));
-        const box = layout.proposals.get(pick.proposal);
+        const rows = canvases.rows(canvas.id);
+        const favorite = draftFavorite(input.row ?? null, rows, self, new Date());
+        if (typeof favorite === "string") return `failed: ${favorite} on "${canvas.name}"`;
+        canvases.putFavorite(canvas.id, whoseOf(rows)(self), favorite);
+        if (!favorite) return `took back your user's favorite on "${canvas.name}"`;
+        const layout = layoutOf(rows, canvases.frames(canvas.id), favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
+        const box = layout.rows.get(favorite.row);
         if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x, y: box.y }, looking: box, doing: "looking" });
-        const others = proposals.filter((proposal) => proposal.id !== pick.proposal && [...layout.picks.values()].includes(proposal.id));
-        const label = proposals.find((proposal) => proposal.id === pick.proposal)!.label;
-        return `${label} is your user's pick on "${canvas.name}"${others.length > 0 ? `, on one row with ${others.map((proposal) => `${proposal.label} (${proposal.by.name})`).join(", ")}` : ""}`;
+        const others = rows.filter((row) => row.id !== favorite.row && [...layout.favorites.values()].includes(row.id));
+        const label = rows.find((row) => row.id === favorite.row)!.label;
+        return `${label} is your user's favorite on "${canvas.name}"${others.length > 0 ? `, beside ${others.map((row) => `${row.label} (${row.by.name})`).join(", ")}` : ""}`;
+      }),
+      "set-final": Effect.fn("Mcp.setFinal")(function* (input: { canvas: string; row?: string }) {
+        const { id: roomId } = yield* focusedRoom;
+        const canvas = canvases.find(roomId, input.canvas);
+        if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
+        const said = yield* setFinal(canvas.id, input.row ?? null, CANVAS_AGENT).pipe(Effect.provideService(IdentityService, identityService), Effect.provideService(Canvases, canvases), Effect.provideService(Rooms, rooms));
+        const final = finalOf(canvases.finalSets(canvas.id), canvases.rows(canvas.id));
+        const box = final ? layoutOf(canvases.rows(canvas.id), canvases.frames(canvas.id)).rows.get(final.row) : undefined;
+        if (box && !said.startsWith("failed")) yield* canvasPresence(canvas.id, { cursor: { x: box.x, y: box.y }, looking: box, doing: "looking" });
+        return said;
       }),
       "focus-canvas": Effect.fn("Mcp.focusCanvas")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
@@ -3731,20 +3754,20 @@ const makeHandlers = Effect.gen(function* () {
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         if (input.end) {
           canvases.setFocus(canvas.id, null);
-          return `ended the focus on "${canvas.name}": everyone's designs show again`;
+          return `ended the focus on "${canvas.name}": everyone's rows show again`;
         }
         const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
         const focus = focusFor(input.minutes, { ...self, agent: CANVAS_AGENT }, new Date());
         canvases.setFocus(canvas.id, focus);
         const minutes = Math.round((Date.parse(focus.until) - Date.now()) / 60_000);
-        return `focus on "${canvas.name}" for ${minutes} min: each person sees only their own designs till ${focus.until}; draw your user's with propose-design as usual`;
+        return `focus on "${canvas.name}" for ${minutes} min: each person sees only their own rows till ${focus.until}; draw your user's with draw-row as usual`;
       }),
-      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "like" | "dislike" | "comment" }) {
+      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
-        const mine = stickersAt(input, canvases.stickers(canvas.id), canvases.proposals(canvas.id), canvases.screens(canvas.id), self.name);
+        const mine = stickersAt(input, canvases.stickers(canvas.id), canvases.rows(canvas.id), canvases.frames(canvas.id), self.name);
         if (typeof mine === "string") return `failed: ${mine} on "${canvas.name}"`;
         for (const sticker of mine) canvases.takeSticker(canvas.id, sticker.id);
         return `took off ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
@@ -4035,9 +4058,9 @@ const makeHandlers = Effect.gen(function* () {
           const all = yield* SubscriptionRef.get(room.tickets);
           const ticket = all.get(input.ticketId);
           if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return `failed: no ticket ${input.ticketId} — check get-tickets`;
-          const design = canvases.ofTicket(roomId, ticket.id);
-          const designed = design ? `\ndesigned on: canvas "${design.name}" (${design.id.slice(0, 8)}), ${canvases.proposals(design.id).length} proposals — get-canvas reads it, open-canvas with ticket opens it` : "";
-          return toToon(yield* renderTicket(ticket)) + designed + (yield* notesFor(ticket));
+          const canvas = canvases.ofTicket(roomId, ticket.id);
+          const drawn = canvas ? `\ncanvas: "${canvas.name}" (${canvas.id.slice(0, 8)}), ${canvases.rows(canvas.id).length} rows — get-canvas reads it, open-canvas with ticket opens it` : "";
+          return toToon(yield* renderTicket(ticket)) + drawn + (yield* notesFor(ticket));
         }).pipe(Effect.withSpan("Mcp.getTicket")),
     });
   });

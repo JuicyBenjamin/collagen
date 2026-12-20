@@ -1,31 +1,31 @@
 import { For } from "solid-js";
 import { DEVICES } from "~/canvasData";
 import { pageOf } from "~/canvasPage";
-import type { DesignDrawn } from "~/data";
+import type { RowDrawn } from "~/data";
 import { spacePx } from "~/lengths";
 
-/** How tall each screen is drawn, in steps of --spacing. */
+/** How tall each frame is drawn, in steps of --spacing. */
 const SHOWN_STEPS = 48;
 
-/** A proposed design's screens left to right, drawn as the canvas draws
+/** A row's frames left to right, drawn as the canvas draws
  *  them, down to one height: each above its fold, and the canvas at the
- *  design a click away. */
-export function Flow(props: { design: DesignDrawn; path: string }) {
+ *  row a click away. */
+export function Flow(props: { row: RowDrawn; path: string }) {
   const shown = spacePx(SHOWN_STEPS);
   return (
-    <ol class="design-flow">
-      <For each={props.design.screens}>
-        {(screen) => {
-          const device = DEVICES[screen.device];
+    <ol class="chosen-flow">
+      <For each={props.row.frames}>
+        {(frame) => {
+          const device = DEVICES[frame.device];
           return (
             <li>
-              <a class="design-screen" href={props.path}>
-                <span class="design-screen-view">
+              <a class="chosen-frame" href={props.path}>
+                <span class="chosen-frame-view">
                   <iframe
-                    title={screen.name}
+                    title={frame.name}
                     sandbox=""
                     tabindex={-1}
-                    srcdoc={pageOf(screen, props.design.parts)}
+                    srcdoc={pageOf(frame, props.row.parts)}
                     // the device's viewport in canvas units, zoomed down to the height shown
                     style={{
                       width: `${device.width}px`,
@@ -34,7 +34,7 @@ export function Flow(props: { design: DesignDrawn; path: string }) {
                     }}
                   />
                 </span>
-                <span>{screen.name}</span>
+                <span>{frame.name}</span>
               </a>
             </li>
           );

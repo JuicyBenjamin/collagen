@@ -13,21 +13,23 @@ type Bounds = { readonly x: number; readonly y: number; readonly width: number; 
 /** What the canvas does for an agent; each answers in text, or what is wrong as text. */
 export interface CanvasTools {
   readonly read: (allStickers: boolean) => string;
-  readonly readScreen: (screen: string, design: boolean) => string;
-  readonly propose: (input: unknown) => string;
-  readonly setScreen: (input: unknown) => string;
+  readonly readFrame: (frame: string, source: boolean) => string;
+  readonly drawRow: (input: unknown) => string;
+  readonly setFrame: (input: unknown) => string;
   readonly setPart: (input: unknown) => string;
   readonly readPart: (name: string) => string;
   readonly placeSticker: (input: unknown) => string;
   readonly removeSticker: (input: unknown) => string;
-  /** Makes the person's pick ("B2"), or takes it back with null. */
-  readonly pick: (label: string | null) => string;
+  /** Makes the person's favorite ("B2"), or takes it back with null. */
+  readonly favorite: (label: string | null) => string;
+  /** Makes a row final ("B2"), or clears it with null: only for whoever the canvas's ticket is assigned to. */
+  readonly final: (label: string | null) => Promise<string>;
   /** Starts a focus for some minutes, or ends it with null. */
   readonly focus: (minutes: number | null) => string;
-  /** Where the picks stand, in canvas units, or why there is no row. */
-  readonly picksBox: () => Bounds | string;
-  /** Where a screen is, in canvas units, or what is wrong. */
-  readonly boxOf: (screen: string) => Bounds | string;
+  /** Where the favorites stand, in canvas units, or why there are none. */
+  readonly favoritesBox: () => Bounds | string;
+  /** Where a frame is, in canvas units, or what is wrong. */
+  readonly boxOf: (frame: string) => Bounds | string;
   readonly howToDraw: () => string;
 }
 
@@ -78,41 +80,43 @@ export const board = definePrimitive({
       viewport,
       fitAll,
       pointer,
-      /** What is on the canvas, and how to draw on it; stickers on the newest proposal, or every one's with allStickers. */
+      /** What is on the canvas, and how to draw on it; stickers on the newest row, or every one's with allStickers. */
       readCanvas: (allStickers?: boolean) => answer(tools().read(allStickers === true)),
-      /** How a screen is written: HTML and CSS, and the parts screens share. */
+      /** How a frame is written: HTML and CSS, and the parts frames share. */
       howToDraw: () => tools().howToDraw(),
-      /** How one screen came out ("A/Home"): what is wrong, then its landmarks as measured; with design, its HTML and CSS. */
-      readScreen: (screen: string, design?: boolean) => answer(tools().readScreen(screen, design === true)),
-      /** Draws a new proposal: { title, note?, basedOn?, screens: [{ name, device?, theme?, height?, html?, css?, rough? }] }; a screen with no html is an outline, drawn after with setScreen. What your user said in the chat about a design goes on the canvas first: placeSticker, in their words. */
-      proposeDesign: (input: unknown) => answer(tools().propose(input)),
-      /** Draws, redraws or edits one screen of a proposal: { proposal, name, device?, theme?, height?, position?, html?, css?, edits?: [{ find, replace, in? }], rough?: its general shapes only, shown blurred until drawn without }. */
-      setScreen: (input: unknown) => answer(tools().setScreen(input)),
-      /** Writes or changes a part the screens share: { name, html?, css?, edits? }. */
+      /** How one frame came out ("A/Home"): what is wrong, then its landmarks as measured; with source, its HTML and CSS. */
+      readFrame: (frame: string, source?: boolean) => answer(tools().readFrame(frame, source === true)),
+      /** Draws a new row: { title, note?, basedOn?, frames: [{ name, device?, theme?, height?, html?, css?, rough? }] }; a frame with no html is an outline, drawn after with setFrame. What your user said in the chat about a row goes on the canvas first: placeSticker, in their words. */
+      drawRow: (input: unknown) => answer(tools().drawRow(input)),
+      /** Draws, redraws or edits one frame of a row: { row, name, device?, theme?, height?, position?, html?, css?, edits?: [{ find, replace, in? }], rough?: its general shapes only, shown blurred until drawn without }. */
+      setFrame: (input: unknown) => answer(tools().setFrame(input)),
+      /** Writes or changes a part the frames share: { name, html?, css?, edits? }. */
       setPart: (input: unknown) => answer(tools().setPart(input)),
-      /** A shared part as it is written, and how many screens use it. */
+      /** A shared part as it is written, and how many frames use it. */
       readPart: (name: string) => answer(tools().readPart(name)),
-      /** Puts a sticker for the person: { kind: like | dislike | comment, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readScreen lists it, note?: a comment's text, or why they like it or not (on their like there already, its reason) }. */
+      /** Puts a sticker for the person: { kind: upvote | downvote | comment, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readFrame lists it, note?: a comment's text, or why they upvote or downvote it (on their vote there already, its reason) }. */
       placeSticker: (input: unknown) => answer(tools().placeSticker(input)),
       /** Takes off the person's stickers at a place: { on, element?, kind? }. */
       removeSticker: (input: unknown) => answer(tools().removeSticker(input)),
-      /** Makes your person's pick: one of their own proposals ("B2"), the one they stand behind; null takes it back. Picks stand side by side on one row. */
-      pickDesign: (proposal: string | null) => answer(tools().pick(proposal)),
-      /** Starts a focus: for 'minutes' (10 if not given), every page shows each person only their own designs. null ends it. Only when your person says so. */
+      /** Makes your person's favorite: one of their own rows ("B2"), the one they stand behind; null takes it back. Favorites stand side by side. */
+      setFavorite: (row: string | null) => answer(tools().favorite(row)),
+      /** Makes a row final ("B2"), the one that gets built; null clears it. Only for whoever the canvas's ticket is assigned to, when they say which. */
+      setFinal: async (row: string | null) => answer(await tools().final(row)),
+      /** Starts a focus: for 'minutes' (10 if not given), every page shows each person only their own rows. null ends it. Only when your person says so. */
       focusCanvas: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
-      /** Brings the picks into view, side by side. */
-      showPicks: () => {
-        const box = tools().picksBox();
+      /** Brings the favorites into view, side by side. */
+      showFavorites: () => {
+        const box = tools().favoritesBox();
         if (typeof box === "string") throw new Error(box);
         viewport.fit({ left: box.x - 160, top: box.y - 96, right: box.x + box.width + 160, bottom: box.y + box.height + 112 }, { padding: { top: 72, right: 48, bottom: 48, left: 48 } });
-        return "showing the picks";
+        return "showing the favorites";
       },
-      /** Brings a screen into view ("A/Home"). */
-      showScreen: (screen: string) => {
-        const box = tools().boxOf(screen);
+      /** Brings a frame into view ("A/Home"). */
+      showFrame: (frame: string) => {
+        const box = tools().boxOf(frame);
         if (typeof box === "string") throw new Error(box);
         viewport.fit({ left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height }, { padding: { top: 72, right: 48, bottom: 48, left: 48 } });
-        return `showing ${screen}`;
+        return `showing ${frame}`;
       },
     };
   },
@@ -121,7 +125,7 @@ export const board = definePrimitive({
       attrs: () => ({ tabindex: "0", role: "application", style: css({ overflow: "clip", "touch-action": "none" }) }),
       on: {
         wheel: (event, { api }) => api.viewport.wheel(event),
-        // anywhere on the surface pans, screens included: they are pictures; buttons and what is marked data-no-pan are used
+        // anywhere on the surface pans, frames included: they are pictures; buttons and what is marked data-no-pan are used
         pointerdown: (event, { api }) => {
           if (!(event.target instanceof Element && event.target.closest("button, [data-no-pan]"))) api.viewport.pointerdown(event);
         },
@@ -136,10 +140,10 @@ export const board = definePrimitive({
       live: live((state, { api }) => ({ style: api.viewport.style(state) })),
     }),
     fit: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.fitAll() }),
-    showPicks: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.showPicks() }),
+    showFavorites: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.showFavorites() }),
     zoomIn: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(1.25) }),
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
     zoomReset: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomTo(1) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readScreen", "proposeDesign", "setScreen", "setPart", "readPart", "placeSticker", "removeSticker", "pickDesign", "focusCanvas", "showPicks", "showScreen", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readFrame", "drawRow", "setFrame", "setPart", "readPart", "placeSticker", "removeSticker", "setFavorite", "setFinal", "focusCanvas", "showFavorites", "showFrame", "fitAll"] },
 });

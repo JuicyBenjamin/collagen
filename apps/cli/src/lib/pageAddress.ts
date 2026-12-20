@@ -19,9 +19,16 @@ export const ticketPath = (roomId: string, ticketId: string): string => `${roomP
 /** A room's board: its tickets in to do, in progress and done. */
 export const boardPath = (roomId: string): string => `${roomPath(roomId)}/board`;
 
-/** A room's canvas: designs side by side — opened at one of its proposals when `at` (its id) names it. */
-export const canvasPath = (roomId: string, canvasId: string, at?: string): string =>
-  `${roomPath(roomId)}/canvas/${encodeURIComponent(canvasId.slice(0, TICKET_SHORT))}${at === undefined ? "" : `#${encodeURIComponent(at)}`}`;
+/** Where on a canvas an address goes: a row by its label ("B3"), a frame of it by its name. */
+export interface CanvasAt {
+  readonly row: string;
+  readonly frame?: string;
+}
+
+/** A room's canvas, by the id of the ticket it is for (its own id, for one
+ *  with no ticket); with 'at', just that row, or just that frame of it. */
+export const canvasPath = (roomId: string, canvasId: string, at?: CanvasAt): string =>
+  `${roomPath(roomId)}/canvas/${encodeURIComponent(canvasId.slice(0, TICKET_SHORT))}${at === undefined ? "" : `/${encodeURIComponent(at.row)}${at.frame === undefined ? "" : `/${encodeURIComponent(at.frame)}`}`}`;
 
 /** A room's audit. */
 export const auditPath = (roomId: string): string => `${roomPath(roomId)}/audit`;

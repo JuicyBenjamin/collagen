@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import * as awarenessProtocol from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { ABOUT, MEASURES, PARTS, PICKS, PROPOSALS, SCREENS, STICKERS, boundScreen, canvasView, partKey, type CanvasPresence, type DesignPart, type Focus, type DesignPick, type Proposal, type Screen, type ScreenMeasure, type Sticker } from "~/canvasData";
+import { ABOUT, MEASURES, PARTS, FAVORITES, FINALS, ROWS, FRAMES, STICKERS, boundFrame, canvasView, partKey, type CanvasPresence, type CanvasPart, type Focus, type Favorite, type FinalSet, type Row, type Frame, type FrameMeasure, type Sticker } from "~/canvasData";
 
 // The page's side of a canvas's live room: a Yjs document and its awareness,
 // synced with collagen over /_canvas/<id> in y-websocket's messages. Collagen
@@ -23,29 +23,31 @@ export interface Present extends CanvasPresence {
 }
 
 export interface CanvasRoom {
-  readonly proposals: Accessor<ReadonlyArray<Proposal>>;
-  readonly screens: Accessor<ReadonlyArray<Screen>>;
-  /** The parts the screens share. */
-  readonly parts: Accessor<ReadonlyArray<DesignPart>>;
+  readonly rows: Accessor<ReadonlyArray<Row>>;
+  readonly frames: Accessor<ReadonlyArray<Frame>>;
+  /** The parts the frames share. */
+  readonly parts: Accessor<ReadonlyArray<CanvasPart>>;
   /** Everyone else on the canvas, people and AIs. */
   readonly others: Accessor<ReadonlyArray<Present>>;
   readonly connected: Accessor<boolean>;
-  /** How a screen came out, as some page measured it. */
-  readonly measureOf: (screenId: string) => ScreenMeasure | undefined;
-  /** Says how a screen came out, for the AI that drew it and everyone else. */
-  readonly measure: (screenId: string, measure: ScreenMeasure) => void;
-  /** Puts a proposal and screens on the canvas, as one change. */
-  readonly draw: (proposal: Proposal | null, screens: ReadonlyArray<Screen>) => void;
+  /** How a frame came out, as some page measured it. */
+  readonly measureOf: (frameId: string) => FrameMeasure | undefined;
+  /** Says how a frame came out, for the AI that drew it and everyone else. */
+  readonly measure: (frameId: string, measure: FrameMeasure) => void;
+  /** Puts a row and frames on the canvas, as one change. */
+  readonly draw: (row: Row | null, frames: ReadonlyArray<Frame>) => void;
   /** Writes a shared part, or changes it. */
-  readonly putPart: (part: DesignPart) => void;
-  /** What people like on the canvas and what they do not. */
+  readonly putPart: (part: CanvasPart) => void;
+  /** What people upvote, downvote and comment on the canvas. */
   readonly stickers: Accessor<ReadonlyArray<Sticker>>;
   readonly putSticker: (sticker: Sticker) => void;
   readonly takeSticker: (id: string) => void;
-  /** Each person's pick. */
-  readonly picks: Accessor<ReadonlyArray<DesignPick>>;
-  /** A person's pick, under their key; null takes it back. */
-  readonly putPick: (who: string, pick: DesignPick | null) => void;
+  /** Each person's favorite. */
+  readonly favorites: Accessor<ReadonlyArray<Favorite>>;
+  /** A person's favorite, under their key; null takes it back. */
+  readonly putFavorite: (who: string, favorite: Favorite | null) => void;
+  /** Every time the final row was set or cleared: collagen writes them, the page reads them (finalOf). */
+  readonly finals: Accessor<ReadonlyArray<FinalSet>>;
   /** The focus as last set: going on or over. */
   readonly focus: Accessor<Focus | undefined>;
   /** Starts a focus, or ends it with null. */
@@ -60,14 +62,17 @@ export interface CanvasRoom {
 export function joinCanvas(canvasId: string, self: { readonly name: string; readonly color: string }): CanvasRoom {
   const doc = new Y.Doc();
   const awareness = new awarenessProtocol.Awareness(doc);
-  const proposalMap = doc.getMap<Proposal>(PROPOSALS);
-  const screenMap = doc.getMap<Screen>(SCREENS);
-  const measureMap = doc.getMap<ScreenMeasure>(MEASURES);
-  const partMap = doc.getMap<DesignPart>(PARTS);
+  const rowMap = doc.getMap<Row>(ROWS);
+  const frameMap = doc.getMap<Frame>(FRAMES);
+  const measureMap = doc.getMap<FrameMeasure>(MEASURES);
+  const partMap = doc.getMap<CanvasPart>(PARTS);
   const stickerMap = doc.getMap<Sticker>(STICKERS);
-  const pickMap = doc.getMap<DesignPick>(PICKS);
+  const favoriteMap = doc.getMap<Favorite>(FAVORITES);
+  const finalMap = doc.getMap<FinalSet>(FINALS);
+  const [finals, setFinals] = createSignal<ReadonlyArray<FinalSet>>([]);
+  finalMap.observe(() => setFinals([...finalMap.values()]));
   const aboutMap = doc.getMap<string>(ABOUT);
-  const [picks, setPicks] = createSignal<ReadonlyArray<DesignPick>>([]);
+  const [favorites, setFavorites] = createSignal<ReadonlyArray<Favorite>>([]);
   const [focus, setFocusSeen] = createSignal<Focus | undefined>(undefined);
   const [stickers, setStickers] = createSignal<ReadonlyArray<Sticker>>([]);
   const [others, setOthers] = createSignal<ReadonlyArray<Present>>([]);
@@ -82,16 +87,16 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   const read = () =>
     setView(
       canvasView(
-        [...proposalMap.values()],
-        [...screenMap.values()],
+        [...rowMap.values()],
+        [...frameMap.values()],
         [...partMap.entries()].map(([key, part]) => ({ ...part, id: part.id ?? key })),
       ),
     );
-  proposalMap.observe(read);
-  screenMap.observe(read);
+  rowMap.observe(read);
+  frameMap.observe(read);
   partMap.observe(read);
   stickerMap.observe(() => setStickers([...stickerMap.values()]));
-  pickMap.observe(() => setPicks([...pickMap.values()]));
+  favoriteMap.observe(() => setFavorites([...favoriteMap.values()]));
   aboutMap.observe(() => {
     const until = aboutMap.get("focusUntil");
     setFocusSeen(until ? { until, by: aboutMap.get("focusBy") ?? "" } : undefined);
@@ -192,22 +197,23 @@ export function joinCanvas(canvasId: string, self: { readonly name: string; read
   connect();
 
   return {
-    proposals: () => view().proposals,
-    screens: () => view().screens,
+    rows: () => view().rows,
+    frames: () => view().frames,
     parts: () => view().parts,
-    measureOf: (screenId) => measureMap.get(screenId),
-    measure: (screenId, measure) => measureMap.set(screenId, measure),
-    draw: (proposal, screens) =>
+    measureOf: (frameId) => measureMap.get(frameId),
+    measure: (frameId, measure) => measureMap.set(frameId, measure),
+    draw: (row, frames) =>
       doc.transact(() => {
-        if (proposal) proposalMap.set(proposal.id, proposal);
-        for (const screen of screens) screenMap.set(screen.id, boundScreen(screen, view().parts));
+        if (row) rowMap.set(row.id, row);
+        for (const frame of frames) frameMap.set(frame.id, boundFrame(frame, view().parts));
       }),
     putPart: (part) => partMap.set(part.id ?? partKey(part.name), part),
     stickers,
     putSticker: (sticker) => stickerMap.set(sticker.id, sticker),
     takeSticker: (id) => stickerMap.delete(id),
-    picks,
-    putPick: (who, pick) => (pick ? pickMap.set(who, pick) : pickMap.delete(who)),
+    favorites,
+    finals,
+    putFavorite: (who, favorite) => (favorite ? favoriteMap.set(who, favorite) : favoriteMap.delete(who)),
     focus,
     setFocus: (next) =>
       doc.transact(() => {
