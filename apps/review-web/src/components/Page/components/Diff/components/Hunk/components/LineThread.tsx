@@ -173,7 +173,7 @@ export function Draft(props: { draft: DraftView; codeOf: CodeOf }) {
   return (
     <div class="line-comment draft" id={`draft-${props.draft.id}`}>
       <div class="line-comment-head">
-        <span class="draft-badge">Draft from your AI</span>
+        <span class="draft-badge">AI draft</span>
         <Show when={!editing()}>
           <StrengthMark strength={words().strength} />
         </Show>
@@ -197,7 +197,7 @@ export function Draft(props: { draft: DraftView; codeOf: CodeOf }) {
         <button type="button" class="btn btn-sm" disabled={busy()} onClick={() => setEditing(!editing())}>
           {editing() ? "Done editing" : "Edit"}
         </button>
-        <button type="button" class="btn btn-primary btn-sm" disabled={busy() || body().trim().length === 0} onClick={() => void accept()} title="Put it in your review — said with the rest when you finish it">
+        <button type="button" class="btn btn-primary btn-sm" disabled={busy() || body().trim().length === 0} onClick={() => void accept()} title="Into the review, said when finished">
           {busy() ? "Adding…" : "Add to review"}
         </button>
       </div>
@@ -227,7 +227,7 @@ export function Pending(props: { comment: DraftView; codeOf: CodeOf }) {
           <StrengthMark strength={words().strength} />
         </Show>
         <Show when={props.comment.drafted}>
-          <span class="drafted-mark" title="Drafted by your AI, taken into your review">with AI</span>
+          <span class="drafted-mark" title="AI draft, taken into the review">with AI</span>
         </Show>
         <span class="line-comment-when">on {whereOf(props.comment)}</span>
       </div>
@@ -392,7 +392,7 @@ export function LineComposer(props: {
             <div class="composer-head">
               <span>Comment on {whereOf(spot())}</span>
               <span class="composer-tools">
-                <button type="button" class="btn btn-xs" onClick={askAi} title="Ask your AI about these lines">
+                <button type="button" class="btn btn-xs" onClick={askAi} title="Ask AI about these lines">
                   Ask AI
                 </button>
                 <Show when={props.suggestable}>
@@ -423,10 +423,10 @@ export function LineComposer(props: {
               <button type="button" class="btn btn-sm" onClick={close}>
                 Cancel
               </button>
-              <button type="button" class="btn btn-sm" disabled={sending() || body().trim().length === 0} onClick={() => void send(true)} title="Say it now, on its own — not as part of your review">
+              <button type="button" class="btn btn-sm" disabled={sending() || body().trim().length === 0} onClick={() => void send(true)} title="Said now, alone, not in the review">
                 Add single comment
               </button>
-              <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Keep it in your review, said with the rest when you finish it">
+              <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Said with the review, when finished">
                 {sending() ? "Adding…" : hostNow.pending().length > 0 ? "Add review comment" : "Start a review"}
               </button>
             </div>

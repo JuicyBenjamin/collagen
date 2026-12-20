@@ -6,7 +6,7 @@ export function Count() {
   return (
     <span
       class={["viewed-progress", { done: progress().viewed === progress().files }]}
-      title="Files you have marked as viewed"
+      title="Files marked viewed"
     >
       <span class="bar" aria-hidden="true">
         <span style={{ width: `${(100 * progress().viewed) / progress().files}%` }} />

@@ -62,7 +62,7 @@ const fromClone = (path: string, base: string, branch: string, fetch = true, pul
     const pullMatch = /^pr\/(\d+)$/.exec(branch);
     if (fetch && pullMatch && pullRef) yield* run("git", ["fetch", "--quiet", "--no-tags", "origin", `+${pullRef(Number(pullMatch[1]))}:refs/remotes/origin/pr/${pullMatch[1]}`], path, 20_000);
     const branchRef = yield* firstRef(path, [branch, `origin/${branch}`]);
-    if (!branchRef) return { diff: null, why: `the branch ${branch} is not in your clone at ${path}, nor on its origin` };
+    if (!branchRef) return { diff: null, why: `the branch ${branch} is not in the clone at ${path}, nor on its origin` };
     const own = (yield* Effect.forEach([base, `origin/${base}`], (ref) => firstRef(path, [ref]))).filter((ref): ref is string => ref !== null);
     // the base's tip under the branch: it is where the branch sits, nothing moved
     const under = own.length > 0 && (yield* run("git", ["merge-base", "--is-ancestor", own[0]!, branchRef], path, 5_000)) !== null;
@@ -70,13 +70,13 @@ const fromClone = (path: string, base: string, branch: string, fetch = true, pul
     const fallback = defaultBranchOf(path);
     const elsewhere = [...(into ? [`origin/${into}`] : []), ...(fallback && fallback !== base ? [`origin/${fallback}`] : [])];
     const refs = [...own, ...(yield* Effect.forEach(elsewhere, (ref) => firstRef(path, [ref]))).filter((ref): ref is string => ref !== null)];
-    if (own.length === 0 && !into) return { diff: null, why: `the base ${base} is not in your clone at ${path}, nor on its origin` };
+    if (own.length === 0 && !into) return { diff: null, why: `the base ${base} is not in the clone at ${path}, nor on its origin` };
     const left = yield* leftAt(path, refs, branchRef);
     if (!left) return { diff: null, why: `${branch} shares no history with ${base} in ${path}` };
     const diff = yield* run("git", ["diff", "--no-color", "--no-ext-diff", "-U3", `${left.at}..${branchRef}`], path, 30_000);
     const commit = (yield* run("git", ["rev-parse", `${branchRef}^{commit}`], path, 5_000))?.trim() || undefined;
     // where the branch forked: the old side of the diff, what a removed test is read from
-    return diff === null ? { diff: null, why: `git diff ${left.ref}...${branchRef} failed in ${path}` } : { diff, why: `${left.ref}...${branchRef} from your clone at ${path}`, commit, forked: left.at };
+    return diff === null ? { diff: null, why: `git diff ${left.ref}...${branchRef} failed in ${path}` } : { diff, why: `${left.ref}...${branchRef} from the clone at ${path}`, commit, forked: left.at };
   });
 
 /** Is `commit` a commit the clone at `path` has? */
@@ -91,19 +91,19 @@ const short = (commit: string) => commit.slice(0, 7);
 const fromPull = (path: string, pull: HostPull, host: RepoHost, fetch: boolean) =>
   Effect.gen(function* () {
     if (fetch && !(yield* commitIn(path, pull.head))) yield* run("git", ["fetch", "--quiet", "--no-tags", "origin", `+${host.pullRef(pull.number)}:refs/remotes/origin/pr/${pull.number}`], path, 20_000);
-    if (!(yield* commitIn(path, pull.head))) return { diff: null, why: `#${pull.number}'s last commit ${short(pull.head)} is not in your clone, nor on ${host.name}` };
+    if (!(yield* commitIn(path, pull.head))) return { diff: null, why: `#${pull.number}'s last commit ${short(pull.head)} is not in the clone, nor on ${host.name}` };
     // merged: read against its merge's first parent, the base as it was
     // then, so the merge itself does not hide it (a fast-forward has none:
     // its head is the merge). Diffed from the merge-base, so a squash or a
     // rebase reads the same.
     const before = pull.merged && pull.merged !== pull.head && (yield* commitIn(path, pull.merged)) ? `${pull.merged}^1` : null;
     const baseRef = before ?? (yield* firstRef(path, [pull.base, `origin/${pull.base}`]));
-    if (!baseRef) return { diff: null, why: `the base ${pull.base} is not in your clone, nor on its origin` };
+    if (!baseRef) return { diff: null, why: `the base ${pull.base} is not in the clone, nor on its origin` };
     const diff = yield* run("git", ["diff", "--no-color", "--no-ext-diff", "-U3", `${baseRef}...${pull.head}`], path, 30_000);
     if (diff === null) return { diff: null, why: `git diff ${baseRef}...${short(pull.head)} failed in ${path}` };
     // where it forked: the old side of the diff, what a removed test is read from
     const forked = (yield* run("git", ["merge-base", baseRef, pull.head], path, 5_000))?.trim() || undefined;
-    return { diff, why: `#${pull.number} (${baseRef === before ? `merged as ${short(pull.merged!)}` : pull.base}...${short(pull.head)}) from your clone at ${path}`, commit: pull.head, forked };
+    return { diff, why: `#${pull.number} (${baseRef === before ? `merged as ${short(pull.merged!)}` : pull.base}...${short(pull.head)}) from the clone at ${path}`, commit: pull.head, forked };
   });
 
 /** Where a review's diff came from, and why when it has none. */
@@ -185,7 +185,7 @@ export const reviewTree = Effect.fn("ReviewView.tree")(function* (ticketId: stri
     const ref = yield* firstRef(project.path, [review.branch, `origin/${review.branch}`]);
     return { projectPath: project.path, ...(ref ? { ref } : {}) };
   }
-  return `no review ticket ${ticketId} in your rooms`;
+  return `no review ticket ${ticketId} in any room here`;
 });
 
 /** A path from the diff: relative and inside the tree. */
@@ -202,7 +202,7 @@ const WHOLE_MAX = 1024 * 1024;
 export const wholeFile = Effect.fn("ReviewView.wholeFile")(function* (ticketId: string, file: string, commit: string) {
   const tree = yield* reviewTree(ticketId);
   if (typeof tree === "string") return { error: tree } satisfies WholeFileResult;
-  if ((yield* run("git", ["cat-file", "-e", `${commit}^{commit}`], tree.projectPath, 5_000)) === null) return { error: "the commit this page shows is not in your clone" } satisfies WholeFileResult;
+  if ((yield* run("git", ["cat-file", "-e", `${commit}^{commit}`], tree.projectPath, 5_000)) === null) return { error: "the commit this page shows is not in the clone" } satisfies WholeFileResult;
   const text = yield* run("git", ["show", `${commit}:${file}`], tree.projectPath, 10_000);
   if (text === null) return { error: `${file} is not in the branch` } satisfies WholeFileResult;
   if (text.length > WHOLE_MAX) return { error: `${file} is over a megabyte — too big to read whole here` } satisfies WholeFileResult;
@@ -224,8 +224,8 @@ export const sinceViewed = Effect.fn("ReviewView.since")(function* (ticketId: st
   const tree = yield* reviewTree(ticketId);
   if (typeof tree === "string") return { error: tree } satisfies SinceResult;
   const known = yield* run("git", ["cat-file", "-e", `${from}^{commit}`], tree.projectPath, 5_000);
-  if (known === null) return { error: "the commit you viewed it at is no longer in your clone — the branch was rewritten" } satisfies SinceResult;
-  if ((yield* run("git", ["cat-file", "-e", `${to}^{commit}`], tree.projectPath, 5_000)) === null) return { error: "the commit this page shows is not in your clone" } satisfies SinceResult;
+  if (known === null) return { error: "the commit last viewed is no longer in the clone — the branch was rewritten" } satisfies SinceResult;
+  if ((yield* run("git", ["cat-file", "-e", `${to}^{commit}`], tree.projectPath, 5_000)) === null) return { error: "the commit this page shows is not in the clone" } satisfies SinceResult;
   const diff = yield* run("git", ["diff", "--no-color", "--no-ext-diff", "-U3", from, to, "--", file], tree.projectPath, 15_000);
   if (diff === null) return { error: `git diff failed for ${file}` } satisfies SinceResult;
   return { hunks: parseDiff(diff).map((hunk) => ({ ...hunk, id: `since:${hunk.id}` })) } satisfies SinceResult;
@@ -414,7 +414,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     const review = (yield* SubscriptionRef.get(handle.room.reviews)).find((candidate) => candidate.ticketId === ticketId);
     if (!review) return null;
     const project = roomProjects(yield* store.get, handle.id).find((candidate) => candidate.name.trim().toLowerCase() === ticket.project.trim().toLowerCase());
-    const got = yield* readDiff(review, project ? { path: project.path } : { noClone: `you have not located "${ticket.project}" on this machine (the projects panel)` }, true);
+    const got = yield* readDiff(review, project ? { path: project.path } : { noClone: `"${ticket.project}" is not located on this machine (the projects panel)` }, true);
     const source: ReviewPageData["source"] = { kind: got.kind, detail: got.why };
     const diff = got.kind === "none" ? null : got.diff;
     const commit = got.kind === "clone" ? got.commit : undefined;
@@ -521,7 +521,7 @@ const reviewEdges = (found: { readonly roomId: string; readonly room: { readonly
  *  be read says why in words; the diff never waits on it (a call of its own). */
 export const hostView = Effect.fn("ReviewView.host")(function* (ticketId: string) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { none: `no review ticket ${ticketId} in your rooms`, stack: null } satisfies HostView;
+  if (!found) return { none: `no review ticket ${ticketId} in any room here`, stack: null } satisfies HostView;
   const branch = found.review.branch;
   const fromRoom = yield* reviewEdges(found);
   const stack = (pulls: ReadonlyArray<HostPull>) =>
@@ -637,7 +637,7 @@ export const ReviewRoutes = Layer.mergeAll(
       Effect.gen(function* () {
         const { room, ticket } = yield* HttpRouter.params;
         const handle = yield* roomByShort(room);
-        if (!handle || !ticket || !ticketIdOk(ticket) || ticket.length < TICKET_SHORT) return notFound("no such ticket in your rooms");
+        if (!handle || !ticket || !ticketIdOk(ticket) || ticket.length < TICKET_SHORT) return notFound("no such ticket in any room here");
         const found = [...(yield* SubscriptionRef.get(handle.room.tickets)).values()].filter((each) => each.id.startsWith(ticket));
         if (found.length !== 1) return notFound(found.length === 0 ? "no such ticket in this room" : "more than one ticket starts so: use more of its id");
         const kind = found[0]!.kind;
@@ -730,7 +730,7 @@ export const ReviewRoutes = Layer.mergeAll(
           const canvases = yield* Canvases;
           const found = handle && canvas && SHORT_ID.test(canvas) ? canvases.list(handle.id).filter((each) => each.id.startsWith(canvas)) : [];
           const opened = found.length === 1 ? found[0] : undefined;
-          if (!handle || !opened) return notFound("no such canvas in your rooms");
+          if (!handle || !opened) return notFound("no such canvas in any room here");
           // the ticket it is for, to go back to
           const linked = canvases.ticketOf(opened.id);
           const ticket = linked ? (yield* SubscriptionRef.get(handle.room.tickets)).get(linked) : undefined;

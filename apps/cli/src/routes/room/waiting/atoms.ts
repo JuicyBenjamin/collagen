@@ -5,8 +5,8 @@ import { runtimeAtom } from "../../../app/runtime";
 
 /** Why an answer to someone waiting did not go through, in a few words. */
 const REFUSED = {
-  NotPermitted: "your role here does not let people in",
-  NotWritable: "you are not let in to this room yourself yet",
+  NotPermitted: "this role cannot let people in",
+  NotWritable: "not let in to this room yet",
   PeerNotConnected: "they are no longer connected",
 } as const;
 

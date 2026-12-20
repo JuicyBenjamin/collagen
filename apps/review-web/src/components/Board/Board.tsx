@@ -35,7 +35,7 @@ function viewInHash(): { readonly epic: string | null; readonly kinds: ReadonlyA
 
 async function load(roomShort: string, epic: string | null, allDone: boolean, kinds: ReadonlyArray<BoardKind>): Promise<BoardData> {
   const data = await boardData(roomShort, epic, allDone, kinds);
-  if (!data) throw new Error(`no room ${roomShort} in your rooms`);
+  if (!data) throw new Error(`no room ${roomShort} in any room here`);
   return data;
 }
 
@@ -100,7 +100,7 @@ function Board(props: { data: BoardData; onEpic: (epic: string | null) => void; 
                 <h2>
                   {lane.label}
                   <Show when={yours() > 0}>
-                    <span class="badge badge-soft badge-warning badge-sm">{yours()} yours</span>
+                    <span class="badge badge-soft badge-warning badge-sm">{yours()} to act</span>
                   </Show>
                 </h2>
                 <Show when={lane.stacks.length > 0} fallback={<p class="lane-none">none</p>}>

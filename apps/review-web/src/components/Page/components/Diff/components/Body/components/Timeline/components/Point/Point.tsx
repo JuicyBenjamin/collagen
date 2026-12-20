@@ -19,8 +19,8 @@ export function Point(props: { point: PointData; spot: CommentSpot | null; first
     const off = hostNow.forksOf(props.point.id);
     return [
       ...off.said.map((comment) => ({ comment, by: comment.author.login, state: "said" as const })),
-      ...off.pending.map((comment) => ({ comment, by: "You", state: "pending" as const })),
-      ...off.drafts.map((comment) => ({ comment, by: "Your AI", state: "draft" as const })),
+      ...off.pending.map((comment) => ({ comment, by: "Pending", state: "pending" as const })),
+      ...off.drafts.map((comment) => ({ comment, by: "AI", state: "draft" as const })),
     ];
   };
   // drawn: a fork placed after this is an arrival, and grows in (a tab out of sight draws no frames)

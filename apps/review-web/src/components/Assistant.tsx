@@ -192,12 +192,12 @@ function Balloon(props: { id: AssistantId }) {
         <For each={turns()} keyed={(turn) => turn.id}>
           {(turn) => (
             <div class="assistant-turn" ref={enter}>
-              <p class="assistant-asked">You asked: {turn().question}</p>
+              <p class="assistant-asked">Asked: {turn().question}</p>
               <p class="assistant-answer">
                 {turn().answer
                   ? plain(turn().answer)
                   : turn().state === "answering"
-                    ? (turn().doing ?? "Let me see…")
+                    ? (turn().doing ?? "Looking…")
                     : turn().state === "failed"
                       ? (turn().error ?? "That went wrong.")
                       : "Stopped."}
@@ -207,7 +207,7 @@ function Balloon(props: { id: AssistantId }) {
         </For>
       </div>
       <p>
-        <b>What would you like to know?</b>
+        <b>Ask about this review</b>
       </p>
       <Show when={chatNow.attached()}>
         {(selection) => (
@@ -223,7 +223,7 @@ function Balloon(props: { id: AssistantId }) {
         class="textarea textarea-sm"
         data-theme="light"
         rows={2}
-        placeholder="Type your question here"
+        placeholder="Question"
         value={question()}
         onInput={(event) => chatNow.setDraft(event.currentTarget.value)}
         onKeyDown={(event) => {

@@ -15,7 +15,7 @@ export function Jobs() {
   if (jobs.length === 0) return null;
   return (
     <box flexDirection="column" flexShrink={0} marginBottom={1}>
-      <text fg={theme.dim}>jobs — what collagen runs your AI for</text>
+      <text fg={theme.dim}>jobs — what collagen runs the AI for</text>
       {jobs.map((job) => (
         <text key={job.id} truncate wrapMode="none" fg={job.state === "running" ? theme.accent : job.state === "failed" ? theme.warn : theme.fg}>
           {`${MARK[job.state]} ${JOB_LABEL[job.kind]} · ${job.title} · ${job.harness}${job.model ? ` (${job.model})` : ""}${job.state === "failed" && job.note ? ` — ${job.note}` : ""}`}

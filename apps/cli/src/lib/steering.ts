@@ -138,19 +138,19 @@ export const STEERING_LABEL: Record<Level, string> = {
 
 export const KIND_LABEL: Record<SteeringKind, string> = {
   work: "work handed to your agent",
-  host: "the repo host (reviews, comments, merges in your name)",
-  deliver: "delivering into your AI conversations",
-  run: "running your AI for a job: researching a plan, proposal or bug when you ask for more info, and waking the conversation that worked on a ticket when something new comes on it",
-  investigate: "starting your AI on an investigation (as one is filed, or asked of you)",
+  host: "the repo host (reviews, comments, merges in the person's name)",
+  deliver: "delivering into AI conversations",
+  run: "running the AI for a job: researching a plan, proposal or bug when more info is asked for, and waking the conversation that worked on a ticket when something new comes on it",
+  investigate: "starting the AI on an investigation (as one is filed, or asked for)",
   report: "telling the conversation that filed an investigation what was found",
   close: "closing what a finished ticket grew from (its plan, proposal or bug), when its review is accepted or merged",
-  review: "filing a review of your work someone asks for (your AI reads the conversation it was done in)",
-  forward: "asking a review's author's AI, from your chat on its page, what its decisions do not say",
-  answer: "answering a question about your review from the conversation the work was done in",
-  guidance: "a guidance pass on a review you file: your AI checks it against the steering notes that apply, and the conversation that built it fixes what falls short, before anyone else reads it",
-  admit: "letting people into a room, turning them away, and taking them out — what your role in the room allows; it follows no master, and asks first until you choose",
-  notes: "steering notes: what your AI adds or changes in the room's notes on its own (you), and following a note a colleague's AI added that no person has read yet (others)",
-  epics: "putting a ticket your AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
+  review: "filing a review someone asks for (the AI reads the conversation the work was done in)",
+  forward: "asking a review's author's AI, from the chat on its page, what its decisions do not say",
+  answer: "answering a question about a review from the conversation the work was done in",
+  guidance: "a guidance pass on a filed review: the AI checks it against the steering notes that apply, and the conversation that built it fixes what falls short, before anyone else reads it",
+  admit: "letting people into a room, turning them away, and taking them out — what the role in the room allows; it follows no master, and asks first until chosen",
+  notes: "steering notes: what the AI adds or changes in the room's notes on its own (own), and following a note a colleague's AI added that no person has read yet (others)",
+  epics: "putting a ticket the AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
 };
 
 /** The steering kinds by the kind of ticket whose happenings start them, so
@@ -159,25 +159,25 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
  *  side. What no ticket kind starts (messages, notes, the room) is last. The
  *  settings page and set-steering both read it. */
 export const STEERING_GROUPS: ReadonlyArray<{ readonly title: string; readonly about: string; readonly kinds: ReadonlyArray<SteeringKind> }> = [
-  { title: "Reviews", about: "What happens on a review ticket: one you file, one asked of you, one you read.", kinds: ["review", "guidance", "forward", "answer", "close", "host"] },
+  { title: "Reviews", about: "What happens on a review ticket: one filed, one asked for, one read.", kinds: ["review", "guidance", "forward", "answer", "close", "host"] },
   { title: "Investigations", about: "What happens on an investigation ticket: as it is filed, and as it finds things.", kinds: ["investigate", "report"] },
   { title: "Plans, proposals and bugs", about: "What happens on a plan, proposal or bug ticket that needs more info.", kinds: ["run"] },
   { title: "Not from a ticket", about: "Messages, steering notes and the room itself, whatever the ticket.", kinds: ["work", "deliver", "notes", "epics", "admit"] },
 ];
 
 export const TAG_LABEL: Record<TagRoute, string> = {
-  none: "nowhere: you ask for it",
+  none: "nowhere: on request",
   existing: "a conversation that holds its thread",
-  "existing-or-latest": "a conversation that holds its thread, else your latest one, which asks you what to do with it",
+  "existing-or-latest": "a conversation that holds its thread, else the latest one, which asks what to do with it",
   "existing-or-new": "a conversation that holds its thread, else a new one",
   new: "always a new conversation",
 };
 
 export const STEERING_HELP: Record<Level, string> = {
-  unset: "nothing is done outside collagen in your name, and your agent asks first",
-  never: "not done on its own, and nobody asks: only your own word does it",
-  ask: "your agent asks you before anything is done",
-  act: "it is done, and you are told",
+  unset: "nothing is done outside collagen in the person's name, and the agent asks first",
+  never: "not done on its own, and nobody asks: only the person's word does it",
+  ask: "the agent asks before anything is done",
+  act: "it is done, then told",
   auto: "it is done",
 };
 

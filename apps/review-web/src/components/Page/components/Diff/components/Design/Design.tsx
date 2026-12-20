@@ -11,7 +11,7 @@ import { Drawing } from "./components/Drawing";
 export function Design(props: { design: DecisionDesign }) {
   return (
     <div class="decisions-part design">
-      <Show when={props.design.hidden ? null : props.design} fallback={<p class="who">Canvas on a ticket you cannot see</p>}>
+      <Show when={props.design.hidden ? null : props.design} fallback={<p class="who">Canvas on a hidden ticket</p>}>
         {(spot) => (
           <Fold>
             <p class="who">

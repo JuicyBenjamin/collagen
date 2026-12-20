@@ -108,7 +108,7 @@ export function PeoplePage() {
 /** The most a name takes before the rest of its row. */
 const NAME_MAX = 24;
 
-const label = (person: Person): string => (person.you ? `${person.name} (you)` : person.name);
+const label = (person: Person): string => (person.you ? `${person.name} (self)` : person.name);
 const rowId = (key: string): string => `person-${key}`;
 /** Pad to `width` terminal cells, wide characters counted as two. */
 const padCells = (text: string, width: number): string => text + " ".repeat(Math.max(0, width - cells(text)));

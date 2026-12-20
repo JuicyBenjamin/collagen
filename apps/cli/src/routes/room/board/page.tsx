@@ -54,7 +54,7 @@ export function BoardPage() {
   const offered = BOARD_KINDS.filter((kind) => (counts.get(kind) ?? 0) > 0 || kinds.includes(kind)).map((kind) => ({ kind, count: counts.get(kind) ?? 0, on: kinds.includes(kind) }));
   const toggle = (kind: BoardKind) => setKinds(BOARD_KINDS.filter((each) => (each === kind ? !kinds.includes(each) : kinds.includes(each))));
   const nameFor = (key: string): string =>
-    key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
 
   return (
     <Board
@@ -279,7 +279,7 @@ function Card({ row: { ticket, summary }, under, selected, width, nameFor }: { r
         {under ? <span fg={theme.dim}>└ </span> : null}
         <span fg={theme.dim}>{kindGlyph(ticket.kind)} </span>
         {title}
-        {withName ? <span fg={summary.mine && after === "you" ? theme.accent : theme.dim}> {after}</span> : null}
+        {withName ? <span fg={summary.mine && after === "self" ? theme.accent : theme.dim}> {after}</span> : null}
       </text>
     </box>
   );

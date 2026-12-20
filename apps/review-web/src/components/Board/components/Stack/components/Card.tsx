@@ -28,7 +28,7 @@ export function Card(props: { card: BoardCard; done: boolean }) {
             )}
           </Show>
           <Show when={props.card.yours}>
-            <span class="badge badge-soft badge-warning badge-sm">yours</span>
+            <span class="badge badge-soft badge-warning badge-sm">to act</span>
           </Show>
           <span class={["board-who", { mine: props.card.mine && !props.card.dropped }]}>{props.card.dropped ? "dropped" : props.card.author}</span>
         </span>

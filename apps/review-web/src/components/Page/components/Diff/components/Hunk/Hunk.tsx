@@ -326,8 +326,8 @@ export function Hunk(props: {
             </Toggle>
           </Show>
           <Show when={mine() !== null && props.whole.shown() === null}>
-            <button type="button" class="btn btn-xs" onClick={() => setFull(!full())} title="Switch between what changed since you viewed it and the whole change against the base">
-              {full() ? "Since you viewed" : "Whole change"}
+            <button type="button" class="btn btn-xs" onClick={() => setFull(!full())} title="Changes since last viewed, or the whole change against the base">
+              {full() ? "Since viewed" : "Whole change"}
             </button>
           </Show>
           <Show when={!props.continued && !folded() && asDocument()}>
@@ -428,7 +428,7 @@ export function Hunk(props: {
           <p class="hunk-note">No decision covers this change.</p>
         </Show>
         <Show when={failed()}>{(reason) => <p class="whole-failed">Could not read the whole file: {reason()}</p>}</Show>
-        <Show when={sinceFailed()}>{(reason) => <p class="whole-failed">Could not show what changed since you viewed it: {reason()} Showing the whole change.</p>}</Show>
+        <Show when={sinceFailed()}>{(reason) => <p class="whole-failed">Could not show changes since last viewed: {reason()} Showing the whole change.</p>}</Show>
         <Show
           when={sinceMode()}
           fallback={
@@ -441,9 +441,9 @@ export function Hunk(props: {
             </div>
           }
         >
-          <Show when={(mine() ?? []).length > 0} fallback={<p class="since-none">Unchanged since you viewed it.</p>}>
+          <Show when={(mine() ?? []).length > 0} fallback={<p class="since-none">Unchanged since last viewed.</p>}>
             <p class="since-note">
-              Since you viewed it: <span class="since-add">+{counts().added}</span> <span class="since-del">−{counts().removed}</span>
+              Since last viewed: <span class="since-add">+{counts().added}</span> <span class="since-del">−{counts().removed}</span>
             </p>
             <For each={mine() ?? []}>
               {(hunk) => (
@@ -621,8 +621,8 @@ export function Lines(props: {
                   <button
                     type="button"
                     class="btn btn-primary btn-xs btn-square add-comment ask-line"
-                    title="Ask your AI about this line — drag, or shift-click another line, for several"
-                    aria-label="Ask your AI about this line"
+                    title="Ask AI about this line — drag, or shift-click another line, for several"
+                    aria-label="Ask AI about this line"
                     onMouseDown={(event) => {
                       if (event.button !== 0) return;
                       event.preventDefault();

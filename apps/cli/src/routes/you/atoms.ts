@@ -26,6 +26,6 @@ export const devicesAtom = runtimeAtom.atom(
 export const deviceCodeAtom = runtimeAtom.fn(
   Effect.fnUntraced(function* () {
     const made = yield* (yield* PersonService).makeCode();
-    return made === "not-parent" ? ({ why: "only your parent device makes one" } as const) : made;
+    return made === "not-parent" ? ({ why: "only the parent device makes one" } as const) : made;
   }),
 );

@@ -67,7 +67,7 @@ export class Updates extends Context.Service<Updates>()("cli/Updates", {
       if (isNewer(version, VERSION)) {
         const seen = (yield* SubscriptionRef.get(state)).latest;
         yield* SubscriptionRef.update(state, (previous) => ({ ...previous, latest: version }));
-        if (seen !== version) yield* Effect.log(`update available: collagen ${version} (you run ${VERSION}) — press u to install`);
+        if (seen !== version) yield* Effect.log(`update available: collagen ${version} (running ${VERSION}) — press u to install`);
       }
     }).pipe(Effect.catch((error) => Effect.logDebug(`update check skipped: ${String(error.cause)}`)));
 
@@ -85,7 +85,7 @@ export class Updates extends Context.Service<Updates>()("cli/Updates", {
     const install = Effect.gen(function* () {
       const current = yield* SubscriptionRef.get(state);
       if (!current.latest) {
-        yield* SubscriptionRef.update(state, (previous) => ({ ...previous, note: "you are on the latest version" }));
+        yield* SubscriptionRef.update(state, (previous) => ({ ...previous, note: "on the latest version" }));
         return false;
       }
       const plan = installPlan(fileURLToPath(import.meta.url), VERSION, current.latest);
@@ -125,7 +125,7 @@ export class Updates extends Context.Service<Updates>()("cli/Updates", {
                     Effect.as(true),
                   )
                 : Effect.logWarning(`update failed: ${detail.split("\n")[0]}`).pipe(
-                    Effect.andThen(say(`install failed — run it yourself: ${cmdline}`)),
+                    Effect.andThen(say(`install failed — run: ${cmdline}`)),
                     Effect.as(false),
                   ),
             ),

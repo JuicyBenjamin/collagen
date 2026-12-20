@@ -449,11 +449,11 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
         const said = yield* outbox.tell({
           roomId: handle.id,
           to: author,
-          title: `${kept.project} · your review`,
+          title: `${kept.project} · own review`,
           outgoing: { kind: "post-review", ticketId, findings: kept.review.findings, failed: kept.review.failed ?? false, ...(kept.review.comment ? { comment: true } : {}) },
         });
-        yield* Effect.log(`review ask ${kept.id.slice(0, 8)}: your review on ${ticketId.slice(0, 8)} — ${said.split("\n")[0]}`);
-      }).pipe(Effect.catch(() => Effect.logWarning(`review ask ${kept.id.slice(0, 8)}: ticket ${ticketId.slice(0, 8)} did not arrive, so your review was not put on it`)));
+        yield* Effect.log(`review ask ${kept.id.slice(0, 8)}: own review on ${ticketId.slice(0, 8)} — ${said.split("\n")[0]}`);
+      }).pipe(Effect.catch(() => Effect.logWarning(`review ask ${kept.id.slice(0, 8)}: ticket ${ticketId.slice(0, 8)} did not arrive, so the review was not put on it`)));
 
     /** How far an ask the person made has come: the line their agent reads,
      *  and once filed, their written review put on the ticket. */

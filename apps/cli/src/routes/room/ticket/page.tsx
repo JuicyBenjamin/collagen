@@ -110,14 +110,14 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   if (!ticket || gated) {
     return (
       <text fg={theme.dim} marginTop={1}>
-        ticket {ticketId.slice(0, 8)} is {gated ? "not shown to you yet" : "not in this room"} — esc goes back
+        ticket {ticketId.slice(0, 8)} is {gated ? "not shown here yet" : "not in this room"} — esc goes back
       </text>
     );
   }
 
   const me = identity?.pubkey ?? "";
   const nameFor = (key: string): string =>
-    key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
   const review = reviews.find((existing) => existing.ticketId === ticket.id);
   // an epic is a folder: a page of its own, its tickets rather than steps
   if (ticket.kind === "epic") {

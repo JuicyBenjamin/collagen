@@ -134,7 +134,7 @@ export class Attachments extends Context.Service<Attachments>()("cli/Attachments
               const path = (yield* store.get).attachedFiles?.[attachmentId];
               const attachment = (yield* SubscriptionRef.get(handle.room.attachments)).find((candidate) => candidate.id === attachmentId);
               const who = yield* nameOf(handle, from);
-              if (!path || !attachment) return yield* Effect.logWarning(`${who} asked for attachment ${attachmentId.slice(0, 8)} we never attached — ignored`);
+              if (!path || !attachment) return yield* Effect.logWarning(`${who} asked for attachment ${attachmentId.slice(0, 8)} never attached here — ignored`);
               const bytes = yield* Effect.sync(() => {
                 try {
                   return readFileSync(path);

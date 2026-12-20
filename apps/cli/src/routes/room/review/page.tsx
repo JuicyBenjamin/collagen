@@ -87,7 +87,7 @@ export function ReviewPage({ ticketId }: { ticketId: string }) {
   const review = reviews.find((existing) => existing.ticketId === ticketId);
   const ticket = tickets.find((candidate) => candidate.id === ticketId);
   const nameFor = (key: string): string =>
-    key === (identity?.pubkey ?? "") ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === (identity?.pubkey ?? "") ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
 
   if (!review) {
     return (

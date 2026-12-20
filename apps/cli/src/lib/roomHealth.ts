@@ -81,36 +81,36 @@ const members = (count: number) => (count === 1 ? "1 member" : `${count} members
 export const troubleOf = (state: RoomState): Trouble | null => {
   const nobody = state.here.length === 0;
   const unreachable = state.firewalled === true ? " This machine is not reachable directly, so a member on an open network has to be online." : "";
-  if (state.refusal !== null) return { what: `Your invite was turned down: ${state.refusal}`, next: "Ask a member for a new invite.", brief: "your invite was turned down" };
+  if (state.refusal !== null) return { what: `Invite turned down: ${state.refusal}`, next: "Ask a member for a new invite.", brief: "invite turned down" };
   if (state.awaiting)
     return {
-      what: `Waiting for a member to let you in — ${members(state.here.length)} connected.`,
-      next: nobody ? `Nobody from the room is online: ask a member to open collagen.${unreachable}` : "Ask someone who may let people in to open collagen and let you in.",
+      what: `Waiting for a member to let this device in — ${members(state.here.length)} connected.`,
+      next: nobody ? `Nobody from the room is online: ask a member to open collagen.${unreachable}` : "Ask someone who may let people in to open collagen.",
       brief: "waiting to be let in",
     };
   const outdated = state.here.find((peer) => peer.protocol !== state.protocol);
-  if (outdated) return { what: `${outdated.name} runs collagen protocol ${outdated.protocol}, you run ${state.protocol}: nothing gets through.`, next: "The older side updates: npm i -g @collagen/cli", brief: `${outdated.name} needs to update` };
+  if (outdated) return { what: `${outdated.name} runs collagen protocol ${outdated.protocol}, this device ${state.protocol}: nothing gets through.`, next: "The older side updates: npm i -g @collagen/cli", brief: `${outdated.name} needs to update` };
   if (state.otherProtocol.length > 0) {
     const first = state.otherProtocol[0]!;
-    return { what: `A peer (${first.key}) speaks collagen protocol ${first.protocol}, you speak ${state.protocol}: nothing of theirs is read.`, next: "The older side updates: npm i -g @collagen/cli", brief: "a peer needs to update" };
+    return { what: `A peer (${first.key}) speaks collagen protocol ${first.protocol}, this device ${state.protocol}: nothing of theirs is read.`, next: "The older side updates: npm i -g @collagen/cli", brief: "a peer needs to update" };
   }
   if (!state.logOpen && !state.invited)
     return {
-      what: "You have no invite to this room, so nobody is asked to let you in.",
-      next: nobody ? "Ask a member for one, then: collagen join <invite>" : "Ask a member for one (collagen join <invite>), or to let you in from their side: they see you at the door.",
+      what: "No invite to this room, so nobody is asked to let this device in.",
+      next: nobody ? "Ask a member for one, then: collagen join <invite>" : "Ask a member for one (collagen join <invite>), or to let this device in from their side: it waits at their door.",
       brief: "no invite: ask a member for one",
     };
   if (!state.logOpen)
     return {
       what: "The room's log has not opened yet.",
       next: nobody ? `A member hands it over: ask one to open collagen.${unreachable}` : "A connected member hands it over: give it a moment.",
-      brief: nobody ? "waiting for a member to be online" : "a member is letting you in",
+      brief: nobody ? "waiting for a member to be online" : "a member is letting this device in",
     };
   if (!state.writable)
     return {
-      what: "You can read the room but not write to it yet.",
-      next: nobody ? `A member lets you into the log on their own: ask one to open collagen.${unreachable}` : "A connected member lets you in on their own: give it a moment.",
-      brief: nobody ? "waiting for a member to be online" : "a member is letting you in",
+      what: "The room reads but does not take writes yet.",
+      next: nobody ? `A member lets this device into the log: ask one to open collagen.${unreachable}` : "A connected member lets this device in: give it a moment.",
+      brief: nobody ? "waiting for a member to be online" : "a member is letting this device in",
     };
   if (state.admitFailed.length > 0) {
     const failed = state.admitFailed[0]!;
@@ -124,8 +124,8 @@ export const troubleOf = (state: RoomState): Trouble | null => {
 /** Why you cannot write to the room yet, in a few words for the tab bar; null once you can. */
 export const doorLine = (state: RoomState): string | null => {
   if (state.writable) return null;
-  if (state.refusal !== null) return "your invite was turned down";
+  if (state.refusal !== null) return "invite turned down";
   if (state.awaiting) return "waiting to be let in";
   if (!state.logOpen && !state.invited) return "no invite: ask a member for one";
-  return state.here.length === 0 && !state.logOpen ? "waiting for a member to be online" : "a member is letting you in";
+  return state.here.length === 0 && !state.logOpen ? "waiting for a member to be online" : "a member is letting this device in";
 };

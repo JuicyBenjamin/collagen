@@ -106,7 +106,7 @@ export function Verdict(props: { verdict: VerdictValue; onDone: () => void }) {
         <p class="host-note left">{musts() === 1 ? "A must comment requests changes." : `${musts()} must comments request changes.`}</p>
       </Show>
       <Show when={!onHost()}>
-        <p class="host-note left">{pull()?.mine ? `Your own pull request: it all stays in collagen.` : "No open pull request: it all goes on the ticket, in the room."}</p>
+        <p class="host-note left">{pull()?.mine ? `Self-authored pull request: it all stays in collagen.` : "No open pull request: it all goes on the ticket, in the room."}</p>
       </Show>
       <Show when={hostNow.unplaced().filter((draft) => !hostNow.isDraft(draft) && !held().some((other) => other.id === draft.id)).length}>
         {(stranded) => <p class="host-note left">{stranded() === 1 ? "1 pending comment sits" : `${stranded()} pending comments sit`} on lines this diff no longer shows — listed at the top of the page, to delete.</p>}

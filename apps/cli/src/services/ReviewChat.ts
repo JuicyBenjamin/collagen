@@ -117,9 +117,9 @@ const CANNOT: Record<NonNullable<ReviewAnswer["why"]>, (author: string) => strin
 
 /** The same, about the person's own review. */
 const CANNOT_OWN: Record<NonNullable<ReviewAnswer["why"]>, string> = {
-  "not-chosen": "You haven't turned on answering your own questions yet (Answers, You), so it waits until you do.",
-  never: "Your own questions are never answered on their own (Answers, You), so it waits on your word.",
-  "no-conversation": "No conversation of yours on this machine holds this work, so there is nothing to answer from.",
+  "not-chosen": "Answering own questions is not on yet (Answers, You): it waits.",
+  never: "Own questions are never answered on their own (Answers, You): it waits.",
+  "no-conversation": "No conversation on this machine holds this work: nothing to answer from.",
 };
 
 /** What the reader reads of how a forwarded question stands, in the author's name. */
@@ -127,9 +127,9 @@ const heardText = (stage: ReviewQuestionStage, author: string, flaw?: string): s
   if (author === OWN)
     switch (stage) {
       case "waiting":
-        return "Waits on you.";
+        return "Waiting.";
       case "asking":
-        return "You're asked whether the conversation that did the work may answer.";
+        return "Asked whether the conversation that did the work may answer.";
       case "answering":
         return "Reading the conversation that did the work.";
       case "answered":
@@ -317,7 +317,7 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
     /** Why the reader's AI cannot be asked here, or null. */
     // the reader's AI: a harness, or a mock of one
     const chatOf = (ai: string | null) => (ai === null ? undefined : (adapters[ai]?.chat ?? harnessFor(harnesses, ai)?.chat));
-    const cannot = (ai: string | null): string | null => (ai === null ? "No AI to ask yet: collagen asks the one your conversations use most" : chatOf(ai) ? null : `${ai} can't be asked from here`);
+    const cannot = (ai: string | null): string | null => (ai === null ? "No AI to ask yet: collagen asks the one used most here" : chatOf(ai) ? null : `${ai} can't be asked from here`);
 
     /** One answer: the AI's CLI run on the prompt, its stdout read as it comes. */
     const answer = Effect.fn("ReviewChat.answer")(
@@ -385,12 +385,12 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
       const no = cannot(ai);
       if (no || ai === null) return { error: no ?? "No AI set in collagen" } satisfies ChatAsked;
       const found = yield* reviewNamed(ticketId);
-      if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies ChatAsked;
+      if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies ChatAsked;
       yield* recall(ticketId);
       const tree = yield* reviewTree(ticketId);
       const clone = typeof tree !== "string";
       // the page's moment, never the branch's now: a commit the clone lacks is refused
-      if (clone && commit !== null && !(yield* commitIn(tree.projectPath, commit))) return { error: `${commit.slice(0, 7)} is not in your clone` } satisfies ChatAsked;
+      if (clone && commit !== null && !(yield* commitIn(tree.projectPath, commit))) return { error: `${commit.slice(0, 7)} is not in the clone` } satisfies ChatAsked;
       const turn: ChatTurn = { id: randomUUID(), question, selection, commit, answer: "", doing: null, state: "answering", ...(about ? { about: { questionId: about.questionId, mode: about.mode } } : {}) };
       // checked and taken in one step: two tabs asking at once get one answer under way
       const taken = yield* SubscriptionRef.modify(chats, (byTicket) => {
@@ -518,7 +518,7 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
         const said: Array<string> = [];
         if (read.assumed && found) {
           const sent = yield* questions.assume(found.roomId, { id: turn.about.questionId, ticketId, ...read.assumed });
-          said.push(sent.startsWith("failed") ? `The guess could not be sent: ${sent.replace(/^failed: /, "")}` : `Your AI's guess goes on ${found.review.authorName}'s review's decisions, for them to confirm, correct or reject.`);
+          said.push(sent.startsWith("failed") ? `The guess could not be sent: ${sent.replace(/^failed: /, "")}` : `The AI's guess goes on ${found.review.authorName}'s review's decisions, for them to confirm, correct or reject.`);
         }
         if (read.drafts.length > 0) said.push(yield* draftAll(ticketId, read.drafts));
         yield* changeTurn(ticketId, turnId, (each) => ({ ...each, answer: [read.answer, ...said].filter((part) => part.length > 0).join("\n\n") }));
@@ -529,7 +529,7 @@ export class ReviewChat extends Context.Service<ReviewChat>()("cli/ReviewChat", 
       Effect.gen(function* () {
         const result = yield* draftComments(ticketId, drafts.map((draft) => ({ spot: { file: draft.file, line: draft.line, side: "RIGHT" as const }, body: draft.body, strength: draft.strength })));
         if ("error" in result) return `The comments could not be drafted: ${result.error}`;
-        const kept = result.drafted.length > 0 ? `${result.drafted.length} draft comment${result.drafted.length === 1 ? "" : "s"} on the page, under the lines they are about: yours to accept, edit or decline.` : "";
+        const kept = result.drafted.length > 0 ? `${result.drafted.length} draft comment${result.drafted.length === 1 ? "" : "s"} on the page, under the lines they are about: to accept, edit or decline.` : "";
         const refused = result.refused.map((each) => `Not drafted: ${each.at}, ${each.why}.`);
         return [kept, ...refused].filter((part) => part.length > 0).join("\n");
       });

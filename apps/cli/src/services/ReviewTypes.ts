@@ -314,7 +314,7 @@ export class ReviewTypes extends Context.Service<ReviewTypes>()("cli/ReviewTypes
     const session = Effect.fn("ReviewTypes.session")(function* (ticketId: string, tool: LanguageTool, commit: string) {
       const tree = yield* reviewTree(ticketId);
       if (typeof tree === "string") return tree;
-      if (!(yield* commitIn(tree.projectPath, commit))) return "the commit this page shows is not in your clone";
+      if (!(yield* commitIn(tree.projectPath, commit))) return "the commit this page shows is not in the clone";
       const prefix = `${ticketId.slice(0, 8)}-${tool.id}-`;
       const key = `${prefix}${commit.slice(0, 12)}`;
       if (!sessions.has(key)) {

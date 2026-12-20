@@ -36,8 +36,8 @@ export function Row(props: {
             class="canvas-row-star"
             data-favorite={props.favorite ? "" : undefined}
             aria-pressed={props.favorite ? "true" : "false"}
-            aria-label={props.favorite ? "Your favorite" : "Favorite"}
-            title={props.favorite ? "Your favorite" : "Favorite"}
+            aria-label={props.favorite ? "Favorited" : "Favorite"}
+            title={props.favorite ? "Favorited" : "Favorite"}
             onClick={() => props.onFavorite(!props.favorite)}
           >
             {props.favorite ? "★" : "☆"}

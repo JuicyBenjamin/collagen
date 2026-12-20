@@ -36,7 +36,7 @@ export const outgoingSummary = (proposal: Proposal): OutgoingSummary => {
         ? { kind: "review", project: outgoing.ticket.project, target: person(proposal.to), subject: ticketName(outgoing.ticket) }
         : { kind: "review", project: null, target: person(proposal.to), subject: `more decisions · ${outgoing.review.summary}` };
     case "post-review":
-      return { kind: "review", project: null, target: person(proposal.to), subject: "your review" };
+      return { kind: "review", project: null, target: person(proposal.to), subject: "a review" };
     case "settle":
       return { kind: "settle", project: null, target: person(proposal.to), subject: outgoing.stepId };
     case "take":
@@ -69,7 +69,7 @@ export function proposalText(proposal: Proposal): string {
     case "settle":
       return outgoing.result;
     case "take":
-      return `step ${outgoing.stepId} taken: yours now`;
+      return `step ${outgoing.stepId} taken: own now`;
     case "log":
       return outgoing.decisions
         .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`canvas: ${decision.design.handle}`] : [])].join("\n"))
@@ -96,7 +96,7 @@ export function proposalText(proposal: Proposal): string {
       ].join("\n");
     }
     case "transcript":
-      return `your ${outgoing.ai} conversation ${outgoing.sessionId.slice(0, 8)}… on thread ${outgoing.threadId}, from ${new Date(outgoing.since).toISOString()} on — every line of it, as the session file has it. It goes to the requester only.`;
+      return `the ${outgoing.ai} conversation ${outgoing.sessionId.slice(0, 8)}… on thread ${outgoing.threadId}, from ${new Date(outgoing.since).toISOString()} on — every line of it, as the session file has it. It goes to the requester only.`;
     case "close":
       return `closed${outgoing.outcome === "dropped" ? " as dropped" : outgoing.outcome === "done" ? " as done" : ""}${outgoing.reason ? ` — ${outgoing.reason}` : ""}`;
     case "epic-move":

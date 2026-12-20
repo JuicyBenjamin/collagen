@@ -10,7 +10,7 @@ const green: HostReadiness = { state: "open", draft: false, checks: "passing", c
 
 describe("whether a review is ready to be merged for its author", () => {
   it("off never merges, however approved", () => {
-    expect(ticketReadiness(review(take("bob", "settled"), take("me", "settled")), "me", "off", names)).toEqual({ never: "merging for you is off" });
+    expect(ticketReadiness(review(take("bob", "settled"), take("me", "settled")), "me", "off", names)).toEqual({ never: "merging is off" });
   });
 
   it("theirs merges on someone else's approval, not on the author's own", () => {
@@ -20,18 +20,18 @@ describe("whether a review is ready to be merged for its author", () => {
 
   it("mine merges on the author's accept alone", () => {
     expect(ticketReadiness(review(take("me", "settled")), "me", "mine", names)).toEqual({ merge: true });
-    expect(ticketReadiness(review(take("bob", "settled")), "me", "mine", names)).toEqual({ waiting: "waiting for you to accept it" });
+    expect(ticketReadiness(review(take("bob", "settled")), "me", "mine", names)).toEqual({ waiting: "waiting to be accepted" });
   });
 
   it("both waits for each", () => {
-    expect(ticketReadiness(review(take("bob", "settled")), "me", "both", names)).toEqual({ waiting: "waiting for you to accept it" });
+    expect(ticketReadiness(review(take("bob", "settled")), "me", "both", names)).toEqual({ waiting: "waiting to be accepted" });
     expect(ticketReadiness(review(take("bob", "settled"), take("me", "settled")), "me", "both", names)).toEqual({ merge: true });
   });
 
   it("a take that only comments approves nothing, theirs or the author's own", () => {
     const comment = (owner: string): TicketStep => ({ ...take(owner, "settled"), comment: true });
     expect(ticketReadiness(review(comment("bob")), "me", "theirs", names)).toEqual({ waiting: "waiting for someone else to approve it" });
-    expect(ticketReadiness(review(comment("me")), "me", "mine", names)).toEqual({ waiting: "waiting for you to accept it" });
+    expect(ticketReadiness(review(comment("me")), "me", "mine", names)).toEqual({ waiting: "waiting to be accepted" });
     expect(ticketReadiness(review(comment("bob"), take("carol", "settled")), "me", "theirs", names)).toEqual({ merge: true });
   });
 

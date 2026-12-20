@@ -9,7 +9,7 @@ export function Questions(props: { ticketId: string; questions: InvestigationPag
   return (
     <Show when={props.questions.length > 0}>
       <section id="questions" class="inv-group">
-        <h2 class="inv-group-name">Questions for you</h2>
+        <h2 class="inv-group-name">Questions to answer</h2>
         <ol class="list inv-questions">
           <For each={props.questions}>{(question, index) => <Question ticketId={props.ticketId} question={question} number={index() + 1} named={several()} />}</For>
         </ol>

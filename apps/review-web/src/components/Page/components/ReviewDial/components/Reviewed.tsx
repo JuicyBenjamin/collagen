@@ -7,11 +7,11 @@ import { Check } from "~/components/Icons";
 
 /** What the reader did, in their words. */
 const SAID: Record<ReviewedAs, string> = {
-  approved: "You approved",
-  "changes requested": "You requested changes",
-  commented: "You commented",
-  accepted: "You accepted",
-  dropped: "You dropped",
+  approved: "Approved",
+  "changes requested": "Requested changes",
+  commented: "Commented",
+  accepted: "Accepted",
+  dropped: "Dropped",
 };
 
 /** Its colour: the dial's button it came from. */

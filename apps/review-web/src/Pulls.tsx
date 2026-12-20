@@ -167,7 +167,7 @@ function Page(props: { data: PullRequests; refreshing: boolean; refresh: () => v
 }
 
 /** Who opened it, as the page says it. */
-const who = (pull: OpenPull) => (pull.mine ? "You" : pull.author);
+const who = (pull: OpenPull) => (pull.mine ? "Self" : pull.author);
 
 /** A stack's card: its bottom part's title, the stack's size, who and when,
  *  the collagen tickets it came from — then what it waits on, and how many

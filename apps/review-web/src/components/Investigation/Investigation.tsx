@@ -26,7 +26,7 @@ export function Investigation(props: { ticketId: string }) {
   const read = createMemo(() => lasting(() => overSocket("investigation", props.ticketId)));
   const page = createMemo(() => {
     const now = read();
-    if (now === null) throw new Error("No investigation with this id in your rooms.");
+    if (now === null) throw new Error("No investigation with this id in any room here.");
     return now;
   });
   createEffect(
@@ -74,7 +74,7 @@ Investigation.Skeleton = () => (
           <Masked>Delta DB in collagen</Masked>
         </h1>
         <p class="inv-question">
-          <Masked>Could we implement it, or take what makes it work?</Masked>
+          <Masked>Implement it, or take what makes it work?</Masked>
         </p>
       </header>
       <For each={[0, 1]}>

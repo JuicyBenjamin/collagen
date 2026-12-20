@@ -45,7 +45,7 @@ describe("a decision's design is seen only by who may see its canvas's ticket", 
     // alice, who cannot see bob's waiting ticket: neither its handle, its title nor how the decision departs from it
     expect(decisionDesignsOf(unread, "room", review, all, context, ALICE)).toEqual(new Map([["d1", { hidden: true }]]));
     const read = ticketView(task, () => "bob", undefined, [], all, ALICE) as { decisions: ReadonlyArray<{ canvas: string; departs: string }> };
-    expect(read.decisions[0]).toMatchObject({ canvas: "on a ticket you cannot see", departs: "" });
+    expect(read.decisions[0]).toMatchObject({ canvas: "on a hidden ticket", departs: "" });
 
     // bob, its author, reads where it is and how it departs
     const his = ticketView(task, () => "bob", undefined, [], all, BOB) as { decisions: ReadonlyArray<{ canvas: string; departs: string }> };

@@ -29,9 +29,9 @@ export function SetupPage({ initialName, onDone }: { initialName: string; onDone
         />
       ) : (
         <>
-          <text fg={theme.fg}>step 1 of 2 — who are you?</text>
-          <box border borderStyle="rounded" borderColor={theme.accent} paddingX={1} title=" your name ">
-            <input focused value={name} onInput={setName} onSubmit={submitName} placeholder="how peers see you" />
+          <text fg={theme.fg}>step 1 of 2 — name</text>
+          <box border borderStyle="rounded" borderColor={theme.accent} paddingX={1} title=" name ">
+            <input focused value={name} onInput={setName} onSubmit={submitName} placeholder="as peers see it" />
           </box>
           <text fg={theme.dim}>enter continue</text>
         </>

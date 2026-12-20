@@ -23,7 +23,7 @@ export function Outline(props: { groups: ReadonlyArray<{ readonly name: string |
         )}
       </For>
       <Show when={props.questions > 0}>
-        <p class="inv-outline-group">For you</p>
+        <p class="inv-outline-group">To answer</p>
         <ol>
           <li>
             <a href="#questions" class="inv-outline-count">

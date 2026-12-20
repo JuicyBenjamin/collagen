@@ -19,14 +19,14 @@ import { ticketId } from "./ticket";
 
 async function loadHead(): Promise<ReviewPageHead> {
   const head = await reviewHead(ticketId);
-  if (!head) throw new Error(`no review ticket ${ticketId} in your rooms`);
+  if (!head) throw new Error(`no review ticket ${ticketId} in any room here`);
   if (otherBuild(head.build)) return new Promise(() => {});
   return head;
 }
 
 async function load(): Promise<ReviewPageData> {
   const data = await reviewData(ticketId);
-  if (!data) throw new Error(`no review ticket ${ticketId} in your rooms`);
+  if (!data) throw new Error(`no review ticket ${ticketId} in any room here`);
   if (otherBuild(data.build)) return new Promise(() => {});
   return data;
 }

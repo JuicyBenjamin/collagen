@@ -25,7 +25,7 @@ export const sent = (text: string): Done => ({ _tag: "sent", text });
 /** Nothing left this machine, and the text says why. */
 export const refused = (text: string): Done => ({ _tag: "refused", text });
 
-const NOT_ADMITTED = refused("failed: you are not admitted to this room's log yet — a member has to be online once to admit you");
+const NOT_ADMITTED = refused("failed: not admitted to this room's log yet — a member has to be online once to admit this device");
 
 /** Writes an Outgoing to its room's log. The only place the cli
  *  appends messages, tickets or settlements on the agent's behalf — and it is

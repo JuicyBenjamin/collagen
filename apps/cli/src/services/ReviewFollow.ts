@@ -100,7 +100,7 @@ const followOne = (path: string, head: string, hunks: ReadonlyArray<Hunk>, commi
       commit: head,
       outdated: { was: wasOf(spot), why: reason, quote: quote.slice(0, QUOTED) },
     });
-    if ((yield* run("git", ["cat-file", "-e", `${commit}^{commit}`], path, 5_000)) === null) return outdated(spot.file, "the commit it was written on is no longer in your clone", []);
+    if ((yield* run("git", ["cat-file", "-e", `${commit}^{commit}`], path, 5_000)) === null) return outdated(spot.file, "the commit it was written on is no longer in the clone", []);
     const moved = yield* movedFiles(path, commit, head);
     const file = moved.has(spot.file) ? moved.get(spot.file)! : spot.file;
     if (spot.subject === "file") {

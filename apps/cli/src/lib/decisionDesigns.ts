@@ -90,7 +90,7 @@ export const decisionDesignsOf = (canvases: CanvasReads, roomId: string, ticket:
  *  the reader may not see. `moment`: how the page draws it, when known. */
 export const designWords = (design: DesignAt, all: ReadonlyMap<string, Ticket>, me: string, moment?: DesignSpot["moment"]): string => {
   const ticketId = design.ticket;
-  if (!seenBy(ticketId, all, me)) return "on a ticket you cannot see";
+  if (!seenBy(ticketId, all, me)) return "on a hidden ticket";
   const ticket = ticketId === undefined ? undefined : all.get(ticketId);
   const what =
     design.part !== undefined && design.row === undefined

@@ -52,22 +52,22 @@ export function YouPage() {
 
   return (
     <box flexDirection="column" gap={1} marginTop={1}>
-      <text fg={theme.fg}>you</text>
-      <box flexDirection="column" border borderStyle="rounded" borderColor={theme.accent} paddingX={1} title=" your name ">
-        <input focused value={name} onInput={(typed) => (setName(typed), setSaved(false))} onSubmit={save} placeholder="how the rooms see you" />
+      <text fg={theme.fg}>identity</text>
+      <box flexDirection="column" border borderStyle="rounded" borderColor={theme.accent} paddingX={1} title=" name ">
+        <input focused value={name} onInput={(typed) => (setName(typed), setSaved(false))} onSubmit={save} placeholder="as the rooms see it" />
       </box>
       <box flexDirection="column" paddingX={1}>
         <text fg={theme.dim}>
           key <span fg={theme.fg}>{identity ? `${identity.pubkey.slice(0, 16)}…` : "…"}</span>
         </text>
         <text fg={theme.dim}>
-          {ai ? "the rooms see you use " : "the rooms see you use no AI yet"}
+          {ai ? "AI the rooms see: " : "no AI seen yet"}
           {ai ? <span fg={theme.fg}>{ai}</span> : null}
-          {ai ? ", the one your conversations work in most" : ""}
+          {ai ? ", the one used most" : ""}
         </text>
       </box>
       <box flexDirection="column" paddingX={1}>
-        <text fg={theme.dim}>your devices</text>
+        <text fg={theme.dim}>devices</text>
         {(mine?.devices ?? []).map((device) => (
           <text key={device.key} fg={theme.fg}>
             {device.name || device.key.slice(0, 8)}

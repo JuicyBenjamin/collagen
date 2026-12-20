@@ -25,7 +25,7 @@ export function Unplaced() {
           <For each={lost()}>
             {(draft) => (
               <li>
-                <span class={hostNow.isDraft(draft) ? "draft-badge" : "pending-badge"}>{hostNow.isDraft(draft) ? "Draft from your AI" : draft.posted ? `On ${hostNow.hostName()}` : "Pending"}</span>
+                <span class={hostNow.isDraft(draft) ? "draft-badge" : "pending-badge"}>{hostNow.isDraft(draft) ? "AI draft" : draft.posted ? `On ${hostNow.hostName()}` : "Pending"}</span>
                 <code>{where(draft)}</code>
                 <StrengthMark strength={readStrength(wordsOf(draft).body).strength} />
                 <span class="unplaced-body">{readStrength(wordsOf(draft).body).text}</span>

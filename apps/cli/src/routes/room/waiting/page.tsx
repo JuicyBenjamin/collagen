@@ -75,7 +75,7 @@ export function WaitingPage() {
         </text>
       ) : waiters.length > 0 && !mayLetIn ? (
         <text fg={theme.dim} truncate wrapMode="none" flexShrink={0}>
-          {"  "}your role here does not let people in
+          {"  "}this role cannot let people in
         </text>
       ) : null}
     </box>

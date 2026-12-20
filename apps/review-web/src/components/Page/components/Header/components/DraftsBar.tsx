@@ -20,7 +20,7 @@ export function DraftsBar() {
       {() => (
       <div class="drafts-bar" role="status">
         <span>
-          Your AI drafted <strong>{waiting().length === 1 ? "1 comment" : `${waiting().length} comments`}</strong> on this change — they sit beside the code, for you to add to your review, edit or decline.
+          AI drafted <strong>{waiting().length === 1 ? "1 comment" : `${waiting().length} comments`}</strong>, beside the code: add, edit or decline.
         </span>
         <button type="button" class="btn btn-xs" onClick={first}>
           Show the first
@@ -28,7 +28,7 @@ export function DraftsBar() {
         <button type="button" class="btn btn-xs" onClick={() => void hostNow.decline(null)}>
           Decline all
         </button>
-        <button type="button" class="btn btn-primary btn-sm" onClick={() => void hostNow.accept(null)} title="Put them all in your review — said with the rest when you finish it">
+        <button type="button" class="btn btn-primary btn-sm" onClick={() => void hostNow.accept(null)} title="All into the review, said when finished">
           Add all to review
         </button>
       </div>

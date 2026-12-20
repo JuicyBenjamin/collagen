@@ -233,19 +233,19 @@ export function SettingsPage({ scope, back = "room/overview", tab: opening }: { 
       const known = state ?? { steering: undefined };
       const roomId = here ? room.id : undefined;
       const applies = STEERING_HELP[row.at === "master" ? masterOf(known, row.cause, roomId) : levelOf(known, row.at, row.cause, roomId)];
-      return `${about}: ${applies}${here ? " (this room's default: your global setting)" : row.at === "master" ? "" : " (as General)"}`;
+      return `${about}: ${applies}${here ? " (this room's default: the global setting)" : row.at === "master" ? "" : " (as General)"}`;
     }
     if (row.kind === "tag") {
       const route = state ? tagRouteOf(state) : "existing";
-      return route === "none" ? "a message for you waits in your inbox until you or your agent ask for it" : route === "existing" ? "a message for you wakes the conversation that worked on its ticket, as delivery allows" : `a message for you goes to ${TAG_LABEL[route]}`;
+      return route === "none" ? "a message waits in the inbox until asked for" : route === "existing" ? "a message wakes the conversation that worked on its ticket, as delivery allows" : `a message goes to ${TAG_LABEL[route]}`;
     }
-    if (row.kind === "jobLimit") return "how many runs of your AI collagen keeps going at a time; the rest wait in line";
+    if (row.kind === "jobLimit") return "how many AI runs collagen keeps going at a time; the rest wait in line";
     if (row.kind === "merge") return MERGE_HELP[(here ? state?.merging?.rooms?.[room.id] : undefined) ?? state?.merging?.default ?? "off"];
     if (row.kind === "switch") {
       const setting = SETTINGS.find((candidate) => candidate.key === row.key)!;
       return state && settingOf(state, row.key) ? setting.on : setting.off;
     }
-    if (row.kind === "harness") return `the AI collagen runs for ${JOB_LABEL[row.job]}: one you pick, or the one your conversations use most`;
+    if (row.kind === "harness") return `the AI collagen runs for ${JOB_LABEL[row.job]}: one picked, or the one the conversations here use most`;
     if (row.kind === "model") return "a model name the harness takes; an alias (haiku, sonnet) follows the newest · enter saves";
     return "";
   };

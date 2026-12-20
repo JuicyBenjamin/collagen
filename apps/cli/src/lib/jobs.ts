@@ -13,10 +13,10 @@ export const JOB_LABEL: Record<JobKind, string> = {
   wake: "waking a conversation",
   research: "researching a ticket",
   investigation: "answering an investigation",
-  filing: "filing a review asked of you",
-  answering: "answering a question about your review",
-  chat: "your chat on a review page",
-  guidance: "a guidance pass on a review you file",
+  filing: "filing a review asked for",
+  answering: "answering a question about a review",
+  chat: "chat on a review page",
+  guidance: "a guidance pass on a filed review",
 };
 
 /** The job a ticket's research is: an investigation's question is answered,

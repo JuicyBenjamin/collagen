@@ -88,7 +88,7 @@ export const LEGEND = `${GLYPH.approved} no changes · ${GLYPH.changes} changes 
 
 /** What the mark means in a full sentence — the ? panel's line for it. */
 export const MARK_HELP: Record<Mark, string> = {
-  yours: "on the row, not a person: this ticket is yours to act on now",
+  yours: "on the row, not a person: this ticket is up to act on now",
   changes: "someone read it and asked for changes",
   failed: "a step of someone's failed",
   approved: "someone settled their step — on a review, read it and asked for nothing",
