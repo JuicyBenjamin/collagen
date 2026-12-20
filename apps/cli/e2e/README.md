@@ -107,4 +107,6 @@ FAIL lines and any stderr of a red scenario at the end.
 
 Harness hygiene: the harness kills instances by pattern (`--profile <who>-<scenario>`),
 never by the wrapper pid — an orphan keeps the deterministic MCP port and the next
-instance silently moves to an ephemeral one while your curls hit the ghost.
+instance silently moves to an ephemeral one while your curls hit the ghost. A scenario
+stops its own peers and testnet when it ends, however it ends (`lib.sh` traps exit);
+`KEEP=1` leaves them up to look at.
