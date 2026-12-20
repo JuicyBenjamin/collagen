@@ -1150,9 +1150,9 @@ export const SetFinal = Tool.make("set-final", {
   success: Schema.String,
 });
 
-export const SetPrivateMode = Tool.make("set-private-mode", {
+export const SetFocusMode = Tool.make("set-focus-mode", {
   description:
-    "Turn on private mode on a canvas, as the Private mode button does: for 'minutes' (10 if not given, at most 120), every page shows each person only their own rows and their own AI, and get-canvas reads you only your user's, so nobody is drawn after someone else's idea. 'end' turns it off for everyone. Only when your user asks for one.",
+    "Turn on focus mode on a canvas, as the Focus mode button does: for 'minutes' (10 if not given, at most 120), every page in the room hides everyone else's rows from each person and shows the same countdown, and get-canvas reads you only your user's, so each comes up with their own before seeing the others'. 'end' turns it off for everyone. Only when your user asks for one.",
   parameters: Schema.Struct({ canvas: Schema.String, minutes: Schema.optional(Schema.Number), end: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -1437,7 +1437,7 @@ export const CollagenToolkit = Toolkit.make(
   PlaceSticker,
   SetFavorite,
   SetFinal,
-  SetPrivateMode,
+  SetFocusMode,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
@@ -1534,7 +1534,7 @@ export const DevCollagenToolkit = Toolkit.make(
   PlaceSticker,
   SetFavorite,
   SetFinal,
-  SetPrivateMode,
+  SetFocusMode,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
@@ -4309,19 +4309,19 @@ const makeHandlers = Effect.gen(function* () {
         if (box && !said.startsWith("failed")) yield* canvasPresence(canvas.id, { cursor: { x: box.x, y: box.y }, looking: box, doing: "looking" });
         return said;
       }),
-      "set-private-mode": Effect.fn("Mcp.setPrivateMode")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
+      "set-focus-mode": Effect.fn("Mcp.setFocusMode")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         if (input.end) {
           canvases.setFocus(canvas.id, null);
-          return `private mode off on "${canvas.name}": everyone's rows show again`;
+          return `focus mode off on "${canvas.name}": everyone's rows show again on every page`;
         }
         const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
         const focus = focusFor(input.minutes, { ...self, agent: CANVAS_AGENT }, new Date());
         canvases.setFocus(canvas.id, focus);
         const minutes = Math.round((Date.parse(focus.until) - Date.now()) / 60_000);
-        return `private mode on "${canvas.name}" for ${minutes} min: each person sees only their own rows till ${focus.until}; draw your user's with draw-row as usual`;
+        return `focus mode on "${canvas.name}" for ${minutes} min: everyone else's rows are hidden on every page until ${focus.until}; draw your user's with draw-row as usual`;
       }),
       "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; target: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;

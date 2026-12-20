@@ -318,19 +318,27 @@ export function seenBy(rows: ReadonlyArray<Row>, reader: CanvasAuthor, focus: Fo
 
 const MINUTE = 60_000;
 
-/** How long a focus goes on for when no one says: ten minutes. */
+/** How long a focus mode goes on for when no one says: ten minutes. */
 export const FOCUS_MINUTES = 10;
 
-/** A focus from now, for 'minutes' (1 to 120). */
+/** A focus mode from now, for 'minutes' (1 to 120). */
 export const focusFor = (minutes: number | undefined, by: CanvasAuthor, now: Date): Focus => ({
   until: new Date(now.getTime() + Math.max(1, Math.min(120, Math.round(minutes ?? FOCUS_MINUTES))) * MINUTE).toISOString(),
   by: by.name,
 });
 
-/** What a focus going on means for the reader, in one line. */
+/** What is left of a focus mode: whole minutes, or seconds in its last one. */
+export function focusLeft(focus: Focus, now: Date): string {
+  const seconds = Math.max(0, Math.ceil((Date.parse(focus.until) - now.getTime()) / 1000));
+  return seconds < 60 ? `${seconds} s left` : `${Math.ceil(seconds / 60)} min left`;
+}
+
+/** A focus mode going on, as every page shows it: the same words for everyone. */
+export const focusStatus = (focus: Focus, now: Date): string => `Focus mode · others hidden · ${focusLeft(focus, now)} · started by ${focus.by}`;
+
+/** What a focus mode going on means for the reader's AI, in one line. */
 export function focusLine(focus: Focus, now: Date): string {
-  const left = Math.max(1, Math.ceil((Date.parse(focus.until) - now.getTime()) / MINUTE));
-  return `private mode, ${left} min left (started by ${focus.by}): your user sees only their own rows, and you read only theirs, until it ends`;
+  return `focus mode, ${focusLeft(focus, now)} (started by ${focus.by}): everyone else's rows are hidden on every page, and you read only your user's, until it ends`;
 }
 
 /** The favorite a person makes, or takes back with null: one of their own rows, by label. */

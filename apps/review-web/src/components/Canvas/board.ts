@@ -102,8 +102,8 @@ export const board = definePrimitive({
       setFavorite: (row: string | null) => answer(tools().favorite(row)),
       /** Makes a row final ("B2"), the one that gets built; null clears it. Only for whoever the canvas's ticket is assigned to, when they say which. */
       setFinal: async (row: string | null) => answer(await tools().final(row)),
-      /** Turns on private mode: for 'minutes' (10 if not given), every page shows each person only their own rows. null ends it. Only when your user says so. */
-      setPrivateMode: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
+      /** Turns on focus mode: for 'minutes' (10 if not given), every page hides everyone else's rows from each person. null ends it. Only when your user says so. */
+      setFocusMode: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
       /** Brings the favorites into view, side by side. */
       showFavorites: () => {
         const box = tools().favoritesBox();
@@ -145,5 +145,5 @@ export const board = definePrimitive({
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
     zoomReset: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomTo(1) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readFrame", "drawRow", "setFrame", "setPart", "readPart", "placeSticker", "removeSticker", "setFavorite", "setFinal", "setPrivateMode", "showFavorites", "showFrame", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readFrame", "drawRow", "setFrame", "setPart", "readPart", "placeSticker", "removeSticker", "setFavorite", "setFinal", "setFocusMode", "showFavorites", "showFrame", "fitAll"] },
 });

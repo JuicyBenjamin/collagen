@@ -49,13 +49,13 @@ describe("drawing on a canvas", () => {
     expect(layoutOf(canvas.rows, canvas.frames, [{ ...theirs, by }]).favorites.size).toBe(0);
   });
 
-  test("in private mode, each reads only their own rows, and everyone's again once it ends", () => {
+  test("in focus mode, each reads only their own rows, and everyone's again once it ends", () => {
     let canvas = drawn([], [], { title: "Mine", frames: [{ name: "Home", html }] });
     canvas = drawn(canvas.rows, canvas.frames, { title: "Theirs", frames: [{ name: "Home", html }] }, kristian, new Date(now.getTime() + 60_000));
     const rows = canvasView(canvas.rows, canvas.frames, []).rows;
     const focus = focusFor(10, kristian, now);
     const during = canvasLines(rows, canvas.frames, [], [], by, { focus, now: new Date(now.getTime() + 5 * 60_000) }).join("\n");
-    expect(during).toContain("private mode, 5 min left (started by Kristian)");
+    expect(during).toContain("focus mode, 5 min left (started by Kristian)");
     expect([during.includes('"Mine"'), during.includes('"Theirs"')]).toEqual([true, false]);
     const after = canvasLines(rows, canvas.frames, [], [], by, { focus, now: new Date(now.getTime() + 11 * 60_000) }).join("\n");
     expect([after.includes("focus,"), after.includes('"Theirs"')]).toEqual([false, true]);
