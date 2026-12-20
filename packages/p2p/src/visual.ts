@@ -14,9 +14,13 @@ import { Schema } from "effect";
 // Every word a person sees in a slot is a string that is in the code (its
 // `at` file on the review's branch, or on its base for what was there
 // before); collagen checks it there and refuses the Visual when it is not.
-// The page draws each slot as its kind's shape. What no slot holds goes in
-// a part's `note`, the author's words, unchecked; when no kind fits at all,
-// `unfit` says why in one sentence, shown instead of a picture.
+// Each kind of part is a block, and these are the first blocks: more will
+// come from what they miss. The page draws each slot as its block's shape.
+// What no slot holds goes in a part's `note`, the author's words,
+// unchecked. A part of the change no block holds goes in `missing`: what
+// part, why no block holds it, and the block it would need, which its
+// author's agent offers to file as an issue on collagen's repository.
+// "No block fits" is a right answer; a block filled to fit is not.
 
 /** How short a Visual stays. */
 export const VISUAL_LIMITS = {
@@ -28,7 +32,9 @@ export const VISUAL_LIMITS = {
   fields: 10,
   notes: 3,
   note: 140,
-  unfit: 160,
+  missing: 3,
+  why: 140,
+  slots: 6,
   title: 40,
   label: 40,
   steps: 4,
@@ -108,6 +114,15 @@ export type VisualRun = typeof VisualRun.Type;
 export const VisualGone = Schema.Struct({ title: Schema.String, decision: Schema.optional(Schema.String), note: Schema.optional(Schema.String), was: VisualSpot, instead: Schema.String });
 export type VisualGone = typeof VisualGone.Type;
 
+/** A part of the change no block holds: what part, why none holds it,
+ *  and the block it would need: its name, what it shows, its slots. */
+export const VisualMissing = Schema.Struct({
+  part: Schema.String,
+  why: Schema.String,
+  block: Schema.Struct({ name: Schema.String, shows: Schema.String, slots: Schema.Array(Schema.String) }),
+});
+export type VisualMissing = typeof VisualMissing.Type;
+
 /** A review's Visual. */
 export const ReviewVisual = Schema.Struct({
   does: Schema.String,
@@ -118,10 +133,12 @@ export const ReviewVisual = Schema.Struct({
   rules: Schema.optional(Schema.Array(VisualRule)),
   runs: Schema.optional(Schema.Array(VisualRun)),
   gone: Schema.optional(Schema.Array(VisualGone)),
-  unfit: Schema.optional(Schema.String),
+  missing: Schema.optional(Schema.Array(VisualMissing)),
 });
 export type ReviewVisual = typeof ReviewVisual.Type;
 
+// what a slot is padded with when no block fits
+const FILLER = new Set(["n/a", "na", "none", "nothing", "-", "—", "tbd", "todo", "same", "same as before", "as before", "unchanged", "no change", "not applicable", "unknown", "?", "...", "…", "various", "etc"]);
 // a sentence about a thing, not what someone does: "The list…", "It…"
 const NOT_A_VERB = new Set(["a", "an", "the", "this", "that", "these", "those", "it", "its", "there", "now"]);
 // how a drawing is made, never what a change does; and ids a reader cannot read
@@ -159,11 +176,43 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
   const uses = visual.uses ?? [];
   const calls = visual.calls ?? [];
   const parts = visualParts(visual);
-  if (visual.unfit !== undefined) {
-    said("unfit", visual.unfit, VISUAL_LIMITS.unfit);
-    if (parts.length > 0) problems.push("unfit: says no kind fits, yet kinds are given; leave out one or the other");
+  const missing = visual.missing ?? [];
+  if (parts.length === 0 && missing.length === 0) problems.push("nothing to draw: give a block (uses, calls, same, shapes, rules, runs, gone), or 'missing': the part no block holds and the block it needs");
+  many("missing", missing.length, VISUAL_LIMITS.missing);
+  missing.forEach((miss, index) => {
+    const where = `missing ${index + 1}`;
+    long(`${where} part`, miss.part, VISUAL_LIMITS.label);
+    long(`${where} why`, miss.why, VISUAL_LIMITS.why);
+    long(`${where} block name`, miss.block.name, VISUAL_LIMITS.label);
+    long(`${where} block shows`, miss.block.shows, VISUAL_LIMITS.does);
+    if (miss.block.slots.length === 0) problems.push(`${where} block: name its slots, what an author fills in`);
+    many(`${where} block slots`, miss.block.slots.length, VISUAL_LIMITS.slots);
+    for (const slot of miss.block.slots) long(`${where} block slot`, slot, VISUAL_LIMITS.label);
+  });
+  // a block filled to fit: a slot padded, or saying the title again
+  const filled = (where: string, title: string, text: string) => {
+    const said = text.trim().toLowerCase().replace(/[.!]+$/, "");
+    if (FILLER.has(said) || said === title.trim().toLowerCase())
+      problems.push(`${where}: "${text}" looks forced — if no block holds this part, leave the block out and say so in 'missing'`);
+  };
+  for (const use of uses) for (const fail of use.fails ?? []) {
+    filled(`use "${use.title}", fails`, use.title, fail.when);
+    filled(`use "${use.title}", fails`, use.title, fail.shows);
   }
-  else if (parts.length === 0) problems.push("nothing to draw: give a kind (uses, calls, same, shapes, rules, runs, gone), or 'unfit', one sentence on why none fits");
+  for (const call of calls) {
+    filled(`call "${call.name.label}" gives`, call.name.label, call.gives);
+    for (const take of call.takes) filled(`call "${call.name.label}" takes`, call.name.label, take.what);
+  }
+  for (const shape of visual.shapes ?? []) filled(`shapes "${shape.title}" old`, shape.title, shape.old);
+  for (const rule of visual.rules ?? []) {
+    filled(`rules "${rule.title}" before`, rule.title, rule.before);
+    filled(`rules "${rule.title}" now`, rule.title, rule.now);
+  }
+  for (const run of visual.runs ?? []) {
+    filled(`runs "${run.title}" when`, run.title, run.when);
+    filled(`runs "${run.title}" shows`, run.title, run.shows);
+  }
+  for (const gone of visual.gone ?? []) filled(`gone "${gone.title}" instead`, gone.title, gone.instead);
   many("uses", uses.length, VISUAL_LIMITS.uses);
   many("calls", calls.length, VISUAL_LIMITS.calls);
   for (const kind of ["same", "shapes", "rules", "runs", "gone"] as const) many(kind, visual[kind]?.length ?? 0, VISUAL_LIMITS.kinds);
@@ -293,5 +342,5 @@ export const visualReadBack = (visual: ReviewVisual): string =>
     ...(visual.runs ?? []).map((run) => `${run.title}: ${run.when}, ${run.does.label} runs by itself; a person notices ${run.shows}.`),
     ...(visual.gone ?? []).map((gone) => `${gone.title}: "${gone.was.label}" is gone; instead, ${gone.instead}.`),
     ...visualParts(visual).flatMap((part) => (part.note ? [`The author notes on ${part.title}: ${part.note}`] : [])),
-    ...(visual.unfit ? [`No picture fits: ${visual.unfit}`] : []),
+    ...(visual.missing ?? []).map((miss) => `Not drawn: ${miss.part}, because ${miss.why}. It needs a block "${miss.block.name}" that shows ${miss.block.shows}, with ${miss.block.slots.join(", ")}.`),
   ].join("\n");

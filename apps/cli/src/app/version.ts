@@ -24,3 +24,7 @@ export const IS_RELEASE: boolean = built !== null;
  *  running from source. Always a real version — an alpha should be able to say
  *  so wherever it introduces itself (see lib/versionLabel). */
 export const VERSION: string = built ?? fromPackage();
+
+/** Collagen's own repository, where its issues are filed (package.json's
+ *  repository). */
+export const COLLAGEN_REPO = "https://github.com/JuicyBenjamin/collagen";

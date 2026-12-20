@@ -10,7 +10,7 @@ import { firstRef, run } from "../lib/gitRun";
 import type { DecisionDesign, HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
 import { boardPath, canvasPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
-import { yourFinish } from "../lib/review";
+import { blockIssue, yourFinish } from "../lib/review";
 import { agentOfLabel } from "../lib/agents";
 import { decisionDesignsOf } from "../lib/decisionDesigns";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
@@ -351,7 +351,7 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.visual ? { visual: review.visual } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.visual ? { visual: { ...review.visual, ...(review.visual.missing ? { missing: review.visual.missing.map((miss) => ({ ...miss, issue: blockIssue(miss.block).url })) } : {}) } } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
   };

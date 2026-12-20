@@ -128,11 +128,16 @@ file), and where the diff came from is one line at the foot of the page.
 ## Visual
 
 What the change lets someone do, so you get it without the code. Its
-author's agent answers a few questions collagen asks, in fixed slots: what
-can someone do now that they could not before; how, step by step; what can
-go wrong; and, for a tool or API, who calls it with what. Every word in a
-box is the code's own: collagen checks each against the file it names and
-refuses a Visual whose words are not there.
+author's agent builds it from blocks: what someone does step by step, a
+tool's call, what stays the same, a record's fields before and after, who
+may do what, what happens by itself, what is gone. Every word in a block is
+the code's own: collagen checks each against the file it names and refuses
+what is not there.
+
+These are the first blocks. When none can hold a part of a change, the
+agent says so instead of bending it to fit: the Visual shows that part as
+not drawn, with why, and a link to propose the block it would need as an
+issue on collagen's repository.
 
 Read each picture left to right:
 
@@ -144,15 +149,9 @@ Read each picture left to right:
 | Box with double sides | code that runs: a tool or API, with what it takes, gives and refuses |
 | Box with a heavy left side | when something happens by itself |
 
-A dashed arrow is what goes wrong, with the cause on it. A change that gives
-a person nothing new to do is shown as what it is instead: what stays the
-same, a record's fields before and after, who may do what before and now,
-or what is gone and what to do instead. Green is new; struck through in red
-is gone.
-
-What no shape holds is the author's note, marked as theirs and not checked.
-When nothing fits at all (docs, a dependency bump), the Visual says why in
-one sentence instead of a picture.
+A dashed arrow is what goes wrong, with the cause on it. Green is new;
+struck through in red is gone. What no block holds can be the author's
+note, marked as theirs and not checked.
 
 Each part links to its decision on the Timeline and to its code.
 

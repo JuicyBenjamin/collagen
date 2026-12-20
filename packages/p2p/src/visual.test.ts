@@ -51,8 +51,11 @@ describe("a review's Visual", () => {
     };
     // starts with "The", "screen" and "d1" are how it is drawn, step 1 gets what it saw, step 3 is not there
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(4);
-    // a change no kind fits is never refused: its sentence is the Visual
-    expect(visualProblems({ does: "Read what earns a test before writing one.", unfit: "Docs only: nothing runs differently." }, new Set())).toEqual([]);
+    // a change no block holds is never refused: the block it needs is its Visual
+    const missing = { part: "The testing guideline", why: "it is docs: nothing runs differently", block: { name: "Guidance", shows: "a rule an author follows, and what it rules out", slots: ["rule", "rules out", "where it applies"] } };
+    expect(visualProblems({ does: "Read what earns a test before writing one.", missing: [missing] }, new Set())).toEqual([]);
+    // a block filled to fit is caught: "same as before" pads a rule
+    expect(visualProblems({ does: "Read what earns a test before writing one.", rules: [{ title: "Who writes tests", action: { label: "Disagree", at: "x.tsx" }, before: "same as before", now: "whoever writes the code" }] }, new Set())).toHaveLength(1);
     expect(visualProblems({ does: "Read what earns a test before writing one." }, new Set())).toHaveLength(1);
   });
 });

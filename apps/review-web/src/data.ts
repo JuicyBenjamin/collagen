@@ -348,11 +348,12 @@ export interface Visual {
   readonly rules?: ReadonlyArray<VisualPart & { readonly action: VisualSpot; readonly before: string; readonly now: string }>;
   readonly runs?: ReadonlyArray<VisualPart & { readonly when: string; readonly does: VisualSpot; readonly shows: string }>;
   readonly gone?: ReadonlyArray<VisualPart & { readonly was: VisualSpot; readonly instead: string }>;
-  /** why no kind fits, shown instead of a picture */
-  readonly unfit?: string;
+  /** parts of the change no block holds, each with the block it needs and
+   *  the page that opens it as an issue on collagen's repository */
+  readonly missing?: ReadonlyArray<{ readonly part: string; readonly why: string; readonly block: { readonly name: string; readonly shows: string; readonly slots: ReadonlyArray<string> }; readonly issue?: string }>;
 }
 
-/** What every part of a Visual has: its title, its decision, the author's note. */
+/** What every block of a Visual has: its title, its decision, the author's note. */
 export interface VisualPart {
   readonly title: string;
   readonly decision?: string;

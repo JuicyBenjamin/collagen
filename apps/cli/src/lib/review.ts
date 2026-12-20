@@ -1,5 +1,7 @@
 import type { InvestigationBrief, ReviewDelta } from "@collagen/p2p";
 import { isLocalUrl } from "./shows";
+import { COLLAGEN_REPO } from "../app/version";
+import { hostOf } from "../services/RepoHost";
 import { closedAs, IMPORTANCE, isTake, visualProblems, type Assumed, type BugReport, type Confidence, type OutlineItem, type ReviewContext, type ReviewDecision, type ReviewFork, type Ticket } from "@collagen/p2p";
 import type { YourReview } from "@collagen/review-web/data";
 import { actedBy } from "./agents";
@@ -376,3 +378,12 @@ export const yourFinish = (ticket: Ticket, review: ReviewContext | undefined, me
 
 /** A finish as a line: "changes requested, 2026-10-24T09:12:00.000Z — changed since". */
 export const finishLine = (finish: YourReview): string => `${finish.as}, ${new Date(finish.at).toISOString()}${finish.since ? " — changed since" : ""}`;
+
+/** A block a Visual missed, as an issue on collagen's repository: its
+ *  title, its text, and the page that opens it filled in. Only the
+ *  proposed block, never what the author's change is. */
+export const blockIssue = (block: { readonly name: string; readonly shows: string; readonly slots: ReadonlyArray<string> }) => {
+  const title = `Visual block: ${block.name}`;
+  const body = [`A Visual needs a block that shows ${block.shows}.`, "", "Its slots:", ...block.slots.map((slot) => `- ${slot}`), "", "No block collagen has could hold it."].join("\n");
+  return { title, body, url: hostOf(COLLAGEN_REPO)?.issueUrl(COLLAGEN_REPO, title, body) ?? `${COLLAGEN_REPO}/issues/new` };
+};

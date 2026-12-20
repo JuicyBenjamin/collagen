@@ -51,9 +51,9 @@ const runOf = (run: { readonly when: string; readonly does: { readonly label: st
 });
 
 /** What the change does, as its author's AI answered collagen's questions:
- *  what someone can do now, the key, then each part in its kind's shape,
- *  each a click from its code and its decision. When no kind fit, the
- *  author's sentence on why, instead of a picture. */
+ *  what someone can do now, the key, then each part in its block's shape,
+ *  each a click from its code and its decision; then each part no block
+ *  holds, said in one line, with the block it needs to propose. */
 export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
   // a part's decision or fork, by its title or what was chosen
   const tied = (id: string | undefined) => {
@@ -67,7 +67,6 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
     <div class="visual">
       <p class="visual-question">What can someone do now?</p>
       <p class="visual-achieves">{props.visual.does}</p>
-      <Show when={props.visual.unfit}>{(why) => <p class="visual-unfit"><span>No picture fits</span> {why()}</p>}</Show>
       <Key visual={props.visual} />
       <For each={props.visual.uses ?? []}>
         {(use) => (
@@ -120,6 +119,20 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
           </Part>
         )}
       </For>
+      <For each={props.visual.missing ?? []}>
+        {(miss) => (
+          <p class="visual-missing">
+            <span>Not drawn</span> {miss.part}: {miss.why}.{" "}
+            <Show when={miss.issue}>
+              {(issue) => (
+                <a class="link link-hover" href={issue()} target="_blank" rel="noreferrer">
+                  Propose block “{miss.block.name}”
+                </a>
+              )}
+            </Show>
+          </p>
+        )}
+      </For>
     </div>
   );
 }
@@ -127,7 +140,7 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
 /** A Visual as it came, never a blank tab: one in a shape this build does
  *  not draw, or one that breaks while drawing, says so. */
 function Checked(props: { visual: VisualData; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
-  const drawable = () => typeof props.visual.does === "string" && (typeof props.visual.unfit === "string" || (["uses", "calls", "same", "shapes", "rules", "runs", "gone"] as const).some((kind) => Array.isArray(props.visual[kind])));
+  const drawable = () => typeof props.visual.does === "string" && (["uses", "calls", "same", "shapes", "rules", "runs", "gone", "missing"] as const).some((block) => Array.isArray(props.visual[block]));
   return (
     <Show when={drawable()} fallback={<p class="visual-broken">This Visual is in a shape this page does not draw. Reload, or ask its author to send it again.</p>}>
       <Errored fallback={(error) => <p class="visual-broken">This Visual cannot be drawn: {(() => { const thrown = error(); return thrown instanceof Error ? thrown.message : String(thrown); })()}</p>}>
