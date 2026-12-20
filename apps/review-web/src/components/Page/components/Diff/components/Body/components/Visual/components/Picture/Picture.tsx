@@ -1,14 +1,29 @@
-import { createSignal, For, onCleanup, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import type { VisualPicture } from "~/data";
-import { placePicture, type PicturePlacement } from "~/placePicture";
+import { placePicture, wrapPicture, type PicturePlacement } from "~/placePicture";
 import { Node } from "./components/Node";
 
+// Across is order in time. A picture too wide for its room wraps to the
+// next line like text, still left to right; it turns top down only when one
+// of its steps alone is wider than the room, and then every picture on the
+// page turns with it, never one alone: the pictures that cannot wrap.
+const [narrow, setNarrow] = createSignal<ReadonlySet<symbol>>(new Set());
+const mark = (picture: symbol, cannot: boolean) => {
+  if (narrow().has(picture) === cannot) return;
+  const next = new Set(narrow());
+  if (cannot) next.add(picture);
+  else next.delete(picture);
+  setNarrow(next);
+};
+
 /** A picture: its nodes in their kinds' shapes, left to right from the
- *  start dot to the end ring (top down where the room is too narrow), the
- *  way through on one line, a failing link dashed. Each node and each
- *  link's words are drawn, measured, then placed by a layered drawing
- *  (placePicture). */
+ *  start dot to the end ring, wrapped like text where the room is narrow,
+ *  the way through on one line, a failing link dashed below its step. Each
+ *  node and each link's words are drawn, measured, then placed by a
+ *  layered drawing (placePicture). */
 export function Picture(props: { picture: VisualPicture }) {
+  const me = Symbol("picture");
+  onCleanup(() => mark(me, false));
   const ends = () =>
     (["start", "end"] as const).filter((end) =>
       props.picture.links.some((link) => link.from === end || link.to === end),
@@ -81,14 +96,17 @@ export function Picture(props: { picture: VisualPicture }) {
         : undefined,
     );
     const room = host.parentElement?.clientWidth ?? 0;
-    const question = JSON.stringify([gap, room, nodes, labels]);
+    const down = narrow().size > 0;
+    const question = JSON.stringify([gap, room, nodes, labels, down]);
     if (question === asked) return;
     asked = question;
     const place = (down: boolean) =>
       placePicture(nodes, props.picture.links, (index) => labels[index], gap, way(), down);
-    // left to right where it fits, else top down
     const across = await place(false);
-    const done = across.width > room ? await place(true) : across;
+    const wrapped = wrapPicture(across, props.picture.links, (index) => labels[index], room, gap);
+    if (question !== asked) return;
+    mark(me, wrapped === null);
+    const done = narrow().size > 0 ? await place(true) : (wrapped ?? across);
     if (question === asked) setPlaced(done);
   };
   const watch = (element: HTMLDivElement) => {
@@ -102,6 +120,11 @@ export function Picture(props: { picture: VisualPicture }) {
     onCleanup(() => observer.disconnect());
     void measure();
   };
+  // every picture turns together: one that cannot wrap turns them all
+  createEffect(
+    () => narrow().size > 0,
+    () => void measure(),
+  );
   const shape = (points: ReadonlyArray<readonly [number, number]>) =>
     points.map(([across, down], at) => `${at === 0 ? "M" : "L"}${across} ${down}`).join(" ");
   const at = (spot: { readonly x: number; readonly y: number } | undefined) =>

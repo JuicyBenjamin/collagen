@@ -178,3 +178,114 @@ export const placePicture = async (
     }),
   };
 };
+
+/** A picture placed across, wrapped to `room` like text: cut between its
+ *  columns into rows, each row still left to right from the left edge, a
+ *  link from one row to the next running down below the row and in at the
+ *  top of the step it goes to. Null when one column alone is wider than
+ *  the room: then no row can hold it. */
+export const wrapPicture = (
+  placed: PicturePlacement,
+  links: ReadonlyArray<{ readonly from: string; readonly to: string }>,
+  label: (index: number) => Size | undefined,
+  room: number,
+  gap: number,
+): PicturePlacement | null => {
+  if (placed.width <= room) return placed;
+  // columns: nodes whose spans across overlap stand in one column
+  const spans = [...placed.nodes.entries()]
+    .map(([id, box]) => ({ id, from: box.x, to: box.x + box.width }))
+    .sort((a, b) => a.from - b.from);
+  const columns: Array<{ from: number; to: number; ids: Array<string> }> = [];
+  for (const span of spans) {
+    const last = columns.at(-1);
+    if (last && span.from < last.to) {
+      last.to = Math.max(last.to, span.to);
+      last.ids.push(span.id);
+    } else columns.push({ from: span.from, to: span.to, ids: [span.id] });
+  }
+  // a link leaving a row turns down beside its step: half a gap of room for it
+  const turn = gap / 2;
+  if (columns.some((column) => column.to - column.from + turn > room)) return null;
+  const rows: Array<{ from: number; columns: Array<(typeof columns)[number]> }> = [];
+  for (const column of columns) {
+    const row = rows.at(-1);
+    if (row && column.to - row.from + turn <= room) row.columns.push(column);
+    else rows.push({ from: column.from, columns: [column] });
+  }
+  if (rows.length === 1) return placed;
+  const rowOf = new Map<string, number>();
+  rows.forEach((row, at) =>
+    row.columns.forEach((column) => column.ids.forEach((id) => rowOf.set(id, at))),
+  );
+  // each row's height, as placed across: its nodes, and its own links and words
+  const tops = rows.map(() => Infinity);
+  const bottoms = rows.map(() => -Infinity);
+  const reach = (row: number, top: number, bottom: number) => {
+    tops[row] = Math.min(tops[row]!, top);
+    bottoms[row] = Math.max(bottoms[row]!, bottom);
+  };
+  for (const [id, box] of placed.nodes) reach(rowOf.get(id)!, box.y, box.y + box.height);
+  links.forEach((link, index) => {
+    const row = rowOf.get(link.from);
+    if (row === undefined || row !== rowOf.get(link.to)) return;
+    for (const [, down] of placed.links[index]?.points ?? []) reach(row, down, down);
+    const words = placed.links[index]?.label;
+    const size = label(index);
+    if (words && size) reach(row, words.y, words.y + size.height);
+  });
+  // rows one under the other, a channel between each for the link that turns
+  const channel = gap * 2;
+  const offsets: Array<number> = [];
+  let down = 0;
+  rows.forEach((row, at) => {
+    offsets.push(down - tops[at]!);
+    down += bottoms[at]! - tops[at]! + channel;
+  });
+  const move = (row: number, [across, at]: readonly [number, number]) =>
+    [across - rows[row]!.from, at + offsets[row]!] as const;
+  const nodes = new Map<string, Box>();
+  for (const [id, box] of placed.nodes) {
+    const row = rowOf.get(id)!;
+    const [across, down] = move(row, [box.x, box.y]);
+    nodes.set(id, { ...box, x: across, y: down });
+  }
+  const placedLinks = links.map((link, index) => {
+    const was = placed.links[index]!;
+    const from = rowOf.get(link.from)!;
+    const to = rowOf.get(link.to)!;
+    if (from === to) {
+      const points = was.points.map((point) => move(from, point));
+      const words = was.label ? move(from, [was.label.x, was.label.y]) : undefined;
+      return { points, ...(words ? { label: { x: words[0], y: words[1] } } : {}) };
+    }
+    // out of its step's far side, down into the channel under its row, back
+    // to the step it goes to and in at its top
+    const source = nodes.get(link.from)!;
+    const target = nodes.get(link.to)!;
+    const start = was.points[0]
+      ? move(from, was.points[0])
+      : ([source.x + source.width, source.y + source.height / 2] as const);
+    const side = source.x + source.width + turn;
+    const under = offsets[from]! + bottoms[from]! + channel / 2;
+    const into = target.x + target.width / 2;
+    const points: ReadonlyArray<Point> = [
+      start,
+      [side, start[1]],
+      [side, under],
+      [into, under],
+      [into, target.y],
+    ];
+    const size = label(index);
+    return {
+      points,
+      ...(was.label && size
+        ? { label: { x: (side + into) / 2 - size.width / 2, y: under - size.height - gap / 8 } }
+        : {}),
+    };
+  });
+  const width = Math.max(
+    ...rows.map((row) => Math.max(...row.columns.map((column) => column.to)) - row.from + turn),
+  );
+  return { width, height: down - channel, nodes, links: placedLinks };
+};

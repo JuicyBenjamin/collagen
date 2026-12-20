@@ -154,6 +154,7 @@ export function Visual(props: {
               <Change
                 kind="action"
                 thing={rule.action}
+                across
                 rows={[
                   { name: "Before", text: rule.before },
                   { name: "Now", text: rule.now },

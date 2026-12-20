@@ -799,7 +799,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-absent p { margin: 0; }
 /* context, problem, solution: one place three times side by side, each with
    its sentence; one under another where the room is narrow */
-.visual-story { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing) * 64), 1fr)); gap: calc(var(--spacing) * 6); }
+/* left to right is order in time (context, problem, solution; a flow's steps;
+   before, after), top to bottom a list of separate things; a row too wide wraps
+   like text, never turning; each part as wide as it needs, on the left edge */
+.visual-story { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--spacing) * 84)); gap: calc(var(--spacing) * 6); }
 .visual-story-part { display: grid; grid-template-rows: auto auto 1fr auto; gap: calc(var(--spacing) * 2); align-content: start; }
 .visual-story-name { margin: 0; color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
 .visual-story-says { margin: 0; }
@@ -872,12 +875,16 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-glyph.new, .visual-glyph.removed { text-decoration: none; }
 /* a part's shape outside a picture: in the flow, not placed */
 .visual-static { position: static; visibility: visible; display: inline-grid; }
-.visual-same { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 3); margin: 0; padding: 0; list-style: none; }
-.visual-change { display: flex; flex-wrap: wrap; align-items: start; gap: calc(var(--spacing) * 4) calc(var(--spacing) * 6); }
+.visual-same { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); margin: 0; padding: 0; list-style: none; }
+.visual-change { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); }
+.visual-change-across { display: grid; grid-template-columns: 1fr auto 1fr; width: max-content; max-width: 100%; align-items: start; gap: calc(var(--spacing) * 4); margin: 0; }
+.visual-change-across dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.visual-change-across dd { margin: 0; }
+.visual-change-arrow { align-self: center; color: var(--visual-ink); }
 .visual-change-rows, .visual-shape-old { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3); margin: 0; align-self: center; }
 .visual-change-rows dt, .visual-shape-head, .visual-shape-old span, .visual-missing span { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
 .visual-change-rows dd { margin: 0; }
-.visual-shape { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: start; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); }
+.visual-shape { display: grid; grid-template-columns: 1fr auto 1fr; width: max-content; max-width: 100%; align-items: start; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); }
 .visual-shape-side { display: grid; gap: calc(var(--spacing) * 1); }
 .visual-shape-head { margin: 0; }
 .visual-fields { position: static; visibility: visible; display: grid; place-items: start; gap: calc(var(--spacing) * 1); margin: 0; list-style: none; font-size: var(--text-sm); white-space: nowrap; }
