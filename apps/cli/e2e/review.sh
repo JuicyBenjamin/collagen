@@ -2,7 +2,7 @@
 # Review tickets: the decisions travel with the code. alice's agent asks bob for a
 # review and brings what a diff cannot show — the branch and the github link
 # (read from the project's own git), a summary, the decisions with how alice
-# steered each one, and the forks in the road with the file:line each produced.
+# steered each one, and the forks with the file:line each produced.
 # bob's side sees a review ticket and pulls the decisions on demand, whole or one
 # part at a time. A review with no decisions are refused before anything leaves, and
 # only the author writes their own decisions. No CLI runs.
@@ -71,7 +71,7 @@ expect "what alice asked for, in her words" "$DECISIONS" "she said make it look 
 expect "what her agent reasoned" "$DECISIONS" "testable without a terminal"
 expect "where the decision landed" "$DECISIONS" "src/lib/logoFrame.ts:60"
 expect "what guided it: a skill and an agent file" "$DECISIONS" "skill: frontend-design, CLAUDE.md"
-expect "the fork: the road taken, the road not taken, and why" "$DECISIONS" "setInterval at 30 fps.*Timeline animator.*no new dependency"
+expect "the fork: the option taken, the option not taken, and why" "$DECISIONS" "setInterval at 30 fps.*Timeline animator.*no new dependency"
 expect "…with the file:line the choice produced" "$DECISIONS" "src/components/Logo/Logo.tsx:87"
 
 ABOUT=$(call $B "$SB" review-context "{\"ticketId\":\"$TICKET\",\"about\":\"opening.ts\"}")

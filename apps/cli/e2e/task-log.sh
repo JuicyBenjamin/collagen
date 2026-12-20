@@ -33,7 +33,7 @@ call $A "$SA" draw-row "{\"canvas\":\"$CANVAS\",\"title\":\"One page\",\"frames\
 call $A "$SA" get-canvas "{\"canvas\":\"$CANVAS\",\"frame\":\"A1/Cart\"}" > /dev/null
 D1=$(call $A "$SA" log-decision '{"title":"Pay from the cart","what":"The cart pays without a second page","userReason":"one step, as drawn"}')
 expect "the code is attached" "$D1" "code cart.ts:2, cart.ts:4"
-expect "the frame read is attached" "$D1" "design ${TASK:0:8} A1/Cart"
+expect "the frame read is attached" "$D1" "canvas ${TASK:0:8} A1/Cart"
 
 echo "## the next decision is only what moved since, and may depart from the design"
 printf 'one\nTWO\nthree\nfour\nfive\n' > "$R/cart.ts"
@@ -46,7 +46,7 @@ echo "## bob reads the log"
 wait_until "bob has both decisions" "Totals stay" call $B "$SB" get-ticket "{\"ticketId\":\"$TASK\"}"
 LOG=$(call $B "$SB" get-ticket "{\"ticketId\":\"$TASK\"}")
 expect "the first, with its code and design" "$LOG" "1,Pay from the cart,The cart pays without a second page,\"one step, as drawn\",\"\",alice \(e2e\),\"cart.ts:2 cart.ts:4\",\"${TASK:0:8} A1/Cart \(frame Cart of row A1, on task"
-expect "the fork, with the road not taken" "$LOG" "2,Totals stay,Keep the totals line,people check the sum,drop it,alice \(e2e\),\"cart.ts:5\",\"${TASK:0:8} A1/Cart \(frame Cart of row A1, on task .*\",the drawing has no totals"
+expect "the fork, with the option not taken" "$LOG" "2,Totals stay,Keep the totals line,people check the sum,drop it,alice \(e2e\),\"cart.ts:5\",\"${TASK:0:8} A1/Cart \(frame Cart of row A1, on task .*\",the drawing has no totals"
 
 echo "## settling with code no decision covers says so"
 printf 'one\nTWO\nthree\nfour\nfive\nsix\n' > "$R/cart.ts"

@@ -11,11 +11,11 @@ import { Drawing } from "./components/Drawing";
 export function Design(props: { design: DecisionDesign }) {
   return (
     <div class="decisions-part design">
-      <Show when={props.design.hidden ? null : props.design} fallback={<p class="who">Design on a ticket you cannot see</p>}>
+      <Show when={props.design.hidden ? null : props.design} fallback={<p class="who">Canvas on a ticket you cannot see</p>}>
         {(spot) => (
           <Fold>
             <p class="who">
-              Design
+              Canvas
               <Show when={spot().on}>{(on) => ` on ${on().title}`}</Show>
             </p>
             <p class="design-head">

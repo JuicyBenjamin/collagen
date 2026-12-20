@@ -192,7 +192,7 @@ export const reviewGaps = (input: ReviewInput, amending: boolean, kind: JudgedKi
   for (const [index, fork] of forks.entries()) {
     const at = fork.id ?? `fork ${index + 1}`;
     if (blank(fork.at)) return `failed: ${at} has no 'at' — point at the code the choice produced (file:line)`;
-    if (blank(fork.chose) || blank(fork.instead)) return `failed: ${at} needs both roads: 'chose' and 'instead'`;
+    if (blank(fork.chose) || blank(fork.instead)) return `failed: ${at} needs both options: 'chose' and 'instead'`;
     if (blank(fork.reason)) return `failed: ${at} has no 'reason' — enough for the reviewer to judge the turn, not an essay`;
   }
   return null;
@@ -345,7 +345,7 @@ export const assumedGaps = (input: ReviewInput, amending: boolean): string | nul
   }
   for (const [index, fork] of (input.forks ?? []).entries()) {
     const at = fork.id ?? `fork ${index + 1}`;
-    if (blank(fork.basis)) return `failed: ${at} has no 'basis' — what tells you the other road was considered, or why this one was taken`;
+    if (blank(fork.basis)) return `failed: ${at} has no 'basis' — what tells you the other option was considered, or why this one was taken`;
     if (!fork.confidence) return `failed: ${at} has no 'confidence' — high, medium or low`;
   }
   return null;

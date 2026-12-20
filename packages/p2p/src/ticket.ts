@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { conversationKey, Conversation, withActing, actingFields, type Acting } from "./acting";
 import { deriveThreadId } from "./topic";
 import { InvestigationOutcome, type InvestigationBrief, type InvestigationGoal } from "./review";
-import { LoggedDecision } from "./taskLog";
+import { LoggedDecision, mergeLog } from "./taskLog";
 
 // The CallScript-inspired intermediate state for cross-peer work: a ticket is
 // one inert, serializable record — the goal, every step, each step's owner and
@@ -311,7 +311,7 @@ export type Ticket = typeof Ticket.Type;
  *    `structureAt` — the author's own clock, which only the author advances,
  *    so a peer's take or settle (which advances updatedAt on a possibly stale
  *    copy) can never revert the author's latest decision
- *  - the log is a grow-only set of decisions, unioned by id
+ *  - the log is a grow-only set of decisions, unioned by id, each at its author's latest rewrite
  *  - closed sticks: once either copy carries it, the merge does — a copy
  *    written before the close cannot reopen it; two closes keep the earlier
  */
@@ -340,7 +340,7 @@ export function mergeTicket(local: Ticket, incoming: Ticket): Ticket {
   const { from: _lf, after: _la, preparing: _lprep, whenClosed: _lw, partOf: _lp, turns: _lt, order: _lo, agent: _lag, conversation: _lco, log: _llog, ...rest } = local;
   const partOf = union(local.partOf, incoming.partOf, (partMove) => partMove.id);
   const turns = union(local.turns, incoming.turns, (turn) => turn.id);
-  const log = union(local.log, incoming.log, (decision) => decision.id);
+  const log = mergeLog(local.log, incoming.log);
   const order = union(local.order, incoming.order, (ordering) => `${ordering.at}|${ordering.by}|${ordering.ids.join(",")}`);
   const { title: _ltitle, filedAt: _lfiled, ...unchanged } = rest;
   // the author's title — and on an exact tie of their clock, whichever copy

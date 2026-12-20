@@ -64,9 +64,9 @@ describe("what a review must carry", () => {
     expect(reviewGaps({ ...full, decisions: [{ title: long, what: "pure frame functions", agentReason: "mine", where: [] }] }, false)).toMatch(/title is \d+ characters .* 60 at most/);
   });
 
-  it("a fork needs both roads, a reason, and a pointer", () => {
+  it("a fork needs both options, a reason, and a pointer", () => {
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, at: "" }] }, false)).toMatch(/point at the code/);
-    expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, instead: "" }] }, false)).toMatch(/both roads/);
+    expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, instead: "" }] }, false)).toMatch(/both options/);
     expect(reviewGaps({ ...full, forks: [{ ...full.forks[0]!, reason: "" }] }, false)).toMatch(/has no 'reason'/);
   });
 

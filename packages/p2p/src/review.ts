@@ -87,15 +87,15 @@ export const ReviewDecision = Schema.Struct({
 });
 export type ReviewDecision = typeof ReviewDecision.Type;
 
-/** A fork in the road: the work could have gone one way and went another.
+/** A fork: the work could have gone one way and went another.
  *  Not an essay — enough to judge whether the turn was right, plus a pointer
- *  to where the chosen road lives (file:line). */
+ *  to where the chosen option lives (file:line). */
 export const ReviewFork = Schema.Struct({
   id: Schema.String,
   /** file:line of the code the choice produced. */
   at: Schema.String,
   chose: Schema.String,
-  /** The road not taken. */
+  /** The option not taken. */
   instead: Schema.String,
   reason: Schema.String,
   /** Who settled it — the person, or the agent on its own. */
@@ -565,7 +565,7 @@ export const ReviewComment = spotted({
   detail: Schema.optional(Schema.String),
   /** drafted by the reader's AI, then accepted by the reader (or by the AI on their word) */
   drafted: Schema.optional(Schema.Boolean),
-  /** a fork: the decision or fork in the road of the review ("d2",
+  /** a fork: the decision or fork of the review ("d2",
    *  "f1") it branches off, its words the way it should have gone instead.
    *  Optional, written once by its author and never by a peer, so an older
    *  build reading past it loses nothing (no protocol bump) */
@@ -595,7 +595,7 @@ export const DraftComment = spotted({
   status: Schema.optional(Schema.Literals(["ai", "pending", "posted"])),
   /** in the review because the reader accepted it from their AI */
   drafted: Schema.optional(Schema.Boolean),
-  /** a fork of a decision or fork in the road, by its id (ReviewComment) */
+  /** a fork of a decision or fork, by its id (ReviewComment) */
   forkOf: Schema.optional(Schema.String),
   /** "posted": the review went to the host and this is its copy there, the
    *  room still to be told — a finish that stopped half way resumes from here

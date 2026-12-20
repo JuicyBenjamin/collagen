@@ -116,7 +116,7 @@ export const talkView = GET(async (ticketId: string): Promise<TalkView> => {
 });
 
 /** A comment into the reader's review — on lines, or on a whole file: pending, said when they finish it.
- *  `forkOf` makes it a fork of that decision or fork in the road. */
+ *  `forkOf` makes it a fork of that decision or fork. */
 export const addToReview = async (ticketId: string, spot: CommentSpot, body: string, commit: string, forkOf: string | null = null): Promise<HostWrite> => {
   "use server";
   return run((backend) => backend.addToReview(ticketId, spot, body, commit, forkOf));

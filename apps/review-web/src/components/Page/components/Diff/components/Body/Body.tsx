@@ -1,7 +1,6 @@
 import { createEffect, createMemo, For, Show } from "solid-js";
 import {
   apartFiles,
-  codeLinks,
   toolOf,
   type ApartView,
   type Decision,
@@ -12,7 +11,6 @@ import {
   type Unit as UnitData,
 } from "~/data";
 import { assumedNow } from "~/assumedNow";
-import { pictureOf } from "~/picture";
 import { diffNow } from "~/diffNow";
 import { Tabs as TabsRoot, TabsPanel } from "@ui-sdk/solid/tabs";
 import { showTab, tab } from "~/testsNow";
@@ -20,7 +18,6 @@ import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
 import { Canvases } from "./components/Canvases";
-import { Diagram } from "./components/Diagram";
 import { Forks } from "./components/Forks";
 import { Machine } from "./components/Machine";
 import { Outside } from "./components/Outside";
@@ -60,23 +57,19 @@ export function Body(props: { data: ReviewPageData }) {
   const generated = () => props.data.grouped?.generated ?? [];
   const translations = () => props.data.grouped?.translations ?? [];
   const migrations = () => props.data.grouped?.migrations ?? [];
-  // the Decisions tab's points: every decision and fork in the road
+  // the Timeline's points: every decision and fork
   const points = () => props.data.review.decisions.length + props.data.review.forks.length;
   // the files read apart from the code, each in its own tab
   const apart = createMemo(() => (props.data.grouped ? apartFiles(props.data.grouped) : new Map<string, ApartView>()));
   // the files the Code tab holds: every changed file but those read apart, as "files viewed" counts them
   const code = createMemo(() => new Set((props.data.grouped?.hunks ?? []).map((hunk) => hunk.file).filter((file) => !apart().has(file))));
   const codeFiles = () => code().size;
-  // what the review built: the canvas spots its decisions point at, its code, and which of it uses which — the Diagram tab, when there is any
-  const picture = createMemo(() => pictureOf(props.data.grouped ? codeLinks(props.data.grouped) : [], props.data.review.decisions, props.data.review.forks, code()));
-  const pictured = () => picture().nodes.length > 0;
   // the tab asked for, if this review has what it shows
   const shown = (): Tab => {
     const asked = tab();
     const has: Record<ReviewView, boolean> = {
-      diagram: pictured(),
       "how-it-works": props.data.review.machine !== undefined,
-      decisions: points() > 0,
+      timeline: points() > 0,
       tests: tests().length > 0,
       stories: stories().length > 0,
       lockfiles: lockfiles().length > 0,
@@ -96,7 +89,7 @@ export function Body(props: { data: ReviewPageData }) {
   );
   // the tests and the code's files counted, for the tabs' placeholder next time
   createEffect(
-    () => ({ tests: tests().reduce((count, file) => count + file.tests.length, 0), files: codeFiles(), diagram: pictured() }),
+    () => ({ tests: tests().reduce((count, file) => count + file.tests.length, 0), files: codeFiles() }),
     (counts) => {
       lastTabs.keep(counts);
     },
@@ -129,10 +122,7 @@ export function Body(props: { data: ReviewPageData }) {
         {(tool) => <TypesBanner tool={tool} />}
       </For>
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
-      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} diagram={pictured()} machine={props.data.review.machine !== undefined} decisions={points()} />
-      <TabsPanel value="diagram">
-        <Diagram picture={picture()} files={codeFiles()} />
-      </TabsPanel>
+      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} decisions={points()} />
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
       </TabsPanel>
@@ -151,7 +141,7 @@ export function Body(props: { data: ReviewPageData }) {
       <TabsPanel value="migrations">
         <Migrations files={migrations()} hunks={hunks()} />
       </TabsPanel>
-      <TabsPanel value="decisions">
+      <TabsPanel value="timeline">
         <Show when={props.data.canvases}>{(canvases) => <Canvases canvases={canvases()} decisions={props.data.review.decisions} forks={props.data.review.forks} />}</Show>
         <Timeline decisions={props.data.review.decisions} forks={props.data.review.forks} units={props.data.grouped?.units ?? []} hunks={hunks()} />
       </TabsPanel>
@@ -168,7 +158,7 @@ export function Body(props: { data: ReviewPageData }) {
             <For each={props.data.review.decisions} keyed={(decision) => decision.id}>
               {(decision) => <BareDecision decision={decision()} reason={props.data.source.detail} />}
             </For>
-            <Forks title="Forks in the road" forks={props.data.review.forks} />
+            <Forks title="Forks" forks={props.data.review.forks} />
           </>
         }
       >

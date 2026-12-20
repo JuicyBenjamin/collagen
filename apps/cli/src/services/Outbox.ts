@@ -72,7 +72,7 @@ export function proposalText(proposal: Proposal): string {
       return `step ${outgoing.stepId} taken: yours now`;
     case "log":
       return outgoing.decisions
-        .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`design: ${decision.design.handle}`] : [])].join("\n"))
+        .map((decision) => [decision.title, decision.what, ...(decision.instead ? [`instead: ${decision.instead.join("; ")}`] : []), ...(decision.code ? [whereOfCode(decision.code).join(", ")] : []), ...(decision.design ? [`canvas: ${decision.design.handle}`] : [])].join("\n"))
         .join("\n\n");
     case "post-review":
       return outgoing.findings;
@@ -91,7 +91,7 @@ export function proposalText(proposal: Proposal): string {
         "the decisions — this goes on the room's log for everyone in it:",
         ...review.decisions.map((decision) => `- ${decision.id} ${decision.title ?? `(${NO_TITLE})`}\n    ${decision.what}${decision.userReason ? `\n    you: ${decision.userReason}` : ""}${decision.agentReason ? `\n    agent: ${decision.agentReason}` : ""}${decision.guidedBy && decision.guidedBy.length > 0 ? `\n    guided by: ${decision.guidedBy.join(", ")}` : ""}${decision.where.length > 0 ? `\n    ${decision.where.join(", ")}` : ""}`),
         ...(review.units && review.units.length > 0 ? ["", "units — how the code reads:", ...review.units.map((unit) => `- ${unit.id} ${unit.title}${unit.usesOf ? ` (uses of ${unit.usesOf})` : ""}${unit.what ? `\n    ${unit.what}` : ""}\n    ${unit.where.join(", ")}`)] : []),
-        ...(review.forks.length > 0 ? ["", "forks in the road:"] : []),
+        ...(review.forks.length > 0 ? ["", "forks:"] : []),
         ...review.forks.map((fork) => `- ${fork.id} ${fork.at}: chose ${fork.chose} over ${fork.instead} — ${fork.reason}${fork.by ? ` (${fork.by}'s call)` : ""}`),
       ].join("\n");
     }

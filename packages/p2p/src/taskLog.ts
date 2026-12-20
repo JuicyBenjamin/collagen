@@ -66,7 +66,7 @@ export type DesignAt = typeof DesignAt.Type;
 
 /** One decision on a task's log: what a review's decision holds (title,
  *  what, the person's and the agent's reason), and when it was a fork, the
- *  roads not taken and who took the turn. */
+ *  options not taken and who took the turn. */
 export const LoggedDecision = Schema.Struct({
   id: Schema.String,
   /** the step it was made in */
@@ -80,7 +80,7 @@ export const LoggedDecision = Schema.Struct({
   what: Schema.String,
   userReason: Schema.optional(Schema.String),
   agentReason: Schema.optional(Schema.String),
-  /** the roads not taken: present, it is a fork */
+  /** the options not taken: present, it is a fork */
   instead: Schema.optional(Schema.Array(Schema.String)),
   /** who took the turn */
   decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
@@ -92,6 +92,8 @@ export const LoggedDecision = Schema.Struct({
   guidedBy: Schema.optional(Schema.Array(Schema.String)),
   /** earlier decisions on this log that changed the same files */
   follows: Schema.optional(Schema.Array(Schema.String)),
+  /** when its author last rewrote its words: the latest rewrite is the one every peer keeps */
+  revised: Schema.optional(Schema.Finite),
 });
 export type LoggedDecision = typeof LoggedDecision.Type;
 
@@ -101,8 +103,27 @@ export type LoggedDecision = typeof LoggedDecision.Type;
 export function logDecision(ticket: Ticket, decisions: ReadonlyArray<LoggedDecision>): Ticket | "not-a-task" | "closed" {
   if (ticket.kind !== "task") return "not-a-task";
   if (ticket.closed) return "closed";
-  const fresh = new Set(decisions.map((decision) => decision.id));
-  return { ...ticket, log: [...(ticket.log ?? []).filter((had) => !fresh.has(had.id)), ...decisions], updatedAt: Math.max(ticket.updatedAt, ...decisions.map((decision) => decision.at)) };
+  return { ...ticket, log: mergeLog(ticket.log, decisions), updatedAt: Math.max(ticket.updatedAt, ...decisions.map((decision) => decision.revised ?? decision.at)) };
+}
+
+/** Two copies of one entry: the later rewrite, and between two rewrites at
+ *  one moment the same pick on every peer, whichever copy arrived first. */
+const later = (one: LoggedDecision, other: LoggedDecision): LoggedDecision => {
+  const oneAt = one.revised ?? one.at;
+  const otherAt = other.revised ?? other.at;
+  if (oneAt !== otherAt) return oneAt > otherAt ? one : other;
+  return JSON.stringify(one) >= JSON.stringify(other) ? one : other;
+};
+
+/** Two copies of a task's log as one: every entry, each at its latest rewrite. */
+export function mergeLog(ours: ReadonlyArray<LoggedDecision> | undefined, theirs: ReadonlyArray<LoggedDecision> | undefined): Array<LoggedDecision> | undefined {
+  if (ours === undefined && theirs === undefined) return undefined;
+  const all = new Map<string, LoggedDecision>();
+  for (const entry of [...(ours ?? []), ...(theirs ?? [])]) {
+    const had = all.get(entry.id);
+    all.set(entry.id, had ? later(had, entry) : entry);
+  }
+  return [...all.values()].sort((first, second) => first.at - second.at || (first.id < second.id ? -1 : first.id > second.id ? 1 : 0));
 }
 
 /** A task's log in the order it happened, the same on every peer. */
@@ -169,7 +190,7 @@ export interface WorkDecision {
   readonly what: string;
   readonly userReason?: string;
   readonly agentReason?: string;
-  /** the roads not taken; empty unless it was a fork */
+  /** the options not taken; empty unless it was a fork */
   readonly instead: ReadonlyArray<string>;
   readonly decidedBy?: "user" | "agent";
   /** who made it (pubkey) and when; absent on a decision told at review */

@@ -52,6 +52,8 @@ export interface Decision {
   readonly design?: DecisionDesign;
   /** the entry of its task's log it came from: its code is what collagen measured */
   readonly logged?: string;
+  /** when it was made, where its task's log says (ms) */
+  readonly made?: number;
 }
 
 /** What the code's author made of a guess. */
@@ -74,12 +76,16 @@ export interface Assumed {
   readonly sources: ReadonlyArray<string>;
 }
 
-/** A fork in the road: chosen over what, why, whose call. */
+/** A fork: chosen over what, why, whose call. */
 export interface Fork {
   readonly id: string;
   readonly at: string;
+  /** what the fork was about, a few words, when its task's log said */
+  readonly title?: string;
   readonly chose: string;
   readonly instead: string;
+  /** the options not taken, each, when its task's log named them one by one */
+  readonly options?: ReadonlyArray<string>;
   readonly reason: string;
   readonly by?: "user" | "agent";
   readonly basis?: string;
@@ -90,6 +96,8 @@ export interface Fork {
   readonly design?: DecisionDesign;
   /** the entry of its task's log it came from: its code is what collagen measured */
   readonly logged?: string;
+  /** when it was made, where its task's log says (ms) */
+  readonly made?: number;
 }
 
 /** A unit of the change: code that together achieves one thing, each hunk
@@ -265,7 +273,7 @@ export interface Link {
 
 /** The review page's tabs other than the code, each at an address of its
  *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
-export const REVIEW_VIEWS = ["diagram", "how-it-works", "decisions", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export const REVIEW_VIEWS = ["how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 /** What the page shows under its header: the code, unless its address names a view. */
 export type Tab = "code" | ReviewView;
@@ -292,8 +300,8 @@ export const apartFiles = (grouped: Grouped): ReadonlyMap<string, ApartView> => 
   return apart;
 };
 
-/** The links between the code's files, as the Diagram tab draws them and
- *  review-progress lists them: a file read apart is in none. */
+/** The links between the code's files, as review-progress lists them: a
+ *  file read apart is in none. */
 export const codeLinks = (grouped: Grouped): ReadonlyArray<Link> => {
   const apart = apartFiles(grouped);
   return (grouped.links ?? []).filter((link) => !apart.has(link.from) && !apart.has(link.to));
@@ -705,7 +713,7 @@ export type LineComment = CommentSpot & {
   readonly detail?: string;
   /** a reply: the id of the comment it answers, in the same thread */
   readonly replyTo?: string;
-  /** a fork: the decision or fork in the road it branches off, by id */
+  /** a fork: the decision or fork it branches off, by id */
   readonly forkOf?: string;
 };
 
@@ -747,7 +755,7 @@ export type DraftView = CommentSpot & {
   readonly detail?: string;
   /** pending: accepted from the reader's AI */
   readonly drafted?: true;
-  /** a fork: the decision or fork in the road it branches off, by id */
+  /** a fork: the decision or fork it branches off, by id */
   readonly forkOf?: string;
   /** pending: on the pull request already — a finish that stopped before the
    *  room had it; finishing again tells the room */

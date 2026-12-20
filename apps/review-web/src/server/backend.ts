@@ -43,7 +43,7 @@ export class ReviewBackend extends Context.Service<
     /** a single comment, said at once — on lines, or on a whole file — at the commit the page shows */
     readonly comment: (ticketId: string, spot: CommentSpot, body: string, commit: string, shownAs: string | null) => Effect.Effect<HostWrite>;
     /** a comment into the reader's review — on lines, or on a whole file: pending, said when they finish it;
-     *  `forkOf`: the decision or fork in the road it forks, when it is a fork */
+     *  `forkOf`: the decision or fork it forks, when it is a fork */
     readonly addToReview: (ticketId: string, spot: CommentSpot, body: string, commit: string, forkOf: string | null) => Effect.Effect<HostWrite>;
     /** the comments on the review collagen holds: the AI's drafts and the pending review here, and what the room has said */
     readonly talk: (ticketId: string) => Effect.Effect<TalkView>;
