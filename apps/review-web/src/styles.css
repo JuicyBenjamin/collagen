@@ -815,14 +815,15 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-place-row.missing { border-style: dashed; }
 .visual-place-row.added { color: var(--color-success); border-color: var(--color-success); }
 .visual-place-row.removed { color: var(--color-error); border-color: var(--color-error); text-decoration: line-through; }
-.visual-approach { display: grid; gap: calc(var(--spacing) * 3); margin-top: calc(var(--spacing) * 8); padding-top: calc(var(--spacing) * 5); border-top: var(--border) solid var(--color-base-300); }
-.visual-approach-row { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
-.visual-approach-row .visual-story-name { margin-right: calc(var(--spacing) * 2); }
-.visual-approach-said { color: var(--dim); font-size: var(--text-sm); }
-.visual-approach-form { display: grid; gap: calc(var(--spacing) * 2); max-width: calc(var(--spacing) * 160); justify-items: start; }
-.visual-approach-form .textarea { width: 100%; }
-.visual-approach-parts { display: flex; gap: calc(var(--spacing) * 4); }
-.visual-approach-part { display: flex; align-items: center; gap: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
+/* the reader's call, set apart from the drawing: the page's own question and
+   buttons, nothing of the Visual's shapes */
+.approach { display: grid; justify-items: start; gap: calc(var(--spacing) * 4); margin-top: calc(var(--spacing) * 14); padding-top: calc(var(--spacing) * 8); border-top: var(--border) solid var(--color-base-300); }
+.approach-question { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.approach-buttons { display: flex; gap: calc(var(--spacing) * 2); }
+.approach-form { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); width: min(100%, calc(var(--spacing) * 160)); }
+.approach-form .textarea { width: 100%; }
+.approach-parts { display: flex; gap: calc(var(--spacing) * 4); }
+.approach-part { display: flex; align-items: center; gap: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
 /* the key, pinned atop the blocks while they scroll: one layer, under the
    page's chrome (the top layer) and over the blocks it names, opaque so
    none shows through; one row, sideways when it is wider than the page */

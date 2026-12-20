@@ -39,7 +39,7 @@ export function Absent(props: { noVisual?: string; visualOff?: boolean; asked?: 
           Ask for a Visual
         </button>
       </Show>
-      <Show when={said()}>{(text) => <p class="visual-approach-said">{text()}</p>}</Show>
+      <Show when={said()}>{(text) => <p class="host-error">{text()}</p>}</Show>
     </div>
   );
 }

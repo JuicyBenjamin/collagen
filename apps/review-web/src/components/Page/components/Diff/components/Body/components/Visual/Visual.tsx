@@ -7,6 +7,7 @@ import type {
   VisualPicture,
   VisualSpot,
   VisualUse,
+  YourReview,
 } from "~/data";
 import { Approach } from "./components/Approach";
 import { Call } from "./components/Call";
@@ -110,6 +111,8 @@ export function Visual(props: {
   forks: ReadonlyArray<Fork>;
   /** the reader can take the review: Agree or Disagree with its approach */
   canTake: boolean;
+  /** the reader's own take on the review, as the room has it */
+  yours?: YourReview;
 }) {
   const blocks = () => props.visual.solution;
   // a part's decision or fork, by its title or what was chosen
@@ -224,7 +227,7 @@ export function Visual(props: {
         )}
       </For>
       <Show when={props.canTake}>
-        <Approach />
+        <Approach yours={props.yours} />
       </Show>
     </div>
   );
@@ -237,6 +240,7 @@ function Checked(props: {
   decisions: ReadonlyArray<Decision>;
   forks: ReadonlyArray<Fork>;
   canTake: boolean;
+  yours?: YourReview;
 }) {
   const drawable = () =>
     typeof props.visual.context?.says === "string" &&
@@ -270,6 +274,7 @@ function Checked(props: {
           decisions={props.decisions}
           forks={props.forks}
           canTake={props.canTake}
+          yours={props.yours}
         />
       </Errored>
     </Show>

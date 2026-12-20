@@ -128,7 +128,7 @@ export function Body(props: { data: ReviewPageData }) {
       <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} visual={props.data.review.visual != null || props.data.ticket.kind === "review"} machine={props.data.review.machine !== undefined} decisions={points()} />
       <TabsPanel value="visual">
         <Show when={props.data.review.visual} fallback={<Visual.Absent noVisual={props.data.review.noVisual} visualOff={props.data.review.visualOff} asked={props.data.review.visualAsk} canAsk={props.data.ticket.kind === "review" && !props.data.ticket.closed} />}>
-          {(visual) => <Visual.Checked visual={visual()} decisions={props.data.review.decisions} forks={props.data.review.forks} canTake={props.data.ticket.kind === "review" && !props.data.ticket.closed} />}
+          {(visual) => <Visual.Checked visual={visual()} decisions={props.data.review.decisions} forks={props.data.review.forks} canTake={props.data.ticket.kind === "review" && !props.data.ticket.closed} yours={props.data.ticket.yours} />}
         </Show>
       </TabsPanel>
       <TabsPanel value="tests">
