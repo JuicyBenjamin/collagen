@@ -265,11 +265,14 @@ const judgedParameters = {
         chose: Schema.String,
         instead: Schema.String,
         reason: Schema.String,
-        by: Schema.optional(Schema.Literals(["user", "agent"])),
+        decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
       }),
     ),
   ),
 };
+
+/** A fork as the filing tools take it: who made the call is 'decidedBy', as log-decision names it. */
+type ForkTold = Omit<ForkInput, "by"> & { readonly decidedBy?: "user" | "agent" };
 
 /** A bug's goal when the agent gave none: the symptom's first sentence, cut
  *  to a line. The symptom itself stays whole on the report. */
@@ -403,7 +406,7 @@ export const ClaimReview = Tool.make("claim-review", {
           chose: Schema.String,
           instead: Schema.String,
           reason: Schema.String,
-          by: Schema.optional(Schema.Literals(["user", "agent"])),
+          decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
     ),
@@ -742,7 +745,7 @@ export const AskReview = Tool.make("ask-review", {
           chose: Schema.String,
           instead: Schema.String,
           reason: Schema.String,
-          by: Schema.optional(Schema.Literals(["user", "agent"])),
+          decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
     ),
@@ -809,8 +812,8 @@ export const LogDecision = Tool.make("log-decision", {
   description: [
     "Put a decision on the task this conversation is doing, as it is made — what was decided and why. One call, no references: collagen attaches the code that changed since the last decision, the part of the design this conversation last read or drew (get-canvas, open-canvas with 'at', draw-row, set-frame, set-part), and the steering notes that applied to that code. The review of this work later takes its decisions from this log, so each is said once, here.",
     "Say less: a reader takes in each at a glance. 'title': a few words (60 at most), what changed for the reader: \"A layout library places the boxes\", not \"Pictures laid out by ELK\". 'what': the action taken, in one short line (90 at most) — \"One card per decision\", never how it works. 'userReason' (the few words of your user's that carry it) or 'agentReason' (yours): one short sentence (200 at most), one at least. A fork: 'instead', the options not taken, a few words each, and 'decidedBy', user or agent.",
-    "'revise': the number of a decision you logged on this task, as get-ticket lists it: its words are rewritten — 'title', 'what', and the reasons and options you pass — and its code and canvas stay, unless 'where' says otherwise. Every peer keeps the latest rewrite.",
-    "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'design' replaces the design — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'departs': how this departs from that design; it still points at it.",
+    "'decision': the number of a decision you logged on this task, as get-ticket lists it: its words are rewritten — 'title', 'what', and the reasons and options you pass — and its code and canvas stay, unless 'where' says otherwise. Every peer keeps the latest rewrite.",
+    "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'canvas' replaces the canvas spot — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'deviation': how this deviates from that spot; it still points at it.",
     "The task is the one this conversation started (take-step); 'ticketId' logs on, and starts, another task. With none, collagen files a task for this work in 'project' (needed only when your user shares more than one) and logs on it.",
   ].join("\n"),
   parameters: Schema.Struct({
@@ -821,12 +824,12 @@ export const LogDecision = Tool.make("log-decision", {
     instead: Schema.optional(Schema.Array(Schema.String)),
     decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
     where: Schema.optional(Schema.Array(Schema.String)),
-    design: Schema.optional(Schema.String),
-    departs: Schema.optional(Schema.String),
+    canvas: Schema.optional(Schema.String),
+    deviation: Schema.optional(Schema.String),
     ticketId: Schema.optional(Schema.String),
     project: Schema.optional(Schema.String),
     // a number as the client wrote it: some send one as a string
-    revise: Schema.optional(Schema.Union([Schema.Finite, Schema.String])),
+    decision: Schema.optional(Schema.Union([Schema.Finite, Schema.String])),
   }),
   success: Schema.String,
 });
@@ -1122,14 +1125,14 @@ export const SetPart = Tool.make("set-part", {
 
 const STICKER_AT = {
   canvas: Schema.String,
-  on: Schema.String,
+  target: Schema.String,
   element: Schema.optional(Schema.String),
 };
 
 export const PlaceSticker = Tool.make("place-sticker", {
   description:
-    "Put a sticker on a canvas for your user, as they would by hand: 'upvote', 'downvote' or 'comment', 'on' a row (\"A\"), a frame (\"A/Home\") or, with 'element', one thing on that frame (an id, a part, how it is written or its text, as get-canvas with 'frame' lists it). What it sits on is what it means: a row, all of it; an element, that part of it. Upvotes and downvotes are unlimited, on anyone's rows. 'note' is a comment's text, or why your user upvotes or downvotes it: on a place where they already have that vote, it gives that one its reason. get-canvas lists everyone's stickers, for the next row to build on.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["upvote", "downvote", "comment"]), note: Schema.optional(Schema.String) }),
+    "Put a sticker on a canvas for your user, as they would by hand: 'upvote', 'downvote' or 'comment', on a 'target': a row (\"A\"), a frame (\"A/Home\") or, with 'element', one thing on that frame (an id, a part, how it is written or its text, as get-canvas with 'frame' lists it). What it sits on is what it means: a row, all of it; an element, that part of it. Upvotes and downvotes are unlimited, on anyone's rows. 'reason' is a comment's text, or why your user upvotes or downvotes it: on a place where they already have that vote, it gives that one its reason. get-canvas lists everyone's stickers, for the next row to build on.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["upvote", "downvote", "comment"]), reason: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
 
@@ -1155,7 +1158,7 @@ export const FocusCanvas = Tool.make("focus-canvas", {
 });
 
 export const RemoveSticker = Tool.make("remove-sticker", {
-  description: "Take your user's stickers off a place on a canvas: the ones 'on' that row or frame ('element' for one thing on it), of 'kind' if given. Only theirs.",
+  description: "Remove your user's stickers from a place on a canvas: the ones on the 'target' row or frame ('element' for one thing on it), of 'kind' if given. Only theirs.",
   parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["upvote", "downvote", "comment"])) }),
   success: Schema.String,
 });
@@ -1845,6 +1848,8 @@ const makeHandlers = Effect.gen(function* () {
         return said.length > 0 ? ` ${said.join("; ")}.` : "";
       });
     /** Decisions told at review, as entries of a task's log: their code as the review points at it. */
+    /** A fork as a tool takes it ('decidedBy') to the review's own ('by', as peers already hold it). */
+    const forkIn = ({ decidedBy, ...fork }: ForkTold): ForkInput => ({ ...fork, ...(decidedBy ? { by: decidedBy } : {}) });
     const toldEntries = (decisions: ReadonlyArray<DecisionInput>, forks: ReadonlyArray<ForkInput>, step: string | undefined, at: number, tree: string | undefined) =>
       Effect.gen(function* () {
         const acting = yield* actingNow;
@@ -2011,7 +2016,7 @@ const makeHandlers = Effect.gen(function* () {
         return epic ? moveToEpic(ticket, epic, identity.pubkey, now, false, undefined, agent) : ticket;
       });
 
-    const fileJudged = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
+    const fileJudgedFor = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
         peers?: ReadonlyArray<string>;
         project?: string;
         ticketId?: string;
@@ -2526,6 +2531,9 @@ const makeHandlers = Effect.gen(function* () {
           ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
           : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual) + started;
     });
+    /** A filing as the tools take it: each fork's 'decidedBy' becomes the review's 'by'. */
+    const fileJudged = (kind: Parameters<typeof fileJudgedFor>[0], told: Omit<Parameters<typeof fileJudgedFor>[1], "forks"> & { readonly forks?: ReadonlyArray<ForkTold> }, readFrom?: Conversation) =>
+      fileJudgedFor(kind, { ...told, ...(told.forks ? { forks: told.forks.map(forkIn) } : {}) }, readFrom);
 
     /** An investigation the person filed, and their AI: started now, offered,
      *  or left, as their steering for investigations says — never when it
@@ -3255,7 +3263,7 @@ const makeHandlers = Effect.gen(function* () {
         answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userReason?: string; readonly agentReason?: string }>;
         summary?: string;
         decisions?: ReadonlyArray<DecisionInput>;
-        forks?: ReadonlyArray<ForkInput>;
+        forks?: ReadonlyArray<ForkTold>;
         units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;
       }) {
         const { id: roomId, room } = yield* focusedRoom;
@@ -3296,7 +3304,7 @@ const makeHandlers = Effect.gen(function* () {
         const delta = {
           ...(input.summary ? { summary: input.summary } : {}),
           decisions: input.decisions ?? [],
-          forks: input.forks ?? [],
+          forks: (input.forks ?? []).map(forkIn),
           ...(input.units ? { units: input.units.map((unit) => ({ ...(unit.id ? { id: unit.id } : {}), title: unit.title.trim(), what: unit.what.trim(), where: unit.where, ...(unit.usesOf?.trim() ? { usesOf: unit.usesOf.trim() } : {}) })) } : {}),
         };
         if (answers.length === 0 && delta.decisions.length === 0 && delta.forks.length === 0 && !input.summary && !input.units) return "failed: nothing to take over with — pass your user's answers to the guesses, or their own decisions";
@@ -3622,11 +3630,11 @@ const makeHandlers = Effect.gen(function* () {
         instead?: ReadonlyArray<string>;
         decidedBy?: "user" | "agent";
         where?: ReadonlyArray<string>;
-        design?: string;
-        departs?: string;
+        canvas?: string;
+        deviation?: string;
         ticketId?: string;
         project?: string;
-        revise?: number | string;
+        decision?: number | string;
       }) {
         const { id: roomId, room } = yield* focusedRoom;
         // the words first: a decision without its reason is the diff again
@@ -3643,14 +3651,14 @@ const makeHandlers = Effect.gen(function* () {
         const instead = (input.instead ?? []).map((option) => option.trim()).filter((option) => option.length > 0);
         if (input.instead !== undefined && instead.length === 0) return "failed: 'instead' names the options not taken — leave it out when there were none";
         const all = yield* SubscriptionRef.get(room.tickets);
-        if (input.revise !== undefined) {
-          const number = Number(input.revise);
-          if (!Number.isInteger(number) || number < 1) return `failed: 'revise' is a decision's number, as get-ticket lists it — not "${input.revise}"`;
+        if (input.decision !== undefined) {
+          const number = Number(input.decision);
+          if (!Number.isInteger(number) || number < 1) return `failed: 'decision' is a decision's number, as get-ticket lists it — not "${input.decision}"`;
           // a rewrite of a decision's words: its code and canvas stay where they were
           const ticket = input.ticketId ? all.get(input.ticketId) : (yield* openTask)?.ticket;
           if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return input.ticketId ? `failed: no ticket ${input.ticketId} — check get-tickets` : "failed: no task is open in this conversation: pass 'ticketId'";
           if (ticket.closed) return `failed: "${ticketName(ticket)}" is closed`;
-          if (input.design !== undefined || input.departs !== undefined) return "failed: 'revise' rewrites a decision's words and code: its canvas spot stays";
+          if (input.canvas !== undefined || input.deviation !== undefined) return "failed: 'decision' rewrites a decision's words and code: its canvas spot stays";
           const entry = logOf(ticket)[number - 1];
           if (!entry) return `failed: "${ticketName(ticket)}" has no decision ${number} — get-ticket lists them`;
           if (entry.by !== identity.pubkey) return `failed: decision ${number} was logged by someone else: only its author rewrites it`;
@@ -3720,8 +3728,8 @@ const makeHandlers = Effect.gen(function* () {
             : changed;
         // the design: what this conversation last read or drew, or what the AI names
         let design: DesignAt | undefined = task.design;
-        if (input.design !== undefined) {
-          const said = input.design.trim();
+        if (input.canvas !== undefined) {
+          const said = input.canvas.trim();
           if (said.toLowerCase() === "none") design = undefined;
           else {
             const prefixed = /^([0-9a-f-]{4,36}):(.+)$/i.exec(said);
@@ -3737,8 +3745,9 @@ const makeHandlers = Effect.gen(function* () {
             design = named;
           }
         }
-        const departs = input.departs?.trim();
-        if (departs && !design) return "failed: 'departs' says how it departs from a design: name that design in 'design'";
+        // stored as `departs`, as peers already hold it
+        const departs = input.deviation?.trim();
+        if (departs && !design) return "failed: 'deviation' says how it deviates from a canvas spot: name that spot in 'canvas'";
         const guidedBy = yield* notesOn(ticket.project, filesOf(code));
         const follows = followed(logOf(ticket), code);
         const decision: LoggedDecision = {
@@ -3766,7 +3775,7 @@ const makeHandlers = Effect.gen(function* () {
         const pointers = whereOfCode(code);
         const refs = [
           pointers.length > 0 ? `code ${pointers.slice(0, 6).join(", ")}${pointers.length > 6 ? ` and ${pointers.length - 6} more` : ""}` : "no code changed since the last decision",
-          design ? `canvas ${design.ticket ? `${design.ticket.slice(0, 8)} ` : ""}${design.handle}${departs ? " (departs from it)" : ""}` : "no canvas spot",
+          design ? `canvas ${design.ticket ? `${design.ticket.slice(0, 8)} ` : ""}${design.handle}${departs ? " (deviates from it)" : ""}` : "no canvas spot",
           ...(guidedBy.length > 0 ? [`guided by ${guidedBy.join(", ")}`] : []),
         ].join("; ");
         return `${told}. Attached: ${refs}.${filed}${yield* reviewFollowsLog(ticket.id)} Carry on; log the next decision when it is made.`;
@@ -4229,7 +4238,7 @@ const makeHandlers = Effect.gen(function* () {
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, using, opened === "opened" ? 10_000 : 6_000);
         return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} frames. How they came out:`, ...report].join("\n");
       }),
-      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "upvote" | "downvote" | "comment"; note?: string }) {
+      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; target: string; element?: string; kind: "upvote" | "downvote" | "comment"; reason?: string }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
@@ -4287,7 +4296,7 @@ const makeHandlers = Effect.gen(function* () {
         const minutes = Math.round((Date.parse(focus.until) - Date.now()) / 60_000);
         return `focus on "${canvas.name}" for ${minutes} min: each person sees only their own rows till ${focus.until}; draw your user's with draw-row as usual`;
       }),
-      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
+      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; target: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
@@ -4295,7 +4304,7 @@ const makeHandlers = Effect.gen(function* () {
         const mine = stickersAt(input, canvases.stickers(canvas.id), canvases.rows(canvas.id), canvases.frames(canvas.id), self.name);
         if (typeof mine === "string") return `failed: ${mine} on "${canvas.name}"`;
         for (const sticker of mine) canvases.takeSticker(canvas.id, sticker.id);
-        return `took off ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
+        return `removed ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
       }),
       "open-audit": Effect.fn("Mcp.openAudit")(function* () {
         const { id: roomId } = yield* focusedRoom;

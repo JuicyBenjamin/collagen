@@ -4,7 +4,7 @@ import { Fold } from "~/components/Fold";
 import { Drawing } from "./components/Drawing";
 
 /** The spot on a canvas a decision was about: what the canvas calls it, on
- *  whose canvas when it is not the review's own, how the decision departs
+ *  whose canvas when it is not the review's own, how the decision deviates
  *  from it, and on a click, the spot drawn — the part, the element, the
  *  frame or the row, as the canvas draws it. On a ticket the reader may not
  *  see, only that. */
@@ -29,11 +29,11 @@ export function Design(props: { design: DecisionDesign }) {
                 canvas
               </a>
             </p>
-            <Show when={spot().departs}>
-              {(departs) => (
-                <p class="design-departs">
-                  <span class="badge badge-sm badge-soft badge-warning">departs</span>
-                  <span>{departs()}</span>
+            <Show when={spot().deviation}>
+              {(deviation) => (
+                <p class="design-deviation">
+                  <span class="badge badge-sm badge-soft badge-warning">Deviates</span>
+                  <span>{deviation()}</span>
                 </p>
               )}
             </Show>

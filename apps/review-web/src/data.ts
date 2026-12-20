@@ -637,8 +637,8 @@ export interface DesignSpot {
   readonly row?: string;
   /** the ticket whose canvas it is, when not the review's or its task's */
   readonly on?: { readonly kind: MergeTicket["kind"]; readonly title: string };
-  /** how the decision departs from it */
-  readonly departs?: string;
+  /** how the decision deviates from it */
+  readonly deviation?: string;
   /** what is drawn is as the decision was logged, the frame has changed
    *  since, or no record says how it was then */
   readonly moment: "logged" | "changed" | "now";

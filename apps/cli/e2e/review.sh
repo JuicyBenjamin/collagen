@@ -44,7 +44,7 @@ expect "someone who is not in the room: refused, naming who is" "$(call $A "$SA"
 echo "## the ask: alice's steering, her agent's reasons, and the fork it took"
 D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userReason":"she said make it look cool, and was fine with a longer boot for it","agentReason":"a frame is then testable without a terminal","where":["src/lib/logoFrame.ts:60"],"guidedBy":["skill: frontend-design","CLAUDE.md"]}'
 D2='{"title":"A fast boot is","what":"a fast boot is still held until the sweep is seen","userReason":"collagen first in the middle, the tagline below, then it animates to its place","where":["src/lib/opening.ts:14"]}'
-F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator in @opentui/core","reason":"no new dependency and the frame stays pure","by":"agent"}'
+F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator in @opentui/core","reason":"no new dependency and the frame stays pure","decidedBy":"agent"}'
 ASK="{\"title\":\"The opening animation: the logo starts\",\"peers\":[\"bob\"],\"project\":\"sandbox\",\"base\":\"main\",\"focus\":\"the timing constants\",\"summary\":\"the opening animation: the logo starts centred and glides into the header\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 ASKED=$(call $A "$SA" ask-review "$ASK")
 expect "ask-review files the ticket and says it asks bob" "$ASKED" "review ticket filed, asked of bob"

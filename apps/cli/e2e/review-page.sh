@@ -46,7 +46,7 @@ COLLAGEN_TYPESCRIPT="$ROOT/node_modules/typescript" COLLAGEN_INTELEPHENSE="$IP/n
 SA=$(mcp $A)
 D1='{"title":"Stream the rows","what":"stream the rows","userReason":"she said the export times out","agentReason":"a map keeps memory flat","where":["src/export.ts:2"],"guidedBy":["CLAUDE.md"]}'
 D2='{"title":"Page by id","what":"page by id","userReason":"pages of a hundred","where":["src/page.ts"]}'
-F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","reason":"no new dependency","by":"agent"}'
+F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","reason":"no new dependency","decidedBy":"agent"}'
 ASK="{\"title\":\"Stream the export\",\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"stream the export\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 TICKET=$(call $A "$SA" ask-review "$ASK" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 ORIGIN=${A%/mcp}

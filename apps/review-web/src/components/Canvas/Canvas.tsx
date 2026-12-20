@@ -190,11 +190,11 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     done = setTimeout(() => room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
   };
   const favoriteDone = (favorite: ReturnType<typeof draftFavorite>) => {
-    if (favorite === null) return "took back your person's favorite";
+    if (favorite === null) return "took back your user's favorite";
     if (typeof favorite === "string") return favorite;
     const label = room.rows().find((row) => row.id === favorite.row)?.label;
     const others = room.rows().filter((row) => [...layout().favorites.values()].includes(row.id) && row.id !== favorite.row);
-    return `${label} is your person's favorite${others.length > 0 ? `, beside ${others.map((row) => `${row.label} (${row.by.name})`).join(", ")}` : ""}`;
+    return `${label} is your user's favorite${others.length > 0 ? `, beside ${others.map((row) => `${row.label} (${row.by.name})`).join(", ")}` : ""}`;
   };
   const tools: CanvasTools = {
     read: (allStickers) => {
@@ -273,7 +273,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
       room.setFocus(focus);
       return `focus until ${focus.until}: each person sees only their own rows till then`;
     },
-    favoritesBox: () => layout().favoritesBand ?? "no favorites yet — setFavorite stars one of your person's own rows",
+    favoritesBox: () => layout().favoritesBand ?? "no favorites yet — setFavorite stars one of your user's own rows",
     boxOf: (ref) => {
       const found = findFrame(ref, room.rows(), room.frames());
       if (typeof found === "string") return found;

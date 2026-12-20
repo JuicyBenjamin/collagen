@@ -1414,7 +1414,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .design-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; font-size: var(--text-sm); }
 .design-moment { color: var(--faint); font-size: var(--text-xs); }
 .design-open { margin-left: auto; font-size: var(--text-xs); color: var(--dim); }
-.design-departs { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: calc(var(--spacing) * 1) 0 0; font-size: var(--text-sm); }
+.design-deviation { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: calc(var(--spacing) * 1) 0 0; font-size: var(--text-sm); }
 .design-drawn { display: grid; gap: calc(var(--spacing) * 1); padding-top: calc(var(--spacing) * 2); min-width: 0; }
 .design-drawn .chosen-flow { margin: 0; }
 .design-view { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }

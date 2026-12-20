@@ -265,7 +265,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
         >
           {(focused) => (
             <>
-              <SectionTitle title="decisions" note={`${log.length} logged`} focused={focused} />
+              <SectionTitle title="timeline" note={`${log.length} logged`} focused={focused} />
               <FollowScroll follow={picked ? { id: `log-${picked.id}` } : null} height={Math.min(log.length, LOG_ROWS)} flexShrink={0}>
                 {log.map((decision, index) => {
                   const files = new Set((decision.code?.files ?? []).map((file) => file.file)).size;
@@ -276,7 +276,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                       {decision.title}
                       <span fg={theme.dim}>
                         {files > 0 ? ` · ${files} ${files === 1 ? "file" : "files"}` : ""}
-                        {decision.design ? ` · ${decision.design.handle}${decision.departs ? " departs" : ""}` : ""} · {nameFor(decision.by)}
+                        {decision.design ? ` · ${decision.design.handle}${decision.departs ? " deviates" : ""}` : ""} · {nameFor(decision.by)}
                         {via(decision.agent)}
                       </span>
                     </text>
@@ -302,7 +302,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                   ) : null}
                   {picked.departs ? (
                     <text fg={theme.warn} wrapMode="word">
-                      {"    "}departs: {picked.departs}
+                      {"    "}deviates: {picked.departs}
                     </text>
                   ) : null}
                   {picked.code ? (

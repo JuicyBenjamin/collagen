@@ -19,7 +19,7 @@ export function Branch(props: { by: string; comment: { readonly body: string; re
         <p class="who">
           {props.by}
           <Show when={props.state !== "said"}>
-            <span class="badge badge-sm badge-ghost">{props.state === "pending" ? "In the review" : "Draft"}</span>
+            <span class="badge badge-sm badge-ghost">{props.state === "pending" ? "Pending" : "Draft"}</span>
           </Show>
         </p>
         <Markdown text={wordsOf(props.comment).body} />

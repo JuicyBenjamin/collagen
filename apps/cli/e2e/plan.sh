@@ -22,7 +22,7 @@ J1="$NOGOAL"  # built first: bash 3.2 mangles \" nested in "$( )"
 R1=$(call $A "$SA" ask-plan "$J1")
 expect "no goal: refused, told what the goal is" "$R1" "failed: pass .goal. .{1,6} the line beneath the title: what your user intends to do"
 T1='{"title":"Stream the rows instead","what":"stream the rows instead of buffering the whole export","userReason":"he said the backoffice export times out on big customers","agentReason":"a cursor over the query keeps memory flat; the CSV writer already streams","where":["apps/api/src/export.ts"]}'
-F1='{"at":"apps/api/src/export.ts","chose":"paginate the query by id","instead":"one big query with a streaming driver","reason":"the driver we have does not stream; pagination needs nothing new","by":"agent"}'
+F1='{"at":"apps/api/src/export.ts","chose":"paginate the query by id","instead":"one big query with a streaming driver","reason":"the driver we have does not stream; pagination needs nothing new","decidedBy":"agent"}'
 PLAN="{\"title\":\"stream the export, do not buffer it\",\"peers\":[\"bob\"],\"project\":\"sandbox\",\"goal\":\"stream the export, do not buffer it\",\"summary\":\"the export should stream rows to the client as they are read\",\"decisions\":[$T1],\"forks\":[$F1],\"whenClosed\":\"open a Jira ticket for the export work\"}"
 FILED=$(call $A "$SA" ask-plan "$PLAN")
 expect "filed as a plan, asked of bob" "$FILED" "plan ticket filed, asked of bob"

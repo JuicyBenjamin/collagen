@@ -61,7 +61,7 @@ export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas>; decisio
                         </p>
                         <Show when={row.favoriteOf.length > 0}>
                           <span class="chosen-who">
-                            favorite of {row.favoriteOf.map((favorite) => (favorite.took ? `${favorite.by} (take)` : favorite.by)).join(", ")}
+                            favorite of {row.favoriteOf.map((favorite) => (favorite.took ? `${favorite.by} (reviewed)` : favorite.by)).join(", ")}
                           </span>
                         </Show>
                         <Show when={row.note}>

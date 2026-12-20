@@ -72,11 +72,11 @@ export function Stickers(props: {
                   </button>
                   <div class="canvas-sticker-actions" data-no-pan>
                     <Show when={placed.sticker.kind !== "comment"}>
-                      <button type="button" data-note aria-label={placed.sticker.note ? "Edit why" : "Say why"} title={placed.sticker.note ? "Edit why" : "Say why"} onClick={() => props.onNote(placed.sticker.id)}>
+                      <button type="button" data-note aria-label={placed.sticker.note ? "Edit reason" : "Add reason"} title={placed.sticker.note ? "Edit reason" : "Add reason"} onClick={() => props.onNote(placed.sticker.id)}>
                         <StickerMark kind="comment" size={12} />
                       </button>
                     </Show>
-                    <button type="button" data-take aria-label="Take off" title="Take off" onClick={() => props.onTake(placed.sticker.id)}>
+                    <button type="button" data-take aria-label="Remove" title="Remove" onClick={() => props.onTake(placed.sticker.id)}>
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
                         <path d="M6 6l12 12M18 6L6 18" />
                       </svg>

@@ -411,10 +411,10 @@ export function partSource(part: CanvasPart, frames: ReadonlyArray<Frame>, parts
  *  as the readback names it (its id, a part, how it is written, or its text). */
 export interface StickerInput {
   readonly kind?: unknown;
-  readonly on?: unknown;
+  readonly target?: unknown;
   readonly element?: unknown;
-  /** Why it is upvoted or downvoted; a comment's text. */
-  readonly note?: unknown;
+  /** Why it is upvoted or downvoted; a comment's text. Stored on the sticker as `note`. */
+  readonly reason?: unknown;
 }
 
 /** How a sticker reads to the AI after it: the row and frame it is on, then what it is on. */
@@ -515,10 +515,10 @@ function freshSticker(
   now: Date,
 ): Sticker | string {
   if (input.kind !== "upvote" && input.kind !== "downvote" && input.kind !== "comment") return "'kind' is upvote, downvote or comment";
-  const note = typeof input.note === "string" ? input.note.trim() : "";
-  if (input.kind === "comment" && note === "") return "a comment needs its 'note'";
-  if (note.length > NOTE_MAX) return `'note' is at most ${NOTE_MAX} characters`;
-  const found = rowOrFrame(String(input.on ?? ""), canvas.rows, canvas.frames);
+  const note = typeof input.reason === "string" ? input.reason.trim() : "";
+  if (input.kind === "comment" && note === "") return "a comment needs its 'reason'";
+  if (note.length > NOTE_MAX) return `'reason' is at most ${NOTE_MAX} characters`;
+  const found = rowOrFrame(String(input.target ?? ""), canvas.rows, canvas.frames);
   if (typeof found === "string") return found;
   const { row, frame } = found;
   const element = typeof input.element === "string" && input.element.trim() !== "" ? input.element : undefined;
@@ -544,7 +544,7 @@ export const stickerDone = (sticker: Sticker): string => `${{ upvote: "upvoted",
 
 /** The stickers of a person's an AI takes off: the ones at the place named, of the kind named if it is. */
 export function stickersAt(input: StickerInput, stickers: ReadonlyArray<Sticker>, rows: ReadonlyArray<Row>, frames: ReadonlyArray<Frame>, name: string): ReadonlyArray<Sticker> | string {
-  const found = rowOrFrame(String(input.on ?? ""), rows, frames);
+  const found = rowOrFrame(String(input.target ?? ""), rows, frames);
   if (typeof found === "string") return found;
   const element = typeof input.element === "string" ? input.element.trim().toLowerCase() : "";
   const mine = stickers.filter(

@@ -47,7 +47,10 @@ its field. No lint catches this; the checklist does.
 - **A library's name is not a word for what it does.** "Laid out by ELK"
   tells a reader nothing; say what the thing is.
 - **The AI and the person meet the same name.** A label in the page and the
-  field in the tool that sets it are one word.
+  field in the tool that sets it are one word: write them together, never
+  one after the other.
+- **One thing, one name.** Two fields or two labels for the same thing are
+  one renamed.
 - **The test:** said to someone who never saw the conversation, the name
   alone tells them what the thing is.
 
@@ -63,6 +66,9 @@ its field. No lint catches this; the checklist does.
 | "Not taken" alone | the option, dimmed | a status with no thing |
 | fork roads | options | a metaphor for a fork's options |
 | design / screen / pick / winner on the canvas | frame / row / upvote / favorite / final | invented words over the canvas's own |
+| tool `note`, button "Say why"; remove-sticker, "Take off"; `design`, "Canvas"; `decidedBy`, "call"; `mine`, "Own" | `reason` / "Add reason"; remove-sticker / "Remove"; `canvas` / "Canvas"; `decidedBy` / "Decided by"; "Single player" | the tool and its label were named apart and drifted |
+| fork `by` beside log-decision `decidedBy`; "Pending" beside "In the review" | one name each | one thing given two sibling names |
+| `departs`, `revise` (a number), sticker `on` | `deviation`, `decision`, `target` | a verb where the field holds a thing |
 
 When the person questions a name, add its row here with why it failed, and
 fix the same mistake everywhere else in the same change.
