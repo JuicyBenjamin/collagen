@@ -787,12 +787,13 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 /* how it works: a machine drawn once, the things running it moving through
    its states beat by beat. Blue is what happens now; red, in the version
    before the change, what the change took out. */
-/* The Visual tab: what the change achieves, the key, then each part as one
-   picture in one notation. Shape alone says a node's kind and is the same
-   everywhere (similarity); an element holds what is in it (common region);
-   the way through runs on one line (continuity). An edge is coloured only
-   for what the change made new, changed or removed; nothing else varies. */
+/* The Visual tab: what someone can do now, the key, then each use as one
+   picture and each call as a card. Shape alone says a slot's kind and is
+   the same everywhere (similarity): what you see a box, what you do a pill,
+   what you get a rounded box, a call double-sided; the way through runs on
+   one line (continuity); what goes wrong hangs dashed off it. */
 .visual { --visual-ink: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); margin-top: calc(var(--spacing) * 10); max-width: calc(var(--spacing) * 220); }
+.visual-question { margin: 0; font-size: var(--text-sm); color: var(--dim); }
 .visual-achieves { margin: 0 0 calc(var(--spacing) * 4); font-size: var(--text-lg); }
 .visual-key { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 6); padding: 0; list-style: none; font-size: var(--text-xs); color: var(--dim); }
 .visual-key li { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
@@ -814,41 +815,21 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-node.placed, .visual-link-label.placed, .visual-stage .visual-end.placed { visibility: visible; }
 .visual-node { display: grid; place-items: center; min-height: calc(var(--spacing) * 10); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4); border: var(--border) solid var(--visual-ink); background: var(--bg); color: inherit; font: inherit; font-size: var(--text-sm); }
 .visual-node.element { border-radius: 0; }
-.visual-node.element.holds { place-items: start; padding: calc(var(--spacing) * 2); background: transparent; }
 .visual-node.action { border-radius: 999rem; }
 .visual-node.state { border-radius: calc(var(--spacing) * 1.5); }
-.visual-node.function { border-inline-style: double; border-inline-width: calc(var(--border) * 4); }
-.visual-node.branch { padding: calc(var(--spacing) * 4) calc(var(--spacing) * 9); border: 0; background: none; }
-.visual-diamond { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--bg); stroke: var(--visual-ink); stroke-width: var(--border); }
-.visual-node-label { position: relative; }
-.visual-node.new { border-color: var(--color-success); }
-.visual-node.changed { border-color: var(--color-warning); }
-.visual-node.removed { border-color: var(--color-error); }
-.visual-node.removed .visual-node-label { text-decoration: line-through; }
-.visual-node.branch.new .visual-diamond { stroke: var(--color-success); }
-.visual-node.branch.changed .visual-diamond { stroke: var(--color-warning); }
-.visual-node.branch.removed .visual-diamond { stroke: var(--color-error); }
-button.visual-node { cursor: pointer; }
-button.visual-node:hover, button.visual-node.open { background: color-mix(in oklab, var(--color-primary) 14%, var(--bg)); }
 .visual-end { color: var(--color-base-content); display: inline-block; width: calc(var(--spacing) * 4); height: calc(var(--spacing) * 4); border-radius: 50%; background: currentColor; }
 .visual-end.end { border: var(--border) solid currentColor; box-shadow: inset 0 0 0 calc(var(--spacing) * 0.75) var(--bg); }
 .visual-link-label { font-size: var(--text-xs); color: var(--dim); }
+.visual-glyph.function { border-inline-style: double; border-inline-width: calc(var(--border) * 4); border-radius: 0; }
 .visual-glyph { position: static; visibility: visible; display: inline-block; width: calc(var(--spacing) * 7); min-height: 0; height: calc(var(--spacing) * 4.5); padding: 0; }
-.visual-glyph.branch { position: relative; width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 5); padding: 0; }
-/* a function's contract opens under its picture */
-.visual-opens { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 200ms ease, opacity 200ms ease; }
-.visual-opens.open { grid-template-rows: 1fr; opacity: 1; }
-.visual-opens > div { overflow: hidden; min-height: 0; }
-.visual-opens .visual-contract { margin-top: calc(var(--spacing) * 4); }
-@media (prefers-reduced-motion: reduce) { .visual-opens { transition: none; } }
-.visual-before { margin: calc(var(--spacing) * 3) 0 0; font-size: var(--text-sm); color: var(--dim); }
-.visual-before span { font-weight: 600; }
-.visual-contract { max-width: calc(var(--spacing) * 160); border: var(--border) solid var(--line); }
-.visual-contract-name { font-size: var(--text-sm); font-weight: 600; }
-.visual-contract-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin: 0; font-size: var(--text-sm); }
-.visual-contract-terms dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; padding-top: calc(var(--spacing) * 0.5); }
-.visual-contract-terms dd { margin: 0; }
-.visual-contract-terms ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--spacing) * 1); }
+/* a call: the double sides a call has in every picture */
+.visual-call { max-width: calc(var(--spacing) * 160); border: var(--border) solid var(--visual-ink); border-inline-style: double; border-inline-width: calc(var(--border) * 4); border-radius: 0; }
+.visual-call-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 3); margin: 0; font-size: var(--text-sm); color: var(--dim); }
+.visual-call-name { font-weight: 600; color: var(--color-base-content); }
+.visual-call-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin: 0; font-size: var(--text-sm); }
+.visual-call-terms dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; padding-top: calc(var(--spacing) * 0.5); }
+.visual-call-terms dd { margin: 0; }
+.visual-call-terms ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--spacing) * 1); }
 
 .machine { margin-top: calc(var(--spacing) * 12); max-width: calc(var(--spacing) * 295); font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
 .machine-head { display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 5); }

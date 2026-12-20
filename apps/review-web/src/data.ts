@@ -336,31 +336,46 @@ export interface Machine {
   readonly before?: MachineVersion;
 }
 
-/** What a change does, as its author drew it: a line on what it achieves,
- *  then its parts, each one picture in one notation. */
+/** What a change does, as its author's AI answered collagen's questions:
+ *  what someone can do now, how, step by step, what can go wrong, and the
+ *  calls a tool or API takes. Every word on screen is the code's own. */
 export interface Visual {
-  readonly achieves: string;
-  readonly parts: ReadonlyArray<VisualPart>;
+  readonly does: string;
+  readonly uses?: ReadonlyArray<VisualUse>;
+  readonly calls?: ReadonlyArray<VisualCall>;
 }
 
-/** What a node is, and so its shape. */
-export type VisualKind = "element" | "action" | "state" | "function" | "branch";
-
-/** One thing in a picture: `in` the element that holds it, `change` what
- *  the change did to it, `contract` a function's, as a caller meets it. */
-export interface VisualNode {
-  readonly id: string;
-  readonly kind: VisualKind;
+/** Words on screen as the code has them, and the file that has them. */
+export interface VisualSpot {
   readonly label: string;
-  readonly in?: string;
-  readonly change?: "new" | "changed" | "removed";
-  readonly contract?: VisualContract;
+  readonly at: string;
 }
 
-export interface VisualContract {
+/** One thing someone can do: each step what they see, do and get, and the
+ *  ways it fails (on which step, when, what they see then). */
+export interface VisualUse {
+  readonly title: string;
+  readonly decision?: string;
+  readonly steps: ReadonlyArray<{ readonly see: VisualSpot; readonly do: VisualSpot; readonly get: VisualSpot }>;
+  readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
+}
+
+/** A tool or API as its caller meets it. */
+export interface VisualCall {
+  readonly name: VisualSpot;
+  readonly by: string;
+  readonly decision?: string;
   readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
   readonly gives: string;
   readonly refuses: ReadonlyArray<string>;
+}
+
+/** A picture's node, in the shape of its slot: what you see a box, what
+ *  you do a pill, what you get a rounded box. */
+export interface VisualNode {
+  readonly id: string;
+  readonly kind: "element" | "action" | "state";
+  readonly label: string;
 }
 
 /** One leads to the other ("start" and "end" are the picture's ends). */
@@ -371,13 +386,8 @@ export interface VisualLink {
   readonly fails?: boolean;
 }
 
-/** One of the change's functions as a picture, tied to its code and its
- *  decision; and how it was before, in a line, where the change altered it. */
-export interface VisualPart {
-  readonly title: string;
-  readonly code?: ReadonlyArray<string>;
-  readonly decision?: string;
-  readonly before?: string;
+/** What the page draws for one use: its nodes and links, laid out by ELK. */
+export interface VisualPicture {
   readonly nodes: ReadonlyArray<VisualNode>;
   readonly links: ReadonlyArray<VisualLink>;
 }

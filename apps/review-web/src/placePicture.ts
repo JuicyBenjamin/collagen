@@ -12,31 +12,28 @@ type Box = { readonly x: number; readonly y: number; readonly width: number; rea
 export interface PicturePlacement {
   readonly width: number;
   readonly height: number;
-  /** each node, an element that holds others sized around them */
+  /** each node */
   readonly nodes: ReadonlyMap<string, Box>;
   /** each link by its index: its corners, and where its words sit */
   readonly links: ReadonlyArray<{ readonly points: ReadonlyArray<Point>; readonly label?: { readonly x: number; readonly y: number } }>;
 }
 
 /** A layered drawing of a picture, left to right (top down with `down`,
- *  for a narrow room). `nodes` in the order given, each with its size and
- *  the element it is `in`: an element that holds others is drawn around
- *  them, `head` above them for its own words. `label` is each link's words
+ *  for a narrow room). `nodes` in the order given, each with its size.
+ *  `label` is each link's words
  *  and their size (none: no words). `way` is the way through, start to
  *  end: its nodes come first in every layer and its links are kept
  *  straightest, so it reads as one line and everything else branches off. */
 export const placePicture = async (
-  nodes: ReadonlyArray<{ readonly id: string; readonly in?: string } & Size>,
+  nodes: ReadonlyArray<{ readonly id: string } & Size>,
   links: ReadonlyArray<{ readonly from: string; readonly to: string }>,
   label: (index: number) => (Size & { readonly text: string }) | undefined,
-  head: (id: string) => number,
   gap: number,
   way: ReadonlyArray<string>,
   down = false,
 ): Promise<PicturePlacement> => {
   const onWay = (from: string, to: string) => way.some((id, at) => id === from && way[at + 1] === to);
   const ordered = [...way.flatMap((id) => nodes.filter((node) => node.id === id)), ...nodes.filter((node) => !way.includes(node.id))];
-  const holds = (id: string) => ordered.some((node) => node.in === id);
   // how far each node is from the start: a link to one no farther on goes back
   const rank = new Map<string, number>(way[0] === undefined ? [] : [[way[0], 0]]);
   for (let queue = [...rank.keys()], at = queue.shift(); at !== undefined; at = queue.shift())
@@ -50,31 +47,23 @@ export const placePicture = async (
   // point, so the way through stays straight; one going back comes in on a
   // side of its own and never runs over the line it returns along
   const sides = down ? { in: "NORTH", out: "SOUTH", back: "EAST" } : { in: "WEST", out: "EAST", back: "SOUTH" };
-  const port = (id: string, end: keyof typeof sides) => (holds(id) ? id : `${id}:${end}`);
-  const build = (node: (typeof nodes)[number]): ElkNode =>
-    holds(node.id)
-      ? {
-          id: node.id,
-          layoutOptions: { "elk.padding": `[top=${head(node.id) + gap / 2},left=${gap / 2},bottom=${gap / 2},right=${gap / 2}]`, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${node.width}, ${node.height})` },
-          children: ordered.filter((child) => child.in === node.id).map(build),
-        }
-      : {
-          id: node.id,
-          width: node.width,
-          height: node.height,
-          ports: (Object.keys(sides) as Array<keyof typeof sides>).map((end) => ({ id: `${node.id}:${end}`, width: 0, height: 0, layoutOptions: { "elk.port.side": sides[end] } })),
-          layoutOptions: {
-            "elk.portConstraints": "FIXED_SIDE",
-            ...(node.id === "start" ? { "elk.layered.layering.layerConstraint": "FIRST" } : node.id === "end" ? { "elk.layered.layering.layerConstraint": "LAST" } : {}),
-          },
-        };
+  const port = (id: string, end: keyof typeof sides) => `${id}:${end}`;
+  const build = (node: (typeof nodes)[number]): ElkNode => ({
+    id: node.id,
+    width: node.width,
+    height: node.height,
+    ports: (Object.keys(sides) as Array<keyof typeof sides>).map((end) => ({ id: `${node.id}:${end}`, width: 0, height: 0, layoutOptions: { "elk.port.side": sides[end] } })),
+    layoutOptions: {
+      "elk.portConstraints": "FIXED_SIDE",
+      ...(node.id === "start" ? { "elk.layered.layering.layerConstraint": "FIRST" } : node.id === "end" ? { "elk.layered.layering.layerConstraint": "LAST" } : {}),
+    },
+  });
   const { default: ELK } = await import("elkjs/lib/elk.bundled.js");
   const input: ElkNode = {
     id: "picture",
     layoutOptions: {
       "elk.algorithm": "layered",
       "elk.direction": down ? "DOWN" : "RIGHT",
-      "elk.hierarchyHandling": "INCLUDE_CHILDREN",
       "elk.json.edgeCoords": "ROOT",
       "elk.json.shapeCoords": "ROOT",
       "elk.edgeRouting": "ORTHOGONAL",
@@ -97,7 +86,7 @@ export const placePicture = async (
       "elk.spacing.edgeLabel": String(gap / 4),
       "elk.padding": "[top=0,left=0,bottom=0,right=0]",
     },
-    children: ordered.filter((node) => node.in === undefined).map(build),
+    children: ordered.map(build),
     edges: links.map((link, index): ElkExtendedEdge => {
       const words = label(index);
       return {

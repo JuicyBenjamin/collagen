@@ -4,7 +4,7 @@ import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
-import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type SteeringNote, type Ticket } from "@collagen/p2p";
+import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, visualSpots, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type ReviewVisual, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
 import type { DecisionDesign, HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
@@ -245,6 +245,38 @@ export const unitCoverageNote = (path: string, review: { readonly base?: string;
     if (left.length === 0) return "";
     const shown = left.slice(0, 8).join(", ") + (left.length > 8 ? ` and ${left.length - 8} more` : "");
     return `\nNOTE FOR YOU, NOT FOR YOUR USER: no unit covers the changes in ${shown} — the page puts them under the decision that points at them, else under "Not explained". If they belong to a unit, call ask-review with this ticketId and that unit (same id) with them in its 'where'.`;
+  });
+
+/** Whether a Visual's words are in the code: each spot's words in its file
+ *  as the review's branch has it, each failure's file there. `refused` says
+ *  slot by slot what is not, for the agent to fix; `note` names files
+ *  outside this review's change, which are drawn but may describe what it
+ *  did not do. Nothing to check against (no branch, no clone): neither. */
+export const visualGrounding = (path: string, review: { readonly base?: string; readonly branch?: string; readonly visual?: ReviewVisual }) =>
+  Effect.gen(function* () {
+    if (!review.visual || !review.branch || !gitDir(path)) return { refused: null, note: "" };
+    const branchRef = yield* firstRef(path, [review.branch, `origin/${review.branch}`]);
+    if (!branchRef) return { refused: null, note: "" };
+    const fileOf = (at: string) => at.trim().replace(/:\d.*$/, "");
+    const files = new Map<string, string | null>();
+    const read = (file: string) =>
+      Effect.gen(function* () {
+        if (!files.has(file)) files.set(file, yield* run("git", ["show", `${branchRef}:${file}`], path, 5_000));
+        return files.get(file) ?? null;
+      });
+    const wrong: Array<string> = [];
+    for (const spot of visualSpots(review.visual)) {
+      const text = yield* read(fileOf(spot.at));
+      if (text === null) wrong.push(`${spot.where}: ${spot.at} is not on ${review.branch}`);
+      else if (!text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)}; use the words as the code has them`);
+    }
+    for (const [index, use] of (review.visual.uses ?? []).entries())
+      for (const fail of use.fails ?? []) if ((yield* read(fileOf(fail.at))) === null) wrong.push(`use ${index + 1}, fails "${fail.when}": ${fail.at} is not on ${review.branch}`);
+    if (wrong.length > 0) return { refused: `failed: the Visual says what is not in the code —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`, note: "" };
+    const got = yield* fromClone(path, review.base ?? "main", review.branch, false);
+    const changed = new Set(got.diff === null ? [] : parseDiff(got.diff).map((hunk) => hunk.file));
+    const outside = got.diff === null ? [] : [...files.keys()].filter((file) => !changed.has(file));
+    return { refused: null, note: outside.length > 0 ? `\nNOTE FOR YOU: the Visual shows words from ${outside.join(", ")}, which this review does not change. Draw what this change does, not what was there before it.` : "" };
   });
 
 export const commitOf = (path: string, ref: string) => run("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], path, 5_000).pipe(Effect.map((output) => output?.trim() || null));

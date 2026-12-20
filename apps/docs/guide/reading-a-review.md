@@ -127,23 +127,24 @@ file), and where the diff came from is one line at the foot of the page.
 
 ## Visual
 
-What the change does, drawn by its author's agent so you get it without the
-code: one line on what it achieves, then each of its few parts as one
-picture. Every Visual uses the same notation, and a key above the pictures
-lists the shapes that one uses:
+What the change lets someone do, so you get it without the code. Its
+author's agent answers a few questions collagen asks, in fixed slots: what
+can someone do now that they could not before; how, step by step; what can
+go wrong; and, for a tool or API, who calls it with what. Every word in a
+box is the code's own: collagen checks each against the file it names and
+refuses a Visual whose words are not there.
+
+Read each picture left to right:
 
 | Shape | Is |
 | --- | --- |
-| Box | an element on screen; a box inside another is in it |
-| Pill | an action a person takes |
-| Rounded box | a state something is in |
-| Box with double sides | a function, tool or endpoint; click it for its contract |
-| Diamond | a choice, its outcomes on the arrows out |
-| Dot, ringed dot | where it starts and ends |
+| Box | what you see |
+| Pill | what you do |
+| Rounded box | what you get: what is on screen afterwards |
+| Box with double sides | a tool or API, with what it takes, gives and refuses |
 
-A solid arrow leads to the next; a dashed one is the way it fails. A green
-edge is new, amber changed, red removed. Each part links to its decision on
-the Timeline and to its code.
+A dashed arrow is what goes wrong, with the cause on it. Each picture links
+to its decision on the Timeline and to its code.
 
 ## How it works
 

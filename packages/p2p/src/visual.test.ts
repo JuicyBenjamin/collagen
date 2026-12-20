@@ -5,28 +5,20 @@ import { visualProblems, type ReviewVisual } from "./visual";
 
 const decode = Schema.decodeUnknownSync(ReviewContext);
 
-// The fork's Disagree, as its author's AI drew it: the option, the press,
-// the field, and what the reader's take becomes.
+// The fork's Disagree, as its author's AI wrote it: every word on screen
+// is in the code at its 'at'.
+const composer = "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Composer.tsx";
 const disagree: ReviewVisual = {
-  achieves: "A reader says a fork should have gone another way; its author sees it.",
-  parts: [
+  does: "Say which option a fork should have taken, and why, in your review.",
+  uses: [
     {
       title: "Disagree with a fork",
       decision: "d1",
-      nodes: [
-        { id: "fork", kind: "element", label: "A fork's options" },
-        { id: "option", kind: "element", label: "A graph of cards", in: "fork" },
-        { id: "press", kind: "action", label: "Disagree", change: "new" },
-        { id: "why", kind: "element", label: "Which option, and why?", change: "new" },
-        { id: "sent", kind: "state", label: "Yours, on the fork" },
+      steps: [
+        { see: { label: "Not taken", at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx" }, do: { label: "Disagree", at: composer }, get: { label: "Which option, and why?", at: composer } },
+        { see: { label: "Which option, and why?", at: composer }, do: { label: "Add to review", at: composer }, get: { label: "In your review", at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx" } },
       ],
-      links: [
-        { from: "start", to: "option" },
-        { from: "option", to: "press" },
-        { from: "press", to: "why" },
-        { from: "why", to: "sent", label: "Send" },
-        { from: "sent", to: "end" },
-      ],
+      fails: [{ on: 2, when: "Nothing written", shows: "Add to review stays off", at: composer }],
     },
   ],
 };
@@ -47,15 +39,17 @@ describe("a review's Visual", () => {
     expect(decode(JSON.parse(JSON.stringify(rewritten)))).toMatchObject({ summary: "amended", later: { drawn: true } });
   });
 
-  it("is refused past its limits, for a decision the review lacks, or a node or holder that is not there", () => {
+  it("is refused for words that describe a thing or the drawing, a step that changes nothing, or a failure on no step", () => {
     expect(visualProblems(disagree, new Set(["d1"]))).toEqual([]);
-    const [part] = disagree.parts;
-    if (part === undefined) throw new Error("the example has a part");
+    const [use] = disagree.uses ?? [];
+    if (use === undefined) throw new Error("the example has a use");
+    const [step] = use.steps;
+    if (step === undefined) throw new Error("the example has a step");
     const wrong: ReviewVisual = {
-      achieves: "x".repeat(101),
-      parts: [{ ...part, decision: "d9", nodes: [...part.nodes, { id: "lost", kind: "state", label: "Lost", in: "press" }], links: [...part.links, { from: "sent", to: "nowhere" }] }],
+      does: "The fork's screen shows d1",
+      uses: [{ ...use, steps: [{ ...step, get: step.see }], fails: [{ ...use.fails![0]!, on: 3 }] }],
     };
-    // achieves too long, d9 not on the review, held by an action, a link to nothing
+    // starts with "The", "screen" and "d1" are how it is drawn, step 1 gets what it saw, step 3 is not there
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(4);
   });
 });
