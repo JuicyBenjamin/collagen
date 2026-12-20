@@ -1,46 +1,59 @@
 import { For, Show } from "solid-js";
-import type { VisualCall } from "~/data";
+import type { VisualCall, VisualCallItem } from "~/data";
 
-/** A tool or API as its caller meets it: its name, who calls it, what goes
- *  in, what comes back, what is refused. Its edge has double sides, the
- *  shape a call has everywhere on the page. */
+const KIND = { tool: "Tool for AIs", endpoint: "API endpoint", command: "Command" } as const;
+
+/** A tool, endpoint or command as its caller meets it: what kind it is, its
+ *  name in the code (its part's title says it in words), who uses it for what, then what it takes, gives and refuses, a
+ *  list down, each marked as a record's fields are: added, removed, or
+ *  dimmed where it stays as it was. */
 export function Call(props: { call: VisualCall }) {
+  const gives = (): ReadonlyArray<VisualCallItem> =>
+    typeof props.call.gives === "string" ? [{ what: props.call.gives }] : props.call.gives;
+  const refuses = (): ReadonlyArray<VisualCallItem> =>
+    props.call.refuses.map((refusal) =>
+      typeof refusal === "string" ? { what: refusal } : refusal,
+    );
+  const marked = (item: { readonly change?: string }) => ({
+    new: props.call.added === true || item.change === "added",
+    removed: item.change === "removed",
+    "visual-call-same": props.call.added !== true && item.change === "unchanged",
+  });
+  const terms = () => [
+    { name: "Takes", items: props.call.takes },
+    { name: "Gives", items: gives() },
+    { name: "Refuses", items: refuses() },
+  ];
   return (
-    <div class="card visual-call">
-      <div class="card-body">
-        <p class="visual-call-head">
-          <Show when={props.call.name.label}>
-            {(label) => <span class="visual-call-name visual-label">“{label()}”</span>}
-          </Show>
-          <span>called by {props.call.by}</span>
-        </p>
-        <dl class="visual-call-terms">
-          <Show when={props.call.takes.length > 0}>
-            <dt>Takes</dt>
-            <dd>
-              <ul>
-                <For each={props.call.takes}>
-                  {(take) => (
-                    <li>
-                      <code>{take.name}</code> {take.what}
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </dd>
-          </Show>
-          <dt>Gives</dt>
-          <dd>{props.call.gives}</dd>
-          <Show when={props.call.refuses.length > 0}>
-            <dt>Refuses</dt>
-            <dd>
-              <ul>
-                <For each={props.call.refuses}>{(refusal) => <li>{refusal}</li>}</For>
-              </ul>
-            </dd>
-          </Show>
-        </dl>
-      </div>
+    <div class="visual-call">
+      <p class="visual-call-head">
+        <Show when={props.call.kind}>
+          {(kind) => <span class="visual-call-kind">{KIND[kind()]}</span>}
+        </Show>
+        <Show when={props.call.added}>
+          <span class="visual-call-new">New</span>
+        </Show>
+      </p>
+      <Show when={props.call.name.label}>
+        {(label) => <p class="visual-call-name">“{label()}”</p>}
+      </Show>
+      <Show when={props.call.says ?? (props.call.by ? `Called by ${props.call.by}.` : undefined)}>
+        {(says) => <p class="visual-call-says">{says()}</p>}
+      </Show>
+      <dl class="visual-call-terms">
+        <For each={terms().filter((term) => term.items.length > 0)}>
+          {(term) => (
+            <>
+              <dt>{term.name}</dt>
+              <dd>
+                <ul>
+                  <For each={term.items}>{(item) => <li class={marked(item)}>{item.what}</li>}</For>
+                </ul>
+              </dd>
+            </>
+          )}
+        </For>
+      </dl>
     </div>
   );
 }

@@ -406,15 +406,29 @@ export interface VisualUse extends VisualPart {
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
 
-/** A tool or API as its caller meets it. */
+/** What the change did to one thing a call takes, gives or refuses. */
+export type VisualCallChange = "added" | "removed" | "unchanged";
+
+/** One thing a call gives or refuses, and what the change did to it. */
+export interface VisualCallItem {
+  readonly what: string;
+  readonly change?: VisualCallChange;
+}
+
+/** A tool, endpoint or command as its caller meets it: what kind it is, who
+ *  uses it for what, and what the change did to what it takes, gives and
+ *  refuses (`added`: all of it is new). One drawn before it said so has a
+ *  'by', a 'gives' sentence and bare refusals. */
 export interface VisualCall {
   readonly name: VisualSpot;
-  readonly by: string;
+  readonly kind?: "tool" | "endpoint" | "command";
+  readonly says?: string;
+  readonly added?: boolean;
+  readonly by?: string;
   readonly decision?: string;
-  readonly note?: string;
-  readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
-  readonly gives: string;
-  readonly refuses: ReadonlyArray<string>;
+  readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string; readonly change?: VisualCallChange }>;
+  readonly gives: string | ReadonlyArray<VisualCallItem>;
+  readonly refuses: ReadonlyArray<string | VisualCallItem>;
 }
 
 /** A slot's shape: an element a box, an action a pill, a result a rounded

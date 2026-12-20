@@ -898,13 +898,21 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-glyph.function { border-inline-style: double; border-inline-width: calc(var(--border) * 4); border-radius: 0; }
 .visual-glyph { position: static; visibility: visible; display: inline-block; width: calc(var(--spacing) * 7); min-height: 0; height: calc(var(--spacing) * 4.5); padding: 0; }
 /* a call: the double sides a call has in every picture */
-.visual-call { max-width: calc(var(--spacing) * 160); border: var(--border) solid var(--visual-ink); border-inline-style: double; border-inline-width: calc(var(--border) * 4); border-radius: 0; }
-.visual-call-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 3); margin: 0; font-size: var(--text-sm); color: var(--dim); }
-.visual-call-name { font-weight: 600; color: var(--color-base-content); }
-.visual-call-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin: 0; font-size: var(--text-sm); }
+/* a call: what it is, its name, who uses it for what, then a list down of
+   what it takes, gives and refuses, marked as a record's fields are */
+.visual-call { display: grid; gap: calc(var(--spacing) * 2); width: max-content; max-width: min(100%, calc(var(--spacing) * 160)); padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4.5); border: var(--border) solid var(--visual-ink); border-radius: calc(var(--spacing) * 1.5); }
+.visual-call-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; }
+.visual-call-kind { color: var(--dim); font-size: var(--text-xs); }
+.visual-call-new { padding: 0 calc(var(--spacing) * 1.5); border: var(--border) solid var(--color-success); border-radius: var(--radius-selector); color: var(--color-success); font-size: var(--text-xs); }
+.visual-call-name { margin: 0; font-weight: 600; }
+.visual-call-says { margin: 0; }
+.visual-call-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4.5); margin: calc(var(--spacing) * 1) 0 0; font-size: var(--text-sm); }
 .visual-call-terms dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; padding-top: calc(var(--spacing) * 0.5); }
 .visual-call-terms dd { margin: 0; }
 .visual-call-terms ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--spacing) * 1); }
+.visual-call-terms .new { color: var(--color-success); }
+.visual-call-terms .removed { color: var(--color-error); text-decoration: line-through; }
+.visual-call-terms .visual-call-same { color: var(--faint); }
 
 .machine { margin-top: calc(var(--spacing) * 12); max-width: calc(var(--spacing) * 295); font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
 .machine-head { display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 5); }
