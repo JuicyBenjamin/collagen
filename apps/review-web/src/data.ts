@@ -339,11 +339,25 @@ export interface Machine {
 /** What a change does, as its author's AI answered collagen's questions:
  *  what someone can do now, how, step by step, what can go wrong, and the
  *  calls a tool or API takes. Every word on screen is the code's own. */
+/** A review's Visual: the context (how it was), the problem (marked on
+ *  that same place, from what the task states), and the solution (the place
+ *  now, what was added or removed marked, and how it works, by its blocks). */
 export interface Visual {
-  /** who acts, their situation as a clause, and what they now do: one sentence */
-  readonly who: string;
-  readonly when: string;
-  readonly does: string;
+  readonly context: { readonly says: string; readonly place: VisualPlace };
+  readonly problem: { readonly says: string; readonly from: string; readonly fails?: ReadonlyArray<number>; readonly missing?: ReadonlyArray<string>; readonly new?: boolean };
+  readonly solution: VisualBlocks & { readonly says: string; readonly place: VisualPlace };
+}
+
+/** A place in the product with sample content: where, a title, its rows;
+ *  on the solution, a row added or removed by the change is marked. */
+export interface VisualPlace {
+  readonly where: string;
+  readonly title?: string;
+  readonly rows: ReadonlyArray<{ readonly text: string; readonly tag?: string; readonly change?: "added" | "removed" }>;
+}
+
+/** How a Visual draws the change. */
+export interface VisualBlocks {
   readonly uses?: ReadonlyArray<VisualUse>;
   readonly calls?: ReadonlyArray<VisualCall>;
   readonly same?: ReadonlyArray<VisualPart & { readonly same: ReadonlyArray<VisualSpot> }>;
@@ -356,11 +370,10 @@ export interface Visual {
   readonly missing?: ReadonlyArray<{ readonly part: string; readonly why: string; readonly block: { readonly name: string; readonly shows: string; readonly slots: ReadonlyArray<string> }; readonly issue?: string }>;
 }
 
-/** What every block of a Visual has: its title, its decision, the author's note. */
+/** What every block of a Visual has: its title and its decision. */
 export interface VisualPart {
   readonly title: string;
   readonly decision?: string;
-  readonly note?: string;
 }
 
 /** A thing in the change: what it is in plain words, its label as the code

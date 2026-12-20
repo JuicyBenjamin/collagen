@@ -794,10 +794,31 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    one line (continuity); what goes wrong hangs dashed off it. */
 .visual { --visual-ink: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); margin-top: calc(var(--spacing) * 10); }
 /* words keep a reading width; a picture has the whole tab, to run across */
-.visual-question, .visual-achieves { max-width: calc(var(--spacing) * 220); }
 .visual-broken { margin-top: calc(var(--spacing) * 10); color: var(--warn); }
-.visual-question { margin: 0; font-size: var(--text-sm); color: var(--dim); }
-.visual-achieves { margin: 0 0 calc(var(--spacing) * 4); font-size: var(--text-lg); }
+.visual-question { margin: calc(var(--spacing) * 10) 0 calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
+/* context, problem, solution: one place three times side by side, each with
+   its sentence; one under another where the room is narrow */
+.visual-story { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing) * 64), 1fr)); gap: calc(var(--spacing) * 6); }
+.visual-story-part { display: grid; grid-template-rows: auto auto 1fr auto; gap: calc(var(--spacing) * 2); align-content: start; }
+.visual-story-name { margin: 0; color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.visual-story-says { margin: 0; }
+.visual-story-from { margin: 0; color: var(--dim); font-size: var(--text-xs); }
+.visual-place { position: relative; display: grid; gap: calc(var(--spacing) * 1.5); align-content: start; padding: calc(var(--spacing) * 3); border: var(--border) dashed var(--dim); border-radius: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
+.visual-place p { margin: 0; }
+.visual-place-where { color: var(--dim); font-size: var(--text-xs); }
+.visual-place-row { display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5); border: var(--border) solid transparent; border-radius: calc(var(--spacing) * 1); }
+.visual-place-row.fails, .visual-place-row.missing { color: var(--color-error); border-color: var(--color-error); }
+.visual-place-row.missing { border-style: dashed; }
+.visual-place-row.added { color: var(--color-success); border-color: var(--color-success); }
+.visual-place-row.removed { color: var(--color-error); border-color: var(--color-error); text-decoration: line-through; }
+.visual-approach { display: grid; gap: calc(var(--spacing) * 3); margin-top: calc(var(--spacing) * 8); padding-top: calc(var(--spacing) * 5); border-top: var(--border) solid var(--color-base-300); }
+.visual-approach-row { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.visual-approach-row .visual-story-name { margin-right: calc(var(--spacing) * 2); }
+.visual-approach-said { color: var(--dim); font-size: var(--text-sm); }
+.visual-approach-form { display: grid; gap: calc(var(--spacing) * 2); max-width: calc(var(--spacing) * 160); justify-items: start; }
+.visual-approach-form .textarea { width: 100%; }
+.visual-approach-parts { display: flex; gap: calc(var(--spacing) * 4); }
+.visual-approach-part { display: flex; align-items: center; gap: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
 .visual-key { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 6); padding: 0; list-style: none; font-size: var(--text-xs); color: var(--dim); }
 .visual-key li { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
 .visual-key-line { width: calc(var(--spacing) * 8); height: calc(var(--spacing) * 2); overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
@@ -849,7 +870,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-same { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 3); margin: 0; padding: 0; list-style: none; }
 .visual-change { display: flex; flex-wrap: wrap; align-items: start; gap: calc(var(--spacing) * 4) calc(var(--spacing) * 6); }
 .visual-change-rows, .visual-shape-old { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3); margin: 0; align-self: center; }
-.visual-change-rows dt, .visual-shape-head, .visual-shape-old span, .visual-note span, .visual-missing span { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.visual-change-rows dt, .visual-shape-head, .visual-shape-old span, .visual-missing span { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
 .visual-change-rows dd { margin: 0; }
 .visual-shape { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: start; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); }
 .visual-shape-side { display: grid; gap: calc(var(--spacing) * 1); }
@@ -858,7 +879,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-fields-name { font-weight: 600; }
 .visual-shape-arrow { align-self: center; margin-top: calc(var(--spacing) * 5); }
 .visual-shape-old { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
-.visual-note { margin: calc(var(--spacing) * 3) 0 0; font-size: var(--text-sm); color: var(--dim); max-width: calc(var(--spacing) * 160); }
 .visual-missing { margin: 0; padding-block: calc(var(--spacing) * 4); border-top: var(--border) solid var(--line); max-width: calc(var(--spacing) * 180); }
 .visual-end { color: var(--color-base-content); display: inline-block; width: calc(var(--spacing) * 4); height: calc(var(--spacing) * 4); border-radius: 50%; background: currentColor; }
 .visual-end.end { border: var(--border) solid currentColor; box-shadow: inset 0 0 0 calc(var(--spacing) * 0.75) var(--bg); }

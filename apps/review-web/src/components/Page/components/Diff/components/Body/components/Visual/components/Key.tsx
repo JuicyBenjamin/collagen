@@ -1,9 +1,9 @@
 import { For, Show } from "solid-js";
-import type { Visual } from "~/data";
+import type { VisualBlocks } from "~/data";
 
 /** The key: each shape this Visual uses and what it is, drawn by the same
  *  rules as the pictures, so it looks exactly like what it names. */
-export function Key(props: { visual: Visual }) {
+export function Key(props: { visual: VisualBlocks }) {
   const has = (kind: "uses" | "calls" | "same" | "shapes" | "rules" | "runs" | "gone") =>
     (props.visual[kind] ?? []).length > 0;
   const kinds = () => [

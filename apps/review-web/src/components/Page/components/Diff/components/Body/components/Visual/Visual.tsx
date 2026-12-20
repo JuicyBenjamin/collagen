@@ -8,7 +8,9 @@ import type {
   VisualSpot,
   VisualUse,
 } from "~/data";
+import { Approach } from "./components/Approach";
 import { Call } from "./components/Call";
+import { Story } from "./components/Story";
 import { Key } from "./components/Key";
 import { Picture } from "./components/Picture";
 import { Change } from "./components/Change";
@@ -105,7 +107,10 @@ export function Visual(props: {
   visual: VisualData;
   decisions: ReadonlyArray<Decision>;
   forks: ReadonlyArray<Fork>;
+  /** the reader can take the review: Agree or Disagree with its approach */
+  canTake: boolean;
 }) {
+  const blocks = () => props.visual.solution;
   // a part's decision or fork, by its title or what was chosen
   const tied = (id: string | undefined) => {
     const decision = props.decisions.find((each) => each.id === id);
@@ -113,43 +118,38 @@ export function Visual(props: {
     const fork = props.forks.find((each) => each.id === id);
     return fork ? { id: fork.id, title: fork.chose } : undefined;
   };
+  // where the problem comes from: the task's goal, or a decision on the review
+  const from = () =>
+    props.visual.problem.from === "goal"
+      ? "From the task's goal"
+      : `From the decision “${tied(props.visual.problem.from)?.title ?? props.visual.problem.from}”`;
   const filesOf = (use: VisualUse) => [
     ...use.steps.flatMap((step) => [step.element.at, step.action.at, step.result.at]),
     ...(use.fails ?? []).map((fail) => fail.at),
   ];
   return (
     <div class="visual">
-      <p class="visual-question">Change</p>
-      <p class="visual-achieves">{`${props.visual.who.trim()} ${props.visual.when.trim()} ${props.visual.does.trim().replace(/[.!]+$/, "")}.`}</p>
-      <Key visual={props.visual} />
-      <For each={props.visual.uses ?? []}>
+      <Story visual={props.visual} from={from()} />
+      <p class="visual-question">How it works</p>
+      <Key visual={blocks()} />
+      <For each={blocks().uses ?? []}>
         {(use) => (
-          <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)} note={use.note}>
+          <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)}>
             <p class="visual-where">{use.where}</p>
             <Picture picture={pictureOf(use)} />
           </Part>
         )}
       </For>
-      <For each={props.visual.runs ?? []}>
+      <For each={blocks().runs ?? []}>
         {(run) => (
-          <Part
-            title={run.title}
-            code={[run.does.at]}
-            decision={tied(run.decision)}
-            note={run.note}
-          >
+          <Part title={run.title} code={[run.does.at]} decision={tied(run.decision)}>
             <Picture picture={runOf(run)} />
           </Part>
         )}
       </For>
-      <For each={props.visual.rules ?? []}>
+      <For each={blocks().rules ?? []}>
         {(rule) => (
-          <Part
-            title={rule.title}
-            code={[rule.action.at]}
-            decision={tied(rule.decision)}
-            note={rule.note}
-          >
+          <Part title={rule.title} code={[rule.action.at]} decision={tied(rule.decision)}>
             <Change
               kind="action"
               thing={rule.action}
@@ -161,26 +161,16 @@ export function Visual(props: {
           </Part>
         )}
       </For>
-      <For each={props.visual.shapes ?? []}>
+      <For each={blocks().shapes ?? []}>
         {(shape) => (
-          <Part
-            title={shape.title}
-            code={[shape.name.at]}
-            decision={tied(shape.decision)}
-            note={shape.note}
-          >
+          <Part title={shape.title} code={[shape.name.at]} decision={tied(shape.decision)}>
             <Shape name={shape.name} before={shape.before} after={shape.after} old={shape.old} />
           </Part>
         )}
       </For>
-      <For each={props.visual.gone ?? []}>
+      <For each={blocks().gone ?? []}>
         {(gone) => (
-          <Part
-            title={gone.title}
-            code={[gone.was.at]}
-            decision={tied(gone.decision)}
-            note={gone.note}
-          >
+          <Part title={gone.title} code={[gone.was.at]} decision={tied(gone.decision)}>
             <Change
               kind="element"
               thing={gone.was}
@@ -190,13 +180,12 @@ export function Visual(props: {
           </Part>
         )}
       </For>
-      <For each={props.visual.same ?? []}>
+      <For each={blocks().same ?? []}>
         {(same) => (
           <Part
             title={same.title}
             code={same.same.map((spot) => spot.at)}
             decision={tied(same.decision)}
-            note={same.note}
           >
             <ul class="visual-same">
               <For each={same.same}>
@@ -210,19 +199,14 @@ export function Visual(props: {
           </Part>
         )}
       </For>
-      <For each={props.visual.calls ?? []}>
+      <For each={blocks().calls ?? []}>
         {(call) => (
-          <Part
-            title={call.name.is}
-            code={[call.name.at]}
-            decision={tied(call.decision)}
-            note={call.note}
-          >
+          <Part title={call.name.is} code={[call.name.at]} decision={tied(call.decision)}>
             <Call call={call} />
           </Part>
         )}
       </For>
-      <For each={props.visual.missing ?? []}>
+      <For each={blocks().missing ?? []}>
         {(miss) => (
           <p class="visual-missing">
             <span>Not shown</span> {miss.part}: {miss.why}.{" "}
@@ -236,6 +220,9 @@ export function Visual(props: {
           </p>
         )}
       </For>
+      <Show when={props.canTake}>
+        <Approach />
+      </Show>
     </div>
   );
 }
@@ -246,12 +233,14 @@ function Checked(props: {
   visual: VisualData;
   decisions: ReadonlyArray<Decision>;
   forks: ReadonlyArray<Fork>;
+  canTake: boolean;
 }) {
   const drawable = () =>
-    (["who", "when", "does"] as const).every((part) => typeof props.visual[part] === "string") &&
-    (["uses", "calls", "same", "shapes", "rules", "runs", "gone", "missing"] as const).some(
-      (block) => Array.isArray(props.visual[block]),
-    );
+    typeof props.visual.context?.says === "string" &&
+    typeof props.visual.problem?.says === "string" &&
+    typeof props.visual.solution?.says === "string" &&
+    Array.isArray(props.visual.context.place?.rows) &&
+    Array.isArray(props.visual.solution.place?.rows);
   return (
     <Show
       when={drawable()}
@@ -273,7 +262,12 @@ function Checked(props: {
           </p>
         )}
       >
-        <Visual visual={props.visual} decisions={props.decisions} forks={props.forks} />
+        <Visual
+          visual={props.visual}
+          decisions={props.decisions}
+          forks={props.forks}
+          canTake={props.canTake}
+        />
       </Errored>
     </Show>
   );

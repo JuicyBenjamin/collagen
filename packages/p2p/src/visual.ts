@@ -1,30 +1,30 @@
 import { Schema } from "effect";
 
-// What a change does, for a reader who never opens the code: the answers to
-// a few questions collagen asks, in fixed slots, nothing else.
-//   Who, in what situation, can now do what?  -> who, when, does: one sentence
-//   How, step by step?  -> uses: each step an ELEMENT, an ACTION on it, its RESULT,
-//     each shown in its place by an EXAMPLE: sample content as it looks
-//   What can go wrong, and what do they see then?  -> each use's fails
-//   Who calls what, with what, and what comes back?  -> calls (a tool, an API)
-//   Nothing a person does changed?  -> same: what stays the same
-//   Does a record change shape?  -> shapes: its fields before and after
-//   Who may do what, before and now?  -> rules
-//   Does something happen by itself?  -> runs: when, what, what they notice
-//   Is something gone?  -> gone: what was there, and what instead
-// Every thing in a slot says what it is in plain words ("Button", "An
-// option the author did not take"), and its label as the code has it where
-// it has one: a label out of its screen means nothing to a reviewer. Every
-// label is a string that is in the code (its
-// `at` file on the review's branch, or on its base for what was there
-// before); collagen checks it there and refuses the Visual when it is not.
-// Each kind of part is a block, and these are the first blocks: more will
-// come from what they miss. The page draws each slot as its block's shape.
-// What no slot holds goes in a part's `note`, the author's words,
-// unchecked. A part of the change no block holds goes in `missing`: what
-// part, why no block holds it, and the block it would need, which its
-// author's agent offers to file as an issue on collagen's repository.
-// "No block fits" is a right answer; a block filled to fit is not.
+// What a change does, for a reader who never had the conversation behind
+// it: three pictures of one scene, in order, each with one sentence.
+//   CONTEXT: where this is and how it was, the place with sample content
+//   PROBLEM: what was wrong or missing there, marked on that same picture,
+//     taken from what the task states (its goal, or a decision), never made up
+//   SOLUTION: the same scene now, what was added or removed marked, and how
+//     it works drawn by BLOCKS:
+//       uses: someone doing it step by step, each step an ELEMENT, an ACTION
+//         on it, its RESULT, each shown in its place by an EXAMPLE
+//       fails: what can go wrong in a use, and what shows then
+//       calls: who calls what tool or API, with what, and what comes back
+//       same: what stays the same
+//       shapes: a record's fields before and after
+//       rules: who may do what, before and now
+//       runs: what happens by itself: when, what, what a person notices
+//       gone: what was there, and what instead
+// Then the reader agrees or disagrees with the approach.
+// Every thing in a slot says what it is in plain words, and its label as
+// the code has it where it has one; collagen checks each label in its `at`
+// file (on the review's branch, or its base for what was there before) and
+// refuses the Visual when it is not there. These are the first blocks: a
+// part of the change no block holds goes in `missing`, with the block it
+// would need, which its author's agent offers to file as an issue on
+// collagen's repository. "No block fits" is a right answer; a block filled
+// to fit is not.
 
 /** How short a Visual stays. */
 export const VISUAL_LIMITS = {
@@ -34,15 +34,14 @@ export const VISUAL_LIMITS = {
   kinds: 3,
   same: 4,
   fields: 10,
-  notes: 3,
-  note: 140,
+  say: 140,
+  place: 6,
   missing: 3,
   why: 140,
   slots: 6,
   title: 40,
   label: 40,
   is: 8,
-  who: 6,
   rows: 4,
   tag: 20,
   steps: 4,
@@ -114,7 +113,6 @@ export const VisualUse = Schema.Struct({
   title: Schema.String,
   where: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   steps: Schema.Array(VisualStep),
   fails: Schema.optional(Schema.Array(VisualFailure)),
 });
@@ -126,7 +124,6 @@ export const VisualCall = Schema.Struct({
   name: VisualSpot,
   by: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   takes: Schema.Array(Schema.Struct({ name: Schema.String, what: Schema.String })),
   gives: Schema.String,
   refuses: Schema.Array(Schema.String),
@@ -137,7 +134,6 @@ export type VisualCall = typeof VisualCall.Type;
 export const VisualSame = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   same: Schema.Array(VisualSpot),
 });
 export type VisualSame = typeof VisualSame.Type;
@@ -148,7 +144,6 @@ export type VisualSame = typeof VisualSame.Type;
 export const VisualShape = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   name: VisualSpot,
   before: Schema.Array(VisualField),
   after: Schema.Array(VisualField),
@@ -161,7 +156,6 @@ export type VisualShape = typeof VisualShape.Type;
 export const VisualRule = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   action: VisualSpot,
   before: Schema.String,
   now: Schema.String,
@@ -173,7 +167,6 @@ export type VisualRule = typeof VisualRule.Type;
 export const VisualRun = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   when: Schema.String,
   does: VisualSpot,
   shows: Schema.String,
@@ -185,7 +178,6 @@ export type VisualRun = typeof VisualRun.Type;
 export const VisualGone = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  note: Schema.optional(Schema.String),
   was: VisualSpot,
   instead: Schema.String,
 });
@@ -204,14 +196,8 @@ export const VisualMissing = Schema.Struct({
 });
 export type VisualMissing = typeof VisualMissing.Type;
 
-/** A review's Visual. */
-export const ReviewVisual = Schema.Struct({
-  /** who acts: "A reviewer" */
-  who: Schema.String,
-  /** their situation, as a clause: "who thinks the author chose wrong at a fork" */
-  when: Schema.String,
-  /** what they can now do: "says which option was better" */
-  does: Schema.String,
+/** How a Visual draws the change: its blocks. */
+export const VisualBlocks = Schema.Struct({
   uses: Schema.optional(Schema.Array(VisualUse)),
   calls: Schema.optional(Schema.Array(VisualCall)),
   same: Schema.optional(Schema.Array(VisualSame)),
@@ -220,6 +206,42 @@ export const ReviewVisual = Schema.Struct({
   runs: Schema.optional(Schema.Array(VisualRun)),
   gone: Schema.optional(Schema.Array(VisualGone)),
   missing: Schema.optional(Schema.Array(VisualMissing)),
+});
+export type VisualBlocks = typeof VisualBlocks.Type;
+
+/** A place in the product with sample content, as it looks: where it is
+ *  ("A review's page"), a title, and its rows, each with a tag beside it.
+ *  On the solution, a row added or removed by the change is marked. */
+export const VisualPlace = Schema.Struct({
+  where: Schema.String,
+  title: Schema.optional(Schema.String),
+  rows: Schema.Array(
+    Schema.Struct({
+      text: Schema.String,
+      tag: Schema.optional(Schema.String),
+      change: Schema.optional(Schema.Literals(["added", "removed"])),
+    }),
+  ),
+});
+export type VisualPlace = typeof VisualPlace.Type;
+
+/** A review's Visual: context, problem, solution. */
+export const ReviewVisual = Schema.Struct({
+  /** where this is and how it was: one sentence, and the place as it was */
+  context: Schema.Struct({ says: Schema.String, place: VisualPlace }),
+  /** what was wrong or missing there: one sentence, where it comes from
+   *  ("goal", or a decision's id), and its marks on the context's place:
+   *  the rows that fail (1 is the first) and what is missing. `new`:
+   *  nothing was wrong, this is new, and the sentence says what need it serves. */
+  problem: Schema.Struct({
+    says: Schema.String,
+    from: Schema.String,
+    fails: Schema.optional(Schema.Array(Schema.Number)),
+    missing: Schema.optional(Schema.Array(Schema.String)),
+    new: Schema.optional(Schema.Boolean),
+  }),
+  /** the change: one sentence, the place now, and how it works */
+  solution: Schema.Struct({ says: Schema.String, place: VisualPlace, ...VisualBlocks.fields }),
 });
 export type ReviewVisual = typeof ReviewVisual.Type;
 
@@ -246,47 +268,6 @@ const FILLER = new Set([
   "various",
   "etc",
 ]);
-// a sentence about a thing, not what someone does: "The list…", "It…"
-const NOT_A_VERB = new Set([
-  "a",
-  "an",
-  "the",
-  "this",
-  "that",
-  "these",
-  "those",
-  "it",
-  "its",
-  "there",
-  "now",
-]);
-// an actor a reader cannot picture, or the reader themself
-const NO_ONE = new Set([
-  "you",
-  "we",
-  "i",
-  "they",
-  "it",
-  "someone",
-  "anyone",
-  "somebody",
-  "people",
-  "users",
-  "one",
-]);
-// how a situation clause starts
-const CLAUSE = new Set([
-  "who",
-  "that",
-  "when",
-  "whose",
-  "if",
-  "after",
-  "once",
-  "while",
-  "before",
-  "whenever",
-]);
 // how a drawing is made, never what a change does; and ids a reader cannot read
 const INTERNAL =
   /\b(screens?|flows?|moments?|nodes?|elements?|states?|pictures?|diagrams?|notation|slots?|panels?)\b|\b[dfu]\d+\b/i;
@@ -296,7 +277,7 @@ const INTERNAL =
  *  and fork ids. Whether each spot is in the code is checked apart, where
  *  the code is (see `visualSpots`). None, and it is drawn. */
 export const visualProblems = (
-  visual: ReviewVisual,
+  whole: ReviewVisual,
   decisions: ReadonlySet<string>,
 ): ReadonlyArray<string> => {
   const problems: Array<string> = [];
@@ -339,27 +320,52 @@ export const visualProblems = (
     if (given.label !== undefined) long(`${where} label`, given.label, VISUAL_LIMITS.label);
     if (given.at.trim().length === 0) problems.push(`${where}: no 'at', the file that has it`);
   };
-  // one sentence: who, in what situation, does what
-  said("who", visual.who, VISUAL_LIMITS.label);
-  const actor = visual.who.trim().toLowerCase().split(/\s+/);
-  if (actor.length > VISUAL_LIMITS.who)
-    problems.push(`who: ${actor.length} words, at most ${VISUAL_LIMITS.who}`);
-  if (actor.some((word) => NO_ONE.has(word)))
+  // one sentence each: what a reader reads before any picture
+  const sentence = (where: string, text: string) => {
+    said(where, text, VISUAL_LIMITS.say);
+    if (/[.!?]\s+\S/.test(text.trim())) problems.push(`${where}: one sentence, not more`);
+  };
+  const placed = (where: string, place: VisualPlace) => {
+    said(`${where} where`, place.where, VISUAL_LIMITS.label);
+    if (place.title !== undefined) long(`${where} title`, place.title, VISUAL_LIMITS.label);
+    if (place.rows.length === 0)
+      problems.push(`${where}: no rows; show the place with sample content`);
+    many(`${where} rows`, place.rows.length, VISUAL_LIMITS.place);
+    for (const row of place.rows) {
+      long(`${where} row`, row.text, VISUAL_LIMITS.label);
+      if (row.tag !== undefined) long(`${where} tag`, row.tag, VISUAL_LIMITS.tag);
+    }
+  };
+  const { context, problem, solution } = whole;
+  sentence("context says", context.says);
+  placed("context place", context.place);
+  if (context.place.rows.some((row) => row.change !== undefined))
     problems.push(
-      `who: "${visual.who}" names no one a reader can picture; name who acts ("A reviewer", "The ticket's owner")`,
+      "context place: a row marked added or removed; the context is how it was, before the change",
     );
-  said("when", visual.when, VISUAL_LIMITS.words);
-  const clause = visual.when.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  if (!CLAUSE.has(clause))
+  sentence("problem says", problem.says);
+  if (problem.from !== "goal" && !decisions.has(problem.from))
     problems.push(
-      `when: starts with "${clause}"; say their situation and purpose as a clause ("who thinks the author chose wrong at a fork")`,
+      `problem from: "${problem.from}" is neither "goal" nor a decision on the review; say only a problem the task states`,
     );
-  said("does", visual.does, VISUAL_LIMITS.does);
-  const first = visual.does.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  if (NOT_A_VERB.has(first))
+  const fails = problem.fails ?? [];
+  const lacking = problem.missing ?? [];
+  for (const row of fails)
+    if (!Number.isInteger(row) || row < 1 || row > context.place.rows.length)
+      problems.push(
+        `problem fails: row ${row} is not one of the context's ${context.place.rows.length}`,
+      );
+  many("problem missing", lacking.length, VISUAL_LIMITS.fails);
+  for (const text of lacking) long("problem missing", text, VISUAL_LIMITS.label);
+  if (problem.new !== true && fails.length === 0 && lacking.length === 0)
     problems.push(
-      `does: starts with "${first}"; say what they do ("says which option was better")`,
+      "problem: mark it on the context: the rows that fail ('fails') or what is missing ('missing'); for something new with nothing wrong before, 'new': true and the need it serves",
     );
+  sentence("solution says", solution.says);
+  placed("solution place", solution.place);
+  if (!solution.place.rows.some((row) => row.change !== undefined))
+    problems.push("solution place: mark what the change added or removed");
+  const visual = solution;
   const uses = visual.uses ?? [];
   const calls = visual.calls ?? [];
   const parts = visualParts(visual);
@@ -417,9 +423,6 @@ export const visualProblems = (
   many("calls", calls.length, VISUAL_LIMITS.calls);
   for (const kind of ["same", "shapes", "rules", "runs", "gone"] as const)
     many(kind, visual[kind]?.length ?? 0, VISUAL_LIMITS.kinds);
-  const notes = parts.filter((part) => part.note !== undefined);
-  many("notes", notes.length, VISUAL_LIMITS.notes);
-  for (const part of notes) long(`${part.where} note`, part.note!, VISUAL_LIMITS.note);
   for (const part of parts)
     if (part.kind !== "uses" && part.kind !== "calls") {
       said(`${part.where} title`, part.title, VISUAL_LIMITS.title);
@@ -540,21 +543,19 @@ export const visualProblems = (
 };
 
 /** Every part of a Visual, whatever its kind: where it is, its title, its
- *  decision and its note. */
-export const visualParts = (visual: ReviewVisual) => [
+ *  decision. */
+export const visualParts = (visual: VisualBlocks) => [
   ...(visual.uses ?? []).map((part, index) => ({
     kind: "uses" as const,
     where: `use ${index + 1} "${part.title}"`,
     title: part.title,
     decision: part.decision,
-    note: part.note,
   })),
   ...(visual.calls ?? []).map((part, index) => ({
     kind: "calls" as const,
     where: `call ${index + 1} "${part.name.label ?? part.name.is}"`,
     title: part.name.label ?? part.name.is,
     decision: part.decision,
-    note: part.note,
   })),
   ...(["same", "shapes", "rules", "runs", "gone"] as const).flatMap((kind) =>
     (visual[kind] ?? []).map((part, index) => ({
@@ -562,7 +563,6 @@ export const visualParts = (visual: ReviewVisual) => [
       where: `${kind} ${index + 1} "${part.title}"`,
       title: part.title,
       decision: part.decision,
-      note: part.note,
     })),
   ),
 ];
@@ -573,7 +573,7 @@ export const visualParts = (visual: ReviewVisual) => [
  *  (on the branch). For a record that changes shape, each field is a spot
  *  in the record's file. */
 export const visualSpots = (
-  visual: ReviewVisual,
+  visual: VisualBlocks,
 ): ReadonlyArray<{
   readonly where: string;
   readonly label: string | undefined;
@@ -644,9 +644,10 @@ export const visualSpots = (
   })),
 ];
 
-/** Who, in what situation, can now do what, as one sentence. */
-export const visualSentence = (visual: Pick<ReviewVisual, "who" | "when" | "does">): string =>
-  `${visual.who.trim()} ${visual.when.trim()} ${visual.does.trim().replace(/[.!]+$/, "")}.`;
+/** A place read as words: where, its title, its rows. */
+const scene = (place: VisualPlace) =>
+  ` (${[place.where, place.title, ...place.rows.map((row) => [row.text, row.tag].filter(Boolean).join(", "))].filter(Boolean).join("; ")})`;
+const end = (text: string) => text.trim().replace(/[.!]+$/, "");
 
 /** An example read as words: its title, then each row. */
 const sample = (example: VisualExample | undefined) =>
@@ -664,9 +665,24 @@ const act = (spot: { readonly is: string; readonly label?: string }) =>
 
 /** The Visual read back as plain sentences, from its slots alone: what a
  *  reader with no other context takes from it. */
-export const visualReadBack = (visual: ReviewVisual): string =>
-  [
-    `${visualSentence(visual)}`,
+export const visualReadBack = (whole: ReviewVisual): string => {
+  const { context, problem, solution: visual } = whole;
+  const marked = [
+    ...(problem.fails ?? []).map((row) => `"${context.place.rows[row - 1]?.text ?? "?"}" fails`),
+    ...(problem.missing ?? []).map((text) => `"${text}" is missing`),
+  ];
+  const changed = (kind: "added" | "removed") =>
+    visual.place.rows.filter((row) => row.change === kind).map((row) => `"${row.text}"`);
+  return [
+    `Before: ${end(context.says)}${scene(context.place)}.`,
+    `The problem: ${end(problem.says)}${marked.length > 0 ? ` (${marked.join("; ")})` : problem.new === true ? " (nothing was wrong: this is new)" : ""}, from ${problem.from === "goal" ? "the task's goal" : `decision ${problem.from}`}.`,
+    `Now: ${end(visual.says)}${[
+      changed("added").length > 0 ? `added ${changed("added").join(", ")}` : "",
+      changed("removed").length > 0 ? `removed ${changed("removed").join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .map((part) => `; ${part}`)
+      .join("")}.`,
     ...(visual.uses ?? []).map((use) =>
       [
         `${use.title}. ${use.where}: ${use.steps.map((step) => `${act(step.action)} on ${lower(thing(step.element))}${sample(step.element.example)} leads to: ${lower(thing(step.result))}${sample(step.result.example)}`).join("; then ")}.`,
@@ -698,11 +714,9 @@ export const visualReadBack = (visual: ReviewVisual): string =>
     ...(visual.gone ?? []).map(
       (gone) => `${gone.title}: ${lower(thing(gone.was))} is gone; instead, ${gone.instead}.`,
     ),
-    ...visualParts(visual).flatMap((part) =>
-      part.note ? [`The author notes on ${part.title}: ${part.note}`] : [],
-    ),
     ...(visual.missing ?? []).map(
       (miss) =>
         `Not shown: ${miss.part}, because ${miss.why}. It needs a block "${miss.block.name}" that shows ${miss.block.shows}, with ${miss.block.slots.join(", ")}.`,
     ),
   ].join("\n");
+};
