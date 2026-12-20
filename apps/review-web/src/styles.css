@@ -823,6 +823,18 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-label { font-size: var(--text-xs); color: var(--dim); }
 .visual-fields .visual-thing, .visual-call-name .visual-thing, .visual-change .visual-thing { justify-items: start; text-align: start; max-width: none; }
 .visual-where { margin: calc(var(--spacing) * -2) 0 calc(var(--spacing) * 3); font-size: var(--text-sm); color: var(--dim); }
+/* a thing shown in its place: sample content, dashed, marked e.g.; the
+   action's button on the row it acts on, a result's new row in the added colour */
+.visual-node.scene { place-items: stretch; justify-items: start; gap: calc(var(--spacing) * 2); white-space: normal; width: calc(var(--spacing) * 76); }
+.visual-node.scene .visual-thing { justify-items: start; text-align: start; max-width: none; }
+.visual-example { position: relative; display: grid; gap: calc(var(--spacing) * 1); width: 100%; padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5); border: var(--border) dashed var(--dim); border-radius: calc(var(--spacing) * 1); font-size: var(--text-xs); }
+.visual-example p { margin: 0; }
+.visual-example-mark { position: absolute; top: calc(var(--spacing) * -2); right: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 1); background: var(--bg); color: var(--dim); }
+.visual-example-title { font-weight: 600; }
+.visual-example-row { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.visual-example-row.new { color: var(--color-success); }
+.visual-example-tag { padding: 0 calc(var(--spacing) * 1); border: var(--border) solid var(--dim); border-radius: calc(var(--spacing) * 1); color: var(--dim); white-space: nowrap; }
+.visual-example-button { margin-left: auto; padding: 0 calc(var(--spacing) * 2.5); border: var(--border) solid var(--visual-ink); border-radius: 999rem; white-space: nowrap; }
 .visual-node.element { border-radius: 0; }
 .visual-node.action { border-radius: 999rem; }
 .visual-node.state { border-radius: calc(var(--spacing) * 1.5); }

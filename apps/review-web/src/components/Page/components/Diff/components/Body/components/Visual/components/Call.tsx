@@ -9,7 +9,9 @@ export function Call(props: { call: VisualCall }) {
     <div class="card visual-call">
       <div class="card-body">
         <p class="visual-call-head">
-          <Show when={props.call.name.label}>{(label) => <span class="visual-call-name visual-label">“{label()}”</span>}</Show>
+          <Show when={props.call.name.label}>
+            {(label) => <span class="visual-call-name visual-label">“{label()}”</span>}
+          </Show>
           <span>called by {props.call.by}</span>
         </p>
         <dl class="visual-call-terms">

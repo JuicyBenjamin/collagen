@@ -4,7 +4,8 @@ import type { Visual } from "~/data";
 /** The key: each shape this Visual uses and what it is, drawn by the same
  *  rules as the pictures, so it looks exactly like what it names. */
 export function Key(props: { visual: Visual }) {
-  const has = (kind: "uses" | "calls" | "same" | "shapes" | "rules" | "runs" | "gone") => (props.visual[kind] ?? []).length > 0;
+  const has = (kind: "uses" | "calls" | "same" | "shapes" | "rules" | "runs" | "gone") =>
+    (props.visual[kind] ?? []).length > 0;
   const kinds = () => [
     ...(has("uses") || has("same") || has("gone") ? [{ kind: "element", name: "Element" }] : []),
     ...(has("uses") || has("rules") ? [{ kind: "action", name: "Action" }] : []),

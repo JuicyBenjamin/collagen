@@ -6,7 +6,12 @@ import type { ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api";
 
 type Size = { readonly width: number; readonly height: number };
 type Point = readonly [number, number];
-type Box = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+type Box = {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+};
 
 /** A picture placed, in pixels from its top left. */
 export interface PicturePlacement {
@@ -15,7 +20,10 @@ export interface PicturePlacement {
   /** each node */
   readonly nodes: ReadonlyMap<string, Box>;
   /** each link by its index: its corners, and where its words sit */
-  readonly links: ReadonlyArray<{ readonly points: ReadonlyArray<Point>; readonly label?: { readonly x: number; readonly y: number } }>;
+  readonly links: ReadonlyArray<{
+    readonly points: ReadonlyArray<Point>;
+    readonly label?: { readonly x: number; readonly y: number };
+  }>;
 }
 
 /** A layered drawing of a picture, left to right (top down with `down`,
@@ -23,17 +31,23 @@ export interface PicturePlacement {
  *  `label` is each link's words
  *  and their size (none: no words). `way` is the way through, start to
  *  end: its nodes come first in every layer and its links are kept
- *  straightest, so it reads as one line and everything else branches off. */
+ *  straightest, so it reads as one line and everything else branches off.
+ *  A node's `out`, across only: how far down its links leave and come in
+ *  (a button's row in a scene) instead of its middle. */
 export const placePicture = async (
-  nodes: ReadonlyArray<{ readonly id: string } & Size>,
+  nodes: ReadonlyArray<{ readonly id: string; readonly out?: number } & Size>,
   links: ReadonlyArray<{ readonly from: string; readonly to: string }>,
   label: (index: number) => (Size & { readonly text: string }) | undefined,
   gap: number,
   way: ReadonlyArray<string>,
   down = false,
 ): Promise<PicturePlacement> => {
-  const onWay = (from: string, to: string) => way.some((id, at) => id === from && way[at + 1] === to);
-  const ordered = [...way.flatMap((id) => nodes.filter((node) => node.id === id)), ...nodes.filter((node) => !way.includes(node.id))];
+  const onWay = (from: string, to: string) =>
+    way.some((id, at) => id === from && way[at + 1] === to);
+  const ordered = [
+    ...way.flatMap((id) => nodes.filter((node) => node.id === id)),
+    ...nodes.filter((node) => !way.includes(node.id)),
+  ];
   // how far each node is from the start: a link to one no farther on goes back
   const rank = new Map<string, number>(way[0] === undefined ? [] : [[way[0], 0]]);
   for (let queue = [...rank.keys()], at = queue.shift(); at !== undefined; at = queue.shift())
@@ -42,22 +56,43 @@ export const placePicture = async (
         rank.set(link.to, rank.get(at)! + 1);
         queue.push(link.to);
       }
-  const back = (from: string, to: string) => (rank.get(to) ?? Infinity) <= (rank.get(from) ?? -Infinity);
+  const back = (from: string, to: string) =>
+    (rank.get(to) ?? Infinity) <= (rank.get(from) ?? -Infinity);
   // a link comes in on the near side and leaves on the far side, each at one
   // point, so the way through stays straight; one going back comes in on a
   // side of its own and never runs over the line it returns along
-  const sides = down ? { in: "NORTH", out: "SOUTH", back: "EAST" } : { in: "WEST", out: "EAST", back: "SOUTH" };
+  const sides = down
+    ? { in: "NORTH", out: "SOUTH", back: "EAST" }
+    : { in: "WEST", out: "EAST", back: "SOUTH" };
   const port = (id: string, end: keyof typeof sides) => `${id}:${end}`;
-  const build = (node: (typeof nodes)[number]): ElkNode => ({
-    id: node.id,
-    width: node.width,
-    height: node.height,
-    ports: (Object.keys(sides) as Array<keyof typeof sides>).map((end) => ({ id: `${node.id}:${end}`, width: 0, height: 0, layoutOptions: { "elk.port.side": sides[end] } })),
-    layoutOptions: {
-      "elk.portConstraints": "FIXED_SIDE",
-      ...(node.id === "start" ? { "elk.layered.layering.layerConstraint": "FIRST" } : node.id === "end" ? { "elk.layered.layering.layerConstraint": "LAST" } : {}),
-    },
-  });
+  const build = (node: (typeof nodes)[number]): ElkNode => {
+    const fixed = !down && node.out !== undefined;
+    const spot = {
+      in: [0, node.out],
+      out: [node.width, node.out],
+      back: [node.width / 2, node.height],
+    } as const;
+    return {
+      id: node.id,
+      width: node.width,
+      height: node.height,
+      ports: (Object.keys(sides) as Array<keyof typeof sides>).map((end) => ({
+        id: `${node.id}:${end}`,
+        width: 0,
+        height: 0,
+        ...(fixed ? { x: spot[end][0], y: spot[end][1] } : {}),
+        layoutOptions: { "elk.port.side": sides[end] },
+      })),
+      layoutOptions: {
+        "elk.portConstraints": fixed ? "FIXED_POS" : "FIXED_SIDE",
+        ...(node.id === "start"
+          ? { "elk.layered.layering.layerConstraint": "FIRST" }
+          : node.id === "end"
+            ? { "elk.layered.layering.layerConstraint": "LAST" }
+            : {}),
+      },
+    };
+  };
   const { default: ELK } = await import("elkjs/lib/elk.bundled.js");
   const input: ElkNode = {
     id: "picture",
@@ -93,7 +128,14 @@ export const placePicture = async (
         id: String(index),
         sources: [port(link.from, "out")],
         targets: [port(link.to, back(link.from, link.to) ? "back" : "in")],
-        ...(onWay(link.from, link.to) ? { layoutOptions: { "elk.layered.priority.straightness": "10", "elk.layered.priority.direction": "10" } } : {}),
+        ...(onWay(link.from, link.to)
+          ? {
+              layoutOptions: {
+                "elk.layered.priority.straightness": "10",
+                "elk.layered.priority.direction": "10",
+              },
+            }
+          : {}),
         ...(words ? { labels: [{ id: `l${index}`, ...words }] } : {}),
       };
     }),
@@ -102,7 +144,12 @@ export const placePicture = async (
   const boxes = new Map<string, Box>();
   const walk = (node: ElkNode) => {
     for (const child of node.children ?? []) {
-      boxes.set(child.id, { x: child.x ?? 0, y: child.y ?? 0, width: child.width ?? 0, height: child.height ?? 0 });
+      boxes.set(child.id, {
+        x: child.x ?? 0,
+        y: child.y ?? 0,
+        width: child.width ?? 0,
+        height: child.height ?? 0,
+      });
       walk(child);
     }
   };
@@ -121,7 +168,11 @@ export const placePicture = async (
       const edge = edges.get(String(index));
       const words = edge?.labels?.[0];
       return {
-        points: (edge?.sections ?? []).flatMap((section) => [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map((point) => [point.x, point.y] as const)),
+        points: (edge?.sections ?? []).flatMap((section) =>
+          [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(
+            (point) => [point.x, point.y] as const,
+          ),
+        ),
         ...(words ? { label: { x: words.x ?? 0, y: words.y ?? 0 } } : {}),
       };
     }),

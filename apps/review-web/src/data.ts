@@ -340,6 +340,9 @@ export interface Machine {
  *  what someone can do now, how, step by step, what can go wrong, and the
  *  calls a tool or API takes. Every word on screen is the code's own. */
 export interface Visual {
+  /** who acts, their situation as a clause, and what they now do: one sentence */
+  readonly who: string;
+  readonly when: string;
   readonly does: string;
   readonly uses?: ReadonlyArray<VisualUse>;
   readonly calls?: ReadonlyArray<VisualCall>;
@@ -368,12 +371,25 @@ export interface VisualSpot {
   readonly at: string;
 }
 
+/** Sample content as a thing looks on screen, made up: a title, and rows,
+ *  each with a tag beside it; `here` marks the row a step's action sits on,
+ *  or, on a result, the row that is new. */
+export interface VisualExample {
+  readonly title?: string;
+  readonly rows: ReadonlyArray<{ readonly text: string; readonly tag?: string; readonly here?: boolean }>;
+}
+
+/** An element or a result, with an example of it in its place. */
+export interface VisualScene extends VisualSpot {
+  readonly example?: VisualExample;
+}
+
 /** One thing someone can do: each step an element, an action on it and its
  *  result, and its failures (on which step, when, what shows then). */
 export interface VisualUse extends VisualPart {
   /** where in the product it happens */
   readonly where: string;
-  readonly steps: ReadonlyArray<{ readonly element: VisualSpot; readonly action: VisualSpot; readonly result: VisualSpot }>;
+  readonly steps: ReadonlyArray<{ readonly element: VisualScene; readonly action: VisualSpot; readonly result: VisualScene }>;
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
 
@@ -400,6 +416,10 @@ export interface VisualNode {
   readonly is: string;
   /** its label as the code has it */
   readonly label?: string;
+  /** it shown in its place */
+  readonly example?: VisualExample;
+  /** the action drawn on its `here` row, where the next link starts */
+  readonly button?: VisualSpot;
 }
 
 /** One leads to the other ("start" and "end" are the picture's ends). */
