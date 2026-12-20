@@ -31,6 +31,40 @@ The same goes for every label, status and message a person reads: say the
 fact, not the explanation. If it can lose half its words and say the same,
 it must. Skill: `say-less`.
 
+## A name is the word people already use
+
+Every name a person or an AI meets (a label, heading, parameter, slot,
+tool, kind, state, steering) is the established word for that thing in its
+field: Input, Output and Errors for a tool, frame, row and column for a
+canvas. Look the thing up before naming it. An invented everyday word used
+as a name (`takes`, `gives`, `refuses`) is a bug.
+
+- Said alone to someone who never saw the conversation, the name tells
+  them what the thing is.
+- One thing has one name. The tool and the screen use the same word.
+- A word that already means something in collagen is not reused for
+  something else.
+
+Skill: `names-say-what`.
+
+## A questioned word becomes a rule
+
+When the person questions a word, a phrasing or a concept:
+
+1. Fix it.
+2. Work out why it was chosen.
+3. Write the rule that would have caught it into the skill that owns it
+   (`names-say-what`, `say-less`), with the word as its example.
+4. Find the same mistake elsewhere and fix it in the same change.
+
+The person never explains the same kind of mistake twice.
+
+## Object before building
+
+When a direction cannot be named or explained in one plain sentence, or two
+readings of it lead to different things, say so and ask before building.
+Nothing is built that then needs explaining.
+
 ## Commits
 
 A commit is its human author's alone. Never add a `Co-Authored-By` trailer
