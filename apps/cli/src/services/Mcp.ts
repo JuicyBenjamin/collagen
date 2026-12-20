@@ -1850,14 +1850,30 @@ const makeHandlers = Effect.gen(function* () {
     /** Decisions told at review, as entries of a task's log: their code as the review points at it. */
     /** A fork as a tool takes it ('decidedBy') to the review's own ('by', as peers already hold it). */
     const forkIn = ({ decidedBy, ...fork }: ForkTold): ForkInput => ({ ...fork, ...(decidedBy ? { by: decidedBy } : {}) });
-    const toldEntries = (decisions: ReadonlyArray<DecisionInput>, forks: ReadonlyArray<ForkInput>, step: string | undefined, at: number, tree: string | undefined) =>
+    const toldEntries = (
+      decisions: ReadonlyArray<DecisionInput>,
+      forks: ReadonlyArray<ForkInput>,
+      step: string | undefined,
+      at: number,
+      tree: string | undefined,
+      // the entry a review's decision or fork came from, by the review's id:
+      // told again with that id, it rewrites the entry instead of adding one
+      corrects: (id: string | undefined) => LoggedDecision | undefined = () => undefined,
+    ) =>
       Effect.gen(function* () {
         const acting = yield* actingNow;
         const code = (where: ReadonlyArray<string>) => (where.length > 0 ? { code: { ...(tree ? { tree } : {}), files: filesOfWhere(where) } } : {});
-        const base = (index: number) => ({ id: crypto.randomUUID(), ...(step ? { step } : {}), by: identity.pubkey, ...actingFields(acting), at: at + index });
+        const base = (index: number, id: string | undefined) => {
+          const entry = corrects(id);
+          if (entry) {
+            const { userReason: _user, agentReason: _agent, instead: _instead, decidedBy: _decided, ...kept } = entry;
+            return { ...kept, revised: at + index };
+          }
+          return { id: crypto.randomUUID(), ...(step ? { step } : {}), by: identity.pubkey, ...actingFields(acting), at: at + index };
+        };
         const told: ReadonlyArray<LoggedDecision> = [
           ...decisions.map((decision, index) => ({
-            ...base(index),
+            ...base(index, decision.id),
             title: decision.title,
             what: decision.what,
             ...(decision.userReason ? { userReason: decision.userReason } : {}),
@@ -1866,7 +1882,7 @@ const makeHandlers = Effect.gen(function* () {
             ...(decision.guidedBy && decision.guidedBy.length > 0 ? { guidedBy: decision.guidedBy } : {}),
           })),
           ...forks.map((fork, index) => ({
-            ...base(decisions.length + index),
+            ...base(decisions.length + index, fork.id),
             title: fork.chose.length > 60 ? `${fork.chose.slice(0, 59)}…` : fork.chose,
             what: fork.chose,
             ...(fork.by === "user" ? { userReason: fork.reason } : { agentReason: fork.reason }),
@@ -1906,7 +1922,13 @@ const makeHandlers = Effect.gen(function* () {
           const own = open?.ticket.id === task.id ? open.task : undefined;
           if (decisions.length + forks.length > 0) {
             const tree = own?.path ? (yield* momentOf(own.path))?.tree : undefined;
-            const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(task)} · ${decisions.length + forks.length} decision(s)`, outgoing: { kind: "log", ticketId: task.id, decisions: yield* toldEntries(decisions, forks, own?.step, now, tree) } });
+            const log = logOf(task);
+            const corrects = (id: string | undefined) => {
+              const logged = id === undefined ? undefined : [...(review?.decisions ?? []), ...(review?.forks ?? [])].find((item) => item.id === id)?.logged;
+              const entry = logged === undefined ? undefined : log.find((candidate) => candidate.id === logged);
+              return entry?.by === identity.pubkey ? entry : undefined;
+            };
+            const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(task)} · ${decisions.length + forks.length} decision(s)`, outgoing: { kind: "log", ticketId: task.id, decisions: yield* toldEntries(decisions, forks, own?.step, now, tree, corrects) } });
             if (told.startsWith("failed")) return told;
           }
           const latest = (yield* SubscriptionRef.get(room.tickets)).get(task.id) ?? task;
@@ -2193,6 +2215,11 @@ const makeHandlers = Effect.gen(function* () {
         const retireShows = kind === "review" && input.retireShows && input.retireShows.length > 0 ? input.retireShows : undefined;
         const showsMove = shows !== undefined || retireShows !== undefined;
         const fromLog = underTask ? reviewFromLog(logOf(underTask.task), underTask.review) : undefined;
+        // under a task the review is read from its whole Timeline: what moves it is
+        // what was told now, or an entry the review does not have yet
+        const decisionsTold = fromLog
+          ? (input.decisions?.length ?? 0) + (input.forks?.length ?? 0) > 0 || [...fromLog.decisions, ...fromLog.forks].some((item) => item.id === undefined)
+          : (input.decisions?.length ?? 0) + (input.forks?.length ?? 0) > 0;
         const delta = {
           ...(input.summary ? { summary: input.summary } : {}),
           ...(input.base ? { base: input.base } : {}),
@@ -2246,7 +2273,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           // an amendment may move the decisions, the ticket, or both — but not nothing
           const decisionsMove =
-            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisualReason !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
+            decisionsTold || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisualReason !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
           if (input.title !== undefined) {
             const gap = ticketTitleGap(input.title);
             if (gap) return gap;
