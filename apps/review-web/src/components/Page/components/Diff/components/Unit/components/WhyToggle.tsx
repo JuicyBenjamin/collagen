@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 
-/** Opens and folds a unit's why: a sidebar icon, and on the head's toggle a word for it too. */
+/** Opens and folds a unit's decisions: a sidebar icon, and on the head's toggle a word for it too. */
 export function WhyToggle(props: {
   open: boolean;
   onToggle: () => void;
@@ -14,8 +14,8 @@ export function WhyToggle(props: {
       class={["why-toggle", props.class, { on: props.open }]}
       aria-expanded={props.open ? "true" : "false"}
       aria-controls={props.controls}
-      aria-label={props.open ? "Hide why" : "Show why"}
-      title={props.open ? "Hide why" : "Show why"}
+      aria-label={props.open ? "Hide decisions" : "Show decisions"}
+      title={props.open ? "Hide decisions" : "Show decisions"}
       onClick={() => props.onToggle()}
     >
       <svg width="15" height="12" viewBox="0 0 15 12" aria-hidden="true">
@@ -38,7 +38,7 @@ export function WhyToggle(props: {
           opacity={props.open ? "0.9" : "0.25"}
         />
       </svg>
-      <Show when={props.label}>{props.open ? "Hide why" : "Show why"}</Show>
+      <Show when={props.label}>{props.open ? "Hide decisions" : "Show decisions"}</Show>
     </button>
   );
 }

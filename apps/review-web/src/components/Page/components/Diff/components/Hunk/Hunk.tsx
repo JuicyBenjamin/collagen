@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, flush, For, onCleanup, Show } from "solid-js";
 import { Toggle } from "@ui-sdk/solid/toggle";
 import { Choice } from "~/components/Choice";
-import type { DiffLine, Hunk as HunkData, WholeFileResult } from "~/data";
+import type { DecisionMark, DiffLine, Hunk as HunkData, WholeFileResult } from "~/data";
 import { diffNow } from "~/diffNow";
 import { ticketId } from "~/ticket";
 import { wholeFile } from "~/api";
@@ -10,7 +10,7 @@ import { enter, foldAway, glideToTop, holdInPlace, markLanded } from "~/fold";
 import { highlightHunk } from "~/highlight";
 import { markWord, peek, peekAt, pointAt, readyFor, wordAt, wordEnd, type Spot } from "~/intel";
 import { ChangedLine, CodeLine } from "~/components/Code";
-import { rowsOf } from "~/inline";
+import { rowsOf, type Row } from "~/inline";
 import { Peek } from "./components/Peek";
 import { Draft, LineComposer, LineThread, Pending } from "./components/LineThread";
 import { Chevron } from "./components/Chevron";
@@ -168,6 +168,14 @@ export function wholeRun(run: ReadonlyArray<HunkData>) {
 }
 export type WholeRun = ReturnType<typeof wholeRun>;
 
+/** The decisions beside a unit's lines, and what a click on one does: each
+ *  a bar beside the lines it names; clicked, it opens them in the column. */
+export interface DecisionMarks {
+  readonly marks: ReadonlyArray<DecisionMark>;
+  readonly title: (decision: string) => string;
+  readonly open: (decisions: ReadonlyArray<string>) => void;
+}
+
 /** One hunk: file and header, then its code (Lines). Its header offers the
  *  file whole, and a mark as viewed. A file marked as viewed folds here and
  *  wherever else it shows; once it moves, this hunk shows only what changed
@@ -185,6 +193,8 @@ export function Hunk(props: {
   skipped?: { readonly lines: number; readonly elsewhere: number };
   /** no decision covers this change — worth a question to the author */
   unexplained?: boolean;
+  /** the decisions beside its lines */
+  marks?: DecisionMarks;
 }) {
   // the lines the band above this change hides, shown on the reader's click:
   // unchanged lines of the file, numbered on both sides
@@ -426,7 +436,8 @@ export function Hunk(props: {
               {/* comments on the pull request sit under their lines; a line of
                   the diff itself takes a new one (the whole file's other lines
                   are not in the pull request's diff) */}
-              <Lines hunk={wholeShown() ?? props.hunk} threads={wholeShown() === null ? "all" : "new"} talk={wholeShown() === null} />
+              {/* the decisions' marks stand on the change as the diff has it, not on the whole file */}
+              <Lines hunk={wholeShown() ?? props.hunk} threads={wholeShown() === null ? "all" : "new"} talk={wholeShown() === null} {...(wholeShown() === null && props.marks ? { marks: props.marks } : {})} />
             </div>
           }
         >
@@ -467,6 +478,8 @@ export function Lines(props: {
   talk?: boolean;
   /** with talk: the lines that take one — those of the pull request's diff (all, unless said) */
   talkOn?: (line: DiffLine) => boolean;
+  /** the decisions beside its lines */
+  marks?: DecisionMarks;
 }) {
   const spans = createMemo(() => highlightHunk(props.hunk));
   // the rows drawn; a pick and a peek are by row, never by line
@@ -547,6 +560,12 @@ export function Lines(props: {
     const got = props.hunk.lines.filter((line) => line.kind !== "-" && line.new !== undefined && line.new >= from && line.new <= to);
     return got.length === to - from + 1 ? got.map((line) => line.text) : null;
   };
+  /** The decisions beside a row: those naming its line, or the removed line drawn in it. */
+  const marksAt = (row: Row): ReadonlyArray<string> => {
+    const at = [row.index, ...(row.was ? [row.was.index] : [])];
+    const named = (props.marks?.marks ?? []).filter((mark) => mark.hunk === props.hunk.id && at.some((index) => mark.from <= index && index <= mark.to));
+    return [...new Set(named.map((mark) => mark.decision))];
+  };
 
   return (
     <table data-file={props.hunk.file}>
@@ -557,7 +576,20 @@ export function Lines(props: {
             return (
             <>
               <tr class={{ add: line.kind === "+" && !row.was && !row.carries, del: line.kind === "-", changed: row.was !== undefined || row.carries === true, picked: inPick(index()) }} data-code="" data-old={line.old} data-new={line.new} onMouseEnter={() => hostNow.dragTo(props.hunk.id, index())}>
-                <td class="n">{row.was?.line.old ?? line.old ?? ""}</td>
+                <Show when={marksAt(row).length > 0 ? marksAt(row) : null} fallback={<td class="n">{row.was?.line.old ?? line.old ?? ""}</td>}>
+                  {(decisions) => {
+                    const names = () => decisions().map((decision) => props.marks!.title(decision)).join(", ");
+                    // one stop for the keyboard per run of marked rows: its first
+                    const first = () => index() === 0 || marksAt(rows()[index() - 1]!).join() !== decisions().join();
+                    return (
+                      <td class="n marked">
+                        <button type="button" class="decision-mark" tabindex={first() ? 0 : -1} title={names()} aria-label={names()} onClick={() => props.marks!.open(decisions())}>
+                          {row.was?.line.old ?? line.old ?? ""}
+                        </button>
+                      </td>
+                    );
+                  }}
+                </Show>
                 <td class="n">{line.new ?? ""}</td>
                 <td
                   class={["t", { asks: asks() && line.new !== undefined }]}

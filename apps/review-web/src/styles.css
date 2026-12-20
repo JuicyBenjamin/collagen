@@ -383,6 +383,12 @@ tr:hover > td.t > .add-comment, tr.picked > td.t > .add-comment:focus-visible { 
 .add-comment.ask-line { margin: 0 calc(var(--spacing) * 7.5) 0 calc(var(--spacing) * -13.5); }
 tr.picked td { background: color-mix(in srgb, var(--accent) 16%, transparent) !important; }
 tr.picked td.n { box-shadow: inset calc(var(--spacing) * 0.5) 0 0 var(--accent); }
+/* a decision beside the lines it names: a bar down the gutter, the cell its button */
+/* a height of its own lets the button fill the row: the row still grows to its code */
+td.n.marked { padding: 0; height: 0; box-shadow: inset calc(var(--spacing) * 0.75) 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+td.n.marked:has(.decision-mark:hover, .decision-mark:focus-visible) { box-shadow: inset calc(var(--spacing) * 1) 0 0 var(--accent); }
+.decision-mark { display: block; width: 100%; height: 100%; padding: 0 calc(var(--spacing) * 2); border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer; }
+.decision-mark:focus-visible { outline: none; }
 .composer-head { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--spacing) * 3); font-size: var(--text-xs); color: var(--dim); }
 .composer-tools { display: flex; gap: calc(var(--spacing) * 1); }
 .suggestion { margin-top: calc(var(--spacing) * 1.5); border: var(--border) solid var(--line); border-radius: var(--radius-field); overflow: hidden; }
@@ -723,7 +729,6 @@ a.lineage-name:hover { color: var(--accent); text-decoration: underline; }
 .sk .hunk .file, .sk tr td { background: none; }
 /* the why column of a unit's placeholder stands open beside the code, as a
    wide window shows it (folded under the title on a narrow one) */
-@media (min-width: 82.5625rem) { .sk .why-panel { width: auto; height: auto; } }
 .sk-icon { display: inline-block; width: calc(var(--spacing) * 3.75); height: calc(var(--spacing) * 3); }
 .sk a { pointer-events: none; }
 @keyframes sk-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }

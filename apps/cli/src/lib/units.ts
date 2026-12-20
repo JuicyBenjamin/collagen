@@ -1,5 +1,5 @@
-import type { Decision, Fork, Grouped, Hunk, Unit } from "@collagen/review-web/data";
-import { claimed, parsePointer, sameFile } from "./reviewView";
+import type { Decision, DecisionMark, Fork, Grouped, Hunk, Unit } from "@collagen/review-web/data";
+import { claimed, parsePointer, sameFile, type Pointer } from "./reviewView";
 import { storiesIn } from "./stories";
 import { isStory, isTest, testsOfFile } from "./tests";
 import { isLockfile, packageChanges } from "./lockfiles";
@@ -124,6 +124,38 @@ export const differing = (hunks: ReadonlyArray<Hunk>): ReadonlyArray<string> => 
  *  from (`before`): null where it cannot be read, or is not there. */
 export type TestTexts = (file: string) => { readonly after: ReadonlyArray<string> | null; readonly before: ReadonlyArray<string> | null };
 
+/** The lines of a change a pointer names, as indexes into its lines; null
+ *  when it names none of them (a whole file, or a line just outside). */
+const namedLines = (pointer: Pointer, hunk: Hunk): { readonly from: number; readonly to: number } | null => {
+  if (pointer.line === undefined) return null;
+  const first = pointer.line;
+  const last = pointer.end ?? pointer.line;
+  const at = hunk.lines.flatMap((line, index) => (line.new !== undefined && line.new >= first && line.new <= last ? [index] : []));
+  return at.length > 0 ? { from: at[0]!, to: at[at.length - 1]! } : null;
+};
+
+/** Each decision beside the lines it names in these changes — or, naming
+ *  none of a change's lines, on its first changed line, once. */
+const marksOf = (decisions: ReadonlyArray<Decision>, hunks: ReadonlyArray<Hunk>): ReadonlyArray<DecisionMark> =>
+  decisions.flatMap((decision) => {
+    const marks: Array<DecisionMark> = [];
+    const loose = new Set<Hunk>();
+    for (const where of decision.where) {
+      const pointer = parsePointer(where);
+      for (const hunk of claimed(pointer, hunks)) {
+        const lines = namedLines(pointer, hunk);
+        if (lines) marks.push({ decision: decision.id, hunk: hunk.id, ...lines });
+        else loose.add(hunk);
+      }
+    }
+    for (const hunk of loose) {
+      if (marks.some((mark) => mark.hunk === hunk.id)) continue;
+      const first = Math.max(0, hunk.lines.findIndex((line) => line.kind !== " "));
+      marks.push({ decision: decision.id, hunk: hunk.id, from: first, to: first });
+    }
+    return marks;
+  });
+
 /** Lay a diff out in units. Each hunk goes to the author's unit that claims
  *  it most precisely (a line over a whole file; the first unit on a tie);
  *  what no unit claims goes with the file it belongs with (a sub-component)
@@ -219,6 +251,8 @@ export function groupByUnit(
     }
     if (missed.length > 0) unmatched[decision.id] = missed;
   }
+  // each decision beside its lines, read against every hunk as its claims are
+  const marks = marksOf(review.decisions, all);
   const forkHunks = new Map(review.forks.map((fork) => [fork.id, new Set(claimed(parsePointer(fork.at), all).map((hunk) => hunk.id))]));
 
   const shape = (unit: { readonly id: string; readonly title: string; readonly what: string; readonly by: Unit["by"]; readonly usesOf?: string | undefined; readonly ids: ReadonlyArray<string> }): Unit => {
@@ -235,6 +269,7 @@ export function groupByUnit(
       decisions: review.decisions.filter((decision) => ids.some((id) => claims.get(id)?.includes(decision.id))).map((decision) => decision.id),
       forks: review.forks.filter((fork) => [...forkHunks.get(fork.id)!].some((id) => mine.has(id))),
       unexplained: ids.filter((id) => !claims.has(id)),
+      marks: marks.filter((mark) => mine.has(mark.hunk)),
       ...(unit.usesOf !== undefined ? { uses: { ...(of ? { of } : {}), differs: differing(hunks.filter((hunk) => mine.has(hunk.id))) } } : {}),
     };
   };
