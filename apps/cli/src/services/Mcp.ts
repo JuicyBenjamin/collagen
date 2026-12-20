@@ -48,7 +48,7 @@ import { marksOf, withViewed } from "../lib/viewedMarks";
 import { acceptDrafts, draftComments, draftsOf, dropDrafts, keepDrafts, moveDraft, submitReview, talkView, type DraftInput } from "./ReviewTalk";
 import { whereOf, type Spot } from "../lib/comments";
 import { apartFiles, codeLinks, REVIEW_VIEWS, type ApartView, type Outdated, type ReviewView } from "@collagen/review-web/data";
-import { pictureOf } from "@collagen/review-web/picture";
+import { graphOf, pictureOf } from "@collagen/review-web/picture";
 import { readStrength, type Strength } from "@collagen/review-web/strength";
 import { ReviewPages } from "./ReviewLive";
 import { Places, type SettingsTab } from "./Places";
@@ -1004,7 +1004,7 @@ export const SetSettings = Tool.make("set-settings", {
 
 export const ReviewProgress = Tool.make("review-progress", {
   description:
-    "Your user's place in a review: which of its code's files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Files the page reads apart from the code, each in a tab of its own (tests, stories, lockfiles, generated files, translations, migrations), are never marked: they are listed under 'apart' with their tab, which open-review's 'view' opens. Pass 'links: true' for what the page's Diagram tab draws: which of the code's files use which, with the names each takes from the other, and 'boxes', each decision or fork with code here (by its id), with its title, its canvas spot and its code; each link names the boxes holding its two files. A file no box holds is under no decision. Pass 'mark' (file paths, as listed under files) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
+    "Your user's place in a review: which of its code's files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Files the page reads apart from the code, each in a tab of its own (tests, stories, lockfiles, generated files, translations, migrations), are never marked: they are listed under 'apart' with their tab, which open-review's 'view' opens. Pass 'links: true' for what the page's Diagram tab draws: which of the code's files use which, with the names each takes from the other, and 'boxes', each decision or fork with code here (by its id), with its title, the boxes it draws a line from ('uses'), the boxes a box touching most others draws none to ('touches'), its canvas spot and its code; each link names the boxes holding its two files. A file no box holds is under no decision. Pass 'mark' (file paths, as listed under files) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
   parameters: Schema.Struct({ ticketId: Schema.String, mark: Schema.optional(Schema.Array(Schema.String)), unmark: Schema.optional(Schema.Array(Schema.String)), links: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -3914,6 +3914,8 @@ const makeHandlers = Effect.gen(function* () {
         const linksNow = input.links && data?.grouped ? codeLinks(data.grouped) : null;
         const picture = linksNow && data ? pictureOf(linksNow, data.review.decisions, data.review.forks, new Set(now.keys())) : null;
         const boxes = picture?.boxes ?? [];
+        // the lines the Diagram draws, the same rule as the page: none implied, none from a box touching most others
+        const graph = picture ? graphOf(picture) : null;
         const holding = (file: string) => boxes.filter((box) => box.code.some((span) => span.file === file)).map((box) => box.id).join(" ");
         const links = linksNow
           ? linksNow.map((link) => ({ from: link.from, uses: link.to, names: link.names.join(" "), ...(boxes.length > 0 ? { fromBox: holding(link.from), usesBox: holding(link.to) } : {}) }))
@@ -3921,6 +3923,8 @@ const makeHandlers = Effect.gen(function* () {
         const boxRows = boxes.map((box) => ({
           box: box.id,
           title: box.title,
+          uses: (graph?.lines ?? []).filter((line) => line.from === box.id).map((line) => line.to).join(" "),
+          touches: graph?.hubs.get(box.id)?.join(" ") ?? "",
           canvas: box.spot ? `${box.spot.handle} ${box.spot.path}${box.spot.on ? ` (on ${box.spot.on.kind} "${box.spot.on.title}")` : ""}` : "",
           code: box.code.map((span) => (span.lines.length === 0 ? span.file : span.lines.map((lines) => `${span.file}:${lines.from === lines.to ? lines.from : `${lines.from}-${lines.to}`}`).join(" "))).join(" "),
         }));

@@ -1,22 +1,22 @@
-import { createMemo, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { ToggleGroup } from "@ui-sdk/solid/toggle";
-import { layoutOf, type Picture, type Route } from "~/picture";
+import { graphOf, type Picture, type PictureLine } from "~/picture";
+import { placeOf, type Placement } from "~/diagramPlace";
 import { Beside } from "./components/Beside";
 import { Box } from "./components/Box";
 import { Shelf } from "./components/Shelf";
 
-/** What the review built: one box per decision or fork with code in it, in
- *  columns, each box right of the boxes whose code it uses. Lines into a box
- *  join and enter it once, with one arrowhead; lines leave a box as one and
- *  branch. A box leaves low and is entered high, so a line leaving never runs
- *  along one arriving. A box touching most others draws no lines: it says how
- *  many it touches, and picked, lights them. Boxes no line reaches sit side
- *  by side under the columns. One box is picked — at first the
- *  one with the most lines — its lines lit, and beside the diagram what it
- *  is, its code and what it uses and what uses it. The files no decision
- *  names are folded under it. */
+/** What the review built: one box per decision or fork with code in it, a
+ *  layered drawing (placeOf): each box right of the boxes whose code it uses,
+ *  ordered so as few lines cross as can be, a line straight where its boxes
+ *  stand level, lines into one box joined. A box touching most others draws
+ *  no lines: it says how many it touches, and picked, lights them. Boxes no
+ *  line reaches sit side by side under the drawing. One box is picked — at
+ *  first the one with the most lines — its lines lit, and beside the diagram
+ *  what it is, its code and what it uses and what uses it. The files no
+ *  decision names are folded under it. */
 export function Diagram(props: { picture: Picture }) {
-  const layout = createMemo(() => layoutOf(props.picture));
+  const graph = createMemo(() => graphOf(props.picture));
   const boxes = createMemo(() => new Map(props.picture.boxes.map((box) => [box.id, box])));
   const held = () => new Set(props.picture.boxes.flatMap((box) => box.code.map((span) => span.file))).size;
   // a file by its name, and its folder too where another file a box holds has the same name
@@ -28,7 +28,7 @@ export function Diagram(props: { picture: Picture }) {
   });
   const first = createMemo(() => {
     const lines = new Map<string, number>();
-    for (const route of layout().routes) for (const end of [route.line.from, route.line.to]) lines.set(end, (lines.get(end) ?? 0) + 1);
+    for (const line of graph().lines) for (const end of [line.from, line.to]) lines.set(end, (lines.get(end) ?? 0) + 1);
     return props.picture.boxes.reduce<string | null>((best, box) => (best === null || (lines.get(box.id) ?? 0) > (lines.get(best) ?? 0) ? box.id : best), null);
   });
   const [picked, setPicked] = createSignal<string | null>(null);
@@ -38,45 +38,62 @@ export function Diagram(props: { picture: Picture }) {
     return id !== null && boxes().has(id) ? id : first();
   };
 
-  // the lines, from where the slots stand: measured again whenever the diagram's size moves
-  const [paths, setPaths] = createSignal<{ readonly width: number; readonly height: number; readonly shapes: ReadonlyArray<{ readonly route: Route; readonly shape: string }> }>({ width: 0, height: 0, shapes: [] });
-  const watch = (graph: HTMLDivElement) => {
-    const measure = () => {
-      const box = graph.getBoundingClientRect();
-      const at = new Map([...graph.querySelectorAll<HTMLElement>("[data-slot]")].map((slot) => [slot.dataset.slot!, slot.getBoundingClientRect()]));
-      const shapes = layout().routes.flatMap((route) => {
-        const rects = route.via.map((id) => at.get(id));
-        if (rects.some((rect) => rect === undefined)) return [];
-        const [start, ...rest] = rects as ReadonlyArray<DOMRect>;
-        // a box is left two thirds down and entered a third down; a pass is crossed at its middle
-        const isPass = (step: number) => route.via[step]!.startsWith("pass:");
-        let shape = `M${start!.right - box.left} ${start!.top + (start!.height * 2) / 3 - box.top}`;
-        let leaving = start!;
-        rest.forEach((next, step) => {
-          // down the lane of the slot it goes to, then across into it: through a pass, to the box's edge
-          const { lane, of } = route.lanes[step]!;
-          const across = leaving.right + ((lane + 1) * (next.left - leaving.right)) / (of + 1) - box.left;
-          const down = next.top + (isPass(step + 1) ? next.height / 2 : next.height / 3) - box.top;
-          shape += ` H${across} V${down} H${(step === rest.length - 1 ? next.left : next.right) - box.left}`;
-          leaving = next;
-        });
-        return [{ route, shape }];
-      });
-      // as big as the columns: sized by the graph, the lines would grow the graph they are measured in
-      const columns = graph.querySelector(".diagram-columns");
-      if (!columns) return;
-      observer.observe(columns);
-      const size = columns.getBoundingClientRect();
-      setPaths({ width: size.width, height: size.height, shapes });
-    };
-    const observer = new ResizeObserver(measure);
-    observer.observe(graph);
-    onCleanup(() => observer.disconnect());
+  // The drawing, worked out from the boxes' sizes: first how many layers, so
+  // each box is as wide as the room allows; then, the boxes drawn that wide
+  // and measured, where each stands and how the lines run. Again whenever
+  // the room or a box's size moves.
+  const [wide, setWide] = createSignal<number | null>(null);
+  const [placed, setPlaced] = createSignal<Placement | null>(null);
+  let host: HTMLDivElement | undefined;
+  let observer: ResizeObserver | undefined;
+  let asked = "";
+  const measure = async () => {
+    if (!host) return;
+    const room = host.clientWidth;
+    const gap = parseFloat(getComputedStyle(host).columnGap) || 24;
+    const ids = graph().joined;
+    if (ids.length === 0) return;
+    const least = gap * 4.5;
+    const most = gap * 13;
+    const width = wide();
+    if (width === null) {
+      const { layers } = await placeOf(graph(), () => ({ width: least, height: least }), gap);
+      setWide(Math.min(most, Math.max(least, (room - (layers - 1) * gap * 2.5) / layers)));
+      return;
+    }
+    const cards = new Map([...host.querySelectorAll<HTMLElement>("[data-place]")].map((card) => [card.dataset.place!, card]));
+    if (ids.some((id) => cards.get(id)?.offsetWidth !== Math.round(width))) return;
+    const sizes = new Map(ids.map((id) => [id, { width: Math.round(width), height: cards.get(id)!.offsetHeight }]));
+    const question = JSON.stringify([room, gap, [...sizes]]);
+    if (question === asked) return;
+    asked = question;
+    const done = await placeOf(graph(), (id) => sizes.get(id)!, gap);
+    if (question !== asked) return;
+    // wider than the room: narrower boxes, and again
+    if (done.width > room + 1 && width > least) {
+      setWide(Math.max(least, width - (done.width - room) / done.layers));
+      return;
+    }
+    setPlaced(done);
   };
-  const lit = (route: Route) => route.line.from === chosen() || route.line.to === chosen();
-  // the most lanes a gap has: the gaps are as wide as that needs
-  const lanes = () => Math.max(1, ...layout().routes.flatMap((route) => route.lanes.map((lane) => lane.of)));
-  const touched = (id: string) => layout().hubs.get(chosen() ?? "")?.includes(id) ?? false;
+  const watch = (element: HTMLDivElement) => {
+    host = element;
+    observer = new ResizeObserver(() => void measure());
+    observer.observe(element);
+    for (const each of element.querySelectorAll("[data-place]")) observer.observe(each);
+    onCleanup(() => observer?.disconnect());
+  };
+  const card = (element: HTMLDivElement) => {
+    observer?.observe(element);
+    onCleanup(() => observer?.unobserve(element));
+  };
+
+  const lit = (line: PictureLine) => line.from === chosen() || line.to === chosen();
+  const shape = (points: ReadonlyArray<readonly [number, number]>) => points.map(([across, down], at) => `${at === 0 ? "M" : "L"}${across} ${down}`).join(" ");
+  const touched = (id: string) => graph().hubs.get(chosen() ?? "")?.includes(id) ?? false;
+  const boxOf = (id: string) => (
+    <Show when={boxes().get(id)}>{(box) => <Box box={box()} chosen={box().id === chosen()} touched={touched(box().id)} touches={graph().hubs.get(box().id)?.length} onPick={() => setPicked(box().id)} />}</Show>
+  );
 
   return (
     <div class="code-diagram">
@@ -84,42 +101,38 @@ export function Diagram(props: { picture: Picture }) {
         <div class="diagram-main">
           <p class="diagram-note">{`${props.picture.boxes.length} ${props.picture.boxes.length === 1 ? "decision" : "decisions"}, ${held()} ${held() === 1 ? "file" : "files"}`}</p>
           <ToggleGroup class="diagram-pick" aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
-            <div class="diagram-graph" ref={watch}>
-            {/* under the boxes, drawn first: every line faint, the picked box's lit over them */}
-            <svg class="diagram-lines" width={paths().width} height={paths().height} aria-hidden="true">
-              <defs>
-                <marker id="diagram-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
-                  <path d="M0 0 L8 4 L0 8 z" />
-                </marker>
-                <marker id="diagram-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
-                  <path class="lit" d="M0 0 L8 4 L0 8 z" />
-                </marker>
-              </defs>
-              <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow)" />}</For>
-              <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow-lit)" />}</For>
-            </svg>
-            <div class="diagram-columns" style={{ "--lanes": lanes() }}>
-              <For each={layout().columns}>
-                {(column) => (
-                  <div class="diagram-column">
-                    <For each={column}>
-                      {(slot) => (
-                        <Switch>
-                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} chosen={box().id === chosen()} touched={touched(box().id)} touches={layout().hubs.get(box().id)?.length} onPick={() => setPicked(box().id)} />}</Match>
-                          <Match when={slot.kind === "pass"}>
-                            <span class="diagram-pass" data-slot={slot.id} />
-                          </Match>
-                        </Switch>
-                      )}
-                    </For>
-                  </div>
-                )}
-              </For>
-            </div>
-            </div>
-            <Show when={layout().alone.length > 0}>
+            <Show when={graph().joined.length > 0}>
+              {/* the boxes where the drawing puts them, hidden until it has; the lines in the gaps between them */}
+              <div class="diagram-graph" ref={watch} style={{ height: `${placed()?.height ?? 0}px` }}>
+                <svg class="diagram-lines" width={placed()?.width ?? 0} height={placed()?.height ?? 0} aria-hidden="true">
+                  <defs>
+                    <marker id="diagram-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                      <path d="M0 0 L8 4 L0 8 z" />
+                    </marker>
+                    <marker id="diagram-arrow-lit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+                      <path class="lit" d="M0 0 L8 4 L0 8 z" />
+                    </marker>
+                  </defs>
+                  <For each={(placed()?.lines ?? []).filter((path) => !lit(path.line))}>{(path) => <path d={shape(path.points)} data-from={path.line.to} data-to={path.line.from} marker-end="url(#diagram-arrow)" />}</For>
+                  <For each={(placed()?.lines ?? []).filter((path) => lit(path.line))}>{(path) => <path class="lit" d={shape(path.points)} data-from={path.line.to} data-to={path.line.from} marker-end="url(#diagram-arrow-lit)" />}</For>
+                </svg>
+                <For each={graph().joined}>
+                  {(id) => (
+                    <div
+                      class={["diagram-place", { placed: placed()?.boxes.has(id) ?? false }]}
+                      data-place={id}
+                      ref={card}
+                      style={{ width: wide() === null ? undefined : `${Math.round(wide()!)}px`, transform: `translate(${placed()?.boxes.get(id)?.x ?? 0}px, ${placed()?.boxes.get(id)?.y ?? 0}px)` }}
+                    >
+                      {boxOf(id)}
+                    </div>
+                  )}
+                </For>
+              </div>
+            </Show>
+            <Show when={graph().alone.length > 0}>
               <div class="diagram-alone">
-                <For each={layout().alone}>{(id) => <Show when={boxes().get(id)}>{(box) => <Box box={box()} chosen={box().id === chosen()} touched={touched(box().id)} touches={layout().hubs.get(box().id)?.length} onPick={() => setPicked(box().id)} />}</Show>}</For>
+                <For each={graph().alone}>{(id) => boxOf(id)}</For>
               </div>
             </Show>
           </ToggleGroup>

@@ -2,9 +2,8 @@ import { NO_TITLE, type Decision, type DesignSpot, type Fork, type Link } from "
 
 // What a review built, as the Diagram tab draws it and review-progress reads
 // it: one box per decision or fork with code in the diff — its
-// canvas spot on top when it has one — laid out in columns, each box one
-// column right of the boxes whose code its code uses, and a line from each
-// of those to it. The code files no box holds are not drawn: they are listed
+// canvas spot on top when it has one — in layers, each box right of the
+// boxes whose code its code uses, and a line from each of those to it. The code files no box holds are not drawn: they are listed
 // by folder, folded. Pure, so collagen gives its agent the picture the page
 // draws. A spot on a ticket the reader may not see is no spot here.
 
@@ -92,41 +91,23 @@ export const pictureOf = (links: ReadonlyArray<Link>, decisions: ReadonlyArray<D
   return { boxes, lines: [...lines.values()], loose };
 };
 
-/** A place in a column: a box, or the lines to one box passing a column they skip. */
-export type Slot = { readonly kind: "box"; readonly id: string } | { readonly kind: "pass"; readonly id: string };
-
-/** A line as drawn: from the box it leaves to the box it reaches, through
- *  the slots of the columns it passes, and in each gap between columns the
- *  lane it runs down. A lane is the slot a line goes to: lines to one box
- *  join in one lane and enter it as one, and no two boxes share a lane. */
-export interface Route {
-  readonly line: PictureLine;
-  /** slot ids, the box it leaves first, the box it reaches last */
-  readonly via: ReadonlyArray<string>;
-  /** for each gap it crosses, in order: its lane, and how many lanes that gap has */
-  readonly lanes: ReadonlyArray<{ readonly lane: number; readonly of: number }>;
-}
-
-export interface Layout {
-  /** left to right; each column top to bottom */
-  readonly columns: ReadonlyArray<ReadonlyArray<Slot>>;
-  readonly routes: ReadonlyArray<Route>;
+/** Which lines a picture draws. A line runs from the box used to the box
+ *  using it; in a loop the way back is not drawn. Fewer lines: one another
+ *  path implies (A uses B uses C: not A to C) is not drawn, and a box
+ *  touching most others is a hub, drawn with none. A box no drawn line
+ *  reaches stands apart. The page and review-progress both read this. */
+export interface Graph {
+  /** the lines drawn, `from` the box using, `to` the box used */
+  readonly lines: ReadonlyArray<PictureLine>;
+  /** the boxes the lines join, in the review's order */
+  readonly joined: ReadonlyArray<string>;
   /** a box touching most of the others, drawn with no lines: the boxes it touches */
   readonly hubs: ReadonlyMap<string, ReadonlyArray<string>>;
-  /** the boxes no drawn line reaches, in the review's order: side by side under the columns, not stacked in the first */
+  /** the boxes no drawn line reaches, in the review's order */
   readonly alone: ReadonlyArray<string>;
 }
 
-/** Where a picture's boxes stand and how its lines run. A box stands one
- *  column right of the furthest right of the boxes it uses (in a loop, the
- *  way back counts nothing; a line that runs back is not drawn), the first
- *  column in the review's order, each next one by where what it uses stands.
- *  Fewer lines: a line another path implies (A uses B uses C: not A to C)
- *  is not drawn, and a box touching most others is a hub, drawn with none.
- *  A box no drawn line reaches stands apart, under the columns.
- *  Lines to one box join: through the columns they skip in one slot under
- *  the boxes, down the gaps in one lane, into the box once. */
-export const layoutOf = (picture: Picture): Layout => {
+export const graphOf = (picture: Picture): Graph => {
   // a hub: the boxes touching most others, the most touching first, each counted without the hubs before it
   const touches = new Map<string, Set<string>>();
   for (const line of picture.lines)
@@ -138,23 +119,23 @@ export const layoutOf = (picture: Picture): Layout => {
     if (near.length >= most) hubs.set(box.id, [...(touches.get(box.id) ?? [])]);
   }
   const lines = picture.lines.filter((line) => !hubs.has(line.from) && !hubs.has(line.to));
+  // the way back in a loop: a box's depth is how long a chain of uses it heads, the way back counting nothing
   const uses = new Map<string, Array<string>>();
   for (const line of lines) uses.set(line.from, [...(uses.get(line.from) ?? []), line.to]);
-  const column = new Map<string, number>();
+  const depth = new Map<string, number>();
   const visiting = new Set<string>();
-  const columnOf = (id: string): number => {
-    const known = column.get(id);
+  const depthOf = (id: string): number => {
+    const known = depth.get(id);
     if (known !== undefined) return known;
     if (visiting.has(id)) return -1;
     visiting.add(id);
-    const own = Math.max(-1, ...(uses.get(id) ?? []).map(columnOf)) + 1;
+    const own = Math.max(-1, ...(uses.get(id) ?? []).map(depthOf)) + 1;
     visiting.delete(id);
-    column.set(id, own);
+    depth.set(id, own);
     return own;
   };
-  for (const box of picture.boxes) columnOf(box.id);
-  // the lines drawn: used on the left, user on the right, none another path implies
-  const forward = lines.filter((line) => column.get(line.to)! < column.get(line.from)!);
+  for (const box of picture.boxes) depthOf(box.id);
+  const forward = lines.filter((line) => depth.get(line.to)! < depth.get(line.from)!);
   const ahead = new Map<string, Array<string>>();
   for (const line of forward) ahead.set(line.from, [...(ahead.get(line.from) ?? []), line.to]);
   const implied = (line: PictureLine) => {
@@ -170,67 +151,11 @@ export const layoutOf = (picture: Picture): Layout => {
     return false;
   };
   const drawn = forward.filter((line) => !implied(line));
-  const joined = new Set(drawn.flatMap((line) => [line.from, line.to]));
-  const placed = picture.boxes.filter((box) => joined.has(box.id));
-  const count = Math.max(0, ...placed.map((box) => column.get(box.id)! + 1));
-  // each column's slots, each with the slots it comes from in the column before
-  const slots: Array<Array<{ slot: Slot; after: Array<string> }>> = Array.from({ length: count }, () => []);
-  for (const box of placed) slots[column.get(box.id)!]!.push({ slot: { kind: "box", id: box.id }, after: [] });
-  const comes = (at: number, id: string, from: string) => {
-    let entry = slots[at]!.find((each) => each.slot.id === id);
-    if (!entry) {
-      entry = { slot: { kind: "pass", id }, after: [] };
-      slots[at]!.push(entry);
-    }
-    if (!entry.after.includes(from)) entry.after.push(from);
+  const ends = new Set(drawn.flatMap((line) => [line.from, line.to]));
+  return {
+    lines: drawn,
+    joined: picture.boxes.filter((box) => ends.has(box.id)).map((box) => box.id),
+    hubs,
+    alone: picture.boxes.filter((box) => !ends.has(box.id)).map((box) => box.id),
   };
-  const paths = drawn.map((line) => {
-    const start = column.get(line.to)!;
-    const end = column.get(line.from)!;
-    const via = [line.to];
-    // the lines to one box pass a column in one slot
-    for (let between = start + 1; between < end; between++) {
-      const id = `pass:${line.from}@${between}`;
-      comes(between, id, via.at(-1)!);
-      via.push(id);
-    }
-    comes(end, line.from, via.at(-1)!);
-    via.push(line.from);
-    return { line, via, start };
-  });
-  // the first column as the review has it; each next by the mean place of what it comes from
-  const place = new Map<string, number>();
-  const columns = slots.map((entries, index) => {
-    const order = new Map(entries.map((entry, at) => [entry.slot.id, at]));
-    const mean = (entry: { after: Array<string> }) => (entry.after.length === 0 ? Number.POSITIVE_INFINITY : entry.after.reduce((sum, id) => sum + place.get(id)!, 0) / entry.after.length);
-    const byMean = (one: (typeof entries)[number], other: (typeof entries)[number]) => mean(one) - mean(other) || order.get(one.slot.id)! - order.get(other.slot.id)!;
-    // the boxes, then the lines passing under them: a box's place is never taken by a line
-    const boxes = entries.filter((entry) => entry.slot.kind === "box");
-    const passes = entries.filter((entry) => entry.slot.kind === "pass").sort(byMean);
-    const sorted = [...(index === 0 ? boxes : [...boxes].sort(byMean)), ...passes];
-    sorted.forEach((entry, at) => place.set(entry.slot.id, at));
-    return sorted.map((entry) => entry.slot);
-  });
-  // in each gap, a lane for each slot lines go to: the one whose lines climb or fall furthest leftmost, so fewer lines cross it
-  const reaching = new Map<number, Map<string, Set<string>>>();
-  for (const path of paths)
-    path.via.slice(1).forEach((id, step) => {
-      const gap = reaching.get(path.start + step) ?? new Map<string, Set<string>>();
-      gap.set(id, (gap.get(id) ?? new Set()).add(path.via[step]!));
-      reaching.set(path.start + step, gap);
-    });
-  const lanes = new Map<number, Array<string>>();
-  for (const [gap, ends] of reaching) {
-    const reach = (id: string) => Math.abs(place.get(id)! - [...ends.get(id)!].reduce((sum, from) => sum + place.get(from)!, 0) / ends.get(id)!.size);
-    lanes.set(gap, [...ends.keys()].sort((one, other) => reach(other) - reach(one) || place.get(one)! - place.get(other)!));
-  }
-  const routes = paths.map((path) => ({
-    line: path.line,
-    via: path.via,
-    lanes: path.via.slice(1).map((id, step) => {
-      const ids = lanes.get(path.start + step)!;
-      return { lane: ids.indexOf(id), of: ids.length };
-    }),
-  }));
-  return { columns, routes, hubs, alone: picture.boxes.filter((box) => !joined.has(box.id)).map((box) => box.id) };
 };

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Decision, DesignSpot, Fork, Link } from "./data";
-import { layoutOf, pictureOf } from "./picture";
+import { graphOf, pictureOf } from "./picture";
 
 const spot = (handle: string, path: string): DesignSpot => ({ handle, path, moment: "logged", drawn: { at: "gone", what: "row" } });
 const cart = spot("A1/Cart", "/c/1?row=A1&frame=Cart");
 const pay = spot("part pay-button", "/c/1");
 
 describe("the picture of what a review built", () => {
-  it("is a box per decision with code here, in columns right of what each uses, lines into one box joined, none implied or webbing, boxes with none apart, and the files no box holds by folder", () => {
+  it("is a box per decision with code here, right of what each uses, no line implied or webbing, boxes with none apart, and the files no box holds by folder", () => {
     const links: ReadonlyArray<Link> = [
       { from: "cart.ts", to: "pay.ts", names: ["pay"] },
       { from: "cart.ts", to: "cartRow.ts", names: ["Row"] },
@@ -55,27 +55,13 @@ describe("the picture of what a review built", () => {
       { folder: "", files: ["index.ts"] },
     ]);
 
-    const layout = layoutOf(picture);
+    const graph = graphOf(picture);
 
-    // the rename touches every other box: a hub, drawn with no lines
-    expect(layout.hubs).toEqual(new Map([["d6", ["d1", "d2", "f1", "d3", "d4", "d7", "d8"]]]));
-    expect(layout.alone).toEqual(["d6"]);
-    // d4 first: in the loop the way back counts nothing; d1 uses what is furthest right; the lines to d1 pass under the boxes in one slot a column
-    expect(layout.columns).toEqual([
-      [{ kind: "box", id: "d4" }, { kind: "box", id: "d7" }, { kind: "box", id: "d8" }],
-      [{ kind: "box", id: "d3" }, { kind: "pass", id: "pass:d1@1" }],
-      [{ kind: "box", id: "d2" }, { kind: "box", id: "f1" }, { kind: "pass", id: "pass:d1@2" }],
-      [{ kind: "box", id: "d1" }],
-    ]);
-    // d1 uses d3 through d2: that line is implied, not drawn. A lane is the slot lines go to: lines to one box share it
-    expect(layout.routes.map((route) => ({ line: `${route.line.from}>${route.line.to}`, via: route.via, lanes: route.lanes }))).toEqual([
-      { line: "d1>d2", via: ["d2", "d1"], lanes: [{ lane: 0, of: 1 }] },
-      { line: "d1>f1", via: ["f1", "d1"], lanes: [{ lane: 0, of: 1 }] },
-      { line: "d2>d3", via: ["d3", "d2"], lanes: [{ lane: 2, of: 3 }] },
-      { line: "f1>d3", via: ["d3", "f1"], lanes: [{ lane: 0, of: 3 }] },
-      { line: "d3>d4", via: ["d4", "d3"], lanes: [{ lane: 1, of: 2 }] },
-      { line: "d1>d7", via: ["d7", "pass:d1@1", "pass:d1@2", "d1"], lanes: [{ lane: 0, of: 2 }, { lane: 1, of: 3 }, { lane: 0, of: 1 }] },
-      { line: "d1>d8", via: ["d8", "pass:d1@1", "pass:d1@2", "d1"], lanes: [{ lane: 0, of: 2 }, { lane: 1, of: 3 }, { lane: 0, of: 1 }] },
-    ]);
+    // the rename touches every other box: a hub, drawn with no lines, apart
+    expect(graph.hubs).toEqual(new Map([["d6", ["d1", "d2", "f1", "d3", "d4", "d7", "d8"]]]));
+    expect(graph.alone).toEqual(["d6"]);
+    // d1 uses d3 through d2: that line is implied, not drawn; d3 uses d4 and d4 uses d3: the way back is not drawn
+    expect(graph.lines.map((line) => `${line.from}>${line.to}`)).toEqual(["d1>d2", "d1>f1", "d2>d3", "f1>d3", "d3>d4", "d1>d7", "d1>d8"]);
+    expect(graph.joined).toEqual(["d1", "d2", "d3", "d4", "d7", "d8", "f1"]);
   });
 });
