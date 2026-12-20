@@ -46,7 +46,7 @@ import { fingerprints, viewedState } from "@collagen/review-web/marks";
 import { marksOf, withViewed } from "../lib/viewedMarks";
 import { acceptDrafts, draftComments, draftsOf, dropDrafts, keepDrafts, moveDraft, submitReview, talkView, type DraftInput } from "./ReviewTalk";
 import { whereOf, type Spot } from "../lib/comments";
-import type { Outdated } from "@collagen/review-web/data";
+import { apartFiles, REVIEW_VIEWS, type ApartView, type Outdated, type ReviewView } from "@collagen/review-web/data";
 import { readStrength, type Strength } from "@collagen/review-web/strength";
 import { ReviewPages } from "./ReviewLive";
 import { Places, type SettingsTab } from "./Places";
@@ -972,15 +972,15 @@ export const SetSettings = Tool.make("set-settings", {
 
 export const ReviewProgress = Tool.make("review-progress", {
   description:
-    "Your user's place in a review: which of its files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Pass 'mark' (file paths, as listed) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
+    "Your user's place in a review: which of its code's files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Files the page reads apart from the code, each in a tab of its own (tests, stories, lockfiles, generated files, translations, migrations), are never marked: they are listed under 'apart' with their tab, which open-review's 'view' opens. Pass 'mark' (file paths, as listed under files) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
   parameters: Schema.Struct({ ticketId: Schema.String, mark: Schema.optional(Schema.Array(Schema.String)), unmark: Schema.optional(Schema.Array(Schema.String)) }),
   success: Schema.String,
 });
 
 export const OpenReview = Tool.make("open-review", {
   description:
-    "Open a review ticket's page — the diff grouped under the decisions, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). 'view: \"decisions\"' opens it at its Decisions tab instead of the code: every decision and fork in the road down a timeline, and the readers' forks branching off them — when your user wants to review the decisions, or see the forks. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
-  parameters: Schema.Struct({ ticketId: Schema.String, view: Schema.optional(Schema.Literal("decisions")) }),
+    "Open a review ticket's page — the diff grouped under the decisions, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). 'view' opens it at one of its tabs instead of the code, when your user asks for that part: \"decisions\" — every decision and fork in the road down a timeline, and the readers' forks branching off them; \"how-it-works\" — the machine its author drew; \"tests\" and \"stories\" — each case by its title; \"lockfiles\" — the packages that moved, old version to new; \"generated\" — generated files and snapshots, one line each, what made them; \"translations\" — the keys that moved, every language side by side; \"migrations\" — what each does to the schema, flagging what loses data. A review without that tab opens at its code; review-progress lists which files sit in which tab. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+  parameters: Schema.Struct({ ticketId: Schema.String, view: Schema.optional(Schema.Literals(REVIEW_VIEWS)) }),
   success: Schema.String,
 });
 
@@ -3457,7 +3457,7 @@ const makeHandlers = Effect.gen(function* () {
         const { id } = yield* focusedRoom;
         return yield* codeDecisions(id, input);
       }, Effect.provideContext(talkContext)),
-      "open-review": Effect.fn("Mcp.openReview")(function* ({ ticketId, view }: { ticketId: string; view?: "decisions" }) {
+      "open-review": Effect.fn("Mcp.openReview")(function* ({ ticketId, view }: { ticketId: string; view?: ReviewView }) {
         const { room } = yield* focusedRoom;
         const all = yield* SubscriptionRef.get(room.tickets);
         const ticket = all.get(ticketId);
@@ -3475,9 +3475,9 @@ const makeHandlers = Effect.gen(function* () {
         if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return `failed: no ticket ${input.ticketId} — check get-tickets`;
         if (ticket.kind !== "review") return `failed: "${ticket.goal}" is a ${ticket.kind}, not a review — only a review's files are viewed`;
         const data = yield* reviewData(input.ticketId).pipe(Effect.provideContext(talkContext));
-        // the files a mark can be for, as the page counts them: every changed file but the tests and stories
-        const tests = new Set([...(data?.grouped?.tests ?? []), ...(data?.grouped?.stories ?? [])].map((file) => file.file));
-        const now = fingerprints((data?.grouped?.hunks ?? []).filter((hunk) => !tests.has(hunk.file)));
+        // the files a mark can be for, as the page counts them: every changed file but those read apart
+        const apart = data?.grouped ? apartFiles(data.grouped) : new Map<string, ApartView>();
+        const now = fingerprints((data?.grouped?.hunks ?? []).filter((hunk) => !apart.has(hunk.file)));
         if (now.size === 0) return `failed: this review's diff cannot be read here${data ? ` — ${data.source.detail}` : ""}, so there is nothing to mark or count`;
         const unknown = [...(input.mark ?? []), ...(input.unmark ?? [])].filter((file) => !now.has(file));
         if (unknown.length > 0) return `failed: ${unknown.join(", ")} ${unknown.length === 1 ? "is" : "are"} not among this review's files — call review-progress without mark or unmark for them`;
@@ -3490,7 +3490,7 @@ const makeHandlers = Effect.gen(function* () {
           });
         const marks = marksOf(yield* store.get, input.ticketId);
         const files = [...now].map(([file, fingerprintNow]) => ({ file, state: viewedState(marks, file, fingerprintNow) }));
-        return toToon({ viewed: `${files.filter((file) => file.state === "viewed").length} of ${files.length}`, files });
+        return toToon({ viewed: `${files.filter((file) => file.state === "viewed").length} of ${files.length}`, files, ...(apart.size > 0 ? { apart: [...apart].map(([file, tab]) => ({ file, tab })) } : {}) });
       }),
       "open-investigation": Effect.fn("Mcp.openInvestigation")(function* ({ ticketId }: { ticketId: string }) {
         const { room } = yield* focusedRoom;

@@ -1,15 +1,19 @@
 import { createEffect, createMemo, For, Show } from "solid-js";
 import {
+  apartFiles,
   toolOf,
+  type ApartView,
   type Decision,
   type Hunk as HunkData,
   type ReviewPageData,
+  type ReviewView,
+  type Tab,
   type Unit as UnitData,
 } from "~/data";
 import { assumedNow } from "~/assumedNow";
 import { diffNow } from "~/diffNow";
 import { Tabs as TabsRoot, TabsPanel } from "@ui-sdk/solid/tabs";
-import { showTab, tab, type Tab } from "~/testsNow";
+import { showTab, tab } from "~/testsNow";
 import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
@@ -54,38 +58,30 @@ export function Body(props: { data: ReviewPageData }) {
   const migrations = () => props.data.grouped?.migrations ?? [];
   // the Decisions tab's points: every decision and fork in the road
   const points = () => props.data.review.decisions.length + props.data.review.forks.length;
-  // the files read apart from the code: the tests, stories, lockfiles, generated files and translations
-  const apartFiles = () => new Set([...[...tests(), ...stories(), ...lockfiles(), ...generated(), ...migrations()].map((file) => file.file), ...(props.data.grouped?.hunks ?? []).filter((hunk) => translations().some((set) => set.hunks.includes(hunk.id))).map((hunk) => hunk.file)]);
+  // the files read apart from the code, each in its own tab
+  const apart = createMemo(() => (props.data.grouped ? apartFiles(props.data.grouped) : new Map<string, ApartView>()));
   // the files the Code tab holds: every changed file but those read apart, as "files viewed" counts them
-  const codeFiles = () => {
-    const testFiles = apartFiles();
-    return new Set((props.data.grouped?.hunks ?? []).map((hunk) => hunk.file).filter((file) => !testFiles.has(file))).size;
-  };
+  const codeFiles = () => new Set((props.data.grouped?.hunks ?? []).map((hunk) => hunk.file).filter((file) => !apart().has(file))).size;
   // the tab asked for, if this review has what it shows
-  const shown = () =>
-    tab() === "tests" && tests().length > 0
-      ? "tests"
-      : tab() === "stories" && stories().length > 0
-        ? "stories"
-        : tab() === "lockfiles" && lockfiles().length > 0
-          ? "lockfiles"
-          : tab() === "generated" && generated().length > 0
-            ? "generated"
-            : tab() === "translations" && translations().length > 0
-              ? "translations"
-              : tab() === "migrations" && migrations().length > 0
-                ? "migrations"
-            : tab() === "decisions" && points() > 0
-            ? "decisions"
-            : tab() === "machine" && props.data.review.machine
-            ? "machine"
-            : "code";
-  // the files a mark can be for, as this diff has them — tests, stories and lockfiles are read apart, not viewed
+  const shown = (): Tab => {
+    const asked = tab();
+    const has: Record<ReviewView, boolean> = {
+      "how-it-works": props.data.review.machine !== undefined,
+      decisions: points() > 0,
+      tests: tests().length > 0,
+      stories: stories().length > 0,
+      lockfiles: lockfiles().length > 0,
+      generated: generated().length > 0,
+      translations: translations().length > 0,
+      migrations: migrations().length > 0,
+    };
+    return asked !== "code" && has[asked] ? asked : "code";
+  };
+  // the files a mark can be for, as this diff has them — those read apart are not viewed
   createEffect(
     () => props.data.grouped?.hunks ?? [],
     (all) => {
-      const testFiles = apartFiles();
-      viewed.setFiles(all.filter((hunk) => !testFiles.has(hunk.file)));
+      viewed.setFiles(all.filter((hunk) => !apart().has(hunk.file)));
       diffNow.set(all, props.data.source.kind === "clone", props.data.commit);
     },
   );
@@ -146,7 +142,7 @@ export function Body(props: { data: ReviewPageData }) {
       <TabsPanel value="decisions">
         <Timeline decisions={props.data.review.decisions} forks={props.data.review.forks} units={props.data.grouped?.units ?? []} hunks={hunks()} />
       </TabsPanel>
-      <TabsPanel value="machine">
+      <TabsPanel value="how-it-works">
         <Show when={props.data.review.machine}>{(machine) => <Machine machine={machine()} />}</Show>
       </TabsPanel>
       <TabsPanel value="code">

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import type { TestFile } from "./data";
+import { REVIEW_VIEWS, type Tab, type TestFile } from "./data";
 import { testMarksStore } from "./testMarks";
 import { ticketId } from "./ticket";
 
@@ -31,17 +31,11 @@ export const testsJudged = (files: ReadonlyArray<TestFile>) => {
   };
 };
 
-/** What the page shows under its header: the code, how the change works, its
- *  decisions, its tests, its stories or its lockfiles — the code, unless the
- *  url says otherwise. */
-export type Tab = "code" | "machine" | "decisions" | "tests" | "stories" | "lockfiles" | "generated" | "translations" | "migrations";
-const hashes: Record<Tab, string> = { code: "", machine: "#how-it-works", decisions: "#decisions", tests: "#tests", stories: "#stories", lockfiles: "#lockfiles", generated: "#generated", translations: "#translations", migrations: "#migrations" };
-const [tabNow, setTab] = createSignal<Tab>(
-  location.hash.startsWith("#decisions") ? "decisions" : location.hash.startsWith("#tests") ? "tests" : location.hash.startsWith("#stories") ? "stories" : location.hash.startsWith("#lockfiles") ? "lockfiles" : location.hash.startsWith("#generated") ? "generated" : location.hash.startsWith("#translations") ? "translations" : location.hash.startsWith("#migrations") ? "migrations" : location.hash.startsWith("#how-it-works") ? "machine" : "code",
-);
+/** The tab the address names, else the code. */
+const [tabNow, setTab] = createSignal<Tab>(REVIEW_VIEWS.find((view) => location.hash.startsWith(`#${view}`)) ?? "code");
 export const tab = tabNow;
 export const showTab = (shown: Tab) => {
   setTab(shown);
-  history.replaceState(null, "", hashes[shown] || location.pathname + location.search);
+  history.replaceState(null, "", shown === "code" ? location.pathname + location.search : `#${shown}`);
   window.scrollTo({ top: 0 });
 };
