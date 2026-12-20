@@ -17,7 +17,7 @@ export interface NextStep {
 const STEP_WORDS: Readonly<Record<string, string>> = {
   review: "a review",
   address: "acting on the review",
-  take: "a take",
+  take: "a verdict",
   investigate: "investigating it",
   implement: "building it",
   do: "doing it",

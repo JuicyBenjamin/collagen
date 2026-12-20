@@ -57,7 +57,7 @@ echo "## the review takes its decisions from the log"
 REVIEW=$(call $A "$SA" ask-review '{"title":"Pay from the cart","project":"sandbox","base":"main","summary":"checkout in one step"}')
 RID=$(echo "$REVIEW" | uuid)
 expect "it is filed without decisions passed" "$RID" "^[0-9a-f-]{36}$"
-expect "it says where they came from" "$REVIEW" "Its decisions come from the task \"Pay from the cart\" \[ticket $TASK\]: 2 on its log. 1 file\(s\) changed since its last decision"
+expect "it says where they came from" "$REVIEW" "Its decisions come from the task \"Pay from the cart\" \[ticket $TASK\]: 2 on its Timeline. 1 file\(s\) changed since its last decision"
 CTX=$(call $A "$SA" review-context "{\"ticketId\":\"$RID\"}")
 expect "the decision, pointing at its code" "$CTX" "d1,Pay from the cart,The cart pays without a second page,\"one step, as drawn\",\"\",\"cart.ts:2 cart.ts:4\""
 expect "the fork, at its code" "$CTX" "f1,\"cart.ts:5\",Keep the totals line,drop it,people check the sum,user"

@@ -387,8 +387,8 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
   const to = yield* hostFor(found, shownAs, from);
   if ("refused" in to) return { error: to.refused } satisfies SubmitResult;
   if ("roomOnly" in to) {
-    if (verdict !== "comment") return { error: `Cannot ${verdict === "approve" ? "approve" : "request changes"} here — ${to.roomOnly.replace(/\.$/, "")}. A take on the ticket itself goes through the agent.` } satisfies SubmitResult;
-    if (text.length > 0) return { error: `Words on the whole have nowhere to go here — ${to.roomOnly.replace(/\.$/, "")}. Put them on a line, or give a take on the ticket through the agent; nothing was said.` } satisfies SubmitResult;
+    if (verdict !== "comment") return { error: `Cannot ${verdict === "approve" ? "approve" : "request changes"} here — ${to.roomOnly.replace(/\.$/, "")}. A verdict on the ticket itself goes through the agent.` } satisfies SubmitResult;
+    if (text.length > 0) return { error: `Words on the whole have nowhere to go here — ${to.roomOnly.replace(/\.$/, "")}. Put them on a line, or give a verdict on the ticket through the agent; nothing was said.` } satisfies SubmitResult;
     if (pending.length === 0) return { error: "Nothing to finish: no comments pending." } satisfies SubmitResult;
     // said by their own ids: a stop half way and a second go say each once
     const result = yield* sayAll(pending);

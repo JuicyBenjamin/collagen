@@ -40,7 +40,7 @@ as the diff is read.
 
 It is served by the local running collagen, beside the MCP server, on **loopback only** —
 nothing about the code leaves the machine, and a request that names another host is
-refused. The url also goes to the log (`l`), for a machine with no browser to open.
+refused. The url also goes to the activity log (`l`), for a machine with no browser to open.
 
 ## What it shows
 
@@ -181,7 +181,7 @@ plays it.
   marks in red what the change takes out; After tags what it adds as new. A machine the
   change brings in has no Before.
 
-The agent passes it to `ask-review` as `machine`. It is refused if it names a state, thing or
+The agent passes it to `ask-review` as `howItWorks`. It is refused if it names a state, thing or
 source it does not have, or plays a move the machine lacks.
 
 ## Timeline
@@ -551,7 +551,7 @@ Their steering for review asks (`review`, others') decides what happens:
 
 Each stage comes back to the asker on the thread with them: waiting on them, asking them,
 filing, filed, or declined with their reason. Once the ticket is filed, the review sent
-goes on it as the asker's take; without one, their review step arrives and their agent starts the
+goes on it as the asker's verdict; without one, their review step arrives and their agent starts the
 review.
 
 ## Finishing a review
@@ -559,12 +559,12 @@ review.
 The three round buttons beside the files viewed finish a review on the page, whatever its
 pull request:
 
-- **Someone else's review:** the verdict and words go on the collagen ticket as a take,
+- **Someone else's review:** the verdict and words go on the collagen ticket as a verdict,
   as the agent's `post-review` would, and on the pull request too when there is one to put
   them on, with the pending comments.
 - **A review one filed:** approve opens **Accept**, which closes it as done — or, when
   collagen merges it on accept, approves it — and says which before it is pressed. Request
-  changes puts a take asking for changes on it, for the agent to act on. Comments still
+  changes puts a verdict asking for changes on it, for the agent to act on. Comments still
   pending are said first, whichever is sent. Dropping a review is not done here: the agent
   closes it as not done (`close-ticket`). What the review grew from, still open, is offered
   beside Accept to close too, ticked when the closing [steering](./conversations#steering-how-much-the-agent-does-on-its-own)
@@ -599,7 +599,7 @@ It is set in three layers, the narrowest winning: one review (on its page, besid
 entering it — a work room can wait for a colleague while a side project merges on one's own
 accept. Settings has the default and the room; the agent sets any of them with `set-merging`.
 
-Whatever the setting, it also waits for green checks and for no take asking for changes, and
+Whatever the setting, it also waits for green checks and for no verdict asking for changes, and
 the repository's own rules come first: collagen merges as the person, through their own `gh`, in the
 repository's default way, and never past branch protection. If the repository wants an approval
 from someone else, it waits, and the agent says the reason.

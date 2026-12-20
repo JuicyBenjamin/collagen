@@ -47,7 +47,7 @@ setting, the same way every person action comes with an MCP tool (AGENTS.md).
 7. **A person can set it, and so can their agent.** The setting is in the
    settings page and in `set-steering`, with the same rules.
 8. **The room is still their word.** No level lets collagen say something in
-   the room for the person — a message, a take, a settle, a close — without
+   the room for the person — a message, a verdict, a settle, a close — without
    them. Steering is about the work outside.
 9. **Kept on their machine.** A steering level is a personal choice, stored
    locally, never replicated to the room.

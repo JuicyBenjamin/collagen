@@ -96,7 +96,8 @@ export const ticketView = (
   steps: ticket.steps.map((step) => ({
     id: step.id,
     owner: ownerName(step.owner, nameFor),
-    intent: step.intent,
+    // a reader's answer step is stored as `take`: met as a verdict
+    intent: step.intent === "take" ? "verdict" : step.intent,
     status: step.status,
     needs: step.needs.join("+"),
     description: step.description,

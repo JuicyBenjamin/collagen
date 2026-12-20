@@ -55,7 +55,7 @@ function helpLines(): ReadonlyArray<{ readonly key: string; readonly node: React
       <>
         {"  "}
         <span fg={theme.fg}>{`self ${GLYPH.approved}`.padEnd(COL)}</span>
-        <span fg={theme.dim}>the author's own take on their own ticket</span>
+        <span fg={theme.dim}>the author's own verdict on their own ticket</span>
       </>
     ),
   });

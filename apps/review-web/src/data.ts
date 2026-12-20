@@ -599,8 +599,8 @@ export interface ChosenRow {
   readonly note?: string;
   /** set on the final row: who made it final */
   readonly final?: { readonly by: string };
-  /** whose favorite it is; 'took': they posted a take on the ticket */
-  readonly favoriteOf: ReadonlyArray<{ readonly by: string; readonly took?: true }>;
+  /** whose favorite it is; 'reviewed': they posted a verdict on the ticket */
+  readonly favoriteOf: ReadonlyArray<{ readonly by: string; readonly reviewed?: true }>;
   readonly upvotes: number;
   readonly downvotes: number;
   /** each sticker on it that says something: a comment, or an upvote or downvote with its reason */
@@ -1326,8 +1326,8 @@ export interface AuditPage {
   }>;
   readonly steering: ReadonlyArray<{
     readonly kind: string;
-    readonly mine: string;
-    readonly others: string;
+    readonly singlePlayer: string;
+    readonly multiplayer: string;
   }>;
   /** runs the person's steering started on its own (act or auto), by kind, most first */
   readonly started: ReadonlyArray<{

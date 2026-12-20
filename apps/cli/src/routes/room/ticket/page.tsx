@@ -358,7 +358,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                     {focused && index === sSel ? "› " : "  "}
                     <span fg={step.status === "settled" ? theme.ok : step.status === "failed" ? theme.warn : theme.dim}>{STEP_GLYPH[step.status]}</span> {step.id}{" "}
                     {step.owner === undefined ? <span fg={theme.warn}>anyone</span> : nameFor(step.owner)}
-                    {step.agent ? <span fg={theme.dim}>{via(step.agent)}</span> : null} · {step.intent}
+                    {step.agent ? <span fg={theme.dim}>{via(step.agent)}</span> : null} · {step.intent === "take" ? "verdict" : step.intent}
                     {step.needs.length > 0 ? <span fg={theme.dim}> · needs {step.needs.join("+")}</span> : null}
                   </text>
                   <text fg={theme.dim} wrapMode="word">

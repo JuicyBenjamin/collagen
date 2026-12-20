@@ -10,12 +10,12 @@ import { IdentityService } from "./Identity";
 import { Outbox } from "./Outbox";
 import { reviewNamed } from "./ReviewView";
 
-// A review finished on its page, as the reader's agent would: their take on
+// A review finished on its page, as the reader's agent would: their verdict on
 // someone else's review (post-review), or — on one they filed — closing it,
 // accepted as done or dropped. Both go out through the outbox, as the
 // agent's do, so they are said in the room as theirs and show in what went.
 
-/** The reader's take on a review: their words, and whether they reject it —
+/** The reader's verdict on a review: their words, and whether they reject it —
  *  or, `comment`, approve nothing. */
 export const takeReview = Effect.fn("ReviewFinish.take")(function* (ticketId: string, findings: string, failed: boolean, comment = false) {
   const found = yield* reviewNamed(ticketId);
@@ -38,7 +38,7 @@ export const takeReview = Effect.fn("ReviewFinish.take")(function* (ticketId: st
 });
 
 /** Close a review the reader filed: accepted (done) or dropped. Someone
- *  else's is refused — what they think goes on it as a take. */
+ *  else's is refused — what they think goes on it as a verdict. */
 export const closeReview = Effect.fn("ReviewFinish.close")(function* (ticketId: string, outcome: "done" | "dropped") {
   const found = yield* reviewNamed(ticketId);
   if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies HostWrite;

@@ -211,8 +211,8 @@ export const auditPage = (input: AuditInput): AuditPage => {
     tickets,
     steering: STEERING_KINDS.map((kind) => ({
       kind,
-      mine: STEERING_LABEL[levelOf(input.state, kind, "mine", input.roomId)],
-      others: STEERING_LABEL[levelOf(input.state, kind, "others", input.roomId)],
+      singlePlayer: STEERING_LABEL[levelOf(input.state, kind, "mine", input.roomId)],
+      multiplayer: STEERING_LABEL[levelOf(input.state, kind, "others", input.roomId)],
     })),
     sessions: [...input.sessions]
       .sort((a, b) => b.calls.length - a.calls.length)

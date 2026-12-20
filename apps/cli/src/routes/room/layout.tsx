@@ -52,7 +52,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
                 : destination.name === "room/waiting"
                   ? [...trailOf(destination.back), "waiting"]
                   : destination.name === "room/log"
-                    ? [...trailOf(destination.back), "log"]
+                    ? [...trailOf(destination.back), "activity log"]
                 : destination.name === "settings/global"
                   ? [...trailOf(destination.back), "global settings"]
                   : destination.name === "settings"
@@ -73,7 +73,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
               : page.name === "room/people"
                 ? { trail: trailOf(page.back), label: "people", back: page.back, focus: "people" }
                 : page.name === "room/waiting" || page.name === "room/log"
-                  ? { trail: trailOf(page.back), label: page.name === "room/log" ? "log" : "waiting", back: page.back, focus: typeof page.back === "string" ? "tabs" : "crumb" }
+                  ? { trail: trailOf(page.back), label: page.name === "room/log" ? "activity log" : "waiting", back: page.back, focus: typeof page.back === "string" ? "tabs" : "crumb" }
                 : page.name === "settings/global"
                   ? { trail: trailOf(page.back), label: "global settings", back: page.back, focus: "tabs" }
                   : page.name === "settings"
@@ -146,7 +146,7 @@ export function RoomLayout({ children, onExit }: { children: ReactNode; onExit: 
       <StatusLine />
       <box flexDirection="row" marginTop={1} flexGrow={1} flexShrink={1}>
         <Sidebar />
-        <Panel title={crumb ? `${roomName} › ${page?.name === "room/ticket" ? "ticket" : page?.name === "room/transcripts" ? "transcripts" : page?.name === "room/attach" ? "attach" : page?.name === "room/review" ? "why" : page?.name === "room/people" ? "people" : page?.name === "room/waiting" ? "waiting" : page?.name === "room/log" ? "log" : "transcript"}` : roomName} {...(note ? { note } : {})} grow>
+        <Panel title={crumb ? `${roomName} › ${page?.name === "room/ticket" ? "ticket" : page?.name === "room/transcripts" ? "transcripts" : page?.name === "room/attach" ? "attach" : page?.name === "room/review" ? "why" : page?.name === "room/people" ? "people" : page?.name === "room/waiting" ? "waiting" : page?.name === "room/log" ? "activity log" : "transcript"}` : roomName} {...(note ? { note } : {})} grow>
           {crumb ? <Crumb trail={crumb.trail} label={crumb.label} onBack={goBack} /> : <TabBar />}
           {children}
           <Keys />

@@ -37,18 +37,18 @@ export function Steering(props: { steering: AuditPage["steering"] }) {
   const points = createMemo(() =>
     props.steering.flatMap((row) => [
       {
-        id: `${row.kind} own`,
+        id: `${row.kind} single player`,
         kind: KIND_WORDS[row.kind] ?? row.kind,
         who: "Single player" as const,
-        level: row.mine,
-        step: STEPS[row.mine] ?? 0,
+        level: row.singlePlayer,
+        step: STEPS[row.singlePlayer] ?? 0,
       },
       {
-        id: `${row.kind} others`,
+        id: `${row.kind} multiplayer`,
         kind: KIND_WORDS[row.kind] ?? row.kind,
         who: "Multiplayer" as const,
-        level: row.others,
-        step: STEPS[row.others] ?? 0,
+        level: row.multiplayer,
+        step: STEPS[row.multiplayer] ?? 0,
       },
     ]),
   );

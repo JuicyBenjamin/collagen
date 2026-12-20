@@ -242,9 +242,9 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
         const started = jobs.filter((job) => shown.find((view) => view.id === job.id)?.state === "running").length;
         const limit = `collagen runs ${jobLimitOf(state)} job${jobLimitOf(state) === 1 ? "" : "s"} at a time`;
         if (jobs.length > 1)
-          return `${jobs.length} runs queued on "${title}", one per group of goals, ${pace === "one-by-one" ? "one by one: each starts when the one before is done and reads what it found" : `all at once, as far as the limit allows (${limit})`}; ${started} running now. ${harness.name}${model ? ` (${model})` : ""} posts what each finds as your user's take, goal by goal. They show in the jobs list.`;
+          return `${jobs.length} runs queued on "${title}", one per group of goals, ${pace === "one-by-one" ? "one by one: each starts when the one before is done and reads what it found" : `all at once, as far as the limit allows (${limit})`}; ${started} running now. ${harness.name}${model ? ` (${model})` : ""} posts what each finds as your user's verdict, goal by goal. They show in the jobs list.`;
         if (started > 0)
-          return `${kind === "investigation" ? "investigation run" : "research"} started on "${title}": ${harness.name}${model ? ` (${model})` : ""} reads it, looks into it, and posts what it found and what it needs from your user as a take on the ticket. It shows in the jobs list while it runs.`;
+          return `${kind === "investigation" ? "investigation run" : "research"} started on "${title}": ${harness.name}${model ? ` (${model})` : ""} reads it, looks into it, and posts what it found and what it needs from your user as a verdict on the ticket. It shows in the jobs list while it runs.`;
         const ahead = (yield* Ref.get(waiting)).findIndex((job) => job.id === jobs[0]!.id);
         return `${kind === "investigation" ? "investigation run" : "research"} on "${title}" is queued${ahead >= 0 ? `, ${ahead + 1} in line` : ""}${jobs[0]!.after ? ", after this ticket's run before it" : ""}: ${limit}.`;
       });

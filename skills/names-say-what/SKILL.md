@@ -69,6 +69,7 @@ its field. No lint catches this; the checklist does.
 | tool `note`, button "Say why"; remove-sticker, "Take off"; `design`, "Canvas"; `decidedBy`, "call"; `mine`, "Own" | `reason` / "Add reason"; remove-sticker / "Remove"; `canvas` / "Canvas"; `decidedBy` / "Decided by"; "Single player" | the tool and its label were named apart and drifted |
 | fork `by` beside log-decision `decidedBy`; "Pending" beside "In the review" | one name each | one thing given two sibling names |
 | `departs`, `revise` (a number), sticker `on` | `deviation`, `decision`, `target` | a verb where the field holds a thing |
+| a "take" on a ticket; "Focus" on a canvas; steering `mine` / `others`; a task's "log"; `get-log`; `machine` | verdict; Private mode; `singlePlayer` / `multiplayer`; Timeline; `get-activity-log`; `howItWorks` | slang or a word with two meanings where the field has a word |
 
 When the person questions a name, add its row here with why it failed, and
 fix the same mistake everywhere else in the same change.

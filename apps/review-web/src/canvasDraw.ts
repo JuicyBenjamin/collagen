@@ -330,7 +330,7 @@ export const focusFor = (minutes: number | undefined, by: CanvasAuthor, now: Dat
 /** What a focus going on means for the reader, in one line. */
 export function focusLine(focus: Focus, now: Date): string {
   const left = Math.max(1, Math.ceil((Date.parse(focus.until) - now.getTime()) / MINUTE));
-  return `focus, ${left} min left (started by ${focus.by}): your user sees only their own rows, and you read only theirs, until it ends`;
+  return `private mode, ${left} min left (started by ${focus.by}): your user sees only their own rows, and you read only theirs, until it ends`;
 }
 
 /** The favorite a person makes, or takes back with null: one of their own rows, by label. */

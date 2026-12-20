@@ -33,7 +33,7 @@ describe("what a ticket waits on next", () => {
   });
 
   it("is anyone, for a step nobody has taken", () => {
-    expect(next(ticket([step("s1", undefined, "take", "pending")]))).toBe("Awaiting anyone: a take — nobody has taken it yet");
+    expect(next(ticket([step("s1", undefined, "take", "pending")]))).toBe("Awaiting anyone: a verdict — nobody has taken it yet");
   });
 
   it("is anyone in the room, for an open review nobody has read yet", () => {

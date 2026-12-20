@@ -4,7 +4,7 @@
 # waiting; `w` opens who it is — carol, at the door with no invite — and
 # `enter` lets her in; `l` opens the log, every line whole, where `home`
 # reaches its first line; `esc` goes back to where she was. Her agent reads
-# the same log (get-log) and takes her to both pages.
+# the same log (get-activity-log) and takes her to both pages.
 source "$(dirname "$0")/lib.sh"
 kill_all; fresh_logs; prep_profiles; testnet
 start bob
@@ -41,15 +41,15 @@ wait_until "carol is in, and writes" "renamed to" call $C "$SC" rename-room '{"n
 await_mark M6_back
 
 echo "## alice's agent reads the log, and takes her to both pages"
-expect "get-log gives the last lines, oldest first" "$(call $A "$SA" get-log '{"lines":5}')" "^5 of [0-9]+ lines kept, oldest first, UTC:"
-expect "…each as the log has it" "$(call $A "$SA" get-log '{"lines":5}' | sed -n 2p)" "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z \[[A-Z]+\] "
-expect "…or only what went wrong" "$(call $A "$SA" get-log '{"troubles":true}')" "warnings and errors kept|^No warnings or errors"
-expect "…and refuses no lines" "$(call $A "$SA" get-log '{"lines":0}')" "^failed: 'lines'"
-expect "open-log takes her to the log" "$(call $A "$SA" open-log '{}')" "^The log is on your user's screen"
+expect "get-activity-log gives the last lines, oldest first" "$(call $A "$SA" get-activity-log '{"lines":5}')" "^5 of [0-9]+ lines kept, oldest first, UTC:"
+expect "…each as the log has it" "$(call $A "$SA" get-activity-log '{"lines":5}' | sed -n 2p)" "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z \[[A-Z]+\] "
+expect "…or only what went wrong" "$(call $A "$SA" get-activity-log '{"troubles":true}')" "warnings and errors kept|^No warnings or errors"
+expect "…and refuses no lines" "$(call $A "$SA" get-activity-log '{"lines":0}')" "^failed: 'lines'"
+expect "open-activity-log takes her to the log" "$(call $A "$SA" open-activity-log '{}')" "^The activity log is on your user's screen"
 touch "$OUT/waiting-tui.go-agent"; await_mark M7_agent_log
 expect "open-waiting takes her to who wants in" "$(call $A "$SA" open-waiting '{}')" "^Who wants into the room is on your user's screen"
 touch "$OUT/waiting-tui.go-agent2"; await_mark M8_agent_waiting
-expect "bob, with no screen, is told so" "$(call $B "$(mcp $B)" open-log '{}')" "^failed: no terminal of collagen's is open"
+expect "bob, with no screen, is told so" "$(call $B "$(mcp $B)" open-activity-log '{}')" "^failed: no terminal of collagen's is open"
 sleep 1
 touch "$OUT/waiting-tui.done"
 
@@ -70,7 +70,7 @@ if [ "$HAVE_PYTE" = yes ]; then
   expect "l opens the log, on its newest line" "$SCREEN" "› +[0-9]{1,2}[:.][0-9]{2}[:.][0-9]{2}"
   expect "home reaches its first line" "$(render M5_log_home | grep -E '› +[0-9]{1,2}[:.][0-9]{2}[:.][0-9]{2}')" "dev testnet detected"
   expect "esc goes back to the tabs" "$(render M6_back)" "\[1\] overview"
-  expect "her agent's open-log put the log on screen" "$(render M7_agent_log)" "‹ overview +› +log"
+  expect "her agent's open-activity-log put the log on screen" "$(render M7_agent_log)" "‹ overview +› +activity log"
   expect "…and open-waiting who wants in" "$(render M8_agent_waiting)" "‹ overview +› +waiting"
 else
   echo "(pyte not installed — skipping screen checks)"

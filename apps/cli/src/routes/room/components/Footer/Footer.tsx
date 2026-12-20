@@ -12,7 +12,7 @@ import { roomAtom } from "../../../atoms";
 import { inviteAtom, mcpUrlAtom } from "./atoms";
 
 /** Pinned footer: the MCP url and the room's line (c makes an invite and
- *  copies it). What collagen has been doing is the log page (l); what
+ *  copies it). What collagen has been doing is the activity log page (l); what
  *  keeps the room from working sits beside the room's name. Every line is single-line on purpose — a wrapped line
  *  here changes the footer's height and reflows the whole screen. The key
  *  legend lives inside the room panel (Keys), next to what it describes. */

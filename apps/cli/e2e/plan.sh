@@ -2,16 +2,16 @@
 # Plans and proposals: judgment before the code exists. alice puts a PLAN to
 # the room — the question everyone sees, her thoughts and her agent's insight
 # behind it. bob's agent is handed the question alone until bob has posted his
-# own take (the blind first take); his ↻ hands the plan back to alice, who
+# own verdict (the blind first verdict); his ↻ hands the plan back to alice, who
 # revises the same ticket; his ✓ answers it; the settle that finishes it only
 # OFFERS the close; alice closes with the conclusion as the reason and gets
 # her when-closed instruction back at that moment, not before. Then a
-# PROPOSAL to bob: his take ✓ is what starts the work steps he owns. A task
+# PROPOSAL to bob: his verdict ✓ is what starts the work steps he owns. A task
 # that follows the plan names it with `from`. No CLI runs.
 source "$(dirname "$0")/lib.sh"
 kill_all; fresh_logs; prep_profiles; testnet
 # bob has NO ai here: a mock settles every step handed to it, which would post
-# his take for him before he had one — the blind first take needs a person
+# his verdict for him before he had one — the blind first verdict needs a person
 python3 -c 'import json,sys; json.dump({"preferredAi":None,"rooms":{"st-test3":[{"id":"b-sandbox","name":"sandbox","path":sys.argv[2]}]}}, open(sys.argv[1]+"/state-bob-"+sys.argv[3]+".json","w"))' "$CFG" "$OUT/sandbox" "$SCN"
 start alice; start bob
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
@@ -29,26 +29,26 @@ expect "filed as a plan, asked of bob" "$FILED" "plan ticket filed, asked of bob
 expect "…reported as a plan, nothing more" "$FILED" "TELL YOUR USER ONLY THIS: .{1,3}plan ticket has been filed"
 PID=$(echo "$FILED" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 
-echo "## bob's side: the question, and a take step of his own — the thoughts wait"
+echo "## bob's side: the question, and a verdict step of his own — the thoughts wait"
 wait_until "bob sees the plan" "kind: plan" rows $B "$SB" "$PID"
 ROWS=$(rows $B "$SB" "$PID")
 expect "the ticket knows it is a plan" "$ROWS" "kind: plan"
-expect "bob's step is a take, not a review" "$ROWS" "review-bob,bob,take"
-expect "…and it says: your person's own take first, then the thoughts" "$ROWS" "Ask your person for THEIR OWN take FIRST"
+expect "bob's step is a verdict, not a review" "$ROWS" "review-bob,bob,verdict"
+expect "…and it says: your person's own verdict first, then the thoughts" "$ROWS" "Ask your person for THEIR OWN verdict FIRST"
 expect "the when-closed line is on the ticket for everyone to see" "$ROWS" "whenClosed: open a Jira ticket for the export work"
-# the ticket and its thoughts are two log ops; the blind take needs the second
+# the ticket and its thoughts are two log ops; the blind verdict needs the second
 CTXJ="{\"ticketId\":\"$PID\"}"
-wait_until "…and the thoughts beside it" "blind first take" call $B "$SB" review-context "$CTXJ"
+wait_until "…and the thoughts beside it" "blind first verdict" call $B "$SB" review-context "$CTXJ"
 BLIND=$(call $B "$SB" review-context "$CTXJ")
-expect "review-context hands bob's agent the question alone until bob has taken a position" "$BLIND" "blind first take"
+expect "review-context hands bob's agent the question alone until bob has taken a position" "$BLIND" "blind first verdict"
 expect "…not the thoughts" "$(echo "$BLIND" | grep -c 'times out on big customers')" "^0$"
 J2="{\"ticketId\":\"$PID\",\"anyway\":true}"  # built first: bash 3.2 mangles \" nested in "$( )"
 R2=$(call $B "$SB" review-context "$J2")
 expect "…unless bob asks to see it all, and his agent says so" "$R2" "times out on big customers"
 
-echo "## bob's take: changes — the plan comes back to alice"
+echo "## bob's verdict: changes — the plan comes back to alice"
 TAKE=$(call $B "$SB" post-review "{\"ticketId\":\"$PID\",\"findings\":\"pagination by id breaks on the composite key; page by cursor\",\"failed\":true}")
-expect "his take lands on his own step, as a take" "$TAKE" "your take is on .{1,3}stream the export"
+expect "his verdict lands on his own step, as a verdict" "$TAKE" "your verdict is on .{1,3}stream the export"
 J3="{\"ticketId\":\"$PID\"}"  # built first: bash 3.2 mangles \" nested in "$( )"
 R3=$(call $B "$SB" review-context "$J3")
 expect "now the thoughts open to him" "$R3" "times out on big customers"
@@ -62,7 +62,7 @@ expect "…and the ticket itself moved, not only the decisions: the goal is the 
 wait_until "bob is told the plan moved" "revised the decisions" bash -c "cat '$OUT/bob.log'"
 J5="{\"ticketId\":\"$PID\",\"findings\":\"cursor paging — yes\"}"  # built first: bash 3.2 mangles \" nested in "$( )"
 R5=$(call $B "$SB" post-review "$J5")
-expect "bob agrees now" "$R5" "your take is on"
+expect "bob agrees now" "$R5" "your verdict is on"
 
 echo "## answered is the signal, closed is the decision, when-closed comes at the close"
 wait_until "alice's address step is hers now" "ticket .{1,10} step address actionable" bash -c "cat '$OUT/alice.log'"
@@ -97,11 +97,11 @@ expect "an idea still needs one thought behind it" "$(call $A "$SA" propose "$J7
 echo "## alice takes her own idea — allowed, and the ticket says it was hers"
 SELF="{\"ticketId\":\"$IID\",\"findings\":\"still think so a day later\"}"
 call $A "$SA" post-review "$SELF" > /dev/null
-wait_until "her own take is a settled take step on her ticket" "review-alice,alice,take,settled" rows $A "$SA" "$IID"
+wait_until "her own verdict is a settled verdict step on her ticket" "review-alice,alice,verdict,settled" rows $A "$SA" "$IID"
 ACCEPT="{\"ticketId\":\"$IID\",\"stepId\":\"address\",\"result\":\"worth doing\"}"
 ACCEPTED=$(call $A "$SA" settle-step "$ACCEPT")
 expect "accepting points at the plan that would come next, and assigns nothing" "$ACCEPTED" "ask-plan with from.*accepting assigns nothing"
-echo "## a proposal to bob: he is asked, not assigned — the work stays an outline, his take says whether he would"
+echo "## a proposal to bob: he is asked, not assigned — the work stays an outline, his verdict says whether he would"
 NOWORK='{"title":"A proposal with no work","peers":["bob"],"project":"sandbox","goal":"x","decisions":[{"title":"A","what":"a","userReason":"b"}],"forks":[]}'
 J8="$NOWORK"
 expect "a proposal to someone needs no work spelled out either" "$(call $A "$SA" propose "$J8")" "proposal ticket filed, asked of bob"
@@ -111,7 +111,7 @@ expect "filed as a proposal to bob" "$PROPOSED" "proposal ticket filed, asked of
 QID=$(echo "$PROPOSED" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 wait_until "bob sees it" "kind: proposal" rows $B "$SB" "$QID"
 QROWS=$(rows $B "$SB" "$QID")
-expect "bob has a take step" "$QROWS" "review-bob,bob,take,(pending|suspended)"
+expect "bob has a verdict step" "$QROWS" "review-bob,bob,verdict,(pending|suspended)"
 expect "…and no work step: naming him asked him, it did not assign him" "$(echo "$QROWS" | grep -c 'work-')" "^0$"
 expect "…and the proposal follows the plan" "$QROWS" "from: $PID"
 echo "## bob wants the idea changed — alice revises the outline on the same ticket"
@@ -134,13 +134,13 @@ expect "asking the decisions about bob finds the outline item he is suggested fo
 expect "…and the match count says so" "$ABOUTBOB" "1 of 2 outline items"
 QROWS2=$(rows $A "$SA" "$QID")
 expect "still no step was made from any of it" "$(echo "$QROWS2" | grep -c 'work-')" "^0$"
-expect "…his ↻ take is history, untouched" "$QROWS2" "review-bob,bob,take,failed"
+expect "…his ↻ verdict is history, untouched" "$QROWS2" "review-bob,bob,verdict,failed"
 expect "an empty whenClosed withdrew the instruction" "$(echo "$QROWS2" | grep -c 'whenClosed')" "^0$"
 NONE="{\"ticketId\":\"$QID\",\"retireWork\":[\"build\"]}"
 expect "withdrawing what is already gone is refused, saying so" "$(call $A "$SA" propose "$NONE")" "none of build is on this proposal"
 YES="{\"ticketId\":\"$QID\",\"findings\":\"yes, next sprint\"}"
 call $B "$SB" post-review "$YES" > /dev/null
-wait_until "bob's ✓ is on the ticket" "review-bob,bob,take,settled" rows $A "$SA" "$QID"
+wait_until "bob's ✓ is on the ticket" "review-bob,bob,verdict,settled" rows $A "$SA" "$QID"
 expect "…and it started nothing: nobody is assigned by accepting" "$(grep -c 'step work-' "$OUT/bob.log")" "^0$"
 ACCEPT2="{\"ticketId\":\"$QID\",\"stepId\":\"address\",\"result\":\"agreed, bob will take it in a plan\"}"
 expect "alice's settle points at the plan that binds bob, not at bob" "$(call $A "$SA" settle-step "$ACCEPT2")" "ask-plan with from.*accepting assigns nothing"

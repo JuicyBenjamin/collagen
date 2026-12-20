@@ -166,7 +166,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
                 chosen: each.chosen.map((row) => ({
                   row: `${row.label} ${row.title}`,
                   ...(row.final ? { final: `set by ${row.final.by}` } : {}),
-                  ...(row.favoriteOf.length > 0 ? { favoriteOf: row.favoriteOf.map((favorite) => `${favorite.by}${favorite.took ? " (took)" : ""}`).join(", ") } : {}),
+                  ...(row.favoriteOf.length > 0 ? { favoriteOf: row.favoriteOf.map((favorite) => `${favorite.by}${favorite.reviewed ? " (reviewed)" : ""}`).join(", ") } : {}),
                   ...(row.from.length > 0 ? { from: row.from.map((built) => built.label).join(", ") } : {}),
                   ...(row.note ? { tries: row.note } : {}),
                   upvotes: row.upvotes,

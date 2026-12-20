@@ -63,7 +63,7 @@ export function Verdict(props: { verdict: VerdictValue; onDone: () => void }) {
         }
         setSubmitted(true);
       }
-      // the verdict and words on the collagen ticket, as the reader's take
+      // the verdict and words on the collagen ticket, as the reader's verdict
       const findings = body().trim() || SAID[chosen()] || (count() > 0 ? "See my comments on the code." : "");
       if (findings) {
         const taken = await takeReview(ticketId, findings, chosen() === "request-changes", chosen() === "comment");

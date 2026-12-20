@@ -51,7 +51,7 @@ guide and the screen cannot say two different things (a test holds this table to
 | `investigation` | a question nobody can answer yet, with what is known and what is ruled out | what is the answer — the reader's findings before its author's thinking | its author — answered, not answerable, or the wrong question, with the findings |
 | `proposal` | an idea, written down; owed to no one | is it worth doing — and who does it | its author — when a plan grew out of it, or it was dropped |
 | `bug` | a symptom, with its reporter's reading of cause, importance and fix | what the symptom means — the reader's diagnosis before the reporter's | its reporter — fixed, planned, or let be |
-| `plan` | something its author intends to do, and how | agreement, changes, what is missing | its author — having folded the takes in and decided |
+| `plan` | something its author intends to do, and how | agreement, changes, what is missing | its author — having folded the verdicts in and decided |
 | `task` | agreed work: a goal, and steps someone owns or anyone may take | do the step, and settle it when it is done | its author — when the work is over |
 | `review` | code that exists, with the decisions behind it | read the change against its reasons; approve it, or ask for changes | its author — once they have acted on the reviews |
 
@@ -198,15 +198,15 @@ line included.
 
 A review asks a colleague to judge code that exists. The other kinds ask for judgment
 before it does — advice, input, direction, an answer. A quick question is what one's own
-agent is for. These are for the input that is not AI: a colleague's take on the author's
-thinking, given before that thinking has coloured theirs — or the author's own take, a day later.
+agent is for. These are for the input that is not AI: a colleague's verdict on the author's
+thinking, given before that thinking has coloured theirs — or the author's own verdict, a day later.
 An investigation is the one for a question that takes finding out: what is possible,
 which of these, why does this happen.
 
 | kind | what it says | the reader is asked | work steps | it ends when |
 | --- | --- | --- | --- | --- |
-| `proposal` | an idea, written down; owed to no one | is it worth doing — and, if someone is named, who does it | none — the work is an outline; willingness goes in the take | the author closes it — a plan grew out of it, or it is dropped |
-| `plan` | something the author intends to do, and how — decided, or put up for input | agreement, changes, what is missing | the author's, or none yet | the author closes it, having folded the takes in and decided |
+| `proposal` | an idea, written down; owed to no one | is it worth doing — and, if someone is named, who does it | none — the work is an outline; willingness goes in the verdict | the author closes it — a plan grew out of it, or it is dropped |
+| `plan` | something the author intends to do, and how — decided, or put up for input | agreement, changes, what is missing | the author's, or none yet | the author closes it, having folded the verdicts in and decided |
 | `bug` | a symptom, and the reporter's reading of it: cause, importance, suggestion, remedy | what the symptom means — the reader's diagnosis before the reporter's | none — a plan or the fix's review follows, naming the bug in `from` | the reporter closes it — fixed, planned, or let be |
 | `investigation` | a question, what is known and what is ruled out | the answer, or how to find out — before the author's thinking | none — the AI can be sent to find out (research); what follows names it in `from` | the author closes it — answered, not answerable, or the wrong question, with the findings |
 
@@ -214,7 +214,7 @@ An investigation can grow out of any ticket: a plan that hits an unknown, a bug 
 explain. File it with `from` naming that ticket; the ticket shows its open investigations,
 and when one closes, its findings reach the people on it and their agents, so the plan goes
 on with the answer. `research` on an investigation sends the person's own AI to answer it, with the
-model chosen for investigations; what it finds comes back as a take, and closing it with
+model chosen for investigations; what it finds comes back as a verdict, and closing it with
 an outcome is still the person's.
 
 An investigation is its question until more is said. List **goals** — the things to be
@@ -230,7 +230,7 @@ found — and it splits into them:
   found) or all at once, still within the job limit. An investigation can set its own;
   otherwise the setting `investigationsAtOnce` decides, off (one by one) to begin with.
 
-Each run's take says what it found goal by goal, follow-ups under their goal, so
+Each run's verdict says what it found goal by goal, follow-ups under their goal, so
 `get-ticket` shows every goal with who answered it and how.
 
 ### The investigation page
@@ -249,7 +249,7 @@ A proposal is the **cheap** kind: alone on a project, ideas come and want
 keeping without committing to them. It goes in with a goal and one thought; a summary, a
 non-binding **outline** of the work (what it might involve, who might do it) and named
 peers are all optional. No step is ever made from the outline, named peers included: a
-peer says in their take whether they would do it, and nobody owes anything for it. A
+peer says in their verdict whether they would do it, and nobody owes anything for it. A
 plan is how it gets done, decided or put up for input first; it may grow out of a proposal (its `from` says so) and a proposal that never
 becomes a plan is expected. Two tickets, not two phases of one — the phases live in the
 chain between them (below).
@@ -269,7 +269,7 @@ rest is the reporter's reading and arrives as it is known, a field at a time:
 | `suggestion` | how or what could fix it, with **loose requirements** — a bug carries no formal requirements; a plan lifts these into real ones |
 | `remedy` | how big the fix is, the reporter's coarse guess, kept apart from where the symptom lives: `line` a local fix · `system` an existing system does the wrong thing · `refactor` right in intent, wrong in shape · `new` the system that should handle this does not exist |
 
-Readers give the blind first take **on the symptom alone**: their agent hands them the
+Readers give the blind first verdict **on the symptom alone**: their agent hands them the
 symptom, they say what they make of it, and only then do the reporter's cause, importance,
 suggestion and remedy open to them. A second independent diagnosis is the most valuable
 thing a bug report collects; showing the reporter's first would throw it away. Revising the report
@@ -277,7 +277,7 @@ thing a bug report collects; showing the reporter's first would throw it away. R
 leaves the score where it was — and `retire` withdraws a field that no longer holds, by name:
 a disproven cause, a score that was wrong.
 
-Judging a bug assigns nothing. When the takes are in, what comes next names the bug in
+Judging a bug assigns nothing. When the verdicts are in, what comes next names the bug in
 `from`: a plan when the fix needs deciding, the fix's review when it is done — and the
 reviewers read the symptom, cause and suggestion beside the review's decisions.
 
@@ -285,9 +285,9 @@ A ticket written by a **newer collagen** shows as kind `unknown` with one line:
 update collagen to see this ticket. Nothing is lost — the record is kept and read after
 updating. Other records not readable yet are a count under the list.
 
-An author may take their own proposal: `post-review` on one's own ticket is allowed, and the row
+An author may give a verdict on their own proposal: `post-review` on one's own ticket is allowed, and the row
 says so — `self ✓` — so a colleague's ✓ and a self-approval never read alike, and others
-can still add theirs. When one of the author's agents gave that take it says which —
+can still add theirs. When one of the author's agents gave that verdict it says which —
 `self ✓ via Codex (GPT-6.1-sol, medium effort)` — so a second agent's reading is not
 mistaken for the author's own. The model and effort are what the call itself says of its turn:
 Codex sends them with each call, and Claude Code sends the call's id, which its session
@@ -303,33 +303,33 @@ Three layers, and the order matters:
 | layer | whose | who sees it, when |
 | --- | --- | --- |
 | the **question** — the goal line, `should the export stream or buffer?` | the author's | everyone, at once |
-| the author's **thoughts** — this, this and this, what was ruled out | the author's, in their words | the reader, after their own take |
+| the author's **thoughts** — this, this and this, what was ruled out | the author's, in their words | the reader, after their own verdict |
 | the **insight** — what the agent found, checked, or would add | the agent's, marked as such | same |
 
 The record is the review's decisions, with a tense: a decision's `what` / `the user:` / `the
 agent:` already separate the person's words from the agent's, and a plan's forks are a review's
 forks before the line exists.
 
-### The blind first take
+### The blind first verdict
 
 The reader is asked for their own input **before** they are shown the author's. Their agent
-hands them the question and nothing else; they say what they think; that take lands on a
+hands them the question and nothing else; they say what they think; that verdict lands on a
 step of their own (the `post-review` mechanics, unchanged); *then* the thoughts and the
-insight open up, and the agents lay the two takes side by side — where they agree, where
+insight open up, and the agents lay the two verdicts side by side — where they agree, where
 they differ, what one saw that the other did not. That is where a real back and
 forth starts, instead of a nod at a conclusion already reached.
 
 "Ideally", not a gate: the reader can ask to see everything first, and their agent
 should say that they asked. What collagen can make structural is the reader's *agent*:
-the context tool answers with the question alone until this reader has posted a take,
+the context tool answers with the question alone until this reader has posted a verdict,
 unless the person says otherwise. The log is shared, so nothing is hidden — the order is
 a courtesy the agents keep, and they say when they broke it.
 
-### Takes, revisions, agreement
+### Verdicts, revisions, agreement
 
 The marks are the familiar ones: `✓` agrees, `↻` wants it changed, a bare name has not
 spoken. A ↻ hands the ticket back to the author to **revise the same ticket** — never to answer
-in prose — so it keeps saying what is actually agreed; a take older than the latest
+in prose — so it keeps saying what is actually agreed; a verdict older than the latest
 revision is stale, and the row can say so. On a proposal, the recipient's ✓ *is* their
 acceptance: the work steps they own become theirs to do at that moment, and they owe
 nothing before it. Nothing here is a stored status — agreed, stale, accepted are all read
@@ -338,7 +338,7 @@ off the steps and the record's revision time, like every other state in a ticket
 ### Answered, then closed
 
 Completion and closure are two facts here as on every ticket (see
-[in the TUI](#in-the-tui)). A plan or proposal is **answered** when the takes and the work
+[in the TUI](#in-the-tui)). A plan or proposal is **answered** when the verdicts and the work
 steps it expected are in — and that is only the signal: the settle that answered the last
 step tells the agent "when your user says they are done, close-ticket", and nothing
 more. It is **closed** when the author says so. The close reason is the **conclusion**: what was
@@ -400,7 +400,7 @@ unanswered:
   `post-review` answer as if it were not there, and no step of it is delivered to anyone
   (its author's included — their work waits too);
 - it **opens by itself** the moment every ticket it waits on is answered: *finished* —
-  which on a review includes its author's own address step, so one reader's take does not
+  which on a review includes its author's own address step, so one reader's verdict does not
   open the next review — or *closed*, so a ticket abandoned unfinished does not hold the
   next one back forever. Then it behaves like any ticket, and its readers' steps arrive.
 
@@ -428,13 +428,13 @@ below and above, and the review page adds the host's pull requests.
 Everyone can weigh in at every step, so this is a product-management flow with the
 product manager, the backender and the reviewer each speaking through their own agent.
 Because nobody has to be named, it is the same flow alone: the person plans, a second agent
-gives its blind take, the person builds it, it reviews the result.
+gives its blind verdict, the person builds it, it reviews the result.
 
 Built: `report-bug` (the symptom required, the reading optional and merged field by field,
-the blind take on the symptom alone), `ask-plan` and `propose` (peers and `work` optional; `work` is an outline on the
+the blind verdict on the symptom alone), `ask-plan` and `propose` (peers and `work` optional; `work` is an outline on the
 decisions, each item with a stable `id` and an optional suggested `owner`, never a step;
-`retireWork` withdraws items by id), takes with `post-review` — one's own included,
-attributed on the row as `self ✓` — the blind first take in `review-context`
+`retireWork` withdraws items by id), verdicts with `post-review` — one's own included,
+attributed on the row as `self ✓` — the blind first verdict in `review-context`
 (`anyway: true` to skip it, and the agent says so), revising the same ticket — the goal,
 the outline by id (a repeated id corrects the item, a new one adds it), added readers,
 and `retireWork` to withdraw an item explicitly (an outline is intent, not history, so it
@@ -443,7 +443,7 @@ on every kind of ticket (`create-ticket` and `ask-review` take it too), and both
 withdrawable with an empty value. Nothing is ever removed by omission. Still to decide and
 do:
 
-- a take could reference the decisions it answers (`d1: agree`, `d2: change`, `missing:
+- a verdict could reference the decisions it answers (`d1: agree`, `d2: change`, `missing:
   …`) so the agreement map is data rather than the agents' prose — the same idea as
   [structured messages](./conversations#structured-messages);
 - `review-context` walking the `from` chain on request, so one call answers "why" across
@@ -597,7 +597,7 @@ rules that converge regardless of order:
 - per step, the higher status wins (`settled`/`failed`/`retired` beat `suspended` beat
   `pending`); equal ranks resolve by timestamp, then a deterministic tiebreak
 - the author's **structure** — goal, kind, `from`, `after`, `whenClosed` — follows the author's own
-  clock (`structureAt`), which only an author's revision advances. A peer posting a take or
+  clock (`structureAt`), which only an author's revision advances. A peer posting a verdict or
   settling a step advances the ticket's general timestamp while broadcasting their whole,
   possibly stale, copy; that can never revert what the author last decided
 - `closed` sticks: a copy written before the close cannot reopen it

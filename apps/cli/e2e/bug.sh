@@ -1,7 +1,7 @@
 #!/bin/bash
 # A BUG ticket: the symptom is the one fact, the rest is the reporter's
 # reading. alice reports one to nobody; bob's agent is handed the symptom
-# alone until bob has given his own diagnosis (the blind first take on a
+# alone until bob has given his own diagnosis (the blind first verdict on a
 # bug); then the reporter's cause, importance and remedy open, with the score
 # anchored in words. alice amends the report a field at a time — what she
 # leaves out keeps its value. Judging the bug assigns nothing: the settle
@@ -32,15 +32,15 @@ expect "the goal defaulted to the symptom's first sentence" "$ROWS" "goal: .{0,3
 
 echo "## bob's side: the symptom alone, until he has a diagnosis of his own"
 wait_until "bob sees the bug" "kind: bug" rows $B "$SB" "$BID"
-# the ticket and its report are two log ops; the blind take needs the second
+# the ticket and its report are two log ops; the blind verdict needs the second
 wait_until "…and the report beside it" "symptom: " call $B "$SB" review-context "{\"ticketId\":\"$BID\"}"
 BLIND=$(call $B "$SB" review-context "{\"ticketId\":\"$BID\"}")
 expect "review-context hands bob's agent the symptom" "$BLIND" "symptom: The export comes back empty"
-expect "…and says it is the blind first take, a diagnosis of his own first" "$BLIND" "blind first take.*THEY make of the symptom"
+expect "…and says it is the blind first verdict, a diagnosis of his own first" "$BLIND" "blind first verdict.*THEY make of the symptom"
 expect "…and not the reporter's cause" "$(echo "$BLIND" | grep -c 'query planner')" "^0$"
 TAKE="{\"ticketId\":\"$BID\",\"findings\":\"smells like the offset pagination; I would check the planner limit\"}"
 call $B "$SB" post-review "$TAKE" > /dev/null
-wait_until "bob's take is on the ticket" "review-bob,bob,take,settled" rows $A "$SA" "$BID"
+wait_until "bob's verdict is on the ticket" "review-bob,bob,verdict,settled" rows $A "$SA" "$BID"
 FULL=$(call $B "$SB" review-context "{\"ticketId\":\"$BID\"}")
 expect "now the reporter's reading opens: the cause" "$FULL" "cause: the cursor page size overflows"
 expect "…and where" "$FULL" "where: .{0,3}apps/api/src/export.ts:88"

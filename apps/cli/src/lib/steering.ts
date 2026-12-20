@@ -30,7 +30,7 @@ import type { LocalState, RoomSteering, Steering, SteeringKind, SteeringLevels, 
  *  call; the harness's own permission mode does.
  *
  *  One thing no level changes: what is said in the ROOM for the person — a
- *  message, a take, a settle, a close — is their word, always. */
+ *  message, a verdict, a settle, a close — is their word, always. */
 
 /** A level, or none chosen. */
 export type Level = Steering | "unset";
@@ -186,7 +186,7 @@ export const STEERING_HELP: Record<Level, string> = {
   auto: "it is done",
 };
 
-const ROOM = "Whatever the outcome, anything said in the room for your user — a message, a take, a settle, a close — still waits for their word.";
+const ROOM = "Whatever the outcome, anything said in the room for your user — a message, a verdict, a settle, a close — still waits for their word.";
 
 /** For the agent: the sentence that rides every delivery — how much it may
  *  start on its own with what it was handed (the work level). */

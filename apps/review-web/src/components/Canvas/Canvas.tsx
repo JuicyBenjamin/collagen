@@ -267,11 +267,11 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     focus: (minutes) => {
       if (minutes === null) {
         room.setFocus(null);
-        return "ended the focus: everyone's rows show again";
+        return "private mode off: everyone's rows show again";
       }
       const focus = focusFor(minutes, by, new Date());
       room.setFocus(focus);
-      return `focus until ${focus.until}: each person sees only their own rows till then`;
+      return `private mode until ${focus.until}: each person sees only their own rows till then`;
     },
     favoritesBox: () => layout().favoritesBand ?? "no favorites yet — setFavorite stars one of your user's own rows",
     boxOf: (ref) => {
@@ -524,7 +524,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
           when={focusing()}
           fallback={
             <button type="button" class="btn btn-sm btn-ghost" title="Everyone sees only their own rows for 10 minutes" onClick={() => room.setFocus(focusFor(undefined, by, new Date()))}>
-              Focus
+              Private mode
             </button>
           }
         >
@@ -533,7 +533,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
             return (
               <span class="canvas-focus" title={`Started by ${focus().by}`}>
                 <span class="badge badge-primary badge-soft">
-                  Focus {Math.floor(left() / 60)}:{String(left() % 60).padStart(2, "0")}
+                  Private mode {Math.floor(left() / 60)}:{String(left() % 60).padStart(2, "0")}
                 </span>
                 <button type="button" class="btn btn-xs btn-ghost" onClick={() => room.setFocus(null)}>
                   End

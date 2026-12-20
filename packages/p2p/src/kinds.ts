@@ -33,19 +33,19 @@ export const KINDS: Record<TicketKind, KindInfo> = {
     what: "an idea, written down; owed to no one",
     asks: "is it worth doing — and who does it",
     closes: "its author — when a plan grew out of it, or it was dropped",
-    agent: "an idea owed to no one: your user's take goes on it with post-review; accepting assigns nothing — a plan filed with from this ticket (ask-plan) is what binds anyone",
+    agent: "an idea owed to no one: your user's verdict goes on it with post-review; accepting assigns nothing — a plan filed with from this ticket (ask-plan) is what binds anyone",
   },
   plan: {
     what: "something its author intends to do, and how",
     asks: "agreement, changes, what is missing",
-    closes: "its author — having folded the takes in and decided",
-    agent: "an intention put up for judgment: your user's blind first take goes on it with post-review, and only then does review-context open the author's thoughts",
+    closes: "its author — having folded the verdicts in and decided",
+    agent: "an intention put up for judgment: your user's blind first verdict goes on it with post-review, and only then does review-context open the author's thoughts",
   },
   investigation: {
     what: "a question nobody can answer yet, with what is known and what is ruled out",
     asks: "what is the answer — the reader's findings before its author's thinking",
     closes: "its author — answered, not answerable, or the wrong question, with the findings",
-    agent: "a question: your user's own answer first, posted with post-review; review-context then opens what is known and ruled out; research sends their AI to find out (its findings come back as a take); what follows is filed with from this ticket",
+    agent: "a question: your user's own answer first, posted with post-review; review-context then opens what is known and ruled out; research sends their AI to find out (its findings come back as a verdict); what follows is filed with from this ticket",
   },
   bug: {
     what: "a symptom, with its reporter's reading of cause, importance and fix",

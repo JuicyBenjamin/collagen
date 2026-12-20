@@ -38,15 +38,15 @@ thing under it that follows the master until set:
 
 | kind | what it steers |
 | --- | --- |
-| `work` | what the agent starts on its own with what collagen hands it: a step that became the person's, a take asking for changes, a peer's message |
+| `work` | what the agent starts on its own with what collagen hands it: a step that became the person's, a verdict asking for changes, a peer's message |
 | `host` | acting on the repo host in the person's name: their review and comments posted on the pull request, merging it — through their own `gh`, one level for every host |
 | `deliver` | collagen waking the person's AI conversations when something comes for them (a courier into Claude Code, a Codex queue) |
 | `run` | collagen running the AI for a job of its own (researching a ticket) |
 | `investigate` | collagen starting the AI on an investigation: as one is filed (unless it is asked of someone else, or says `run: false`), and, for others', as one asked of the person arrives — the orchestrator's switch |
-| `report` | collagen telling the conversation that filed an investigation what was found, as each take comes back — own: the person's own AI's findings; others': a colleague's. Act or just do it, and nobody has to watch for it; ask first, the agent offers to; never, findings wait on the ticket |
+| `report` | collagen telling the conversation that filed an investigation what was found, as each verdict comes back — single player: the person's own AI's findings; multiplayer: a colleague's. Act or just do it, and nobody has to watch for it; ask first, the agent offers to; never, findings wait on the ticket |
 | `close` | closing what the person's finished ticket grew from — its plan, proposal or bug — when its review is accepted or merged (collagen merging it closes the review itself). Never: it stays open; ask first: the agent asks; act, then tell: it is closed and the person is told; just do it: it is closed. Own only: nobody else's doing closes the person's tickets |
 | `forward` | the review-page chat asking a review's author's AI what its decisions do not say. Ask first: a button in the chat; act or just do it: on its own. On one's own review too (single player): it asks the conversation that did the work, and nothing goes to the room. Own only |
-| `answer` | the AI answering a question about the person's review from the conversation the work was done in, without interrupting it. Own: the person's own question about their own review (single player), answered on their machine, off the room; others': a colleague's, which waits for an OK until raised |
+| `answer` | the AI answering a question about the person's review from the conversation the work was done in, without interrupting it. Single player: the person's own question about their own review, answered on their machine, off the room; multiplayer: a colleague's, which waits for an OK until raised |
 | `review` | a colleague asking for a review of the person's work that has no ticket: collagen finds the conversation it was done in and a job of theirs reads it and files the review ticket in their name. Ask first: the agent asks; act or just do it: it is filed. Others' only: only someone else asks it ([how](./reading-a-review#a-review-asked-for-without-a-ticket)) |
 | `epics` | the AI putting a ticket it files into the epic it plainly belongs to, or starting one for tickets that belong together. Ask first: it asks in a line; act or just do it: it does it and says which, so it can be taken out; never: it does not bring it up. The epic shows which agent put each ticket there. Own AI only |
 
@@ -88,7 +88,7 @@ does not: it is the same at every level, and the answer it asks for carries the 
 limits, stated plainly:
 
 - **The room is always the person's word.** No level lets the agent speak for them: a
-  message, a take, a settle or a close still goes only when they say so.
+  message, a verdict, a settle or a close still goes only when they say so.
 - **Work gates nothing.** Collagen shapes what the agent is told; it has no hand in its file
   edits or shell. For a hard stop, use the harness's own permission mode — the work level
   is the soft layer above it. The repo host and delivery are collagen's own acts, and those
@@ -190,7 +190,7 @@ new model needs nothing from collagen.
 **Need more info** on a plan, a proposal or a bug (on its ticket page, or `research`) starts
 a research job: a fresh run of the AI reads the ticket and the thinking behind it, looks
 into it (the project's code, read only, and the web) and posts what it found, and its
-questions, as one take on the ticket. Collagen runs as many jobs at once as
+questions, as one verdict on the ticket. Collagen runs as many jobs at once as
 allowed — one unless set higher — and the rest wait in line. The outbox tab lists them as
 they run, with their model, and the status line says how many run and wait. Each job's
 tokens and cost are counted with collagen's own runs (`token-cost`). Running the AI in
@@ -220,7 +220,7 @@ The latest such conversation is the one woken. Collagen learns how to reach a Cl
 conversation from its own calls (the process at the other end of the call, and its
 socket), never from what an agent types; one it has not seen yet waits in the inbox.
 
-The log (`l` in a room) says which of these happened, every time: `→ inbox` (waiting to
+The activity log (`l` in a room) says which of these happened, every time: `→ inbox` (waiting to
 be pulled, with the reason), `→ courier` (a line into the Claude Code conversation), `→ codex
 queue` (a line into the Codex thread).
 
