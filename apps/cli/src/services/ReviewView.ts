@@ -257,25 +257,33 @@ export const visualGrounding = (path: string, review: { readonly base?: string; 
     if (!review.visual || !review.branch || !gitDir(path)) return { refused: null, note: "" };
     const branchRef = yield* firstRef(path, [review.branch, `origin/${review.branch}`]);
     if (!branchRef) return { refused: null, note: "" };
+    const base = review.base ?? "main";
+    const baseRef = yield* firstRef(path, [base, `origin/${base}`]);
     const fileOf = (at: string) => at.trim().replace(/:\d.*$/, "");
     const files = new Map<string, string | null>();
-    const read = (file: string) =>
+    const read = (file: string, on: "branch" | "base" = "branch") =>
       Effect.gen(function* () {
-        if (!files.has(file)) files.set(file, yield* run("git", ["show", `${branchRef}:${file}`], path, 5_000));
-        return files.get(file) ?? null;
+        const ref = on === "base" ? baseRef : branchRef;
+        if (ref === null) return null;
+        const key = `${on}:${file}`;
+        if (!files.has(key)) files.set(key, yield* run("git", ["show", `${ref}:${file}`], path, 5_000));
+        return files.get(key) ?? null;
       });
     const wrong: Array<string> = [];
     for (const spot of visualSpots(review.visual)) {
-      const text = yield* read(fileOf(spot.at));
-      if (text === null) wrong.push(`${spot.where}: ${spot.at} is not on ${review.branch}`);
-      else if (!text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)}; use the words as the code has them`);
+      // what was there before is checked where it was: the base, if the clone has it
+      if (spot.on === "base" && baseRef === null) continue;
+      const on = spot.on === "base" ? base : review.branch;
+      const text = yield* read(fileOf(spot.at), spot.on);
+      if (text === null) wrong.push(`${spot.where}: ${spot.at} is not on ${on}`);
+      else if (!text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)} on ${on}; use the words as the code has them`);
     }
     for (const [index, use] of (review.visual.uses ?? []).entries())
       for (const fail of use.fails ?? []) if ((yield* read(fileOf(fail.at))) === null) wrong.push(`use ${index + 1}, fails "${fail.when}": ${fail.at} is not on ${review.branch}`);
     if (wrong.length > 0) return { refused: `failed: the Visual says what is not in the code —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`, note: "" };
     const got = yield* fromClone(path, review.base ?? "main", review.branch, false);
     const changed = new Set(got.diff === null ? [] : parseDiff(got.diff).map((hunk) => hunk.file));
-    const outside = got.diff === null ? [] : [...files.keys()].filter((file) => !changed.has(file));
+    const outside = got.diff === null ? [] : [...new Set([...files.keys()].map((key) => key.replace(/^(branch|base):/, "")))].filter((file) => !changed.has(file));
     return { refused: null, note: outside.length > 0 ? `\nNOTE FOR YOU: the Visual shows words from ${outside.join(", ")}, which this review does not change. Draw what this change does, not what was there before it.` : "" };
   });
 

@@ -3,7 +3,9 @@ import type { Decision, Fork, Visual as VisualData, VisualPicture, VisualUse } f
 import { Call } from "./components/Call";
 import { Key } from "./components/Key";
 import { Picture } from "./components/Picture";
-import { Ties } from "./components/Ties";
+import { Change } from "./components/Change";
+import { Part } from "./components/Part";
+import { Shape } from "./components/Shape";
 
 /** One use as a picture, slot by slot: what they see (a box), what they do
  *  (a pill), what they get (a rounded box), on one line from start to end;
@@ -32,12 +34,28 @@ const pictureOf = (use: VisualUse): VisualPicture => {
   return { nodes, links };
 };
 
+/** Something that happens by itself as a picture: when it happens, the
+ *  code that does it (double sides, as a call), what a person notices. */
+const runOf = (run: { readonly when: string; readonly does: { readonly label: string }; readonly shows: string }): VisualPicture => ({
+  nodes: [
+    { id: "when", kind: "event", label: run.when },
+    { id: "does", kind: "function", label: run.does.label },
+    { id: "shows", kind: "state", label: run.shows },
+  ],
+  links: [
+    { from: "start", to: "when" },
+    { from: "when", to: "does" },
+    { from: "does", to: "shows" },
+    { from: "shows", to: "end" },
+  ],
+});
+
 /** What the change does, as its author's AI answered collagen's questions:
- *  what someone can do now, the key, then each use as one picture and each
- *  call as what goes in and comes out, each a click from its code and its
- *  decision. */
+ *  what someone can do now, the key, then each part in its kind's shape,
+ *  each a click from its code and its decision. When no kind fit, the
+ *  author's sentence on why, instead of a picture. */
 export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
-  // a use's decision or fork, by its title or what was chosen
+  // a part's decision or fork, by its title or what was chosen
   const tied = (id: string | undefined) => {
     const decision = props.decisions.find((each) => each.id === id);
     if (decision) return { id: decision.id, title: decision.title ?? decision.what };
@@ -49,27 +67,57 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
     <div class="visual">
       <p class="visual-question">What can someone do now?</p>
       <p class="visual-achieves">{props.visual.does}</p>
+      <Show when={props.visual.unfit}>{(why) => <p class="visual-unfit"><span>No picture fits</span> {why()}</p>}</Show>
       <Key visual={props.visual} />
       <For each={props.visual.uses ?? []}>
         {(use) => (
-          <section class="visual-part">
-            <header class="visual-part-head">
-              <h3 class="visual-part-title">{use.title}</h3>
-              <Ties code={filesOf(use)} decision={tied(use.decision)} />
-            </header>
+          <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)} note={use.note}>
             <Picture picture={pictureOf(use)} />
-          </section>
+          </Part>
+        )}
+      </For>
+      <For each={props.visual.runs ?? []}>
+        {(run) => (
+          <Part title={run.title} code={[run.does.at]} decision={tied(run.decision)} note={run.note}>
+            <Picture picture={runOf(run)} />
+          </Part>
+        )}
+      </For>
+      <For each={props.visual.rules ?? []}>
+        {(rule) => (
+          <Part title={rule.title} code={[rule.action.at]} decision={tied(rule.decision)} note={rule.note}>
+            <Change kind="action" label={rule.action.label} rows={[{ name: "Before", text: rule.before }, { name: "Now", text: rule.now }]} />
+          </Part>
+        )}
+      </For>
+      <For each={props.visual.shapes ?? []}>
+        {(shape) => (
+          <Part title={shape.title} code={[shape.name.at]} decision={tied(shape.decision)} note={shape.note}>
+            <Shape name={shape.name.label} before={shape.before} after={shape.after} old={shape.old} />
+          </Part>
+        )}
+      </For>
+      <For each={props.visual.gone ?? []}>
+        {(gone) => (
+          <Part title={gone.title} code={[gone.was.at]} decision={tied(gone.decision)} note={gone.note}>
+            <Change kind="element" label={gone.was.label} gone rows={[{ name: "Instead", text: gone.instead }]} />
+          </Part>
+        )}
+      </For>
+      <For each={props.visual.same ?? []}>
+        {(same) => (
+          <Part title={same.title} code={same.same.map((spot) => spot.at)} decision={tied(same.decision)} note={same.note}>
+            <ul class="visual-same">
+              <For each={same.same}>{(spot) => <li class="visual-node visual-static element">{spot.label}</li>}</For>
+            </ul>
+          </Part>
         )}
       </For>
       <For each={props.visual.calls ?? []}>
         {(call) => (
-          <section class="visual-part">
-            <header class="visual-part-head">
-              <h3 class="visual-part-title">{call.name.label}</h3>
-              <Ties code={[call.name.at]} decision={tied(call.decision)} />
-            </header>
+          <Part title={call.name.label} code={[call.name.at]} decision={tied(call.decision)} note={call.note}>
             <Call call={call} />
-          </section>
+          </Part>
         )}
       </For>
     </div>
@@ -79,7 +127,7 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
 /** A Visual as it came, never a blank tab: one in a shape this build does
  *  not draw, or one that breaks while drawing, says so. */
 function Checked(props: { visual: VisualData; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
-  const drawable = () => typeof props.visual.does === "string" && (Array.isArray(props.visual.uses) || Array.isArray(props.visual.calls));
+  const drawable = () => typeof props.visual.does === "string" && (typeof props.visual.unfit === "string" || (["uses", "calls", "same", "shapes", "rules", "runs", "gone"] as const).some((kind) => Array.isArray(props.visual[kind])));
   return (
     <Show when={drawable()} fallback={<p class="visual-broken">This Visual is in a shape this page does not draw. Reload, or ask its author to send it again.</p>}>
       <Errored fallback={(error) => <p class="visual-broken">This Visual cannot be drawn: {(() => { const thrown = error(); return thrown instanceof Error ? thrown.message : String(thrown); })()}</p>}>

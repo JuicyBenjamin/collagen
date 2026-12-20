@@ -343,6 +343,20 @@ export interface Visual {
   readonly does: string;
   readonly uses?: ReadonlyArray<VisualUse>;
   readonly calls?: ReadonlyArray<VisualCall>;
+  readonly same?: ReadonlyArray<VisualPart & { readonly same: ReadonlyArray<VisualSpot> }>;
+  readonly shapes?: ReadonlyArray<VisualPart & { readonly name: VisualSpot; readonly before: ReadonlyArray<string>; readonly after: ReadonlyArray<string>; readonly old: string }>;
+  readonly rules?: ReadonlyArray<VisualPart & { readonly action: VisualSpot; readonly before: string; readonly now: string }>;
+  readonly runs?: ReadonlyArray<VisualPart & { readonly when: string; readonly does: VisualSpot; readonly shows: string }>;
+  readonly gone?: ReadonlyArray<VisualPart & { readonly was: VisualSpot; readonly instead: string }>;
+  /** why no kind fits, shown instead of a picture */
+  readonly unfit?: string;
+}
+
+/** What every part of a Visual has: its title, its decision, the author's note. */
+export interface VisualPart {
+  readonly title: string;
+  readonly decision?: string;
+  readonly note?: string;
 }
 
 /** Words on screen as the code has them, and the file that has them. */
@@ -353,9 +367,7 @@ export interface VisualSpot {
 
 /** One thing someone can do: each step what they see, do and get, and the
  *  ways it fails (on which step, when, what they see then). */
-export interface VisualUse {
-  readonly title: string;
-  readonly decision?: string;
+export interface VisualUse extends VisualPart {
   readonly steps: ReadonlyArray<{ readonly see: VisualSpot; readonly do: VisualSpot; readonly get: VisualSpot }>;
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
@@ -365,16 +377,22 @@ export interface VisualCall {
   readonly name: VisualSpot;
   readonly by: string;
   readonly decision?: string;
+  readonly note?: string;
   readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
   readonly gives: string;
   readonly refuses: ReadonlyArray<string>;
 }
 
+/** A slot's shape: what you see a box, what you do a pill, what you get a
+ *  rounded box, code that runs double-sided, when something happens by
+ *  itself a box with a heavy start. */
+export type VisualKind = "element" | "action" | "state" | "function" | "event";
+
 /** A picture's node, in the shape of its slot: what you see a box, what
  *  you do a pill, what you get a rounded box. */
 export interface VisualNode {
   readonly id: string;
-  readonly kind: "element" | "action" | "state";
+  readonly kind: VisualKind;
   readonly label: string;
 }
 

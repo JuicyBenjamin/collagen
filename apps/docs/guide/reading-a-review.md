@@ -141,10 +141,20 @@ Read each picture left to right:
 | Box | what you see |
 | Pill | what you do |
 | Rounded box | what you get: what is on screen afterwards |
-| Box with double sides | a tool or API, with what it takes, gives and refuses |
+| Box with double sides | code that runs: a tool or API, with what it takes, gives and refuses |
+| Box with a heavy left side | when something happens by itself |
 
-A dashed arrow is what goes wrong, with the cause on it. Each picture links
-to its decision on the Timeline and to its code.
+A dashed arrow is what goes wrong, with the cause on it. A change that gives
+a person nothing new to do is shown as what it is instead: what stays the
+same, a record's fields before and after, who may do what before and now,
+or what is gone and what to do instead. Green is new; struck through in red
+is gone.
+
+What no shape holds is the author's note, marked as theirs and not checked.
+When nothing fits at all (docs, a dependency bump), the Visual says why in
+one sentence instead of a picture.
+
+Each part links to its decision on the Timeline and to its code.
 
 ## How it works
 

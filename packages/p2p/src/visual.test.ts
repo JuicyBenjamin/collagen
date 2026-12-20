@@ -51,5 +51,8 @@ describe("a review's Visual", () => {
     };
     // starts with "The", "screen" and "d1" are how it is drawn, step 1 gets what it saw, step 3 is not there
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(4);
+    // a change no kind fits is never refused: its sentence is the Visual
+    expect(visualProblems({ does: "Read what earns a test before writing one.", unfit: "Docs only: nothing runs differently." }, new Set())).toEqual([]);
+    expect(visualProblems({ does: "Read what earns a test before writing one." }, new Set())).toHaveLength(1);
   });
 });
