@@ -173,8 +173,10 @@ are marked as that AI's reading, never the person's word, so it never approves: 
 asked, or nothing to change. Changes asked bring the author's `address` step up, the
 conversation that did the work is woken, and `next-step` hands it what to fix.
 
-It runs as the person's `selfReview` steering says: ask first has their agent ask them, and
-never runs it only on their own word. It shows in the jobs list with what it cost;
+It starts as a new review is filed, and when asked, as the person's `selfReview` steering
+says: just do it runs it, ask first has their agent ask them, never runs it only on their own
+word. An amendment never starts one, so the fix for its findings does not start another.
+A self-review running at a restart runs again and posts each comment once. It shows in the jobs list with what it cost;
 `stop-job` stops it.
 
 ### The ticket keeps up with the code

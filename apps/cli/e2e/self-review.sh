@@ -6,7 +6,8 @@
 # steering for self-review (not chosen, never, ask first, just do it); the
 # changes it asks for waking the Codex conversation that did the work, whose
 # next-step holds what to fix; the job in the jobs list with what it cost;
-# and stopping one while it runs.
+# stopping one while it runs; filing a review starting it at each level, an
+# amendment never starting another; and a restart mid-run posting once.
 source "$(dirname "$0")/lib.sh"
 kill_all; fresh_logs; prep_profiles; testnet
 UUID='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
@@ -23,7 +24,7 @@ mkdir -p "$OUT/bin"
 printf '#!/bin/sh\nexec node "%s/fake-claude.mjs" "$@"\n' "$E2E" > "$OUT/bin/claude"; chmod +x "$OUT/bin/claude"
 # codex is the AI that wrote the change: what collagen asks of it is only written down
 printf '#!/bin/sh\necho "$*" >> "%s"\necho "Logged in"\n' "$OUT/codex.calls" > "$OUT/bin/codex"; chmod +x "$OUT/bin/codex"
-export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls" FAKE_CLAUDE_HOLD=3000
+export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls" FAKE_CLAUDE_HOLD=3000 FAKE_CLAUDE_HOLD_AFTER="$OUT/hold-after"
 start alice
 
 # alice's Codex conversation: its calls carry their thread, as Codex's do
@@ -99,5 +100,42 @@ expect "the jobs list says so" "$(call $A "$SA" jobs '{}')" "stopped.*a self-rev
 sleep 4
 expect "…and nothing more was posted" "$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(len(s.get("sent",[])))' "$CFG/state-alice-$SCN.json")" "^$SENT$"
 expect "it ran twice in all" "$(calls)" "^2$"
+
+echo "## filing a review starts it, as her steering says; an amendment never does"
+file_review() { codex_call ask-review "${FILE/Thing counts twice/$1}"; }
+said_comments() { call $A "$SA" review-context "{\"ticketId\":\"$1\"}" | grep -o "call it twice" | wc -l | tr -d ' '; }
+call $A "$SA" set-steering '{"kind":"selfReview","whose":"singlePlayer","level":"never"}' > /dev/null
+NEVER=$(file_review "Filed at never")
+expect "never: filed, and nothing said of a self-review" "$(echo "$NEVER" | grep -c -i "self-review")" "^0$"
+call $A "$SA" set-steering '{"kind":"selfReview","whose":"singlePlayer","level":"ask"}' > /dev/null
+expect "ask first: the filing's answer says to ask her" "$(file_review "Filed at ask")" "SELF-REVIEW: ask your user.*said: true"
+sleep 1
+expect "…and nothing ran at either" "$(calls)" "^2$"
+call $A "$SA" set-steering '{"kind":"selfReview","whose":"singlePlayer","level":"auto"}' > /dev/null
+AUTO=$(file_review "Filed at auto")
+TAUTO=$(echo "$AUTO" | grep -oE "$UUID" | head -1)
+expect "just do it: the filing's answer says it started" "$AUTO" "self-review started: Claude Code \(sonnet\)"
+wait_until "…and it posts its verdict" "\(self-review\).*failed" rows $A "$SA" "$TAUTO"
+running_jobs() { call $A "$SA" jobs '{}' | grep -c running; }
+wait_until "…and the job is done" "^0$" running_jobs
+AMEND="{\"ticketId\":\"$TAUTO\",\"decisions\":[{\"title\":\"Named for what it does\",\"what\":\"thing() is twice() now\",\"userReason\":\"the self-review asked for it\",\"agentReason\":\"the name says the doubling\",\"where\":[\"thing.js\"]}]}"
+AMENDED=$(codex_call ask-review "$AMEND")
+expect "the fix comes back as an amendment, and starts no second self-review" "$(echo "$AMENDED" | grep -c -i "self-review started")" "^0$"
+sleep 1
+expect "…so the loop ends: it ran once for this review" "$(calls)" "^3$"
+
+echo "## a restart while it runs: what it said before is said once"
+touch "$OUT/hold-after"
+HELD=$(file_review "Filed before a restart")
+THELD=$(echo "$HELD" | grep -oE "$UUID" | head -1)
+wait_until "it posts, and is still running" "^1$" said_comments "$THELD"
+stop alice
+mv "$OUT/hold-after" "$OUT/hold-after.off"
+start alice
+SA=$(mcp $A)
+wait_until "after the restart the job runs again, and ends" "^5$" calls
+wait_until "…its verdict is there" "\(self-review\).*failed" rows $A "$SA" "$THELD"
+sleep 2
+expect "…and its comment was said once" "$(said_comments "$THELD")" "^1$"
 
 summary

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Context, Effect, Layer, SubscriptionRef } from "effect";
 import { isClosed, roomProjects } from "@collagen/p2p";
 import { sameName } from "../lib/names";
-import { allow } from "../lib/steering";
+import { allow, levelOf } from "../lib/steering";
 import type { Spot } from "../lib/comments";
 import type { Strength } from "@collagen/review-web/strength";
 import { Harnesses, harnessFor } from "./Harness";
@@ -24,11 +24,12 @@ import { StateStore } from "./StateStore";
 // Changes asked bring the author's address step up, so the conversation that
 // did the work is woken and next-step hands it what to fix.
 //
-// Started on request only, as the person's selfReview steering allows.
-// The seam for what comes next: `request` is the one way in (filing a
-// review could call it on its own), and the step it posts on
-// (SELF_REVIEW_STEP) is where a held, work-in-progress review would read
-// whether the loop is done.
+// Started on request, or as the person's AI files a new review of theirs
+// (`onFiling`), as their selfReview steering allows. Amending a review never
+// starts one: the fix a self-review asked for comes back as an amendment, and
+// a run on each would never end. The step it posts on (SELF_REVIEW_STEP) is
+// where a held, work-in-progress review would read whether the loop is done.
+// A job runs again after a restart; what it said before stays said once.
 
 /** A comment the job says on a line, or on a file. */
 export interface SelfReviewComment {
@@ -130,13 +131,28 @@ export class SelfReview extends Context.Service<SelfReview>()("cli/SelfReview", 
           const spot = spotOf(comment);
           return spot ? [{ spot, body: comment.body, ...(comment.strength ? { strength: comment.strength } : {}), ...(comment.detail ? { detail: comment.detail } : {}) }] : [];
         });
-        const said = items.length > 0 ? yield* saySelfReview(view.ticketId, items, agent).pipe(Effect.provideContext(context)) : { said: [], refused: [] };
+        // run again after a restart, the job said its comments already: the verdict alone is said again, on the same step
+        const handle = (yield* SubscriptionRef.get(rooms.handles)).find((candidate) => candidate.id === view.roomId);
+        const saidBefore = handle ? (yield* SubscriptionRef.get(handle.room.comments)).some((comment) => comment.id.startsWith(`${jobId}:`)) : false;
+        const said = items.length > 0 && !saidBefore ? yield* saySelfReview(view.ticketId, items, agent, jobId).pipe(Effect.provideContext(context)) : { said: [], refused: [] };
         const told = yield* outbox.tell({ roomId: view.roomId, to: "the room", title: `${found.ticket.title ?? found.ticket.goal} · self-review`, outgoing: { kind: "post-review", ticketId: view.ticketId, findings, failed: changes, selfReview: true } }, undefined, { agent });
         const placed = "error" in said ? `\nCOMMENTS NOT SAID: ${said.error}` : `${said.said.length > 0 ? `\n${said.said.length} comment(s) on the code.` : ""}${said.refused.length > 0 ? `\nREFUSED (not on the diff): ${said.refused.map((refusal) => `${refusal.at}: ${refusal.why}`).join("; ")}` : ""}`;
         return `${told}${placed}`;
       });
 
-    return { request, post } as const;
+    /** A new review of the person's own, just filed by their AI: a
+     *  self-review starts at once as their steering says. Says what came of
+     *  it, for the filing's answer, or nothing. */
+    const onFiling = (roomId: string, ticketId: string) =>
+      Effect.gen(function* () {
+        const level = levelOf(yield* store.get, "selfReview", "mine", roomId);
+        if (level === "ask") return "\nSELF-REVIEW: ask your user, in one line, whether a second AI of theirs should review it now. On their yes, call self-review with said: true.";
+        if (level !== "act" && level !== "auto") return "";
+        const said = yield* request(roomId, ticketId, false);
+        return `\n${said}${level === "act" && !said.startsWith("failed") ? " Tell your user in one line." : ""}`;
+      });
+
+    return { request, post, onFiling } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

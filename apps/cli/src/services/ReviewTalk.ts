@@ -147,9 +147,9 @@ const draftOnce = Effect.fn("ReviewTalk.draft")(function* (ticketId: string, ite
 /** A self-review's comments, said at once on the room's log: the author's
  *  own AI's reading (`agent`), marked as such, never the author's word.
  *  Each is placed on the diff as the clone has it now; what cannot sit on
- *  it is refused, with why, and the rest are said. */
-export const saySelfReview = (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string) => one(ticketId, selfReviewOnce(ticketId, items, agent));
-const selfReviewOnce = Effect.fn("ReviewTalk.selfReview")(function* (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string) {
+ *  it is refused, with why, and the rest are said, each named by its `job`. */
+export const saySelfReview = (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string, job: string) => one(ticketId, selfReviewOnce(ticketId, items, agent, job));
+const selfReviewOnce = Effect.fn("ReviewTalk.selfReview")(function* (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string, job: string) {
   const found = yield* reviewNamed(ticketId);
   if (!found) return { error: `no review ticket ${ticketId} in any room here` };
   const refuses = yield* roomRefuses(found);
@@ -171,7 +171,8 @@ const selfReviewOnce = Effect.fn("ReviewTalk.selfReview")(function* (ticketId: s
       refused.push({ at: `#${index + 1} (${whereOf(spot)})`, why: reason });
       continue;
     }
-    const comment: ReviewComment = { id: randomUUID(), ticketId, author: identity.pubkey, authorName: name, ...spot, commit: diff.commit, body, ...(detail ? { detail } : {}), agent, selfReview: true, ts: now + index };
+    // named by its job: a job run again after a restart finds what it said already
+    const comment: ReviewComment = { id: `${job}:${index}`, ticketId, author: identity.pubkey, authorName: name, ...spot, commit: diff.commit, body, ...(detail ? { detail } : {}), agent, selfReview: true, ts: now + index };
     const logged = yield* found.room.comment(comment).pipe(
       Effect.as(true),
       Effect.catchTag("NotWritable", () => Effect.succeed(false)),
