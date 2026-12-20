@@ -255,7 +255,7 @@ export const InvestigationBrief = Schema.Struct({
 export type InvestigationBrief = typeof InvestigationBrief.Type;
 
 /** Everything the reviewer needs that a diff does not carry. One per ticket. */
-export const ReviewContext = Schema.Struct({
+const ReviewFields = Schema.Struct({
   ticketId: Schema.String,
   /** Whose agent wrote this (key), and their name at the time. */
   author: Schema.String,
@@ -297,7 +297,11 @@ export const ReviewContext = Schema.Struct({
   retired: Schema.optional(Schema.Array(Schema.String)),
   ts: Schema.Finite,
 });
-export type ReviewContext = typeof ReviewContext.Type;
+/** A review as stored. Fields a newer build added and this one does not know
+ *  are kept, not stripped, so a rewrite here (mergeReview spreads the base)
+ *  hands them on instead of dropping them for the room. */
+export const ReviewContext = Schema.StructWithRest(ReviewFields, [Schema.Record(Schema.String, Schema.Unknown)]);
+export type ReviewContext = typeof ReviewFields.Type;
 
 /** An amendment: the fields the author is changing. Work continues while a
  *  review runs, so decisions and forks arrive in more than one go. */

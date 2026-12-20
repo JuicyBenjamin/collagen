@@ -32,6 +32,13 @@ describe("a review's Visual", () => {
     expect(decode({ ticketId: "t1", author: "k", authorName: "alice", summary: "s", decisions: [], forks: [], ts: 1 }).visual).toBeUndefined();
   });
 
+  it("survives a rewrite by a build that does not know it", () => {
+    // what a newer build stored, read by this one as a field it has never heard of
+    const stored = { ticketId: "t1", author: "k", authorName: "alice", summary: "s", decisions: [], forks: [], ts: 1, later: { drawn: true } };
+    const rewritten = mergeReview(decode(stored), { summary: "amended" }, 2);
+    expect(decode(JSON.parse(JSON.stringify(rewritten)))).toMatchObject({ summary: "amended", later: { drawn: true } });
+  });
+
   it("is refused past its limits, for a decision the review lacks, or for a moment no action reaches", () => {
     expect(visualProblems(disagree, new Set(["d1"]))).toEqual([]);
     const [screen] = disagree.parts;
