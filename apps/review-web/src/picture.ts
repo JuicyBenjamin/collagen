@@ -113,6 +113,8 @@ export interface Layout {
   readonly routes: ReadonlyArray<Route>;
   /** a box touching most of the others, drawn with no lines: the boxes it touches */
   readonly hubs: ReadonlyMap<string, ReadonlyArray<string>>;
+  /** the boxes no drawn line reaches, in the review's order: side by side under the columns, not stacked in the first */
+  readonly alone: ReadonlyArray<string>;
 }
 
 /** Where a picture's boxes stand and how its lines run. A box stands one
@@ -121,6 +123,7 @@ export interface Layout {
  *  column in the review's order, each next one by where what it uses stands.
  *  Fewer lines: a line another path implies (A uses B uses C: not A to C)
  *  is not drawn, and a box touching most others is a hub, drawn with none.
+ *  A box no drawn line reaches stands apart, under the columns.
  *  Lines to one box join: through the columns they skip in one slot under
  *  the boxes, down the gaps in one lane, into the box once. */
 export const layoutOf = (picture: Picture): Layout => {
@@ -167,10 +170,12 @@ export const layoutOf = (picture: Picture): Layout => {
     return false;
   };
   const drawn = forward.filter((line) => !implied(line));
-  const count = Math.max(0, ...picture.boxes.map((box) => column.get(box.id)! + 1));
+  const joined = new Set(drawn.flatMap((line) => [line.from, line.to]));
+  const placed = picture.boxes.filter((box) => joined.has(box.id));
+  const count = Math.max(0, ...placed.map((box) => column.get(box.id)! + 1));
   // each column's slots, each with the slots it comes from in the column before
   const slots: Array<Array<{ slot: Slot; after: Array<string> }>> = Array.from({ length: count }, () => []);
-  for (const box of picture.boxes) slots[column.get(box.id)!]!.push({ slot: { kind: "box", id: box.id }, after: [] });
+  for (const box of placed) slots[column.get(box.id)!]!.push({ slot: { kind: "box", id: box.id }, after: [] });
   const comes = (at: number, id: string, from: string) => {
     let entry = slots[at]!.find((each) => each.slot.id === id);
     if (!entry) {
@@ -227,5 +232,5 @@ export const layoutOf = (picture: Picture): Layout => {
       return { lane: ids.indexOf(id), of: ids.length };
     }),
   }));
-  return { columns, routes, hubs };
+  return { columns, routes, hubs, alone: picture.boxes.filter((box) => !joined.has(box.id)).map((box) => box.id) };
 };

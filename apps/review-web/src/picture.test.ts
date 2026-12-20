@@ -7,7 +7,7 @@ const cart = spot("A1/Cart", "/c/1?row=A1&frame=Cart");
 const pay = spot("part pay-button", "/c/1");
 
 describe("the picture of what a review built", () => {
-  it("is a box per decision with code here, in columns right of what each uses, lines into one box joined, none implied or webbing, and the files no box holds by folder", () => {
+  it("is a box per decision with code here, in columns right of what each uses, lines into one box joined, none implied or webbing, boxes with none apart, and the files no box holds by folder", () => {
     const links: ReadonlyArray<Link> = [
       { from: "cart.ts", to: "pay.ts", names: ["pay"] },
       { from: "cart.ts", to: "cartRow.ts", names: ["Row"] },
@@ -59,9 +59,10 @@ describe("the picture of what a review built", () => {
 
     // the rename touches every other box: a hub, drawn with no lines
     expect(layout.hubs).toEqual(new Map([["d6", ["d1", "d2", "f1", "d3", "d4", "d7", "d8"]]]));
+    expect(layout.alone).toEqual(["d6"]);
     // d4 first: in the loop the way back counts nothing; d1 uses what is furthest right; the lines to d1 pass under the boxes in one slot a column
     expect(layout.columns).toEqual([
-      [{ kind: "box", id: "d4" }, { kind: "box", id: "d6" }, { kind: "box", id: "d7" }, { kind: "box", id: "d8" }],
+      [{ kind: "box", id: "d4" }, { kind: "box", id: "d7" }, { kind: "box", id: "d8" }],
       [{ kind: "box", id: "d3" }, { kind: "pass", id: "pass:d1@1" }],
       [{ kind: "box", id: "d2" }, { kind: "box", id: "f1" }, { kind: "pass", id: "pass:d1@2" }],
       [{ kind: "box", id: "d1" }],

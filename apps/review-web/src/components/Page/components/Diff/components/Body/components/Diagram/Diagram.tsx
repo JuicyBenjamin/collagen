@@ -10,7 +10,8 @@ import { Shelf } from "./components/Shelf";
  *  join and enter it once, with one arrowhead; lines leave a box as one and
  *  branch. A box leaves low and is entered high, so a line leaving never runs
  *  along one arriving. A box touching most others draws no lines: it says how
- *  many it touches, and picked, lights them. One box is picked — at first the
+ *  many it touches, and picked, lights them. Boxes no line reaches sit side
+ *  by side under the columns. One box is picked — at first the
  *  one with the most lines — its lines lit, and beside the diagram what it
  *  is, its code and what it uses and what uses it. The files no decision
  *  names are folded under it. */
@@ -61,7 +62,12 @@ export function Diagram(props: { picture: Picture }) {
         });
         return [{ route, shape }];
       });
-      setPaths({ width: box.width, height: box.height, shapes });
+      // as big as the columns: sized by the graph, the lines would grow the graph they are measured in
+      const columns = graph.querySelector(".diagram-columns");
+      if (!columns) return;
+      observer.observe(columns);
+      const size = columns.getBoundingClientRect();
+      setPaths({ width: size.width, height: size.height, shapes });
     };
     const observer = new ResizeObserver(measure);
     observer.observe(graph);
@@ -77,7 +83,8 @@ export function Diagram(props: { picture: Picture }) {
       <div class="diagram-layout">
         <div class="diagram-main">
           <p class="diagram-note">{`${props.picture.boxes.length} ${props.picture.boxes.length === 1 ? "decision" : "decisions"}, ${held()} ${held() === 1 ? "file" : "files"}`}</p>
-          <div class="diagram-graph" ref={watch}>
+          <ToggleGroup class="diagram-pick" aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
+            <div class="diagram-graph" ref={watch}>
             {/* under the boxes, drawn first: every line faint, the picked box's lit over them */}
             <svg class="diagram-lines" width={paths().width} height={paths().height} aria-hidden="true">
               <defs>
@@ -91,7 +98,7 @@ export function Diagram(props: { picture: Picture }) {
               <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow)" />}</For>
               <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow-lit)" />}</For>
             </svg>
-            <ToggleGroup class="diagram-columns" style={{ "--lanes": lanes() }} aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
+            <div class="diagram-columns" style={{ "--lanes": lanes() }}>
               <For each={layout().columns}>
                 {(column) => (
                   <div class="diagram-column">
@@ -108,8 +115,14 @@ export function Diagram(props: { picture: Picture }) {
                   </div>
                 )}
               </For>
-            </ToggleGroup>
-          </div>
+            </div>
+            </div>
+            <Show when={layout().alone.length > 0}>
+              <div class="diagram-alone">
+                <For each={layout().alone}>{(id) => <Show when={boxes().get(id)}>{(box) => <Box box={box()} chosen={box().id === chosen()} touched={touched(box().id)} touches={layout().hubs.get(box().id)?.length} onPick={() => setPicked(box().id)} />}</Show>}</For>
+              </div>
+            </Show>
+          </ToggleGroup>
           <Shelf loose={props.picture.loose} />
         </div>
         {/* after the diagram, so on a narrow page it sticks over it at the window's foot */}
