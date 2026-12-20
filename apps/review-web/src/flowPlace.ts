@@ -51,7 +51,9 @@ export const placeFlow = async (
       "elk.edgeLabels.placement": "CENTER",
       "elk.layered.edgeLabels.sideSelection": "SMART_UP",
       "elk.spacing.nodeNode": String(gap),
-      "elk.layered.spacing.nodeNodeBetweenLayers": String(gap * 2),
+      // a move's words stand in a layer of their own, so this gap counts twice
+      "elk.layered.spacing.nodeNodeBetweenLayers": String(gap),
+      "elk.layered.spacing.edgeNodeBetweenLayers": String(gap / 2),
       "elk.spacing.edgeEdge": String(gap / 2),
       "elk.spacing.edgeNode": String(gap / 2),
       "elk.spacing.edgeLabel": String(gap / 4),
