@@ -12,7 +12,7 @@ import { NET } from "../app/net";
 import { checkInvite } from "../lib/invite";
 import { branchLink, hostOf } from "./RepoHost";
 import { describeIdentity, gitAuthors, identityOf, ownIdentities } from "./Authorship";
-import { type CodeAt, type DesignAt, type LoggedDecision, type OpenTask, actingFields, filesOfWhere, logOf, reviewFromLog, taskOf, whereOfCode, type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
+import { type CodeAt, type DesignAt, type LoggedDecision, type OpenTask, actingFields, filesOfWhere, logOf, reviewFromLog, taskOf, whereOfCode, type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, ReviewVisual, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
 import { invitedRoomEntry, newRoomEntry, readProfileFile, upsertRoom, writeProfileFile } from "../config/profileFile";
 import { DiagnosticToolkit, diagnostics } from "../diagnostics";
 import { branchOf } from "../lib/gitInfo";
@@ -21,7 +21,7 @@ import { boardEpics } from "../lib/board";
 import { agoText, troubleOf } from "../lib/roomHealth";
 import { LogBuffer } from "./Logging";
 import { noPeerNamed, personNamed, projectSpelling, resolveName, roomRollCall, sameName, type Person } from "../lib/names";
-import { assumedGaps, reviewGaps, ticketGoalGap, ticketTitleGap, unitTitleGap, type DecisionInput, type ForkInput } from "../lib/review";
+import { assumedGaps, reviewGaps, visualGaps, ticketGoalGap, ticketTitleGap, unitTitleGap, type DecisionInput, type ForkInput } from "../lib/review";
 import { ticketRow, ticketView } from "../lib/ticketView";
 import { REVISED_INTENTS } from "../lib/ticketUpdates";
 import { roomStackPlaces } from "../lib/stack";
@@ -689,6 +689,7 @@ export const AskReview = Tool.make("ask-review", {
     "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the decisions, the forks and the code carry the rest.",
     "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
     "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
+    "'visual': what the change does, for a reader who never opens the code — required on a review of a change a person uses or calls, and the review page shows it as a tab of its own. 'achieves': one line, what the change gets done (100 characters at most). 'parts': its few functions (5 at most), each a 'title' (40 at most), its 'code' (files, or file:line) and its 'decision' (an id on this review: d1, f2), drawn as the picture that fits its 'kind'. \"elements\", a screen: 'boxes' (12 at most), each an 'id', a 'label' (40 at most), the box it sits 'in', and what using it 'does' (60 at most: \"opens a box\", \"adds to your review\"). \"flow\": 'states' (10 at most), the first where it starts, those it ends in marked 'ends': \"success\" or \"failure\" — each kind of failure once, never one per field — and 'moves' (14 at most), each 'from', 'to' and what it is 'on'. \"contract\", an API or tool as a caller meets it: its 'name', what it 'takes' (each a 'name' and 'what'), what it 'gives', and what it 'refuses'. Over a limit, or a name that is not there, and it is refused. null withdraws it.",
     "UNDER A TASK: when this conversation has been logging the work on a task (log-decision), the review takes its decisions and forks from that log, with their code and design: leave 'decisions' and 'forks' out, or pass only what was never logged (it is logged on the task first). The review comes from the task. Work with no task behind it gets one, filed by collagen with these decisions as its log.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
@@ -745,6 +746,7 @@ export const AskReview = Tool.make("ask-review", {
     units: Schema.optional(Schema.Array(UnitInput)),
     retireUnits: Schema.optional(Schema.Array(Schema.String)),
     machine: Schema.optional(Schema.NullOr(ReviewMachine)),
+    visual: Schema.optional(Schema.NullOr(ReviewVisual)),
     merge: Schema.optional(Schema.NullOr(Schema.Literals(["off", "theirs", "mine", "both"]))),
     shows: Schema.optional(
       Schema.Array(
@@ -1010,7 +1012,7 @@ export const ReviewProgress = Tool.make("review-progress", {
 
 export const OpenReview = Tool.make("open-review", {
   description:
-    "Open a review ticket's page — the diff grouped under the decisions, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). 'view' opens it at one of its tabs instead of the code, when your user asks for that part: \"timeline\" — every decision and fork in the order made, each fork with its options taken and not, and the options readers said were better branching off them; \"how-it-works\" — the machine its author drew; \"tests\" and \"stories\" — each case by its title; \"lockfiles\" — the packages that moved, old version to new; \"generated\" — generated files and snapshots, one line each, what made them; \"translations\" — the keys that moved, every language side by side; \"migrations\" — what each does to the schema, flagging what loses data. A review without that tab opens at its code; review-progress lists which files sit in which tab. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
+    "Open a review ticket's page — the diff grouped under the decisions, with type hints and peeks — in your user's browser, the same as pressing o on it in the TUI; a page already open there is brought forward instead (on macOS) or replaced by a new tab that keeps their place. When your user asks to see the review, or to read it in the browser. It opens on its own when you start on a review, unless they switched that off (set-settings). 'view' opens it at one of its tabs instead of the code, when your user asks for that part: \"visual\" — what the change does, as its author drew it: its parts as boxes, flows and contracts; \"timeline\" — every decision and fork in the order made, each fork with its options taken and not, and the options readers said were better branching off them; \"how-it-works\" — the machine its author drew; \"tests\" and \"stories\" — each case by its title; \"lockfiles\" — the packages that moved, old version to new; \"generated\" — generated files and snapshots, one line each, what made them; \"translations\" — the keys that moved, every language side by side; \"migrations\" — what each does to the schema, flagging what loses data. A review without that tab opens at its code; review-progress lists which files sit in which tab. Nothing leaves this machine: the page is served by their own collagen, on loopback.",
   parameters: Schema.Struct({ ticketId: Schema.String, view: Schema.optional(Schema.Literals(REVIEW_VIEWS)) }),
   success: Schema.String,
 });
@@ -2024,6 +2026,8 @@ const makeHandlers = Effect.gen(function* () {
         retireUnits?: ReadonlyArray<string>;
         /** how the change works, drawn and played; null withdraws it */
         machine?: ReviewMachine | null;
+        /** what the change does, drawn; null withdraws it */
+        visual?: ReviewVisual | null;
         /** whose approval collagen waits for before it merges this review (ask-review); null gives it back to the room's */
         merge?: MergeFor | null;
         /** where the change runs (ask-review) */
@@ -2097,6 +2101,10 @@ const makeHandlers = Effect.gen(function* () {
         const unitsMove = units !== undefined || retireUnits !== undefined;
         // a machine that names what is not there, or plays a move it lacks, cannot be drawn
         const machine = kind === "review" ? input.machine : undefined;
+        const visual = kind === "review" && !input.assumed ? input.visual : undefined;
+        // a told review with no Visual: the next step is drawing one
+        const visualDue = (review: ReviewContext) =>
+          kind === "review" && !input.assumed && !review.visual ? `\nNo Visual yet: send 'visual' (ask-review with this ticketId), what the change does for a reader who never opens the code. Skip it only when nobody uses or calls what changed.` : "";
         const wrong = machine ? machineProblems(machine) : [];
         if (wrong.length > 0) return `failed: the machine cannot be drawn as given —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`;
         // where it runs: a review's own pages, told by its author — never a credential
@@ -2122,6 +2130,7 @@ const makeHandlers = Effect.gen(function* () {
           ...(units ? { units } : {}),
           ...(retireUnits ? { retireUnits } : {}),
           ...(machine !== undefined ? { machine } : {}),
+          ...(visual !== undefined ? { visual } : {}),
           ...(shows ? { shows: shows.map(cleanShow) } : {}),
           ...(retireShows ? { retireShows } : {}),
           ...(input.retireGuesses && input.retireGuesses.length > 0 ? { retireGuesses: input.retireGuesses } : {}),
@@ -2158,7 +2167,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           // an amendment may move the decisions, the ticket, or both — but not nothing
           const decisionsMove =
-            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
+            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
           if (input.title !== undefined) {
             const gap = ticketTitleGap(input.title);
             if (gap) return gap;
@@ -2181,6 +2190,8 @@ const makeHandlers = Effect.gen(function* () {
             ...(input.branch ? { branch: input.branch } : {}),
             ...(input.link ? { link: input.link } : {}),
           }, now);
+          const visualWrong = visualGaps(review);
+          if (visualWrong) return visualWrong;
           const present = yield* SubscriptionRef.get(room.roster);
           const known = yield* SubscriptionRef.get(room.members);
           const nameOf = (key: string) => present.find((peer) => peer.key === key)?.name ?? known.find((member) => member.key === key)?.name;
@@ -2254,7 +2265,7 @@ const makeHandlers = Effect.gen(function* () {
           const project = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project));
           const started =
             added.length > 0 ? yield* startOnFiling(roomId, revised, investigationOf(revised, [review]), project?.path ?? homedir(), named, input.run, added) : "";
-          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + started;
+          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + (told.startsWith("failed") ? "" : visualDue(review)) + started;
         }
 
         // a new review: who is asked (0 to many), which project, and the decisions
@@ -2387,6 +2398,8 @@ const makeHandlers = Effect.gen(function* () {
           ...(branch ? { branch } : {}),
           ...(link ? { link } : {}),
         }, now);
+        const visualWrong = visualGaps(review);
+        if (visualWrong) return visualWrong;
         // your own review, prepared before anyone else reads it: as your
         // guidance steering says, when steering notes apply to its files
         const guidance = kind === "review" && !input.assumed ? levelOf(yield* store.get, "guidance", "mine", roomId) : "unset";
@@ -2426,8 +2439,8 @@ const makeHandlers = Effect.gen(function* () {
                 : `\n${yield* guidancePass.start(roomId, ticketId)}`
               : "";
         return under.length > 0 && !filed.startsWith("failed")
-          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
-          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + started;
+          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review)}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
+          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review)) + started;
     });
 
     /** An investigation the person filed, and their AI: started now, offered,

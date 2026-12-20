@@ -147,9 +147,9 @@ source it does not have, or plays a move the machine lacks.
 
 ## Timeline
 
-Code and How it works show what came out. The **Timeline** shows what went in: every
-decision and fork, one point each down a line, in the order the review gives them (a fork
-follows the first decision in its file).
+Code, the Visual and How it works show what came out. The **Timeline** shows what went in:
+every decision and fork, one point each down a line, in the order the review gives them (a
+fork follows the first decision in its file).
 
 - **Each point is its summary:** a decision's title and what was done, a fork's option taken
   over the options not taken. Click it for how it came to be.

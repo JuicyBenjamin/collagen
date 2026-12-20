@@ -1,6 +1,6 @@
 import type { InvestigationBrief, ReviewDelta } from "@collagen/p2p";
 import { isLocalUrl } from "./shows";
-import { closedAs, IMPORTANCE, isTake, type Assumed, type BugReport, type Confidence, type OutlineItem, type ReviewContext, type ReviewDecision, type ReviewFork, type Ticket } from "@collagen/p2p";
+import { closedAs, IMPORTANCE, isTake, visualProblems, type Assumed, type BugReport, type Confidence, type OutlineItem, type ReviewContext, type ReviewDecision, type ReviewFork, type Ticket } from "@collagen/p2p";
 import type { YourReview } from "@collagen/review-web/data";
 import { actedBy } from "./agents";
 
@@ -118,6 +118,14 @@ const blank = (text: string | undefined): boolean => (text ?? "").trim().length 
  *  refuses it rather than sending half of one. `amending` relaxes the
  *  wholesale checks: a later call adds to a review that already stands. */
 export type JudgedKind = "review" | "plan" | "proposal" | "bug" | "investigation";
+
+/** What is wrong with a review's Visual, checked against the review it goes
+ *  on: over a limit, or pointing at a decision it does not have. */
+export const visualGaps = (review: ReviewContext): string | null => {
+  if (!review.visual) return null;
+  const wrong = visualProblems(review.visual, new Set([...review.decisions, ...review.forks].map((point) => point.id)));
+  return wrong.length > 0 ? `failed: the Visual cannot be drawn as given —\n${wrong.map((problem) => `- ${problem}`).join("\n")}` : null;
+};
 
 /** What is missing before this is worth a reader's time. A review with no
  *  summary and no decisions is the status quo, so it is refused. A plan's summary is

@@ -273,7 +273,7 @@ export interface Link {
 
 /** The review page's tabs other than the code, each at an address of its
  *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
-export const REVIEW_VIEWS = ["how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export const REVIEW_VIEWS = ["visual", "how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 /** What the page shows under its header: the code, unless its address names a view. */
 export type Tab = "code" | ReviewView;
@@ -335,6 +335,36 @@ export interface Machine {
   readonly now: MachineVersion;
   readonly before?: MachineVersion;
 }
+
+/** What a change does, as its author drew it: a line on what it achieves,
+ *  then its parts, each a screen, a flow or a contract. */
+export interface Visual {
+  readonly achieves: string;
+  readonly parts: ReadonlyArray<VisualPart>;
+}
+
+/** What a part ties to: its code (paths, `path:line`) and its decision. */
+interface VisualTies {
+  readonly title: string;
+  readonly code?: ReadonlyArray<string>;
+  readonly decision?: string;
+}
+
+/** A screen as its elements, a flow as its states, or an API or tool as a caller meets it. */
+export type VisualPart =
+  | (VisualTies & { readonly kind: "elements"; readonly boxes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly in?: string; readonly does?: string }> })
+  | (VisualTies & {
+      readonly kind: "flow";
+      readonly states: ReadonlyArray<{ readonly id: string; readonly label: string; readonly ends?: "success" | "failure" }>;
+      readonly moves: ReadonlyArray<{ readonly from: string; readonly to: string; readonly on?: string }>;
+    })
+  | (VisualTies & {
+      readonly kind: "contract";
+      readonly name: string;
+      readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string }>;
+      readonly gives: string;
+      readonly refuses: ReadonlyArray<string>;
+    });
 
 /** The machine as one version of the code has it. */
 export interface MachineVersion {
@@ -425,6 +455,8 @@ export interface ReviewPageHead {
     };
     /** how the change works, drawn and played, when its author drew it */
     readonly machine?: Machine;
+    /** what the change does, drawn, when its author drew it */
+    readonly visual?: Visual;
     /** where the change can be seen running */
     readonly shows?: ReadonlyArray<Show>;
     readonly ts: number;

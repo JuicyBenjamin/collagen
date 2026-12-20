@@ -18,6 +18,7 @@ import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
 import { Canvases } from "./components/Canvases";
+import { Visual } from "./components/Visual";
 import { Forks } from "./components/Forks";
 import { Machine } from "./components/Machine";
 import { Outside } from "./components/Outside";
@@ -34,7 +35,7 @@ import { TypesBanner } from "./components/TypesBanner";
 /** The diff once read: an offer of type hints per language in it, its
  *  units (else its decisions alone, with no code), what falls outside it,
  *  and where the diff came from. Its tests are apart, in a tab of their own,
- *  and so is how it works, when its author drew that. */
+ *  and so are its Visual and how it works, when its author drew them. */
 export function Body(props: { data: ReviewPageData }) {
   const hunks = createMemo(
     () =>
@@ -68,6 +69,7 @@ export function Body(props: { data: ReviewPageData }) {
   const shown = (): Tab => {
     const asked = tab();
     const has: Record<ReviewView, boolean> = {
+      visual: props.data.review.visual !== undefined,
       "how-it-works": props.data.review.machine !== undefined,
       timeline: points() > 0,
       tests: tests().length > 0,
@@ -122,7 +124,10 @@ export function Body(props: { data: ReviewPageData }) {
         {(tool) => <TypesBanner tool={tool} />}
       </For>
       <TabsRoot value={shown()} onValueChange={(value) => showTab(value as Tab)}>
-      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} machine={props.data.review.machine !== undefined} decisions={points()} />
+      <Tabs tests={tests()} stories={stories()} lockfiles={lockfiles()} generated={generated()} translations={translations()} migrations={migrations()} files={codeFiles()} visual={props.data.review.visual !== undefined} machine={props.data.review.machine !== undefined} decisions={points()} />
+      <TabsPanel value="visual">
+        <Show when={props.data.review.visual}>{(visual) => <Visual visual={visual()} decisions={props.data.review.decisions} forks={props.data.review.forks} />}</Show>
+      </TabsPanel>
       <TabsPanel value="tests">
         <Tests files={tests()} kind="test" hunks={hunks()} decisions={decisions()} />
       </TabsPanel>

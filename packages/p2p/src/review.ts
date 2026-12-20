@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Conversation } from "./acting";
 import { ReviewMachine } from "./machine";
+import { ReviewVisual } from "./visual";
 
 // The decisions behind a change, as data. A code review normally shows only the
 // output — the what — and the reviewer has to guess the reasons. A review
@@ -285,6 +286,8 @@ export const ReviewContext = Schema.Struct({
   investigation: Schema.optional(InvestigationBrief),
   /** How the change works, drawn and played (see ReviewMachine). */
   machine: Schema.optional(ReviewMachine),
+  /** What the change does, drawn (see ReviewVisual). */
+  visual: Schema.optional(ReviewVisual),
   /** Present when the decisions were inferred, not told (see Assumed). */
   assumed: Schema.optional(Assumed),
   /** Present once the code's author took an assumed review over (see Claimed). */
@@ -350,6 +353,8 @@ export interface ReviewDelta {
   readonly retireGoals?: ReadonlyArray<string>;
   /** The machine, whole: given replaces it, null withdraws it. */
   readonly machine?: ReviewMachine | null;
+  /** The Visual, whole: given replaces it, null withdraws it. */
+  readonly visual?: ReviewVisual | null;
   /** The decisions are inferred: who wrote the code, and what was read (see Assumed). */
   readonly assumed?: Assumed;
   /** Guesses withdrawn by id (d1, f2 …) — only ever an assumed review's: a
@@ -486,7 +491,8 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
           return { ...kept, ...rest, ...(goals !== undefined && goals.length > 0 ? { goals } : {}), ...(decided.length > 0 ? { decided } : {}) };
         })();
   const machine = delta.machine === null ? undefined : (delta.machine ?? base.machine);
-  const { machine: _machine, ...kept } = base;
+  const visual = delta.visual === null ? undefined : (delta.visual ?? base.visual);
+  const { machine: _machine, visual: _visual, ...kept } = base;
   return {
     ...kept,
     summary: delta.summary ?? base.summary,
@@ -501,6 +507,7 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
     ...(bug !== undefined ? { bug } : {}),
     ...(investigation !== undefined ? { investigation } : {}),
     ...(machine !== undefined ? { machine } : {}),
+    ...(visual !== undefined ? { visual } : {}),
     ...(delta.assumed ?? base.assumed ? { assumed: delta.assumed ?? base.assumed! } : {}),
     ...(retired.length > 0 ? { retired } : {}),
     ts: writtenAt,
