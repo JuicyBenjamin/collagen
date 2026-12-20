@@ -126,14 +126,23 @@ file), and where the diff came from is one line at the foot of the page.
 
 ## Visual
 
-What the change lets someone do, readable without the code. Its
-author's agent builds it from blocks: what someone does step by step, a
-tool's call, what stays the same, a record's fields before and after, who
-may do what, what happens by itself, what is gone. Each thing in a block
-says what it is in plain words, with the code's own label beneath it in
-quotes; collagen checks each label against the file it names and refuses
-what is not there. A step-by-step part opens with where in the product it
-happens.
+The change for a reader who never had the conversation behind it: three
+pictures of one place in the product, each with one sentence.
+
+- **Context**: where this is and how it was, with sample content.
+- **Problem**: what was wrong or missing there, marked on the same
+  picture, and where the task states it: its goal or a decision.
+- **Solution**: the same place now, what was added or removed marked.
+
+Under them, how it works, drawn from blocks: what someone does step by
+step, a tool's call, what stays the same, a record's fields before and
+after, who may do what, what happens by itself, what is gone. Each thing
+in a block says what it is in plain words, with the code's own label
+beneath it in quotes; collagen checks each label against the file it names
+and refuses what is not there.
+
+Last, the reader's call on the approach: Agree approves the review;
+Disagree asks which part and what instead, and asks for changes.
 
 These are the first blocks. When none can hold a part of a change, the
 agent says so instead of bending it to fit: the Visual shows that part as
@@ -151,8 +160,7 @@ Read each picture left to right:
 | Box with a heavy left side | Trigger: what starts something by itself |
 
 A dashed arrow is a Failure, with its cause on it. Green is Added; struck
-through in red is Removed. What no block holds can be the author's
-note, marked as theirs and not checked.
+through in red is Removed.
 
 Each part links to its decision on the Timeline and to its code.
 
