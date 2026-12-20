@@ -155,7 +155,9 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
                 proposals: design.proposals,
                 picks: design.picks.map((pick) => ({
                   by: pick.by,
+                  ...(pick.proposed ? { proposes: true } : {}),
                   design: `${pick.label} ${pick.title}`,
+                  ...(pick.from.length > 0 ? { from: pick.from.map((built) => built.label).join(", ") } : {}),
                   ...(pick.note ? { tries: pick.note } : {}),
                   likes: pick.likes,
                   dislikes: pick.dislikes,
@@ -164,7 +166,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
               })),
             }
           : {};
-      const canvasHint = designs.length > 0 ? "\n\nDESIGNS: what the code is checked against. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a pick's label) shows your user the pick, when they ask to see it." : "";
+      const canvasHint = designs.length > 0 ? "\n\nDESIGNS: what the code is checked against. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a pick's label) shows your user the pick, when they ask to see it. 'proposes': its maker posted a take, and this is the design they propose. 'from': the proposals it was built on, how it landed." : "";
       return toToon({ ...inStack, ...rows, ...comments, ...designed }) + opened + drafting + stacked + notes + canvasHint + answer;
     }),
 });

@@ -1254,12 +1254,20 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .design-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
 .design-head .link { margin-left: auto; }
 .design-none { margin: calc(var(--spacing) * 2) 0 0; color: var(--dim); font-size: var(--text-sm); }
-.design-body { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; max-width: 72ch; }
+.design-body { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }
+.design-body > :not(.design-flow) { max-width: 72ch; }
 .design-title { color: var(--fg); font-weight: 600; }
 .design-by, .design-who { color: var(--dim); font-size: var(--text-sm); }
 .design-note { margin: 0; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
 .design-said { display: grid; gap: calc(var(--spacing) * 1); margin: calc(var(--spacing) * 2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; }
 .design-said li { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); }
+.design-from { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; font-size: var(--text-sm); }
+/* a proposed design's screens in a row, scrolling sideways when they run past the page */
+.design-flow { display: flex; gap: calc(var(--spacing) * 4); margin: calc(var(--spacing) * 2) 0 0; padding: 0 0 calc(var(--spacing) * 2); list-style: none; overflow-x: auto; }
+.design-screen { display: grid; gap: calc(var(--spacing) * 1); color: var(--dim); font-size: var(--text-xs); text-decoration: none; }
+.design-screen-view { display: block; overflow: hidden; border: var(--border) solid var(--line); border-radius: var(--radius-box); }
+/* the page is only looked at here: a click goes to the canvas */
+.design-screen-view iframe { display: block; border: 0; pointer-events: none; }
 
 /* The Diagram tab: the files in rows, each below what it uses, the lines
    between them drawn under the files in the same grid cell; the chosen
