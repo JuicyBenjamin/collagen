@@ -129,13 +129,15 @@ file), and where the diff came from is one line at the foot of the page.
 What the change lets someone do, readable without the code. Its
 author's agent builds it from blocks: what someone does step by step, a
 tool's call, what stays the same, a record's fields before and after, who
-may do what, what happens by itself, what is gone. Every word in a block is
-the code's own: collagen checks each against the file it names and refuses
-what is not there.
+may do what, what happens by itself, what is gone. Each thing in a block
+says what it is in plain words, with the code's own label beneath it in
+quotes; collagen checks each label against the file it names and refuses
+what is not there. A step-by-step part opens with where in the product it
+happens.
 
 These are the first blocks. When none can hold a part of a change, the
 agent says so instead of bending it to fit: the Visual shows that part as
-not drawn, with the reason, and a link to propose the block it would need as an
+not shown, with the reason, and a link to propose the block it would need as an
 issue on collagen's repository.
 
 Read each picture left to right:
