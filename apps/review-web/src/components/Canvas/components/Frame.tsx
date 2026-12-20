@@ -141,8 +141,17 @@ export function Frame(props: {
       const typing = typeof target?.closest === "function" && target.closest("input, textarea, select, [contenteditable]") !== null;
       if (typing && event.key !== "Escape") return;
       if (typing) target!.blur();
-      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, bubbles: true, cancelable: true }));
+      // one the canvas took (⌘ + zooms it) is not the browser's too
+      if (!document.body.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, code: event.code, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, bubbles: true, cancelable: true }))) event.preventDefault();
     });
+    // a pinch over the page in play zooms the canvas, not the browser's page
+    iframe.contentDocument?.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const box = iframe.getBoundingClientRect();
+      const scale = box.width / iframe.offsetWidth;
+      iframe.dispatchEvent(new WheelEvent("wheel", { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode, clientX: box.left + event.clientX * scale, clientY: box.top + event.clientY * scale, ctrlKey: event.ctrlKey, metaKey: event.metaKey, bubbles: true, cancelable: true }));
+    }, { passive: false });
     // what it took moves with the page as it scrolls in play
     let looking = 0;
     iframe.contentDocument?.addEventListener("scroll", () => {
