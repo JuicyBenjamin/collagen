@@ -817,6 +817,12 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-node, .visual-link-label, .visual-stage .visual-end { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; }
 .visual-node.placed, .visual-link-label.placed, .visual-stage .visual-end.placed { visibility: visible; }
 .visual-node { display: grid; place-items: center; min-height: calc(var(--spacing) * 10); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4); border: var(--border) solid var(--visual-ink); background: var(--bg); color: inherit; font: inherit; font-size: var(--text-sm); }
+/* a thing: what it is leads, its label as the code has it beneath, smaller;
+   a box wraps to a few words a line, so the picture stays readable */
+.visual-thing { display: grid; gap: calc(var(--spacing) * 0.5); justify-items: center; text-align: center; white-space: normal; max-width: calc(var(--spacing) * 44); }
+.visual-label { font-size: var(--text-xs); color: var(--dim); }
+.visual-fields .visual-thing, .visual-call-name .visual-thing, .visual-change .visual-thing { justify-items: start; text-align: start; max-width: none; }
+.visual-where { margin: calc(var(--spacing) * -2) 0 calc(var(--spacing) * 3); font-size: var(--text-sm); color: var(--dim); }
 .visual-node.element { border-radius: 0; }
 .visual-node.action { border-radius: 999rem; }
 .visual-node.state { border-radius: calc(var(--spacing) * 1.5); }

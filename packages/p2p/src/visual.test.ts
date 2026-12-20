@@ -13,12 +13,13 @@ const disagree: ReviewVisual = {
   uses: [
     {
       title: "Disagree with a fork",
+      where: "On a fork in a review's Timeline",
       decision: "d1",
       steps: [
-        { element: { label: "Not taken", at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx" }, action: { label: "Disagree", at: composer }, result: { label: "Which option, and why?", at: composer } },
-        { element: { label: "Which option, and why?", at: composer }, action: { label: "Add to review", at: composer }, result: { label: "In your review", at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx" } },
+        { element: { is: "An option the author did not take", label: "Not taken", at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx" }, action: { is: "Button", label: "Disagree", at: composer }, result: { is: "A text field opens", label: "Which option, and why?", at: composer } },
+        { element: { is: "Text field", label: "Which option, and why?", at: composer }, action: { is: "Button", label: "Add to review", at: composer }, result: { is: "The comment is added to the review", label: "In your review", at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx" } },
       ],
-      fails: [{ on: 2, when: "Nothing written", shows: "Add to review stays off", at: composer }],
+      fails: [{ on: 2, when: "Nothing written", shows: "The button stays disabled", at: composer }],
     },
   ],
 };
@@ -55,7 +56,7 @@ describe("a review's Visual", () => {
     const missing = { part: "The testing guideline", why: "it is docs: nothing runs differently", block: { name: "Guidance", shows: "a rule an author follows, and what it rules out", slots: ["rule", "rules out", "where it applies"] } };
     expect(visualProblems({ does: "Read what earns a test before writing one.", missing: [missing] }, new Set())).toEqual([]);
     // a block filled to fit is caught: "same as before" pads a rule
-    expect(visualProblems({ does: "Read what earns a test before writing one.", rules: [{ title: "Who writes tests", action: { label: "Disagree", at: "x.tsx" }, before: "same as before", now: "whoever writes the code" }] }, new Set())).toHaveLength(1);
+    expect(visualProblems({ does: "Read what earns a test before writing one.", rules: [{ title: "Who writes tests", action: { is: "Button", label: "Disagree", at: "x.tsx" }, before: "same as before", now: "whoever writes the code" }] }, new Set())).toHaveLength(1);
     expect(visualProblems({ does: "Read what earns a test before writing one." }, new Set())).toHaveLength(1);
   });
 });

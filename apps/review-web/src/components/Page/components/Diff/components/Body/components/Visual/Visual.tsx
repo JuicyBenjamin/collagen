@@ -1,11 +1,12 @@
 import { Errored, For, Show } from "solid-js";
-import type { Decision, Fork, Visual as VisualData, VisualPicture, VisualUse } from "~/data";
+import type { Decision, Fork, Visual as VisualData, VisualPicture, VisualSpot, VisualUse } from "~/data";
 import { Call } from "./components/Call";
 import { Key } from "./components/Key";
 import { Picture } from "./components/Picture";
 import { Change } from "./components/Change";
 import { Part } from "./components/Part";
 import { Shape } from "./components/Shape";
+import { Thing } from "./components/Thing";
 
 /** One use as a picture, slot by slot: what they see (a box), what they do
  *  (a pill), what they get (a rounded box), on one line from start to end;
@@ -16,19 +17,21 @@ const pictureOf = (use: VisualUse): VisualPicture => {
   const links: Array<VisualPicture["links"][number]> = [];
   let last = "start";
   use.steps.forEach((step, at) => {
-    const seen = at > 0 && step.element.label === use.steps[at - 1]!.result.label;
+    // what a step leads to is what the next one starts from, by its label
+    const previous = use.steps[at - 1]?.result;
+    const seen = previous !== undefined && step.element.label !== undefined && step.element.label === previous.label;
     if (!seen) {
-      nodes.push({ id: `see${at}`, kind: "element", label: step.element.label });
+      nodes.push({ id: `see${at}`, kind: "element", is: step.element.is, label: step.element.label });
       links.push({ from: last, to: `see${at}` });
       last = `see${at}`;
     }
-    nodes.push({ id: `do${at}`, kind: "action", label: step.action.label }, { id: `get${at}`, kind: "state", label: step.result.label });
+    nodes.push({ id: `do${at}`, kind: "action", is: step.action.is, label: step.action.label }, { id: `get${at}`, kind: "state", is: step.result.is, label: step.result.label });
     links.push({ from: last, to: `do${at}` }, { from: `do${at}`, to: `get${at}` });
     last = `get${at}`;
   });
   links.push({ from: last, to: "end" });
   (use.fails ?? []).forEach((fail, at) => {
-    nodes.push({ id: `fail${at}`, kind: "state", label: fail.shows });
+    nodes.push({ id: `fail${at}`, kind: "state", is: fail.shows });
     links.push({ from: `do${fail.on - 1}`, to: `fail${at}`, label: fail.when, fails: true });
   });
   return { nodes, links };
@@ -36,11 +39,11 @@ const pictureOf = (use: VisualUse): VisualPicture => {
 
 /** Something that happens by itself as a picture: when it happens, the
  *  code that does it (double sides, as a call), what a person notices. */
-const runOf = (run: { readonly when: string; readonly does: { readonly label: string }; readonly shows: string }): VisualPicture => ({
+const runOf = (run: { readonly when: string; readonly does: VisualSpot; readonly shows: string }): VisualPicture => ({
   nodes: [
-    { id: "when", kind: "event", label: run.when },
-    { id: "does", kind: "function", label: run.does.label },
-    { id: "shows", kind: "state", label: run.shows },
+    { id: "when", kind: "event", is: run.when },
+    { id: "does", kind: "function", is: run.does.is, label: run.does.label },
+    { id: "shows", kind: "state", is: run.shows },
   ],
   links: [
     { from: "start", to: "when" },
@@ -71,6 +74,7 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
       <For each={props.visual.uses ?? []}>
         {(use) => (
           <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)} note={use.note}>
+            <p class="visual-where">{use.where}</p>
             <Picture picture={pictureOf(use)} />
           </Part>
         )}
@@ -85,21 +89,21 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
       <For each={props.visual.rules ?? []}>
         {(rule) => (
           <Part title={rule.title} code={[rule.action.at]} decision={tied(rule.decision)} note={rule.note}>
-            <Change kind="action" label={rule.action.label} rows={[{ name: "Before", text: rule.before }, { name: "Now", text: rule.now }]} />
+            <Change kind="action" thing={rule.action} rows={[{ name: "Before", text: rule.before }, { name: "Now", text: rule.now }]} />
           </Part>
         )}
       </For>
       <For each={props.visual.shapes ?? []}>
         {(shape) => (
           <Part title={shape.title} code={[shape.name.at]} decision={tied(shape.decision)} note={shape.note}>
-            <Shape name={shape.name.label} before={shape.before} after={shape.after} old={shape.old} />
+            <Shape name={shape.name} before={shape.before} after={shape.after} old={shape.old} />
           </Part>
         )}
       </For>
       <For each={props.visual.gone ?? []}>
         {(gone) => (
           <Part title={gone.title} code={[gone.was.at]} decision={tied(gone.decision)} note={gone.note}>
-            <Change kind="element" label={gone.was.label} gone rows={[{ name: "Instead", text: gone.instead }]} />
+            <Change kind="element" thing={gone.was} gone rows={[{ name: "Instead", text: gone.instead }]} />
           </Part>
         )}
       </For>
@@ -107,14 +111,20 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
         {(same) => (
           <Part title={same.title} code={same.same.map((spot) => spot.at)} decision={tied(same.decision)} note={same.note}>
             <ul class="visual-same">
-              <For each={same.same}>{(spot) => <li class="visual-node visual-static element">{spot.label}</li>}</For>
+              <For each={same.same}>
+                {(spot) => (
+                  <li class="visual-node visual-static element">
+                    <Thing is={spot.is} label={spot.label} />
+                  </li>
+                )}
+              </For>
             </ul>
           </Part>
         )}
       </For>
       <For each={props.visual.calls ?? []}>
         {(call) => (
-          <Part title={call.name.label} code={[call.name.at]} decision={tied(call.decision)} note={call.note}>
+          <Part title={call.name.is} code={[call.name.at]} decision={tied(call.decision)} note={call.note}>
             <Call call={call} />
           </Part>
         )}
@@ -122,11 +132,11 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
       <For each={props.visual.missing ?? []}>
         {(miss) => (
           <p class="visual-missing">
-            <span>Not drawn</span> {miss.part}: {miss.why}.{" "}
+            <span>Not shown</span> {miss.part}: {miss.why}.{" "}
             <Show when={miss.issue}>
               {(issue) => (
                 <a class="link link-hover" href={issue()} target="_blank" rel="noreferrer">
-                  Propose block “{miss.block.name}”
+                  Propose a way to show it
                 </a>
               )}
             </Show>

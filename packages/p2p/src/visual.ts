@@ -11,7 +11,10 @@ import { Schema } from "effect";
 //   Who may do what, before and now?  -> rules
 //   Does something happen by itself?  -> runs: when, what, what they notice
 //   Is something gone?  -> gone: what was there, and what instead
-// Every word a person sees in a slot is a string that is in the code (its
+// Every thing in a slot says what it is in plain words ("Button", "An
+// option the author did not take"), and its label as the code has it where
+// it has one: a label out of its screen means nothing to a reviewer. Every
+// label is a string that is in the code (its
 // `at` file on the review's branch, or on its base for what was there
 // before); collagen checks it there and refuses the Visual when it is not.
 // Each kind of part is a block, and these are the first blocks: more will
@@ -37,6 +40,7 @@ export const VISUAL_LIMITS = {
   slots: 6,
   title: 40,
   label: 40,
+  is: 8,
   steps: 4,
   fails: 3,
   words: 60,
@@ -44,8 +48,10 @@ export const VISUAL_LIMITS = {
   refuses: 5,
 } as const;
 
-/** Words on screen, as the code has them, and the file that has them. */
-export const VisualSpot = Schema.Struct({ label: Schema.String, at: Schema.String });
+/** A thing in the change: what it is, in a few plain words ("Button", "The
+ *  comment is added to the review"), its label as the code has it where it
+ *  has one, and the file that has it. */
+export const VisualSpot = Schema.Struct({ is: Schema.String, label: Schema.optional(Schema.String), at: Schema.String });
 export type VisualSpot = typeof VisualSpot.Type;
 
 /** One step: an element on screen, the one action on it, and its result:
@@ -58,9 +64,15 @@ export type VisualStep = typeof VisualStep.Type;
 export const VisualFailure = Schema.Struct({ on: Schema.Number, when: Schema.String, shows: Schema.String, at: Schema.String });
 export type VisualFailure = typeof VisualFailure.Type;
 
-/** One thing someone can do, step by step, and what can go wrong. */
+/** A record's field: what it holds, in plain words, and its name in the code. */
+export const VisualField = Schema.Struct({ is: Schema.String, label: Schema.String });
+export type VisualField = typeof VisualField.Type;
+
+/** One thing someone can do, where in the product, step by step, and what
+ *  can go wrong. */
 export const VisualUse = Schema.Struct({
   title: Schema.String,
+  where: Schema.String,
   decision: Schema.optional(Schema.String),
   note: Schema.optional(Schema.String),
   steps: Schema.Array(VisualStep),
@@ -93,8 +105,8 @@ export const VisualShape = Schema.Struct({
   decision: Schema.optional(Schema.String),
   note: Schema.optional(Schema.String),
   name: VisualSpot,
-  before: Schema.Array(Schema.String),
-  after: Schema.Array(Schema.String),
+  before: Schema.Array(VisualField),
+  after: Schema.Array(VisualField),
   old: Schema.String,
 });
 export type VisualShape = typeof VisualShape.Type;
@@ -166,9 +178,18 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
   const tied = (where: string, decision: string | undefined) => {
     if (decision !== undefined && !decisions.has(decision)) problems.push(`${where}: decision "${decision}" is not on the review`);
   };
+  // what a thing is: a few plain words, never its label again
+  const is = (where: string, given: { readonly is: string; readonly label?: string }) => {
+    said(`${where} is`, given.is, VISUAL_LIMITS.does);
+    const words = given.is.trim().split(/\s+/).length;
+    if (words > VISUAL_LIMITS.is) problems.push(`${where} is: ${words} words, at most ${VISUAL_LIMITS.is}`);
+    if (given.label !== undefined && given.is.trim().toLowerCase() === given.label.trim().toLowerCase())
+      problems.push(`${where} is: "${given.is}" is its label again; say what it is ("Button", "Text field", "An option the author did not take")`);
+  };
   const spotted = (where: string, given: VisualSpot) => {
-    long(`${where} label`, given.label, VISUAL_LIMITS.label);
-    if (given.at.trim().length === 0) problems.push(`${where}: no 'at', the file whose code shows "${given.label}"`);
+    is(where, given);
+    if (given.label !== undefined) long(`${where} label`, given.label, VISUAL_LIMITS.label);
+    if (given.at.trim().length === 0) problems.push(`${where}: no 'at', the file that has it`);
   };
   said("does", visual.does, VISUAL_LIMITS.does);
   const first = visual.does.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
@@ -200,8 +221,9 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
     filled(`use "${use.title}", fails`, use.title, fail.shows);
   }
   for (const call of calls) {
-    filled(`call "${call.name.label}" gives`, call.name.label, call.gives);
-    for (const take of call.takes) filled(`call "${call.name.label}" takes`, call.name.label, take.what);
+    const named = call.name.label ?? call.name.is;
+    filled(`call "${named}" gives`, named, call.gives);
+    for (const take of call.takes) filled(`call "${named}" takes`, named, take.what);
   }
   for (const shape of visual.shapes ?? []) filled(`shapes "${shape.title}" old`, shape.title, shape.old);
   for (const rule of visual.rules ?? []) {
@@ -233,7 +255,8 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
     spotted(`${where} name`, shape.name);
     many(`${where} before`, shape.before.length, VISUAL_LIMITS.fields);
     many(`${where} after`, shape.after.length, VISUAL_LIMITS.fields);
-    if (shape.before.join() === shape.after.join()) problems.push(`${where}: before and after are the same fields`);
+    if (shape.before.map((field) => field.label).join() === shape.after.map((field) => field.label).join()) problems.push(`${where}: before and after are the same fields`);
+    for (const field of [...shape.before, ...shape.after]) is(`${where} field "${field.label}"`, field);
     said(`${where} old`, shape.old, VISUAL_LIMITS.words);
   });
   (visual.rules ?? []).forEach((rule, index) => {
@@ -257,6 +280,7 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
   uses.forEach((use, index) => {
     const where = `use ${index + 1} "${use.title}"`;
     said(`${where} title`, use.title, VISUAL_LIMITS.title);
+    said(`${where} where`, use.where, VISUAL_LIMITS.words);
     tied(where, use.decision);
     if (use.steps.length === 0) problems.push(`${where}: no steps`);
     many(`${where} steps`, use.steps.length, VISUAL_LIMITS.steps);
@@ -265,9 +289,9 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
       spotted(`${which} element`, step.element);
       spotted(`${which} action`, step.action);
       spotted(`${which} result`, step.result);
-      if (step.result.label.trim().toLowerCase() === step.element.label.trim().toLowerCase()) problems.push(`${which}: its result "${step.result.label}" is its element; a step changes what is on screen`);
+      if (step.result.is.trim().toLowerCase() === step.element.is.trim().toLowerCase()) problems.push(`${which}: its result "${step.result.is}" is its element; a step changes what is on screen`);
       const before = use.steps[at - 1];
-      if (before && before.element.label === step.element.label && before.action.label === step.action.label) problems.push(`${which}: the same as step ${at}`);
+      if (before && before.element.is === step.element.is && before.action.is === step.action.is && before.action.label === step.action.label) problems.push(`${which}: the same as step ${at}`);
     });
     many(`${where} fails`, use.fails?.length ?? 0, VISUAL_LIMITS.fails);
     for (const fail of use.fails ?? []) {
@@ -279,7 +303,7 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
     }
   });
   calls.forEach((call, index) => {
-    const where = `call ${index + 1} "${call.name.label}"`;
+    const where = `call ${index + 1} "${call.name.label ?? call.name.is}"`;
     spotted(`${where} name`, call.name);
     said(`${where} by`, call.by, VISUAL_LIMITS.label);
     tied(where, call.decision);
@@ -296,17 +320,18 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
  *  decision and its note. */
 export const visualParts = (visual: ReviewVisual) => [
   ...(visual.uses ?? []).map((part, index) => ({ kind: "uses" as const, where: `use ${index + 1} "${part.title}"`, title: part.title, decision: part.decision, note: part.note })),
-  ...(visual.calls ?? []).map((part, index) => ({ kind: "calls" as const, where: `call ${index + 1} "${part.name.label}"`, title: part.name.label, decision: part.decision, note: part.note })),
+  ...(visual.calls ?? []).map((part, index) => ({ kind: "calls" as const, where: `call ${index + 1} "${part.name.label ?? part.name.is}"`, title: part.name.label ?? part.name.is, decision: part.decision, note: part.note })),
   ...(["same", "shapes", "rules", "runs", "gone"] as const).flatMap((kind) =>
     (visual[kind] ?? []).map((part, index) => ({ kind, where: `${kind} ${index + 1} "${part.title}"`, title: part.title, decision: part.decision, note: part.note })),
   ),
 ];
 
-/** Every spot whose words must be in the code: where it is in the Visual,
- *  the words, the file, and whether it was there before (on the base) or is
- *  there now (on the branch). For a record that changes shape, each field
- *  is a spot in the record's file. */
-export const visualSpots = (visual: ReviewVisual): ReadonlyArray<{ readonly where: string; readonly label: string; readonly at: string; readonly on: "branch" | "base" }> => [
+/** Every spot whose file must hold it: where it is in the Visual, its
+ *  label (to be found in the file; none, and the file must only be there),
+ *  the file, and whether it was there before (on the base) or is there now
+ *  (on the branch). For a record that changes shape, each field is a spot
+ *  in the record's file. */
+export const visualSpots = (visual: ReviewVisual): ReadonlyArray<{ readonly where: string; readonly label: string | undefined; readonly at: string; readonly on: "branch" | "base" }> => [
   ...(visual.uses ?? []).flatMap((use, index) =>
     use.steps.flatMap((step, at) =>
       (["element", "action", "result"] as const).map((slot) => ({ where: `use ${index + 1} "${use.title}", step ${at + 1} ${slot}`, label: step[slot].label, at: step[slot].at, on: "branch" as const })),
@@ -316,13 +341,19 @@ export const visualSpots = (visual: ReviewVisual): ReadonlyArray<{ readonly wher
   ...(visual.same ?? []).flatMap((same, index) => same.same.map((spot, at) => ({ where: `same ${index + 1}, ${at + 1}`, label: spot.label, at: spot.at, on: "branch" as const }))),
   ...(visual.shapes ?? []).flatMap((shape, index) => [
     { where: `shapes ${index + 1} name`, label: shape.name.label, at: shape.name.at, on: "branch" as const },
-    ...shape.before.map((field) => ({ where: `shapes ${index + 1} before`, label: field, at: shape.name.at, on: "base" as const })),
-    ...shape.after.map((field) => ({ where: `shapes ${index + 1} after`, label: field, at: shape.name.at, on: "branch" as const })),
+    ...shape.before.map((field) => ({ where: `shapes ${index + 1} before`, label: field.label, at: shape.name.at, on: "base" as const })),
+    ...shape.after.map((field) => ({ where: `shapes ${index + 1} after`, label: field.label, at: shape.name.at, on: "branch" as const })),
   ]),
   ...(visual.rules ?? []).map((rule, index) => ({ where: `rules ${index + 1} action`, label: rule.action.label, at: rule.action.at, on: "branch" as const })),
   ...(visual.runs ?? []).map((run, index) => ({ where: `runs ${index + 1} does`, label: run.does.label, at: run.does.at, on: "branch" as const })),
   ...(visual.gone ?? []).map((gone, index) => ({ where: `gone ${index + 1} was`, label: gone.was.label, at: gone.was.at, on: "base" as const })),
 ];
+
+/** A thing as a reader meets it: what it is, then its label. */
+const thing = (spot: { readonly is: string; readonly label?: string }) => (spot.label ? `${spot.is} ("${spot.label}")` : spot.is);
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+/** An action as a reader names it: its label, then what it is. */
+const act = (spot: { readonly is: string; readonly label?: string }) => (spot.label ? `"${spot.label}" (${lower(spot.is)})` : lower(spot.is));
 
 /** The Visual read back as plain sentences, from its slots alone: what a
  *  reader with no other context takes from it. */
@@ -331,16 +362,16 @@ export const visualReadBack = (visual: ReviewVisual): string =>
     `Someone can now: ${visual.does}`,
     ...(visual.uses ?? []).map((use) =>
       [
-        `${use.title}: ${use.steps.map((step) => `"${step.action.label}" on "${step.element.label}" leads to "${step.result.label}"`).join("; then ")}.`,
-        ...(use.fails ?? []).map((fail) => `Failure at "${use.steps[fail.on - 1]?.action.label ?? "?"}", when ${fail.when.charAt(0).toLowerCase()}${fail.when.slice(1)}: ${fail.shows}.`),
+        `${use.title}. ${use.where}: ${use.steps.map((step) => `${act(step.action)} on ${lower(thing(step.element))} leads to: ${lower(thing(step.result))}`).join("; then ")}.`,
+        ...(use.fails ?? []).map((fail) => `If ${lower(fail.when)} at ${act(use.steps[fail.on - 1]?.action ?? { is: "?" })}: ${lower(fail.shows)}.`),
       ].join(" "),
     ),
-    ...(visual.calls ?? []).map((call) => `${call.by} calls ${call.name.label}${call.takes.length > 0 ? ` with ${call.takes.map((take) => take.name).join(", ")}` : ""} and gets ${call.gives}${call.refuses.length > 0 ? `; refused: ${call.refuses.join("; ")}` : ""}.`),
-    ...(visual.same ?? []).map((same) => `${same.title}: these stay as they were: ${same.same.map((spot) => `"${spot.label}"`).join(", ")}.`),
-    ...(visual.shapes ?? []).map((shape) => `${shape.title}: ${shape.name.label} had ${shape.before.join(", ") || "nothing"}; now ${shape.after.join(", ") || "nothing"}. What was stored before: ${shape.old}.`),
-    ...(visual.rules ?? []).map((rule) => `${rule.title}: "${rule.action.label}" — before, ${rule.before}; now, ${rule.now}.`),
-    ...(visual.runs ?? []).map((run) => `${run.title}: ${run.when}, ${run.does.label} runs by itself; a person notices ${run.shows}.`),
-    ...(visual.gone ?? []).map((gone) => `${gone.title}: "${gone.was.label}" is gone; instead, ${gone.instead}.`),
+    ...(visual.calls ?? []).map((call) => `${call.by} calls ${lower(thing(call.name))}${call.takes.length > 0 ? ` with ${call.takes.map((take) => take.name).join(", ")}` : ""} and gets ${call.gives}${call.refuses.length > 0 ? `; refused: ${call.refuses.join("; ")}` : ""}.`),
+    ...(visual.same ?? []).map((same) => `${same.title}: these stay as they were: ${same.same.map(thing).join(", ")}.`),
+    ...(visual.shapes ?? []).map((shape) => `${shape.title}: ${lower(thing(shape.name))} held ${shape.before.map((field) => lower(thing(field))).join(", ") || "nothing"}; now ${shape.after.map((field) => lower(thing(field))).join(", ") || "nothing"}. What was stored before: ${shape.old}.`),
+    ...(visual.rules ?? []).map((rule) => `${rule.title}: ${lower(thing(rule.action))} — before, ${rule.before}; now, ${rule.now}.`),
+    ...(visual.runs ?? []).map((run) => `${run.title}: ${run.when}, ${lower(thing(run.does))} runs by itself; a person notices ${run.shows}.`),
+    ...(visual.gone ?? []).map((gone) => `${gone.title}: ${lower(thing(gone.was))} is gone; instead, ${gone.instead}.`),
     ...visualParts(visual).flatMap((part) => (part.note ? [`The author notes on ${part.title}: ${part.note}`] : [])),
-    ...(visual.missing ?? []).map((miss) => `Not drawn: ${miss.part}, because ${miss.why}. It needs a block "${miss.block.name}" that shows ${miss.block.shows}, with ${miss.block.slots.join(", ")}.`),
+    ...(visual.missing ?? []).map((miss) => `Not shown: ${miss.part}, because ${miss.why}. It needs a block "${miss.block.name}" that shows ${miss.block.shows}, with ${miss.block.slots.join(", ")}.`),
   ].join("\n");

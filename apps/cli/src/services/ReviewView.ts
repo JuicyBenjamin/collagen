@@ -276,7 +276,7 @@ export const visualGrounding = (path: string, review: { readonly base?: string; 
       const on = spot.on === "base" ? base : review.branch;
       const text = yield* read(fileOf(spot.at), spot.on);
       if (text === null) wrong.push(`${spot.where}: ${spot.at} is not on ${on}`);
-      else if (!text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)} on ${on}; use the words as the code has them`);
+      else if (spot.label !== undefined && !text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)} on ${on}; use the words as the code has them`);
     }
     for (const [index, use] of (review.visual.uses ?? []).entries())
       for (const fail of use.fails ?? []) if ((yield* read(fileOf(fail.at))) === null) wrong.push(`use ${index + 1}, fails "${fail.when}": ${fail.at} is not on ${review.branch}`);

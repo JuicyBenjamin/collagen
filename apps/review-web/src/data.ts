@@ -344,7 +344,7 @@ export interface Visual {
   readonly uses?: ReadonlyArray<VisualUse>;
   readonly calls?: ReadonlyArray<VisualCall>;
   readonly same?: ReadonlyArray<VisualPart & { readonly same: ReadonlyArray<VisualSpot> }>;
-  readonly shapes?: ReadonlyArray<VisualPart & { readonly name: VisualSpot; readonly before: ReadonlyArray<string>; readonly after: ReadonlyArray<string>; readonly old: string }>;
+  readonly shapes?: ReadonlyArray<VisualPart & { readonly name: VisualSpot; readonly before: ReadonlyArray<{ readonly is: string; readonly label: string }>; readonly after: ReadonlyArray<{ readonly is: string; readonly label: string }>; readonly old: string }>;
   readonly rules?: ReadonlyArray<VisualPart & { readonly action: VisualSpot; readonly before: string; readonly now: string }>;
   readonly runs?: ReadonlyArray<VisualPart & { readonly when: string; readonly does: VisualSpot; readonly shows: string }>;
   readonly gone?: ReadonlyArray<VisualPart & { readonly was: VisualSpot; readonly instead: string }>;
@@ -360,15 +360,19 @@ export interface VisualPart {
   readonly note?: string;
 }
 
-/** Words on screen as the code has them, and the file that has them. */
+/** A thing in the change: what it is in plain words, its label as the code
+ *  has it where it has one, and the file that has it. */
 export interface VisualSpot {
-  readonly label: string;
+  readonly is: string;
+  readonly label?: string;
   readonly at: string;
 }
 
 /** One thing someone can do: each step an element, an action on it and its
  *  result, and its failures (on which step, when, what shows then). */
 export interface VisualUse extends VisualPart {
+  /** where in the product it happens */
+  readonly where: string;
   readonly steps: ReadonlyArray<{ readonly element: VisualSpot; readonly action: VisualSpot; readonly result: VisualSpot }>;
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
@@ -392,7 +396,10 @@ export type VisualKind = "element" | "action" | "state" | "function" | "event";
 export interface VisualNode {
   readonly id: string;
   readonly kind: VisualKind;
-  readonly label: string;
+  /** what it is, in plain words */
+  readonly is: string;
+  /** its label as the code has it */
+  readonly label?: string;
 }
 
 /** One leads to the other ("start" and "end" are the picture's ends). */
