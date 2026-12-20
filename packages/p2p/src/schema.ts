@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { Conversation } from "./acting";
 import { DraftComment, ReviewComment, ReviewContext } from "./review";
 import { GoalAnswer, Ticket } from "./ticket";
+import { DesignAt, LoggedDecision } from "./taskLog";
 import { NoteTurn, SteeringNote } from "./note";
 import { AclEntry } from "./acl";
 import { DeviceEntry } from "./devices";
@@ -616,6 +617,13 @@ export const Outgoing = Schema.Union([
     result: Schema.String,
     failed: Schema.Boolean,
   }),
+  /** Decisions put on a task's log as the work happens (p2p logDecision):
+   *  their words, and the code and design collagen attached. */
+  Schema.Struct({
+    kind: Schema.Literal("log"),
+    ticketId: Schema.String,
+    decisions: Schema.Array(LoggedDecision),
+  }),
   /** A step nobody has, taken by the person: theirs from then on (p2p takeStep). */
   Schema.Struct({
     kind: Schema.Literal("take"),
@@ -736,6 +744,24 @@ export const Worked = Schema.Struct({
   watching: Schema.optional(Schema.Array(Schema.String)),
 });
 export type Worked = typeof Worked.Type;
+
+/** A task one of the person's AI conversations is doing: the work it logs
+ *  decisions to, and what collagen keeps to attach their references — the
+ *  working tree as it stood at the last decision (or the start), and the
+ *  part of a design the conversation last read or drew. Local, one per
+ *  conversation (cli lib/taskLog). */
+export const OpenTask = Schema.Struct({
+  room: Schema.String,
+  ticket: Schema.String,
+  step: Schema.optional(Schema.String),
+  /** the project's folder here; absent when it is not shared from here, and the code is not read */
+  path: Schema.optional(Schema.String),
+  /** the git tree the next decision's code is measured from */
+  tree: Schema.optional(Schema.String),
+  design: Schema.optional(DesignAt),
+  since: Schema.Finite,
+});
+export type OpenTask = typeof OpenTask.Type;
 
 /** The jobs collagen runs an AI for, each with a model the person may choose. */
 export const JobKind = Schema.Literals(["wake", "research", "investigation", "filing", "answering", "chat", "guidance"]);
@@ -1099,6 +1125,9 @@ export const LocalState = Schema.Struct({
   /** conversation key (acting conversationKey) → what that conversation has
    *  worked on here. Local; see Worked. */
   worked: Schema.optional(Schema.Record(Schema.String, Worked)),
+  /** conversation key (or the agent's name, where no conversation is known)
+   *  → the task it is doing (see OpenTask). Local. */
+  tasks: Schema.optional(Schema.Record(Schema.String, OpenTask)),
   /** Reviews colleagues asked of the person's work (see ReviewAskHeld). */
   reviewAsks: Schema.optional(Schema.Array(ReviewAskHeld)),
   /** questions about the person's reviews, until answered or declined (cli ReviewQuestions) */

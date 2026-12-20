@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect";
-import { AdoptedThread, DraftComment, LocalState, reasonsRenamed, Merging, OwnRun, Project, Proposal, QueuedJob, Settings, Steering, SteeringLevels, TranscriptAsk, ViewedMark, Worked, ChatKept, Conversation, Preparing } from "@collagen/p2p";
+import { AdoptedThread, DraftComment, LocalState, reasonsRenamed, Merging, OwnRun, Project, Proposal, QueuedJob, Settings, Steering, SteeringLevels, TranscriptAsk, ViewedMark, Worked, ChatKept, Conversation, Preparing, OpenTask } from "@collagen/p2p";
 import { checkedThemes } from "@collagen/review-web/themeData";
 
 /** Reading the user's own state file must never cost them their rooms.
@@ -171,6 +171,8 @@ export const salvageState = (text: string): Salvaged => {
   if (src.queuedJobs !== undefined && queuedJobs === null) dropped.push("unreadable queued jobs");
   // unreadable, the conversations are simply told again
   const worked = salvageRecord(src.worked, Worked, () => {});
+  // unreadable, a conversation's task is started again with take-step
+  const tasks = salvageRecord(src.tasks, OpenTask, () => {});
 
   // unreadable, a review's chat starts a new conversation next time
   const chats = decode(Schema.Record(Schema.String, ChatKept), src.chats);
@@ -229,6 +231,7 @@ export const salvageState = (text: string): Salvaged => {
       ...(finished ? { finished } : {}),
       ...(toldGuessed && toldGuessed.length > 0 ? { toldGuessed } : {}),
       ...(worked && Object.keys(worked).length > 0 ? { worked } : {}),
+      ...(tasks && Object.keys(tasks).length > 0 ? { tasks } : {}),
     },
     dropped: dropped.length > 0 ? dropped : ["parts of the state file no longer readable"],
   };

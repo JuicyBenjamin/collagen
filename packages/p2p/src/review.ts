@@ -82,6 +82,8 @@ export const ReviewDecision = Schema.Struct({
   verdict: Schema.optional(Verdict),
   /** The guess a correction replaced. */
   guess: Schema.optional(Guess),
+  /** The decision on the work's task log it was taken from (taskLog.ts). */
+  logged: Schema.optional(Schema.String),
 });
 export type ReviewDecision = typeof ReviewDecision.Type;
 
@@ -104,6 +106,8 @@ export const ReviewFork = Schema.Struct({
   verdict: Schema.optional(Verdict),
   /** The guessed turn a correction replaced, in one line. */
   guess: Schema.optional(Guess),
+  /** The fork on the work's task log it was taken from (taskLog.ts). */
+  logged: Schema.optional(Schema.String),
 });
 export type ReviewFork = typeof ReviewFork.Type;
 
@@ -310,6 +314,7 @@ export interface ReviewDelta {
     readonly guidedBy?: ReadonlyArray<string>;
     readonly basis?: string;
     readonly confidence?: Confidence;
+    readonly logged?: string;
   }>;
   readonly forks?: ReadonlyArray<{
     readonly id?: string;
@@ -320,6 +325,7 @@ export interface ReviewDelta {
     readonly by?: "user" | "agent";
     readonly basis?: string;
     readonly confidence?: Confidence;
+    readonly logged?: string;
   }>;
   /** Units, merged by id like decisions: a repeated id corrects one. */
   readonly units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;

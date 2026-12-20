@@ -34,6 +34,7 @@ const KINDS: Record<string, CallKind> = {
   "post-review": "review",
   "settle-step": "review",
   "take-step": "review",
+  "log-decision": "review",
   "close-ticket": "review",
   "open-review": "review",
   "review-progress": "review",

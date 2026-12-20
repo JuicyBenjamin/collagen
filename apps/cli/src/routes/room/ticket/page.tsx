@@ -3,11 +3,12 @@ import type { BoxRenderable } from "@opentui/core";
 import { useTerminalDimensions } from "@opentui/react";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
-import { heldBy, KINDS, ticketName, visibleTo, type Ticket } from "@collagen/p2p";
+import { heldBy, KINDS, logOf, ticketName, visibleTo, whereOfCode, type Ticket } from "@collagen/p2p";
 import { diagnostics } from "../../../diagnostics";
 import { GLYPH } from "../../../lib/glyphs";
 import { aboutTicket, age, marksLabel, rowTitle, STATE_LABEL, summarize, ticketThreads } from "../../../lib/ticketSummary";
 import { Focusable } from "../../../components/Focusable";
+import { FollowScroll } from "../../../components/FollowScroll";
 import { focusAtom } from "../../../components/focus";
 import { isEnter } from "../../../components/keys";
 import { theme } from "../../../app/theme";
@@ -50,7 +51,7 @@ const STEP_GLYPH: Record<Ticket["steps"][number]["status"], string> = {
  *    foot    — diagnostics, one row, tucked away
  *  The overview is the list; this is the show. `esc` goes back. */
 /** The sections of a ticket's page: where the cursor may already be when it opens. */
-const PAGE_SECTIONS: ReadonlyArray<string> = ["ticket-review", "ticket-steps", "ticket-attachments", "ticket-conversation", "ticket-diagnostics"];
+const PAGE_SECTIONS: ReadonlyArray<string> = ["ticket-review", "ticket-log", "ticket-steps", "ticket-attachments", "ticket-conversation", "ticket-diagnostics"];
 
 /** `route` is how this page was reached: the pages it opens come back to it, and from it to where it came from. */
 export function TicketPage({ ticketId, route }: { ticketId: string; route: TicketRoute }) {
@@ -86,6 +87,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   const take = useAtomSet(takeStepAtom);
   const taking = useAtomValue(takeStepAtom);
   const [stepSel, setStepSel] = useState(0);
+  const [logSel, setLogSel] = useState<number | null>(null);
   const [msgSel, setMsgSel] = useState<number | null>(null);
   const [diagSel, setDiagSel] = useState(0);
   const [attSel, setAttSel] = useState(0);
@@ -163,6 +165,11 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   const glyphColor = summary.changesAsked ? (summary.state === "needs-you" ? theme.warn : theme.dim) : summary.state === "done" ? theme.ok : theme.warn;
   const stateText = summary.state === "waiting" ? `waiting on ${[...summary.waitingOn.map(nameFor), ...(summary.open > 0 ? ["anyone"] : [])].join(", ")}` : STATE_LABEL[summary.state];
   const sSel = clamp(stepSel, 0, Math.max(0, ticket.steps.length - 1));
+  // a task's log: the newest decision followed until one is picked
+  const log = ticket.kind === "task" ? logOf(ticket) : [];
+  const lSel = logSel === null ? Math.max(0, log.length - 1) : clamp(logSel, 0, Math.max(0, log.length - 1));
+  const picked = log[lSel];
+  const LOG_ROWS = 6;
   // a step nobody has is anyone's to take
   const selected = ticket.steps[sSel];
   const open = selected !== undefined && selected.owner === undefined && selected.status === "pending" && !ticket.closed;
@@ -238,6 +245,74 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
               <text fg={focused ? theme.accent : theme.dim} truncate wrapMode="none">
                 {"  "}enter reads it · o shows the diff by decision · by {nameFor(review.author)}{via(review.agent)}
               </text>
+            </>
+          )}
+        </Focusable>
+      ) : null}
+
+      {/* body: a task's log — each decision made doing it, with what it points at */}
+      {log.length > 0 ? (
+        <Focusable
+          id="ticket-log"
+          hint="↑↓ select · esc back"
+          flexDirection="column"
+          flexShrink={0}
+          onKey={(key) => {
+            if (key.name === "up" && lSel > 0) return setLogSel(lSel - 1), true;
+            if (key.name === "down" && lSel < log.length - 1) return setLogSel(lSel + 1 >= log.length - 1 ? null : lSel + 1), true;
+            return false;
+          }}
+        >
+          {(focused) => (
+            <>
+              <SectionTitle title="decisions" note={`${log.length} logged`} focused={focused} />
+              <FollowScroll follow={picked ? { id: `log-${picked.id}` } : null} height={Math.min(log.length, LOG_ROWS)} flexShrink={0}>
+                {log.map((decision, index) => {
+                  const files = new Set((decision.code?.files ?? []).map((file) => file.file)).size;
+                  return (
+                    <text key={decision.id} id={`log-${decision.id}`} fg={focused && index === lSel ? theme.accent : theme.fg} truncate wrapMode="none">
+                      {focused && index === lSel ? "› " : "  "}
+                      {decision.instead ? <span fg={theme.dim}>fork </span> : null}
+                      {decision.title}
+                      <span fg={theme.dim}>
+                        {files > 0 ? ` · ${files} ${files === 1 ? "file" : "files"}` : ""}
+                        {decision.design ? ` · ${decision.design.handle}${decision.departs ? " departs" : ""}` : ""} · {nameFor(decision.by)}
+                        {via(decision.agent)}
+                      </span>
+                    </text>
+                  );
+                })}
+              </FollowScroll>
+              {focused && picked ? (
+                <box flexDirection="column" flexShrink={0}>
+                  <text fg={theme.fg} wrapMode="word">
+                    {"    "}
+                    {picked.what}
+                  </text>
+                  {picked.userReason ?? picked.agentReason ? (
+                    <text fg={theme.dim} wrapMode="word">
+                      {"    "}
+                      {picked.userReason ?? picked.agentReason}
+                    </text>
+                  ) : null}
+                  {picked.instead ? (
+                    <text fg={theme.dim} wrapMode="word">
+                      {"    "}instead: {picked.instead.join("; ")}
+                    </text>
+                  ) : null}
+                  {picked.departs ? (
+                    <text fg={theme.warn} wrapMode="word">
+                      {"    "}departs: {picked.departs}
+                    </text>
+                  ) : null}
+                  {picked.code ? (
+                    <text fg={theme.dim} truncate wrapMode="none">
+                      {"    "}
+                      {whereOfCode(picked.code).join(" ")}
+                    </text>
+                  ) : null}
+                </box>
+              ) : null}
             </>
           )}
         </Focusable>

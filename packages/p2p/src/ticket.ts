@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { conversationKey, Conversation, withActing, actingFields, type Acting } from "./acting";
 import { deriveThreadId } from "./topic";
 import { InvestigationOutcome, type InvestigationBrief, type InvestigationGoal } from "./review";
+import { LoggedDecision } from "./taskLog";
 
 // The CallScript-inspired intermediate state for cross-peer work: a ticket is
 // one inert, serializable record — the goal, every step, each step's owner and
@@ -283,6 +284,10 @@ export const Ticket = Schema.Struct({
    *  their agent in the close outcome, and acted on then: not on the last
    *  settle, because that is a reader's word, not the author's acceptance. */
   whenClosed: Schema.optional(Schema.String),
+  /** A task's log: every decision made doing its work, by whoever made it,
+   *  with the code and design collagen attached (taskLog.ts). Anyone's to
+   *  add to, never changed: merged as a set by id. */
+  log: Schema.optional(Schema.Array(LoggedDecision)),
   /** Which of the author's agents wrote their latest revision — filed it, or
    *  last amended it. The author's structure, like the goal: it follows
    *  `structureAt`. Absent when the author did it themselves, or nobody knows. */
@@ -306,6 +311,7 @@ export type Ticket = typeof Ticket.Type;
  *    `structureAt` — the author's own clock, which only the author advances,
  *    so a peer's take or settle (which advances updatedAt on a possibly stale
  *    copy) can never revert the author's latest decision
+ *  - the log is a grow-only set of decisions, unioned by id
  *  - closed sticks: once either copy carries it, the merge does — a copy
  *    written before the close cannot reopen it; two closes keep the earlier
  */
@@ -331,9 +337,10 @@ export function mergeTicket(local: Ticket, incoming: Ticket): Ticket {
         : structureTiebreak(local, incoming);
   const closed =
     local.closed && incoming.closed ? (local.closed.ts <= incoming.closed.ts ? local.closed : incoming.closed) : (local.closed ?? incoming.closed);
-  const { from: _lf, after: _la, preparing: _lprep, whenClosed: _lw, partOf: _lp, turns: _lt, order: _lo, agent: _lag, conversation: _lco, ...rest } = local;
+  const { from: _lf, after: _la, preparing: _lprep, whenClosed: _lw, partOf: _lp, turns: _lt, order: _lo, agent: _lag, conversation: _lco, log: _llog, ...rest } = local;
   const partOf = union(local.partOf, incoming.partOf, (partMove) => partMove.id);
   const turns = union(local.turns, incoming.turns, (turn) => turn.id);
+  const log = union(local.log, incoming.log, (decision) => decision.id);
   const order = union(local.order, incoming.order, (ordering) => `${ordering.at}|${ordering.by}|${ordering.ids.join(",")}`);
   const { title: _ltitle, filedAt: _lfiled, ...unchanged } = rest;
   // the author's title — and on an exact tie of their clock, whichever copy
@@ -347,6 +354,7 @@ export function mergeTicket(local: Ticket, incoming: Ticket): Ticket {
     ...(filedAt !== undefined ? { filedAt } : {}),
     ...(partOf ? { partOf } : {}),
     ...(turns ? { turns } : {}),
+    ...(log ? { log } : {}),
     ...(order ? { order } : {}),
     goal: author.goal,
     kind: author.kind,

@@ -470,7 +470,7 @@ export const rowOrFrame = (on: string, rows: ReadonlyArray<Row>, frames: Readonl
 };
 
 /** The measured element an AI names: by id, part or how it is written first, then by its text; landmarks before the rest. */
-function measuredElement(measure: FrameMeasure, named: string): PartMeasure | undefined {
+export function measuredElement(measure: FrameMeasure, named: string): PartMeasure | undefined {
   const wanted = named.trim().toLowerCase().replace(/^<part\s+([^>]+)>$/, "$1");
   const ranked = [...measure.parts].sort((left, other) => Number(other.landmark === true) - Number(left.landmark === true));
   const written = (part: PartMeasure) => [part.name, part.part ?? ""].map((text) => text.toLowerCase());

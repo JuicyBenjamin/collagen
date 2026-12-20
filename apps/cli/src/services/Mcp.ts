@@ -12,10 +12,11 @@ import { NET } from "../app/net";
 import { checkInvite } from "../lib/invite";
 import { branchLink, hostOf } from "./RepoHost";
 import { describeIdentity, gitAuthors, identityOf, ownIdentities } from "./Authorship";
-import { type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
+import { type CodeAt, type DesignAt, type LoggedDecision, type OpenTask, actingFields, filesOfWhere, logOf, reviewFromLog, taskOf, whereOfCode, type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
 import { invitedRoomEntry, newRoomEntry, readProfileFile, upsertRoom, writeProfileFile } from "../config/profileFile";
 import { DiagnosticToolkit, diagnostics } from "../diagnostics";
 import { branchOf } from "../lib/gitInfo";
+import { codeBetween, designNamed, headTreeOf, designOfPart, designOfRow, filesOf, followed, isDue, momentOf, movedTo, sizeOf, type CanvasRead } from "../lib/taskLog";
 import { boardEpics } from "../lib/board";
 import { agoText, troubleOf } from "../lib/roomHealth";
 import { LogBuffer } from "./Logging";
@@ -688,6 +689,7 @@ export const AskReview = Tool.make("ask-review", {
     "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the decisions, the forks and the code carry the rest.",
     "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork in the road: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
     "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
+    "UNDER A TASK: when this conversation has been logging the work on a task (log-decision), the review takes its decisions and forks from that log, with their code and design: leave 'decisions' and 'forks' out, or pass only what was never logged (it is logged on the task first). The review comes from the task. Work with no task behind it gets one, filed by collagen with these decisions as its log.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
     "'branch', 'base' and 'link' are read from the project's git when you omit them (a pull request link is better than the branch link collagen can derive). 'focus' is what your user wants looked at.",
@@ -789,10 +791,33 @@ export const SettleStep = Tool.make("settle-step", {
 
 export const TakeStep = Tool.make("take-step", {
   description:
-    "Take a task step nobody has (get-ticket shows its owner as anyone) for your user — only when they say they will do it, never on your own initiative. It is theirs from then on, as if they had been asked: settle it with settle-step when they say it is done. Anyone in the room may take such a step; a step someone has is refused. Two people taking it at once end with one of them, the same on every side; the outcome says whether it is your user's.",
+    "Take a task step nobody has (get-ticket shows its owner as anyone) for your user — only when they say they will do it, never on your own initiative. It is theirs from then on, as if they had been asked: settle it with settle-step when they say it is done. Anyone in the room may take such a step; a step someone has is refused. Two people taking it at once end with one of them, the same on every side; the outcome says whether it is your user's. A step that is already your user's is STARTED by it: when they say to start the work. Taking or starting a task's step makes that task the log of the work in this conversation: log-decision puts each decision on it as it is made.",
   parameters: Schema.Struct({
     ticketId: Schema.String,
     stepId: Schema.String,
+  }),
+  success: Schema.String,
+});
+
+export const LogDecision = Tool.make("log-decision", {
+  description: [
+    "Put a decision on the task this conversation is doing, as it is made — what was decided and why. One call, no references: collagen attaches the code that changed since the last decision, the part of the design this conversation last read or drew (get-canvas, open-canvas with 'at', draw-row, set-frame, set-part), and the steering notes that applied to that code. The review of this work later takes its decisions from this log, so each is said once, here.",
+    "'title': a few words (60 at most), what it is for. 'what': the line beneath, what was done. 'userReason' (how your user steered it, their words where you have them) or 'agentReason' (yours): one at least. A fork in the road: 'instead', the roads not taken, and 'decidedBy', user or agent.",
+    "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'design' replaces the design — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'departs': how this departs from that design; it still points at it.",
+    "The task is the one this conversation started (take-step); 'ticketId' logs on, and starts, another task. With none, collagen files a task for this work in 'project' (needed only when your user shares more than one) and logs on it.",
+  ].join("\n"),
+  parameters: Schema.Struct({
+    title: Schema.String,
+    what: Schema.String,
+    userReason: Schema.optional(Schema.String),
+    agentReason: Schema.optional(Schema.String),
+    instead: Schema.optional(Schema.Array(Schema.String)),
+    decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
+    where: Schema.optional(Schema.Array(Schema.String)),
+    design: Schema.optional(Schema.String),
+    departs: Schema.optional(Schema.String),
+    ticketId: Schema.optional(Schema.String),
+    project: Schema.optional(Schema.String),
   }),
   success: Schema.String,
 });
@@ -1365,6 +1390,7 @@ export const CollagenToolkit = Toolkit.make(
   PostReview,
   SettleStep,
   TakeStep,
+  LogDecision,
   CloseTicket,
   Epic,
   GetTickets,
@@ -1461,6 +1487,7 @@ export const DevCollagenToolkit = Toolkit.make(
   PostReview,
   SettleStep,
   TakeStep,
+  LogDecision,
   CloseTicket,
   Epic,
   GetTickets,
@@ -1689,6 +1716,198 @@ const makeHandlers = Effect.gen(function* () {
         return `${said}\n\nBEFORE YOU MOVE ON — steering notes: in this work, did your user have to correct or steer you where that should not have been needed: something they had to say that they would want followed from the start next time, by any AI in this room? Not a code pattern (that you read from the code): how they want things done. If so, note it (steering-note add, project "${ticket.project}", a short title and its description); if one of the notes below already said it, it was missed: record that (steering-note miss) instead of noting it again. Nothing to note: say nothing about it.${yield* notesFor(ticket)}`;
       });
 
+    // ── a task as the log of the work ─────────────────────────────────────
+    /** The task the calling conversation is doing in the room looked at, while it is an open task. */
+    const openTask = Effect.gen(function* () {
+      const seat = yield* canvasSeat;
+      const { id: roomId, room } = yield* focusedRoom;
+      const task = (yield* store.get).tasks?.[seat];
+      const ticket = task && task.room === roomId ? (yield* SubscriptionRef.get(room.tickets)).get(task.ticket) : undefined;
+      return task && ticket && ticket.kind === "task" && !ticket.closed ? { seat, task, ticket } : undefined;
+    });
+    /** The calling conversation's task kept, or let go (null). */
+    const keepTask = (seat: string, task: OpenTask | null) =>
+      store.update((state) => {
+        const { [seat]: _was, ...rest } = state.tasks ?? {};
+        return { ...state, tasks: task ? { ...rest, [seat]: task } : rest };
+      });
+    /** From now, this conversation's work is logged on `ticket`: its code
+     *  measured from the working tree now, or from the last commit when the
+     *  work was under way before it was logged. "" when the code can be read. */
+    const startTask = (ticket: Ticket, step: string | undefined, from: "now" | "head") =>
+      Effect.gen(function* () {
+        const { id: roomId } = yield* focusedRoom;
+        const seat = yield* canvasSeat;
+        const had = (yield* store.get).tasks?.[seat];
+        const now = yield* Clock.currentTimeMillis;
+        const path = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project))?.path;
+        // the same task again keeps where it was
+        if (had && had.room === roomId && had.ticket === ticket.id) {
+          yield* keepTask(seat, { ...had, ...(step ? { step } : {}) });
+          return "";
+        }
+        const tree = path ? (from === "now" ? (yield* momentOf(path))?.tree : yield* headTreeOf(path)) : undefined;
+        yield* keepTask(seat, { room: roomId, ticket: ticket.id, ...(step ? { step } : {}), ...(path ? { path } : {}), ...(tree ? { tree } : {}), since: now });
+        return path && tree ? "" : ` ${ticket.project} is not a git clone your user shares from here: its decisions carry no code.`;
+      });
+    /** A canvas as a design reference reads it. */
+    const canvasRead = (canvasId: string): CanvasRead => {
+      const ticket = canvases.ticketOf(canvasId);
+      return { id: canvasId, ...(ticket ? { ticket } : {}), rows: canvases.rows(canvasId), frames: canvases.frames(canvasId), parts: canvases.parts(canvasId), measureOf: (frameId) => canvases.measureOf(canvasId, frameId) };
+    };
+    /** The design the calling conversation just read or drew, kept for its next decision. */
+    const sawDesign = (design: DesignAt | undefined) =>
+      Effect.gen(function* () {
+        const open = yield* openTask;
+        if (open && design) yield* keepTask(open.seat, { ...open.task, design });
+      });
+    /** What changed in the open task's code since its last decision, and the moment now. */
+    const codeSince = (task: OpenTask) =>
+      Effect.gen(function* () {
+        if (!task.path || !task.tree) return { moment: null, code: undefined };
+        const moment = yield* momentOf(task.path);
+        return { moment, code: moment ? yield* codeBetween(task.path, task.tree, moment) : undefined };
+      });
+    /** A line telling the calling conversation a decision is due on its task —
+     *  code moved a lot since the last, or (`settling`) any that none covers —
+     *  as the person's work steering says; "" when none is. */
+    const decisionDue = (settling: boolean) =>
+      Effect.gen(function* () {
+        const open = yield* openTask;
+        if (!open) return "";
+        const level = levelOf(yield* store.get, "work", "mine", open.task.room);
+        if (level === "never") return "";
+        const { code } = yield* codeSince(open.task);
+        if (!code || (!settling && !isDue(code))) return "";
+        const size = sizeOf(code);
+        const what = `${size.files} file(s), ${size.lines} line(s) changed on "${ticketName(open.ticket)}" since its last decision${settling ? ", and no decision covers them" : ""}`;
+        return level === "act" || level === "auto"
+          ? `DECISION DUE: ${what}. log-decision what was decided in them and why: collagen attaches the code.`
+          : `DECISION DUE: ${what}. If your user decided something there, log-decision it with their reason (ask them for it in one line when you do not have it).`;
+      });
+    /** The steering notes that apply to a decision's files by where they say they apply. */
+    const notesOn = (project: string, files: ReadonlyArray<string>) =>
+      Effect.gen(function* () {
+        if (files.length === 0) return [];
+        const { room } = yield* focusedRoom;
+        return notesOf(yield* SubscriptionRef.get(room.notes), yield* SubscriptionRef.get(room.noteTurns), project, files)
+          .filter((now) => !now.retired && (now.words.where ?? []).length > 0)
+          .map((now) => `note:${now.note.id}`);
+      });
+    /** A review asked under `taskId` by your user, made to say what the task's log says now. "" when there is none. */
+    const reviewFollowsLog = (taskId: string) =>
+      Effect.gen(function* () {
+        const { id: roomId, room } = yield* focusedRoom;
+        const all = yield* SubscriptionRef.get(room.tickets);
+        const task = all.get(taskId);
+        if (!task) return "";
+        const reviews = yield* SubscriptionRef.get(room.reviews);
+        const said: Array<string> = [];
+        for (const ticket of all.values()) {
+          if (ticket.kind !== "review" || ticket.closed || !(ticket.from ?? []).includes(taskId)) continue;
+          const review = reviews.find((candidate) => candidate.ticketId === ticket.id);
+          if (!review || review.author !== identity.pubkey || review.assumed) continue;
+          const merged = mergeReview(review, reviewFromLog(logOf(task), review), yield* Clock.currentTimeMillis);
+          const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(ticket)} · more decisions`, outgoing: { kind: "review", review: merged } });
+          said.push(told.startsWith("failed") ? `the review "${ticketName(ticket)}" was not updated: ${told}` : `the review "${ticketName(ticket)}" has it too`);
+        }
+        return said.length > 0 ? ` ${said.join("; ")}.` : "";
+      });
+    /** Decisions told at review, as entries of a task's log: their code as the review points at it. */
+    const toldEntries = (decisions: ReadonlyArray<DecisionInput>, forks: ReadonlyArray<ForkInput>, step: string | undefined, at: number, tree: string | undefined) =>
+      Effect.gen(function* () {
+        const acting = yield* actingNow;
+        const code = (where: ReadonlyArray<string>) => (where.length > 0 ? { code: { ...(tree ? { tree } : {}), files: filesOfWhere(where) } } : {});
+        const base = (index: number) => ({ id: crypto.randomUUID(), ...(step ? { step } : {}), by: identity.pubkey, ...actingFields(acting), at: at + index });
+        const told: ReadonlyArray<LoggedDecision> = [
+          ...decisions.map((decision, index) => ({
+            ...base(index),
+            title: decision.title,
+            what: decision.what,
+            ...(decision.userReason ? { userReason: decision.userReason } : {}),
+            ...(decision.agentReason ? { agentReason: decision.agentReason } : {}),
+            ...code(decision.where ?? []),
+            ...(decision.guidedBy && decision.guidedBy.length > 0 ? { guidedBy: decision.guidedBy } : {}),
+          })),
+          ...forks.map((fork, index) => ({
+            ...base(decisions.length + index),
+            title: fork.chose.length > 60 ? `${fork.chose.slice(0, 59)}…` : fork.chose,
+            what: fork.chose,
+            ...(fork.by === "user" ? { userReason: fork.reason } : { agentReason: fork.reason }),
+            instead: [fork.instead],
+            ...(fork.by ? { decidedBy: fork.by } : {}),
+            ...code([fork.at]),
+          })),
+        ];
+        return told;
+      });
+
+    /** The task a review is of, with the decisions told at review logged on
+     *  it first: the review ticket's own task when amending, else the one this
+     *  conversation is doing — else one collagen files now, its log the
+     *  decisions told. Undefined when the review stands without one (an
+     *  amendment to a review that has none, or what is refused anyway). */
+    const taskForReview = (input: { readonly ticketId?: string; readonly project?: string; readonly title?: string; readonly summary?: string; readonly goal?: string; readonly decisions?: ReadonlyArray<DecisionInput>; readonly forks?: ReadonlyArray<ForkInput> }, now: number) =>
+      Effect.gen(function* () {
+        const { id: roomId, room } = yield* focusedRoom;
+        const all = yield* SubscriptionRef.get(room.tickets);
+        const reviewTicket = input.ticketId ? all.get(input.ticketId) : undefined;
+        if (input.ticketId && reviewTicket?.kind !== "review") return undefined;
+        const review = input.ticketId ? (yield* SubscriptionRef.get(room.reviews)).find((candidate) => candidate.ticketId === input.ticketId) : undefined;
+        if (review && (review.author !== identity.pubkey || review.assumed)) return undefined;
+        const decisions = input.decisions ?? [];
+        const forks = input.forks ?? [];
+        // what is told here goes on the log only once it would be a review's decision
+        if (decisions.length + forks.length > 0) {
+          const gap = reviewGaps({ decisions, forks }, true, "review");
+          if (gap) return gap;
+        }
+        const open = yield* openTask;
+        const task = reviewTicket ? taskOf(reviewTicket, all) : open?.ticket;
+        if (reviewTicket && !task) return undefined;
+        if (task) {
+          if (task.closed) return undefined;
+          const own = open?.ticket.id === task.id ? open.task : undefined;
+          if (decisions.length + forks.length > 0) {
+            const tree = own?.path ? (yield* momentOf(own.path))?.tree : undefined;
+            const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(task)} · ${decisions.length + forks.length} decision(s)`, outgoing: { kind: "log", ticketId: task.id, decisions: yield* toldEntries(decisions, forks, own?.step, now, tree) } });
+            if (told.startsWith("failed")) return told;
+          }
+          const latest = (yield* SubscriptionRef.get(room.tickets)).get(task.id) ?? task;
+          // code the log does not cover yet is said, never dropped
+          const uncovered = own ? (yield* codeSince(own)).code : undefined;
+          const note = `\nIts decisions come from the task "${ticketName(latest)}" [ticket ${latest.id}]: ${logOf(latest).length} on its log.${uncovered ? ` ${sizeOf(uncovered).files} file(s) changed since its last decision have none: log-decision what was decided there, and the review takes it in.` : ""}`;
+          return { task: latest, ...(review ? { review } : {}), note };
+        }
+        // work that reaches review with no task: collagen files one, its log the decisions told here
+        if (decisions.length + forks.length === 0 || !input.project) return undefined;
+        const project = resolveName(input.project, [roomProjects(yield* store.get, roomId)]);
+        if (project._tag !== "found") return undefined;
+        const { path, name } = project.value;
+        const moment = yield* momentOf(path);
+        const title = (input.title?.trim() || `Work on ${branchOf(path) ?? name}`).slice(0, 60);
+        const ticket: Ticket = {
+          id: crypto.randomUUID(),
+          project: name,
+          title,
+          goal: input.summary?.trim() || input.goal?.trim() || `the work behind "${title}"`,
+          createdBy: identity.pubkey,
+          filedAt: now,
+          kind: "task",
+          structureAt: now,
+          updatedAt: now,
+          steps: [{ id: "work", owner: identity.pubkey, intent: "work", description: "the work, logged when it went to review", needs: [], status: "settled", result: "went to review", updatedAt: now }],
+          log: [...(yield* toldEntries(decisions, forks, "work", now, moment?.tree))],
+        };
+        const told = yield* outbox.tell({ roomId, to: "the room", title: `${name} · ${title}`, outgoing: { kind: "ticket", ticket } });
+        if (told.startsWith("failed")) return told;
+        return { task: ticket, note: `\nCollagen filed the task "${title}" [ticket ${ticket.id}] behind it, its log the decisions given here. Next time: take-step or log-decision as the work happens.` };
+      });
+    /** A review's decisions as the refusals read them: one from a task's log
+     *  that points at no code points at its design, which a review cannot hold. */
+    const gapsOf = <Delta extends { readonly decisions: ReadonlyArray<DecisionInput> }>(delta: Delta, logged: boolean): Delta =>
+      logged ? { ...delta, decisions: delta.decisions.map((decision) => ((decision.where ?? []).length > 0 ? decision : { ...decision, where: [decision.title] })) } : delta;
+
     const renderTicket = Effect.fnUntraced(function* (ticket: Ticket) {
       const { room } = yield* focusedRoom;
       const lookup = yield* nameLookup;
@@ -1815,6 +2034,9 @@ const makeHandlers = Effect.gen(function* () {
         const { id: roomId, room } = yield* focusedRoom;
         const myName = yield* SubscriptionRef.get(nameRef);
         const now = yield* Clock.currentTimeMillis;
+        // a review of work done under a task takes its decisions from the task's log
+        const underTask = kind === "review" && !input.assumed ? yield* taskForReview(input, now) : undefined;
+        if (typeof underTask === "string") return underTask;
         // a proposal's work is an outline on the decisions, whoever is or is not asked
         const outline =
           kind === "proposal" && input.work && input.work.length > 0
@@ -1882,11 +2104,12 @@ const makeHandlers = Effect.gen(function* () {
         }
         const retireShows = kind === "review" && input.retireShows && input.retireShows.length > 0 ? input.retireShows : undefined;
         const showsMove = shows !== undefined || retireShows !== undefined;
+        const fromLog = underTask ? reviewFromLog(logOf(underTask.task), underTask.review) : undefined;
         const delta = {
           ...(input.summary ? { summary: input.summary } : {}),
           ...(input.base ? { base: input.base } : {}),
-          decisions: input.decisions ?? [],
-          forks: input.forks ?? [],
+          decisions: fromLog?.decisions ?? input.decisions ?? [],
+          forks: fromLog?.forks ?? input.forks ?? [],
           ...(outline ? { outline } : {}),
           ...(retireOutline ? { retireOutline } : {}),
           ...(bug !== undefined && Object.keys(bug).length > 0 ? { bug } : {}),
@@ -1947,7 +2170,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           if (!decisionsMove && !ticketMoves) return "failed: nothing to amend — pass the decisions, forks or fields you are adding";
           if (decisionsMove) {
-            const gap = reviewGaps({ ...delta, branch: input.branch, link: input.link }, true, kind);
+            const gap = reviewGaps({ ...gapsOf(delta, underTask !== undefined), branch: input.branch, link: input.link }, true, kind);
             if (gap) return gap;
           }
           const review = mergeReview(existing ?? emptyReview(input.ticketId, identity.pubkey, myName), {
@@ -2028,7 +2251,7 @@ const makeHandlers = Effect.gen(function* () {
           const project = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project));
           const started =
             added.length > 0 ? yield* startOnFiling(roomId, revised, investigationOf(revised, [review]), project?.path ?? homedir(), named, input.run, added) : "";
-          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + started;
+          return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + started;
         }
 
         // a new review: who is asked (0 to many), which project, and the decisions
@@ -2056,7 +2279,7 @@ const makeHandlers = Effect.gen(function* () {
           return `failed: "${input.project}" is not a project your user shares in this room (theirs: ${mine || "none"}) — add-project shares one`;
         }
         const { path: projectPath, name: projectName } = project.value;
-        const gap = reviewGaps({ ...delta, branch: input.branch, link: input.link }, false, kind);
+        const gap = reviewGaps({ ...gapsOf(delta, underTask !== undefined), branch: input.branch, link: input.link }, false, kind);
         if (gap) return gap;
         // after what the kind itself asks for, so its own refusals come first
         const titleGap = ticketTitleGap(input.title);
@@ -2114,7 +2337,10 @@ const makeHandlers = Effect.gen(function* () {
           createdBy: identity.pubkey,
           filedAt: now,
           kind,
-          ...(input.from && input.from.length > 0 ? { from: input.from } : {}),
+          ...(() => {
+            const from = [...new Set([...(input.from ?? []), ...(underTask ? [underTask.task.id] : [])])];
+            return from.length > 0 ? { from } : {};
+          })(),
           ...(after ? { after } : {}),
           ...(input.whenClosed ? { whenClosed: input.whenClosed } : {}),
           structureAt: now,
@@ -2197,8 +2423,8 @@ const makeHandlers = Effect.gen(function* () {
                 : `\n${yield* guidancePass.start(roomId, ticketId)}`
               : "";
         return under.length > 0 && !filed.startsWith("failed")
-          ? `${filed}${coverage}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
-          : filed + coverage + started;
+          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
+          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + started;
     });
 
     /** An investigation the person filed, and their AI: started now, offered,
@@ -2423,7 +2649,10 @@ const makeHandlers = Effect.gen(function* () {
           // what came for this conversation, from its own place in the thread
           const read = reader ? yield* inbox.read(handle.id, threadId, reader) : { messages: yield* inbox.take(handle.id, threadId), first: false, before: [] };
           const { messages } = read;
-          if (messages.length === 0) return toToon({ next: "Nothing new in this thread for this conversation: carry on with what your user asked." });
+          if (messages.length === 0) {
+            const due = yield* decisionDue(false);
+            return toToon({ next: "Nothing new in this thread for this conversation: carry on with what your user asked.", ...(due ? { decision: due } : {}) });
+          }
           const catchUp = read.first ? yield* catchUpOn(handle.room, threadId, read) : undefined;
           // the person's steering decides the instruction, here, at every turn
           const state = yield* store.get;
@@ -2443,9 +2672,11 @@ const makeHandlers = Effect.gen(function* () {
             const review = messages.some((received) => received.ticketId === ticket.id && REVISED_INTENTS.includes(received.intent)) ? reviews.find((one) => one.ticketId === ticket.id) : undefined;
             return review ? [{ ticketId: ticket.id, summary: review.summary, decisions: review.decisions.map((decision) => ({ id: decision.id, title: decision.title, what: decision.what })) }] : [];
           });
+          const due = yield* decisionDue(false);
           return toToon({
             steering,
             ...(todo.length > 0 ? { todo } : {}),
+            ...(due ? { decision: due } : {}),
             rules: THREAD_RULES,
             messages,
             ...(tickets.length > 0 ? { tickets } : {}),
@@ -3237,24 +3468,162 @@ const makeHandlers = Effect.gen(function* () {
           ticket.createdBy === identity.pubkey
             ? "the room"
             : (peers.find((peer) => peer.key === ticket.createdBy)?.name ?? members.find((member) => member.key === ticket.createdBy)?.name ?? "the room");
-        return yield* outbox.tell({
+        // the work this conversation logged ends here: code no decision covers is said now, never lost
+        const open = yield* openTask;
+        const due = open?.ticket.id === input.ticketId ? yield* decisionDue(true) : "";
+        const said = yield* outbox.tell({
           roomId,
           to: creator,
           title: `${ticket.goal} · ${input.stepId} ${input.failed ? "failed" : "settled"}`,
           outgoing: { kind: "settle", ticketId: input.ticketId, stepId: input.stepId, result: input.result, failed: input.failed ?? false },
         });
+        return due && !said.startsWith("failed") ? `${said}\n${due}` : said;
       }, (effect, input) => effect.pipe(Effect.flatMap((said) => learnAfter(input.ticketId, said, true)))),
       "take-step": Effect.fn("Mcp.takeStep")(function* (input: { ticketId: string; stepId: string }) {
         const { id: roomId, room } = yield* focusedRoom;
-        const ticket = (yield* SubscriptionRef.get(room.tickets)).get(input.ticketId);
+        const all = yield* SubscriptionRef.get(room.tickets);
+        const ticket = all.get(input.ticketId);
+        const step = ticket?.steps.find((candidate) => candidate.id === input.stepId);
+        const logging = "\nThis task is the log of the work in this conversation now: log-decision each decision as it is made (what and why: collagen attaches the code and the design). Settle the step with settle-step when your user says it is done.";
+        // a step of your user's already: starting it is the take
+        if (ticket && step && step.owner === identity.pubkey && ticket.kind === "task" && visibleTo(ticket, all, identity.pubkey)) {
+          if (ticket.closed || step.status === "settled" || step.status === "failed" || step.status === "retired") return `failed: step ${input.stepId} is over (${ticket.closed ? "the ticket is closed" : step.status}) — nothing to start`;
+          const unread = yield* startTask(ticket, input.stepId, "now");
+          return `started: "${step.intent}" on "${ticketName(ticket)}" [ticket ${ticket.id}] — ${step.description}${logging}${unread}${yield* notesFor(ticket)}`;
+        }
         const taken = yield* outbox.tell({
           roomId,
           to: "the room",
           title: `${ticket ? ticketName(ticket) : input.ticketId} · ${input.stepId} taken`,
           outgoing: { kind: "take", ticketId: input.ticketId, stepId: input.stepId },
         });
+        if (taken.startsWith("failed")) return taken;
+        // taken by your user, in this conversation: the work starts here (read
+        // after the take: a ticket filed a moment ago may only be in the room now)
+        const after = (yield* SubscriptionRef.get(room.tickets)).get(input.ticketId);
+        if (!after) return taken;
+        const held = after.steps.find((candidate) => candidate.id === input.stepId)?.owner === identity.pubkey;
+        const started = after.kind === "task" && held ? `${logging}${yield* startTask(after, input.stepId, "now")}` : "";
         // the work is about to start: how the room steers its AIs on this project
-        return ticket && !taken.startsWith("failed") ? taken + (yield* notesFor(ticket)) : taken;
+        return taken + started + (yield* notesFor(after));
+      }),
+      "log-decision": Effect.fn("Mcp.logDecision")(function* (input: {
+        title: string;
+        what: string;
+        userReason?: string;
+        agentReason?: string;
+        instead?: ReadonlyArray<string>;
+        decidedBy?: "user" | "agent";
+        where?: ReadonlyArray<string>;
+        design?: string;
+        departs?: string;
+        ticketId?: string;
+        project?: string;
+      }) {
+        const { id: roomId, room } = yield* focusedRoom;
+        // the words first: a decision without its reason is the diff again
+        const gap = reviewGaps({ decisions: [{ title: input.title, what: input.what, ...(input.userReason ? { userReason: input.userReason } : {}), ...(input.agentReason ? { agentReason: input.agentReason } : {}) }] }, true, "plan");
+        if (gap) return gap.replace("decision 1", "the decision");
+        const instead = (input.instead ?? []).map((road) => road.trim()).filter((road) => road.length > 0);
+        if (input.instead !== undefined && instead.length === 0) return "failed: 'instead' names the roads not taken — leave it out when there were none";
+        const all = yield* SubscriptionRef.get(room.tickets);
+        let open = yield* openTask;
+        let filed = "";
+        if (input.ticketId) {
+          const ticket = all.get(input.ticketId);
+          if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return `failed: no ticket ${input.ticketId} — check get-tickets`;
+          if (ticket.kind !== "task") return `failed: "${ticketName(ticket)}" is a ${ticket.kind}: decisions go on the task the work is done under`;
+          if (ticket.closed) return `failed: "${ticketName(ticket)}" is closed`;
+          if (open?.ticket.id !== ticket.id) {
+            const mine = ticket.steps.find((step) => step.owner === identity.pubkey && (step.status === "pending" || step.status === "suspended"));
+            filed = yield* startTask(ticket, mine?.id, "head");
+          }
+        } else if (!open) {
+          // work with no task behind it: collagen files one, and logs on it
+          const shared = roomProjects(yield* store.get, roomId);
+          const project = input.project ? shared.find((candidate) => sameName(candidate.name, input.project!)) : shared.length === 1 ? shared[0] : undefined;
+          if (!project) return `failed: no task is open in this conversation, and collagen files one in a project: pass 'project' (${shared.map((candidate) => candidate.name).join(", ") || "your user shares none here — add-project"}), or 'ticketId' for a task that exists`;
+          const branch = branchOf(project.path);
+          const now = yield* Clock.currentTimeMillis;
+          const title = `Work on ${branch ?? project.name}`.slice(0, 60);
+          const ticket: Ticket = {
+            id: crypto.randomUUID(),
+            project: project.name,
+            title,
+            goal: `${project.name}${branch ? `, branch ${branch}` : ""}: the work as it happens, each decision logged`,
+            createdBy: identity.pubkey,
+            filedAt: now,
+            kind: "task",
+            structureAt: now,
+            updatedAt: now,
+            steps: [{ id: "work", owner: identity.pubkey, intent: "work", description: "the work, its decisions logged as they are made", needs: [], status: "suspended", updatedAt: now }],
+          };
+          const told = yield* outbox.tell({ roomId, to: "the room", title: `${project.name} · ${title}`, outgoing: { kind: "ticket", ticket } });
+          if (told.startsWith("failed")) return told;
+          filed = ` Collagen filed the task "${title}" [ticket ${ticket.id}] for this work.${yield* startTask(ticket, "work", "head")}`;
+        }
+        open = yield* openTask;
+        if (!open) return "failed: the task could not be opened — get-ticket it and try again";
+        const { task, ticket, seat } = open;
+        const now = yield* Clock.currentTimeMillis;
+        // the code: what changed since the last decision, or where the AI says
+        const { moment, code: changed } = yield* codeSince(task);
+        const code: CodeAt | undefined =
+          input.where && input.where.length > 0
+            ? { ...(moment ? { tree: moment.tree } : {}), ...(task.tree ? { since: task.tree } : {}), ...(moment?.head ? { head: moment.head } : {}), ...(moment?.branch ? { branch: moment.branch } : {}), files: filesOfWhere(input.where) }
+            : changed;
+        // the design: what this conversation last read or drew, or what the AI names
+        let design: DesignAt | undefined = task.design;
+        if (input.design !== undefined) {
+          const said = input.design.trim();
+          if (said.toLowerCase() === "none") design = undefined;
+          else {
+            const prefixed = /^([0-9a-f-]{4,36}):(.+)$/i.exec(said);
+            const onTicket = prefixed ? [...all.values()].find((other) => other.id.startsWith(prefixed[1]!.toLowerCase()) && visibleTo(other, all, identity.pubkey)) : undefined;
+            const canvas = prefixed
+              ? (onTicket ? canvases.ofTicket(roomId, onTicket.id) : canvases.find(roomId, prefixed[1]!))
+              : design
+                ? canvases.get(design.canvas)
+                : (canvases.ofTicket(roomId, ticket.id) ?? (ticket.from ?? []).map((id) => canvases.ofTicket(roomId, id)).find((found) => found !== undefined));
+            if (!canvas) return `failed: no canvas for "${said}" — name it as "<ticket id>:B2/List"`;
+            const named = designNamed(canvasRead(canvas.id), prefixed ? prefixed[2]! : said);
+            if (typeof named === "string") return `failed: ${named} on "${canvas.name}"`;
+            design = named;
+          }
+        }
+        const departs = input.departs?.trim();
+        if (departs && !design) return "failed: 'departs' says how it departs from a design: name that design in 'design'";
+        const guidedBy = yield* notesOn(ticket.project, filesOf(code));
+        const follows = followed(logOf(ticket), code);
+        const decision: LoggedDecision = {
+          id: crypto.randomUUID(),
+          ...(task.step ? { step: task.step } : {}),
+          by: identity.pubkey,
+          ...actingFields(yield* actingNow),
+          at: now,
+          title: input.title.trim(),
+          what: input.what.trim(),
+          ...(input.userReason?.trim() ? { userReason: input.userReason.trim() } : {}),
+          ...(input.agentReason?.trim() ? { agentReason: input.agentReason.trim() } : {}),
+          ...(input.instead ? { instead } : {}),
+          ...(input.decidedBy ? { decidedBy: input.decidedBy } : {}),
+          ...(code ? { code } : {}),
+          ...(design ? { design } : {}),
+          ...(departs ? { departs } : {}),
+          ...(guidedBy.length > 0 ? { guidedBy } : {}),
+          ...(follows.length > 0 ? { follows } : {}),
+        };
+        const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(ticket)} · ${decision.title}`, outgoing: { kind: "log", ticketId: ticket.id, decisions: [decision] } });
+        if (told.startsWith("failed")) return told;
+        // the next decision's code is measured from here
+        yield* keepTask(seat, movedTo(task, moment));
+        const pointers = whereOfCode(code);
+        const refs = [
+          pointers.length > 0 ? `code ${pointers.slice(0, 6).join(", ")}${pointers.length > 6 ? ` and ${pointers.length - 6} more` : ""}` : "no code changed since the last decision",
+          design ? `design ${design.ticket ? `${design.ticket.slice(0, 8)} ` : ""}${design.handle}${departs ? " (departs from it)" : ""}` : "no design",
+          ...(guidedBy.length > 0 ? [`guided by ${guidedBy.join(", ")}`] : []),
+        ].join("; ");
+        return `${told}. Attached: ${refs}.${filed}${yield* reviewFollowsLog(ticket.id)} Carry on; log the next decision when it is made.`;
       }),
       "drive-peer": Effect.fn("Mcp.drivePeer")(function* (input: { peer: string; action: DriveAction }) {
         const { room } = yield* focusedRoom;
@@ -3573,6 +3942,7 @@ const makeHandlers = Effect.gen(function* () {
         const spot = wantedAt ? rowOrFrame(wantedAt, canvases.rows(canvas.id), canvases.frames(canvas.id)) : undefined;
         if (typeof spot === "string") return `failed: ${spot} on "${canvas.name}"`;
         const at = spot ? { row: spot.row.label, ...(spot.frame ? { frame: spot.frame.name } : {}) } : undefined;
+        if (spot) yield* sawDesign(designOfRow(canvasRead(canvas.id), spot.row, spot.frame, "read"));
         const seat = yield* canvasSeat;
         if (input.beside) besideChat.add(seat);
         else besideChat.delete(seat);
@@ -3599,6 +3969,7 @@ const makeHandlers = Effect.gen(function* () {
         const layout = layoutOf(rows, frames, favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
         if (input.part) {
           const part = parts.find((each) => partKey(each.name) === partKey(input.part!));
+          if (part) yield* sawDesign(designOfPart(canvasRead(canvas.id), part, "read"));
           return part ? partSource(part, frames, parts) : `failed: no part "${input.part}" on "${canvas.name}" — it has ${parts.map((each) => each.name).join(", ") || "none"}`;
         }
         if (input.frame) {
@@ -3606,13 +3977,16 @@ const makeHandlers = Effect.gen(function* () {
           const found = findFrame(input.frame, seenBy(rows, self, canvases.focus(canvas.id), new Date()), frames);
           if (typeof found === "string") return `failed: ${found} on "${canvas.name}"`;
           const { row, frame } = found;
+          yield* sawDesign(designOfRow(canvasRead(canvas.id), row, frame, "read"));
           const box = layout.frames.get(frame.id);
           if (box) yield* canvasPresence(canvas.id, { cursor: { x: box.x + box.width / 2, y: box.y }, looking: box, doing: "reading" });
           return frameReadback(row, frame, parts, canvases.measureOf(canvas.id, frame.id), input.source === true, "not measured yet: no page has drawn this version — open-canvas shows it, then ask again");
         }
         // reading looks at what the feedback is about: the newest row, or all of them when asked
         const reader = { ...(yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService))), agent: CANVAS_AGENT };
-        const newestBox = input.allStickers ? undefined : layout.rows.get(newestRow(seenBy(rows, reader, canvases.focus(canvas.id), new Date()), reader)?.id ?? "");
+        const newest = newestRow(seenBy(rows, reader, canvases.focus(canvas.id), new Date()), reader);
+        const newestBox = input.allStickers ? undefined : layout.rows.get(newest?.id ?? "");
+        if (newest) yield* sawDesign(designOfRow(canvasRead(canvas.id), newest, undefined, "read"));
         const reading = newestBox ?? layout.bounds;
         if (rows.length > 0) yield* canvasPresence(canvas.id, { cursor: { x: reading.x + reading.width / 2, y: reading.y }, looking: reading, doing: "reading" });
         const lines = canvasLines(rows, frames, parts, canvases.stickers(canvas.id), reader, { allStickers: input.allStickers === true, favorites: layout.favorites, final: finalOf(canvases.finalSets(canvas.id), rows), focus: canvases.focus(canvas.id), now: new Date() });
@@ -3643,6 +4017,7 @@ const makeHandlers = Effect.gen(function* () {
           yield* drawFrame(canvas.id, layout.frames.get(frame.id));
           canvases.putFrame(canvas.id, frame);
         }
+        yield* sawDesign(designOfRow(canvasRead(canvas.id), row, undefined, "drawn"));
         yield* canvasPresence(canvas.id, {});
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, frames.map((frame) => ({ row, frame })), opened === "opened" ? 10_000 : 4_000);
         const outlined = frames.every((frame) => frame.stage === "outline");
@@ -3675,6 +4050,7 @@ const makeHandlers = Effect.gen(function* () {
         const layout = layoutOf(rows, [...canvases.frames(canvas.id).filter((each) => each.id !== frame.id), frame], favoritesShown(canvases.favorites(canvas.id), canvases.focus(canvas.id), new Date()));
         yield* drawFrame(canvas.id, layout.frames.get(frame.id));
         canvases.putFrame(canvas.id, frame);
+        yield* sawDesign(designOfRow(canvasRead(canvas.id), row, frame, "drawn"));
         yield* canvasPresence(canvas.id, {});
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, [{ row, frame }], opened === "opened" ? 10_000 : 4_000);
         return [`${old ? "redrew" : "added"} ${row.label} · ${frame.name}${frame.stage === "rough" ? " rough" : ""} on "${canvas.name}"${opened === "opened" ? ", opened in your user's browser" : ""}. How it came out:`, ...report].join("\n");
@@ -3698,6 +4074,7 @@ const makeHandlers = Effect.gen(function* () {
         const first = using[0] && layout.frames.get(using[0].frame.id);
         yield* canvasPresence(canvas.id, { ...(first ? { cursor: { x: first.x + first.width / 2, y: first.y }, looking: first } : {}), doing: "drawing" });
         canvases.putPart(canvas.id, part);
+        yield* sawDesign(designOfPart(canvasRead(canvas.id), part, "drawn"));
         yield* canvasPresence(canvas.id, {});
         if (using.length === 0) return `${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}". ${part.html ? `Put it in a frame with <part name="${part.name}"></part>.` : "Its CSS reaches every frame."}`;
         const opened = yield* shownCanvas(roomId, canvas.id);
