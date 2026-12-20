@@ -127,7 +127,7 @@ file), and where the diff came from is one line at the foot of the page.
 
 ## Visual
 
-What the change lets someone do, so you get it without the code. Its
+What the change lets someone do, readable without the code. Its
 author's agent builds it from blocks: what someone does step by step, a
 tool's call, what stays the same, a record's fields before and after, who
 may do what, what happens by itself, what is gone. Every word in a block is
@@ -141,16 +141,16 @@ issue on collagen's repository.
 
 Read each picture left to right:
 
-| Shape | Is |
+| Shape | Key |
 | --- | --- |
-| Box | what you see |
-| Pill | what you do |
-| Rounded box | what you get: what is on screen afterwards |
-| Box with double sides | code that runs: a tool or API, with what it takes, gives and refuses |
-| Box with a heavy left side | when something happens by itself |
+| Box | Element: on screen |
+| Pill | Action: done to it |
+| Rounded box | Result: on screen afterwards |
+| Box with double sides | Code: a tool or API, with what it takes, gives and refuses |
+| Box with a heavy left side | Trigger: what starts something by itself |
 
-A dashed arrow is what goes wrong, with the cause on it. Green is new;
-struck through in red is gone. What no block holds can be the author's
+A dashed arrow is a Failure, with its cause on it. Green is Added; struck
+through in red is Removed. What no block holds can be the author's
 note, marked as theirs and not checked.
 
 Each part links to its decision on the Timeline and to its code.

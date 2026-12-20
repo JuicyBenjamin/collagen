@@ -16,13 +16,13 @@ const pictureOf = (use: VisualUse): VisualPicture => {
   const links: Array<VisualPicture["links"][number]> = [];
   let last = "start";
   use.steps.forEach((step, at) => {
-    const seen = at > 0 && step.see.label === use.steps[at - 1]!.get.label;
+    const seen = at > 0 && step.element.label === use.steps[at - 1]!.result.label;
     if (!seen) {
-      nodes.push({ id: `see${at}`, kind: "element", label: step.see.label });
+      nodes.push({ id: `see${at}`, kind: "element", label: step.element.label });
       links.push({ from: last, to: `see${at}` });
       last = `see${at}`;
     }
-    nodes.push({ id: `do${at}`, kind: "action", label: step.do.label }, { id: `get${at}`, kind: "state", label: step.get.label });
+    nodes.push({ id: `do${at}`, kind: "action", label: step.action.label }, { id: `get${at}`, kind: "state", label: step.result.label });
     links.push({ from: last, to: `do${at}` }, { from: `do${at}`, to: `get${at}` });
     last = `get${at}`;
   });
@@ -62,10 +62,10 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
     const fork = props.forks.find((each) => each.id === id);
     return fork ? { id: fork.id, title: fork.chose } : undefined;
   };
-  const filesOf = (use: VisualUse) => [...use.steps.flatMap((step) => [step.see.at, step.do.at, step.get.at]), ...(use.fails ?? []).map((fail) => fail.at)];
+  const filesOf = (use: VisualUse) => [...use.steps.flatMap((step) => [step.element.at, step.action.at, step.result.at]), ...(use.fails ?? []).map((fail) => fail.at)];
   return (
     <div class="visual">
-      <p class="visual-question">What can someone do now?</p>
+      <p class="visual-question">Change</p>
       <p class="visual-achieves">{props.visual.does}</p>
       <Key visual={props.visual} />
       <For each={props.visual.uses ?? []}>

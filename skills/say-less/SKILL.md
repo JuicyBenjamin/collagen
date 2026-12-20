@@ -46,6 +46,11 @@ explaining is the goal, not a risk.
   `esc back` — the object only when the verb alone is unclear. Not a
   sentence about the key ("c copies an invite"), not where it leads ("esc
   back to the list"), not what else could be done.
+- **Never second or first person.** Text a person reads names the thing,
+  not the reader or the app: "Element", not "You see"; "Added", not "We
+  added"; no "you", "your", "you'll", "we", "our", "let's". A legend or a
+  heading is a noun; a sentence says what happens ("Disagree opens Which
+  option, and why?"), not what someone experiences.
 - **The terminal has no room.** A label there is a word or two: a count and
   a noun ("2 relations"), never a phrase ("2 grew from it", "in ♛ epic"). A
   glyph that the tabs already teach needs no word beside it.
@@ -68,6 +73,10 @@ need instructions — but what an agent is told to tell the person is a line.
   why — every decision, how it was steered, and the forks". Now "c copy
   invite" and "enter decisions".
 
+- The Visual's legend read "You see · You do · You get · Goes wrong", and its
+  heading "What can someone do now?". Now "Element · Action · Result ·
+  Failure" and "Change".
+
 ## Checklist
 
 - [ ] Can this text lose half its words and say the same?
@@ -75,3 +84,4 @@ need instructions — but what an agent is told to tell the person is a line.
 - [ ] Does it claim something about a person that is only a guess?
 - [ ] On the web: any " · "? Any title that is really the question?
 - [ ] Does every title name what is measured? Does any subtitle say what the chart or legend already says?
+- [ ] Any "you", "your", "we", "our" or "let's" in what a person reads?

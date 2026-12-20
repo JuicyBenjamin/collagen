@@ -3,7 +3,7 @@ import { Schema } from "effect";
 // What a change does, for a reader who never opens the code: the answers to
 // a few questions collagen asks, in fixed slots, nothing else.
 //   What can someone do now that they could not before?  -> does
-//   How, step by step?  -> uses: each step what they SEE, what they DO, what they GET
+//   How, step by step?  -> uses: each step an ELEMENT, an ACTION on it, its RESULT
 //   What can go wrong, and what do they see then?  -> each use's fails
 //   Who calls what, with what, and what comes back?  -> calls (a tool, an API)
 //   Nothing a person does changed?  -> same: what stays the same
@@ -48,9 +48,9 @@ export const VISUAL_LIMITS = {
 export const VisualSpot = Schema.Struct({ label: Schema.String, at: Schema.String });
 export type VisualSpot = typeof VisualSpot.Type;
 
-/** One step: what they see, the one thing they do, and what they get: what
- *  is on screen afterwards that was not. */
-export const VisualStep = Schema.Struct({ see: VisualSpot, do: VisualSpot, get: VisualSpot });
+/** One step: an element on screen, the one action on it, and its result:
+ *  what is on screen afterwards that was not. */
+export const VisualStep = Schema.Struct({ element: VisualSpot, action: VisualSpot, result: VisualSpot });
 export type VisualStep = typeof VisualStep.Type;
 
 /** A kind of failure: on which step's action (1 is the first), when (the
@@ -262,12 +262,12 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
     many(`${where} steps`, use.steps.length, VISUAL_LIMITS.steps);
     use.steps.forEach((step, at) => {
       const which = `${where}, step ${at + 1}`;
-      spotted(`${which} see`, step.see);
-      spotted(`${which} do`, step.do);
-      spotted(`${which} get`, step.get);
-      if (step.get.label.trim().toLowerCase() === step.see.label.trim().toLowerCase()) problems.push(`${which}: gets "${step.get.label}", what they already saw; a step changes what is on screen`);
+      spotted(`${which} element`, step.element);
+      spotted(`${which} action`, step.action);
+      spotted(`${which} result`, step.result);
+      if (step.result.label.trim().toLowerCase() === step.element.label.trim().toLowerCase()) problems.push(`${which}: its result "${step.result.label}" is its element; a step changes what is on screen`);
       const before = use.steps[at - 1];
-      if (before && before.see.label === step.see.label && before.do.label === step.do.label) problems.push(`${which}: the same as step ${at}`);
+      if (before && before.element.label === step.element.label && before.action.label === step.action.label) problems.push(`${which}: the same as step ${at}`);
     });
     many(`${where} fails`, use.fails?.length ?? 0, VISUAL_LIMITS.fails);
     for (const fail of use.fails ?? []) {
@@ -309,7 +309,7 @@ export const visualParts = (visual: ReviewVisual) => [
 export const visualSpots = (visual: ReviewVisual): ReadonlyArray<{ readonly where: string; readonly label: string; readonly at: string; readonly on: "branch" | "base" }> => [
   ...(visual.uses ?? []).flatMap((use, index) =>
     use.steps.flatMap((step, at) =>
-      (["see", "do", "get"] as const).map((slot) => ({ where: `use ${index + 1} "${use.title}", step ${at + 1} ${slot}`, label: step[slot].label, at: step[slot].at, on: "branch" as const })),
+      (["element", "action", "result"] as const).map((slot) => ({ where: `use ${index + 1} "${use.title}", step ${at + 1} ${slot}`, label: step[slot].label, at: step[slot].at, on: "branch" as const })),
     ),
   ),
   ...(visual.calls ?? []).map((call, index) => ({ where: `call ${index + 1} name`, label: call.name.label, at: call.name.at, on: "branch" as const })),
@@ -331,8 +331,8 @@ export const visualReadBack = (visual: ReviewVisual): string =>
     `Someone can now: ${visual.does}`,
     ...(visual.uses ?? []).map((use) =>
       [
-        `${use.title}: ${use.steps.map((step) => `they see "${step.see.label}", do "${step.do.label}", and get "${step.get.label}"`).join("; then ")}.`,
-        ...(use.fails ?? []).map((fail) => `If ${fail.when.charAt(0).toLowerCase()}${fail.when.slice(1)} at "${use.steps[fail.on - 1]?.do.label ?? "?"}": ${fail.shows}.`),
+        `${use.title}: ${use.steps.map((step) => `"${step.action.label}" on "${step.element.label}" leads to "${step.result.label}"`).join("; then ")}.`,
+        ...(use.fails ?? []).map((fail) => `Failure at "${use.steps[fail.on - 1]?.action.label ?? "?"}", when ${fail.when.charAt(0).toLowerCase()}${fail.when.slice(1)}: ${fail.shows}.`),
       ].join(" "),
     ),
     ...(visual.calls ?? []).map((call) => `${call.by} calls ${call.name.label}${call.takes.length > 0 ? ` with ${call.takes.map((take) => take.name).join(", ")}` : ""} and gets ${call.gives}${call.refuses.length > 0 ? `; refused: ${call.refuses.join("; ")}` : ""}.`),

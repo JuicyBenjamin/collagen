@@ -366,10 +366,10 @@ export interface VisualSpot {
   readonly at: string;
 }
 
-/** One thing someone can do: each step what they see, do and get, and the
- *  ways it fails (on which step, when, what they see then). */
+/** One thing someone can do: each step an element, an action on it and its
+ *  result, and its failures (on which step, when, what shows then). */
 export interface VisualUse extends VisualPart {
-  readonly steps: ReadonlyArray<{ readonly see: VisualSpot; readonly do: VisualSpot; readonly get: VisualSpot }>;
+  readonly steps: ReadonlyArray<{ readonly element: VisualSpot; readonly action: VisualSpot; readonly result: VisualSpot }>;
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
 
@@ -384,13 +384,11 @@ export interface VisualCall {
   readonly refuses: ReadonlyArray<string>;
 }
 
-/** A slot's shape: what you see a box, what you do a pill, what you get a
- *  rounded box, code that runs double-sided, when something happens by
- *  itself a box with a heavy start. */
+/** A slot's shape: an element a box, an action a pill, a result a rounded
+ *  box, code double-sided, a trigger a box with a heavy start. */
 export type VisualKind = "element" | "action" | "state" | "function" | "event";
 
-/** A picture's node, in the shape of its slot: what you see a box, what
- *  you do a pill, what you get a rounded box. */
+/** A picture's node, in the shape of its slot. */
 export interface VisualNode {
   readonly id: string;
   readonly kind: VisualKind;

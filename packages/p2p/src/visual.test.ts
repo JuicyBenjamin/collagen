@@ -15,8 +15,8 @@ const disagree: ReviewVisual = {
       title: "Disagree with a fork",
       decision: "d1",
       steps: [
-        { see: { label: "Not taken", at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx" }, do: { label: "Disagree", at: composer }, get: { label: "Which option, and why?", at: composer } },
-        { see: { label: "Which option, and why?", at: composer }, do: { label: "Add to review", at: composer }, get: { label: "In your review", at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx" } },
+        { element: { label: "Not taken", at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx" }, action: { label: "Disagree", at: composer }, result: { label: "Which option, and why?", at: composer } },
+        { element: { label: "Which option, and why?", at: composer }, action: { label: "Add to review", at: composer }, result: { label: "In your review", at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx" } },
       ],
       fails: [{ on: 2, when: "Nothing written", shows: "Add to review stays off", at: composer }],
     },
@@ -47,7 +47,7 @@ describe("a review's Visual", () => {
     if (step === undefined) throw new Error("the example has a step");
     const wrong: ReviewVisual = {
       does: "The fork's screen shows d1",
-      uses: [{ ...use, steps: [{ ...step, get: step.see }], fails: [{ ...use.fails![0]!, on: 3 }] }],
+      uses: [{ ...use, steps: [{ ...step, result: step.element }], fails: [{ ...use.fails![0]!, on: 3 }] }],
     };
     // starts with "The", "screen" and "d1" are how it is drawn, step 1 gets what it saw, step 3 is not there
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(4);

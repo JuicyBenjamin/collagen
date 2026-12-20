@@ -6,13 +6,13 @@ import type { Visual } from "~/data";
 export function Key(props: { visual: Visual }) {
   const has = (kind: "uses" | "calls" | "same" | "shapes" | "rules" | "runs" | "gone") => (props.visual[kind] ?? []).length > 0;
   const kinds = () => [
-    ...(has("uses") || has("same") || has("gone") ? [{ kind: "element", name: "You see" }] : []),
-    ...(has("uses") || has("rules") ? [{ kind: "action", name: "You do" }] : []),
-    ...(has("uses") || has("runs") ? [{ kind: "state", name: "You get" }] : []),
-    ...(has("runs") ? [{ kind: "event", name: "When" }] : []),
-    ...(has("calls") || has("runs") ? [{ kind: "function", name: "Code that runs" }] : []),
-    ...(has("gone") || has("shapes") ? [{ kind: "element removed", name: "Gone" }] : []),
-    ...(has("shapes") ? [{ kind: "element new", name: "New" }] : []),
+    ...(has("uses") || has("same") || has("gone") ? [{ kind: "element", name: "Element" }] : []),
+    ...(has("uses") || has("rules") ? [{ kind: "action", name: "Action" }] : []),
+    ...(has("uses") || has("runs") ? [{ kind: "state", name: "Result" }] : []),
+    ...(has("runs") ? [{ kind: "event", name: "Trigger" }] : []),
+    ...(has("calls") || has("runs") ? [{ kind: "function", name: "Code" }] : []),
+    ...(has("gone") || has("shapes") ? [{ kind: "element removed", name: "Removed" }] : []),
+    ...(has("shapes") ? [{ kind: "element new", name: "Added" }] : []),
   ];
   return (
     <Show when={kinds().length > 0}>
@@ -30,7 +30,7 @@ export function Key(props: { visual: Visual }) {
             <svg class="visual-key-line" viewBox="0 0 32 8" aria-hidden="true">
               <path class="fails" d="M0 4H30" marker-end="url(#visual-arrow)" />
             </svg>
-            Goes wrong
+            Failure
           </li>
         </Show>
       </ul>
