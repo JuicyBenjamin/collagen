@@ -1,19 +1,30 @@
 import { For, Show } from "solid-js";
 import type { VisualBlocks } from "~/data";
 
-/** The key: each shape this Visual uses and what it is, drawn by the same
- *  rules as the pictures, so it looks exactly like what it names. */
+/** The key: each shape this Visual draws and what it is, drawn by the same
+ *  rules as the pictures, so it looks exactly like what it names. Pinned
+ *  atop the blocks while they scroll; a shape none of them draws is left out. */
 export function Key(props: { visual: VisualBlocks }) {
   const has = (kind: "uses" | "calls" | "same" | "shapes" | "rules" | "runs" | "gone") =>
     (props.visual[kind] ?? []).length > 0;
+  // a record's field only one side has: taken out, or added
+  const onlyIn = (side: "before" | "after") =>
+    (props.visual.shapes ?? []).some((shape) =>
+      shape[side].some(
+        (field) =>
+          !shape[side === "before" ? "after" : "before"].some(
+            (other) => other.label === field.label,
+          ),
+      ),
+    );
   const kinds = () => [
-    ...(has("uses") || has("same") || has("gone") ? [{ kind: "element", name: "Element" }] : []),
+    ...(has("uses") || has("same") || has("shapes") ? [{ kind: "element", name: "Element" }] : []),
     ...(has("uses") || has("rules") ? [{ kind: "action", name: "Action" }] : []),
     ...(has("uses") || has("runs") ? [{ kind: "state", name: "Result" }] : []),
     ...(has("runs") ? [{ kind: "event", name: "Trigger" }] : []),
-    ...(has("calls") || has("runs") ? [{ kind: "function", name: "Code" }] : []),
-    ...(has("gone") || has("shapes") ? [{ kind: "element removed", name: "Removed" }] : []),
-    ...(has("shapes") ? [{ kind: "element new", name: "Added" }] : []),
+    ...(has("runs") ? [{ kind: "function", name: "Code" }] : []),
+    ...(has("gone") || onlyIn("before") ? [{ kind: "element removed", name: "Removed" }] : []),
+    ...(onlyIn("after") ? [{ kind: "element new", name: "Added" }] : []),
   ];
   return (
     <Show when={kinds().length > 0}>

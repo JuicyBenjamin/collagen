@@ -797,7 +797,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-broken { margin-top: calc(var(--spacing) * 10); color: var(--warn); }
 .visual-absent { display: flex; align-items: center; gap: calc(var(--spacing) * 4); margin: calc(var(--spacing) * 4) 0; color: var(--dim); }
 .visual-absent p { margin: 0; }
-.visual-question { margin: calc(var(--spacing) * 10) 0 calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
 /* context, problem, solution: one place three times side by side, each with
    its sentence; one under another where the room is narrow */
 .visual-story { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--spacing) * 64), 1fr)); gap: calc(var(--spacing) * 6); }
@@ -821,8 +820,12 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .visual-approach-form .textarea { width: 100%; }
 .visual-approach-parts { display: flex; gap: calc(var(--spacing) * 4); }
 .visual-approach-part { display: flex; align-items: center; gap: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
-.visual-key { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 6); padding: 0; list-style: none; font-size: var(--text-xs); color: var(--dim); }
-.visual-key li { display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
+/* the key, pinned atop the blocks while they scroll: one layer, under the
+   page's chrome (the top layer) and over the blocks it names, opaque so
+   none shows through; one row, sideways when it is wider than the page */
+.visual-blocks { margin-top: calc(var(--spacing) * 10); }
+.visual-key { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: nowrap; gap: calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 4); padding: calc(var(--spacing) * 2) 0; overflow-x: auto; scrollbar-width: thin; list-style: none; background: var(--bg); font-size: var(--text-xs); color: var(--dim); }
+.visual-key li { flex: none; display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
 .visual-key-line { width: calc(var(--spacing) * 8); height: calc(var(--spacing) * 2); overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
 .visual-part { padding-block: calc(var(--spacing) * 6); border-top: var(--border) solid var(--line); }
 .visual-part-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin-bottom: calc(var(--spacing) * 4); }

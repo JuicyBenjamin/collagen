@@ -131,82 +131,83 @@ export function Visual(props: {
   return (
     <div class="visual">
       <Story visual={props.visual} from={from()} />
-      <p class="visual-question">How it works</p>
-      <Key visual={blocks()} />
-      <For each={blocks().uses ?? []}>
-        {(use) => (
-          <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)}>
-            <p class="visual-where">{use.where}</p>
-            <Picture picture={pictureOf(use)} />
-          </Part>
-        )}
-      </For>
-      <For each={blocks().runs ?? []}>
-        {(run) => (
-          <Part title={run.title} code={[run.does.at]} decision={tied(run.decision)}>
-            <Picture picture={runOf(run)} />
-          </Part>
-        )}
-      </For>
-      <For each={blocks().rules ?? []}>
-        {(rule) => (
-          <Part title={rule.title} code={[rule.action.at]} decision={tied(rule.decision)}>
-            <Change
-              kind="action"
-              thing={rule.action}
-              rows={[
-                { name: "Before", text: rule.before },
-                { name: "Now", text: rule.now },
-              ]}
-            />
-          </Part>
-        )}
-      </For>
-      <For each={blocks().shapes ?? []}>
-        {(shape) => (
-          <Part title={shape.title} code={[shape.name.at]} decision={tied(shape.decision)}>
-            <Shape name={shape.name} before={shape.before} after={shape.after} old={shape.old} />
-          </Part>
-        )}
-      </For>
-      <For each={blocks().gone ?? []}>
-        {(gone) => (
-          <Part title={gone.title} code={[gone.was.at]} decision={tied(gone.decision)}>
-            <Change
-              kind="element"
-              thing={gone.was}
-              gone
-              rows={[{ name: "Instead", text: gone.instead }]}
-            />
-          </Part>
-        )}
-      </For>
-      <For each={blocks().same ?? []}>
-        {(same) => (
-          <Part
-            title={same.title}
-            code={same.same.map((spot) => spot.at)}
-            decision={tied(same.decision)}
-          >
-            <ul class="visual-same">
-              <For each={same.same}>
-                {(spot) => (
-                  <li class="visual-node visual-static element">
-                    <Thing is={spot.is} label={spot.label} />
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Part>
-        )}
-      </For>
-      <For each={blocks().calls ?? []}>
-        {(call) => (
-          <Part title={call.name.is} code={[call.name.at]} decision={tied(call.decision)}>
-            <Call call={call} />
-          </Part>
-        )}
-      </For>
+      <div class="visual-blocks">
+        <Key visual={blocks()} />
+        <For each={blocks().uses ?? []}>
+          {(use) => (
+            <Part title={use.title} code={filesOf(use)} decision={tied(use.decision)}>
+              <p class="visual-where">{use.where}</p>
+              <Picture picture={pictureOf(use)} />
+            </Part>
+          )}
+        </For>
+        <For each={blocks().runs ?? []}>
+          {(run) => (
+            <Part title={run.title} code={[run.does.at]} decision={tied(run.decision)}>
+              <Picture picture={runOf(run)} />
+            </Part>
+          )}
+        </For>
+        <For each={blocks().rules ?? []}>
+          {(rule) => (
+            <Part title={rule.title} code={[rule.action.at]} decision={tied(rule.decision)}>
+              <Change
+                kind="action"
+                thing={rule.action}
+                rows={[
+                  { name: "Before", text: rule.before },
+                  { name: "Now", text: rule.now },
+                ]}
+              />
+            </Part>
+          )}
+        </For>
+        <For each={blocks().shapes ?? []}>
+          {(shape) => (
+            <Part title={shape.title} code={[shape.name.at]} decision={tied(shape.decision)}>
+              <Shape name={shape.name} before={shape.before} after={shape.after} old={shape.old} />
+            </Part>
+          )}
+        </For>
+        <For each={blocks().gone ?? []}>
+          {(gone) => (
+            <Part title={gone.title} code={[gone.was.at]} decision={tied(gone.decision)}>
+              <Change
+                kind="element"
+                thing={gone.was}
+                gone
+                rows={[{ name: "Instead", text: gone.instead }]}
+              />
+            </Part>
+          )}
+        </For>
+        <For each={blocks().same ?? []}>
+          {(same) => (
+            <Part
+              title={same.title}
+              code={same.same.map((spot) => spot.at)}
+              decision={tied(same.decision)}
+            >
+              <ul class="visual-same">
+                <For each={same.same}>
+                  {(spot) => (
+                    <li class="visual-node visual-static element">
+                      <Thing is={spot.is} label={spot.label} />
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </Part>
+          )}
+        </For>
+        <For each={blocks().calls ?? []}>
+          {(call) => (
+            <Part title={call.name.is} code={[call.name.at]} decision={tied(call.decision)}>
+              <Call call={call} />
+            </Part>
+          )}
+        </For>
+      </div>
       <For each={blocks().missing ?? []}>
         {(miss) => (
           <p class="visual-missing">
