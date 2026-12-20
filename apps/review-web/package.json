@@ -48,6 +48,7 @@
     "./marks": "./src/marks.ts",
     "./canvasData": "./src/canvasData.ts",
     "./canvasDraw": "./src/canvasDraw.ts",
+    "./picture": "./src/picture.ts",
     "./backend": "./src/server/backend.ts"
   }
 }

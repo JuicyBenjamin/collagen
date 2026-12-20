@@ -50,6 +50,8 @@ export interface Decision {
   readonly guess?: Guess;
   /** the spot on a canvas it was about, when its task's log recorded one */
   readonly design?: DecisionDesign;
+  /** the entry of its task's log it came from: its code is what collagen measured */
+  readonly logged?: string;
 }
 
 /** What the code's author made of a guess. */
@@ -86,6 +88,8 @@ export interface Fork {
   readonly guess?: Guess;
   /** the spot on a canvas it was about, when its task's log recorded one */
   readonly design?: DecisionDesign;
+  /** the entry of its task's log it came from: its code is what collagen measured */
+  readonly logged?: string;
 }
 
 /** A unit of the change: code that together achieves one thing, each hunk

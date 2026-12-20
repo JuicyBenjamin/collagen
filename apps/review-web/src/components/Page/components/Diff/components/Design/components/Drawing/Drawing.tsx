@@ -2,6 +2,7 @@ import { Match, Switch } from "solid-js";
 import type { SpotDrawn } from "~/data";
 import { Flow } from "../../../Flow";
 import { Cropped } from "./components/Cropped";
+import { cutOf } from "./cut";
 
 /** A spot drawn at its depth: a row's frames side by side, a frame above its
  *  fold, an element or a part cut out of the frame it is on with a little
@@ -19,21 +20,7 @@ export function Drawing(props: { drawn: SpotDrawn; path: string }) {
             </>
           )}
         </Match>
-        <Match when={props.drawn.at === "frame" ? props.drawn : null}>{(frame) => <Cropped frame={frame().frame} parts={frame().parts} path={props.path} />}</Match>
-        <Match when={props.drawn.at === "element" ? props.drawn : null}>
-          {(element) => <Cropped frame={element().frame} parts={element().parts} path={props.path} focus={{ kind: "element", ...element().element }} />}
-        </Match>
-        <Match when={props.drawn.at === "part" ? props.drawn : null}>
-          {(part) => (
-            <Cropped
-              // a part no frame uses is drawn on a page of its own
-              frame={part().frame ?? { name: part().part, device: "desktop", theme: "light", html: `<part name="${part().part.replace(/"/g, "&quot;")}"></part>` }}
-              parts={part().parts}
-              path={props.path}
-              focus={{ kind: "part", name: part().part }}
-            />
-          )}
-        </Match>
+        <Match when={cutOf(props.drawn)}>{(cut) => <Cropped frame={cut().frame} parts={cut().parts} path={props.path} focus={cut().focus} />}</Match>
       </Switch>
     </div>
   );

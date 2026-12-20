@@ -48,6 +48,7 @@ import { marksOf, withViewed } from "../lib/viewedMarks";
 import { acceptDrafts, draftComments, draftsOf, dropDrafts, keepDrafts, moveDraft, submitReview, talkView, type DraftInput } from "./ReviewTalk";
 import { whereOf, type Spot } from "../lib/comments";
 import { apartFiles, codeLinks, REVIEW_VIEWS, type ApartView, type Outdated, type ReviewView } from "@collagen/review-web/data";
+import { pictureOf, type PictureNode } from "@collagen/review-web/picture";
 import { readStrength, type Strength } from "@collagen/review-web/strength";
 import { ReviewPages } from "./ReviewLive";
 import { Places, type SettingsTab } from "./Places";
@@ -1000,7 +1001,7 @@ export const SetSettings = Tool.make("set-settings", {
 
 export const ReviewProgress = Tool.make("review-progress", {
   description:
-    "Your user's place in a review: which of its code's files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Files the page reads apart from the code, each in a tab of its own (tests, stories, lockfiles, generated files, translations, migrations), are never marked: they are listed under 'apart' with their tab, which open-review's 'view' opens. Pass 'links: true' for which of the code's files use which, and the names each takes from the other: what the page's Diagram tab draws. Pass 'mark' (file paths, as listed under files) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
+    "Your user's place in a review: which of its code's files they marked viewed (on the review page, or you for them), which changed since they viewed them, and which are unread, with the count. When they ask how far they are, or what is left to read. Files the page reads apart from the code, each in a tab of its own (tests, stories, lockfiles, generated files, translations, migrations), are never marked: they are listed under 'apart' with their tab, which open-review's 'view' opens. Pass 'links: true' for which of the code's files use which, and the names each takes from the other: what the page's Diagram tab draws. Where the review's decisions point at spots on a canvas, 'nodes' lists each spot (by its handle) and each logged decision with no spot (by its id), with its decisions, its canvas address and its code, and each link names the nodes holding its two files. Pass 'mark' (file paths, as listed under files) to mark files viewed for them, as ticking Viewed on the page does, or 'unmark' to take marks back — only when your user says so. The marks are theirs: kept on this machine, never sent to the room, and every open page follows them.",
   parameters: Schema.Struct({ ticketId: Schema.String, mark: Schema.optional(Schema.Array(Schema.String)), unmark: Schema.optional(Schema.Array(Schema.String)), links: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -3871,8 +3872,22 @@ const makeHandlers = Effect.gen(function* () {
           });
         const marks = marksOf(yield* store.get, input.ticketId);
         const files = [...now].map(([file, fingerprintNow]) => ({ file, state: viewedState(marks, file, fingerprintNow) }));
-        const links = input.links && data?.grouped ? codeLinks(data.grouped).map((link) => ({ from: link.from, uses: link.to, names: link.names.join(" ") })) : null;
-        return toToon({ viewed: `${files.filter((file) => file.state === "viewed").length} of ${files.length}`, files, ...(apart.size > 0 ? { apart: [...apart].map(([file, tab]) => ({ file, tab })) } : {}), ...(links ? { links } : {}) });
+        // what the Diagram tab draws: the canvas spots the decisions point at and their code, and which file uses which, each link under the nodes at its ends
+        const linksNow = input.links && data?.grouped ? codeLinks(data.grouped) : null;
+        const picture = linksNow && data ? pictureOf(linksNow, data.review.decisions, data.review.forks, new Set(now.keys())) : null;
+        const nodes = (picture?.nodes ?? []).filter((node): node is Exclude<PictureNode, { kind: "file" }> => node.kind !== "file");
+        const nodeName = (node: Exclude<PictureNode, { kind: "file" }>) => (node.kind === "spot" ? node.spot.handle : node.decision.id);
+        const holding = (file: string) => nodes.filter((node) => node.code.some((span) => span.file === file)).map(nodeName).join(" ");
+        const links = linksNow
+          ? linksNow.map((link) => ({ from: link.from, uses: link.to, names: link.names.join(" "), ...(nodes.length > 0 ? { fromNode: holding(link.from), usesNode: holding(link.to) } : {}) }))
+          : null;
+        const nodeRows = nodes.map((node) => ({
+          node: nodeName(node),
+          decisions: (node.kind === "spot" ? node.decisions : [node.decision]).map((decision) => decision.id).join(" "),
+          canvas: node.kind === "spot" ? `${node.spot.path}${node.spot.on ? ` (on ${node.spot.on.kind} "${node.spot.on.title}")` : ""}` : "",
+          code: node.code.map((span) => (span.lines.length === 0 ? span.file : span.lines.map((lines) => `${span.file}:${lines.from === lines.to ? lines.from : `${lines.from}-${lines.to}`}`).join(" "))).join(" "),
+        }));
+        return toToon({ viewed: `${files.filter((file) => file.state === "viewed").length} of ${files.length}`, files, ...(apart.size > 0 ? { apart: [...apart].map(([file, tab]) => ({ file, tab })) } : {}), ...(links ? { links } : {}), ...(nodeRows.length > 0 ? { nodes: nodeRows } : {}) });
       }),
       "open-investigation": Effect.fn("Mcp.openInvestigation")(function* ({ ticketId }: { ticketId: string }) {
         const { room } = yield* focusedRoom;
