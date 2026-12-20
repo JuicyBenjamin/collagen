@@ -547,6 +547,8 @@ export interface ReviewPageHead {
     readonly noVisual?: string;
     /** no Visual: its author's steering draws none */
     readonly visualOff?: boolean;
+    /** no Visual: this reader asked its author for one, and it waits, or they declined */
+    readonly visualAsk?: "asked" | "declined";
     /** where the change can be seen running */
     readonly shows?: ReadonlyArray<Show>;
     readonly ts: number;

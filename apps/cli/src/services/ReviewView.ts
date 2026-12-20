@@ -359,6 +359,13 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
 };
 
 /** The review without its diff: what the page stands on while the code is read. */
+/** The Visual this reader asked of a review's author: waiting, or declined. Theirs alone. */
+const visualAskOf = (roomId: string, ticketId: string) =>
+  Effect.gen(function* () {
+    const state = yield* (yield* StateStore).get;
+    return (state.visualAsks ?? []).find((ask) => ask.roomId === roomId && ask.ticketId === ticketId)?.stage;
+  });
+
 export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: string) {
   const rooms = yield* Rooms;
   const me = (yield* IdentityService).identity.pubkey;
@@ -372,7 +379,8 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const shows = shownShows(review.shows, review.author === me);
     const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
     const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
-    return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
+    const asked = review.visual ? undefined : yield* visualAskOf(handle.id, ticketId);
+    return { ...head, review: { ...head.review, ...(shows ? { shows } : {}), ...(asked ? { visualAsk: asked } : {}) }, stack };
   }
   return null;
 });
@@ -447,9 +455,10 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     const shows = shownShows(review.shows, review.author === me);
     const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
     const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
+    const asked = review.visual ? undefined : yield* visualAskOf(handle.id, ticketId);
     return {
       ...head,
-      review: { ...head.review, ...(shows ? { shows } : {}) },
+      review: { ...head.review, ...(shows ? { shows } : {}), ...(asked ? { visualAsk: asked } : {}) },
       source,
       ...(source.kind === "clone" && commit ? { commit } : {}),
       grouped: diff === null ? null : { ...groupByUnit(review, hunks, imports, (file) => tests.get(file) ?? { after: null, before: null }, unchangedTranslations), ...(links ? { links } : {}) },

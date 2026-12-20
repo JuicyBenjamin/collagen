@@ -49,6 +49,7 @@ export const QUESTION_MOVES: ReadonlyArray<QuestionMove> = [
   { from: OPEN, on: "answered", to: "answered", says: "answered: by their AI or by them, or a guess at it confirmed" },
   { from: OPEN, on: "fixing", to: "addressing", says: "answered, and its flaw is handed to the conversation that built the work" },
   { from: OPEN, on: "declined", to: "declined", says: "their no" },
+  { from: ["new"], on: "declined", to: "declined", says: "it arrives, and their steering declines it" },
 ];
 
 /** Where an event takes a question, or null: the table has no such move. */

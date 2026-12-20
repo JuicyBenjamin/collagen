@@ -126,6 +126,8 @@ export const ReviewQuestion = Schema.Struct({
   /** not one question but every reason the review is missing: the author's
    *  collagen finds the gaps and its AI fills each one on the review's decisions */
   missing: Schema.optional(Schema.Boolean),
+  /** not a question but a request for the review's Visual: the author's AI draws it, as their steering says */
+  visual: Schema.optional(Schema.Boolean),
 });
 export type ReviewQuestion = typeof ReviewQuestion.Type;
 
@@ -906,6 +908,8 @@ export const ReviewQuestionHeld = Schema.Struct({
   commit: Schema.optional(Schema.String),
   /** every missing reason, not one question (ReviewQuestion.missing; stored as sent) */
   missing: Schema.optional(Schema.Boolean),
+  /** a request for the review's Visual (ReviewQuestion.visual; stored as sent) */
+  visual: Schema.optional(Schema.Boolean),
   stage: Schema.Literals(["new", "waiting", "asking", "answering", "answered", "declined", "addressing"]),
   /** the conversations the work was found in, the one at the top first */
   conversations: Schema.optional(Schema.Array(Conversation)),
@@ -949,7 +953,7 @@ export type Steering = typeof Steering.Type;
  *  proposal or bug, once its review is accepted or merged), and filing a
  *  review of their work someone asked for (their AI reading the conversation
  *  the work was done in). */
-export const SteeringKind = Schema.Literals(["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual"]);
+export const SteeringKind = Schema.Literals(["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual", "visualAsked"]);
 export type SteeringKind = typeof SteeringKind.Type;
 
 /** A level for what the person or their own agents caused, and one for
@@ -963,7 +967,7 @@ export type SteeringPair = typeof SteeringPair.Type;
 export const TagRoute = Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]);
 export type TagRoute = typeof TagRoute.Type;
 
-const SteeringKinds = Schema.Struct({ work: Schema.optional(SteeringPair), host: Schema.optional(SteeringPair), deliver: Schema.optional(SteeringPair), run: Schema.optional(SteeringPair), investigate: Schema.optional(SteeringPair), report: Schema.optional(SteeringPair), close: Schema.optional(SteeringPair), review: Schema.optional(SteeringPair), forward: Schema.optional(SteeringPair), answer: Schema.optional(SteeringPair), notes: Schema.optional(SteeringPair), guidance: Schema.optional(SteeringPair), admit: Schema.optional(SteeringPair), epics: Schema.optional(SteeringPair), visual: Schema.optional(SteeringPair) });
+const SteeringKinds = Schema.Struct({ work: Schema.optional(SteeringPair), host: Schema.optional(SteeringPair), deliver: Schema.optional(SteeringPair), run: Schema.optional(SteeringPair), investigate: Schema.optional(SteeringPair), report: Schema.optional(SteeringPair), close: Schema.optional(SteeringPair), review: Schema.optional(SteeringPair), forward: Schema.optional(SteeringPair), answer: Schema.optional(SteeringPair), notes: Schema.optional(SteeringPair), guidance: Schema.optional(SteeringPair), admit: Schema.optional(SteeringPair), epics: Schema.optional(SteeringPair), visual: Schema.optional(SteeringPair), visualAsked: Schema.optional(SteeringPair) });
 
 /** One room's own levels: a general level and per kind, each absent where
  *  the room follows the person's levels everywhere. */
@@ -1139,5 +1143,9 @@ export const LocalState = Schema.Struct({
   jobConversations: Schema.optional(Schema.Array(Schema.String)),
   /** The person was told, once, that reviews carry a Visual and where its steering is. */
   visualTold: Schema.optional(Schema.Boolean),
+  /** The Visuals the person asked of others' reviews, one open per review: asked, or declined by its author. */
+  visualAsks: Schema.optional(Schema.Array(Schema.Struct({ roomId: Schema.String, ticketId: Schema.String, id: Schema.String, stage: Schema.Literals(["asked", "declined"]) }))),
+  /** The person was asked, once, whether to change their steering for a reader's ask for a Visual. */
+  visualAskOffered: Schema.optional(Schema.Boolean),
 });
 export type LocalState = typeof LocalState.Type;

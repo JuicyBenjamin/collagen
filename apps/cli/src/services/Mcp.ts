@@ -71,7 +71,7 @@ import {
 import { canvasLines, rowOrFrame, draftFavorite, focusFor, seenBy, draftPart, draftRow, draftFrame, draftSticker, DRAW_HOW, newestRow, rowDone, unheard, stickerDone, findFrame, measuredNow, partSource, frameReadback, frameVerdict, stickersAt, stickerWhere, usesPart, type SourceEdit } from "@collagen/review-web/canvasDraw";
 import { codeDecisions } from "./CodeDecisions";
 import { setFinal } from "../lib/canvasFinal";
-import { ReviewQuestions, MISSING_REASONS_QUESTION, type ReasonGiven } from "./ReviewQuestions";
+import { ReviewQuestions, MISSING_REASONS_QUESTION, VISUAL_ASK, type ReasonGiven } from "./ReviewQuestions";
 import { chatInWords, ReviewChat } from "./ReviewChat";
 import { indexLine, noteInWords, notesIndex, notesOf } from "../lib/steeringNotes";
 import { filesOfDecisions, GuidancePass } from "./GuidancePass";
@@ -528,8 +528,9 @@ export const AskAuthor = Tool.make("ask-author", {
     "Ask the author's AI something about a review that its decisions do not answer (review-context said nothing on it): their collagen answers from the conversation the work was done in, as THEIR steering allows, and the answer comes back to your user's chat on the review page and onto the review's decisions, marked as read from their AI.",
     "Only when your user's forwarding steering lets you (set-steering kind forward), or on their word. 'question' in their words, standalone; 'lines' the lines it is about, as the diff shows them, and 'commit' the one the page shows, when it is about code.",
     "'missing: true' asks for every reason the review is missing instead (decisions with no reason, changes no decision covers): their collagen finds each gap, and each reason goes where its gap is on the review's decisions. 'question' is then optional.",
+    "'visual: true' asks for the review's Visual, on your user's word: its author's steering decides whether it is drawn. One open per review.",
   ].join("\n"),
-  parameters: Schema.Struct({ ticketId: Schema.String, question: Schema.optional(Schema.String), lines: Schema.optional(QuestionLinesInput), commit: Schema.optional(Schema.String), missing: Schema.optional(Schema.Boolean) }),
+  parameters: Schema.Struct({ ticketId: Schema.String, question: Schema.optional(Schema.String), lines: Schema.optional(QuestionLinesInput), commit: Schema.optional(Schema.String), missing: Schema.optional(Schema.Boolean), visual: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
@@ -911,6 +912,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
   epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
   visual: "drawing the Visual on each review your user files, for its reader: auto or act draws it, ask asks them first, never draws none and the review says so. It follows no master and is drawn until they choose; 'mine' only",
+  visualAsked: "a reader asking for the Visual of a review of theirs that has none: auto or act has you draw it, ask asks them first, never declines it and the reader is told; 'others' when a colleague asks, 'mine' when they asked it themselves",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -2340,6 +2342,8 @@ const makeHandlers = Effect.gen(function* () {
           const project = roomProjects(yield* store.get, roomId).find((candidate) => sameName(candidate.name, ticket.project));
           const started =
             added.length > 0 ? yield* startOnFiling(roomId, revised, investigationOf(revised, [review]), project?.path ?? homedir(), named, input.run, added) : "";
+          // a reader asked for its Visual: they have it now, or why there is none
+          if (!told.startsWith("failed") && (visual || noVisual)) yield* reviewQuestions.visualGiven(roomId, input.ticketId!, visual ? undefined : noVisual);
           return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + (told.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, revised.goal) + (yield* visualTold)) + started;
         }
 
@@ -2910,7 +2914,8 @@ const makeHandlers = Effect.gen(function* () {
             : `failed: ${who.person.name} is not online, so collagen cannot see their projects — pass 'project'`;
         return yield* reviewRequests.ask(roomId, { peer: who.person, project, ...(branch ? { branch } : {}), ...(link ? { link } : {}), ...(input.note ? { note: input.note } : {}), ...(input.review ? { review: input.review } : {}) });
       }),
-      "ask-author": Effect.fn("Mcp.askAuthor")(function* (input: { ticketId: string; question?: string; lines?: QuestionLines; commit?: string; missing?: boolean }) {
+      "ask-author": Effect.fn("Mcp.askAuthor")(function* (input: { ticketId: string; question?: string; lines?: QuestionLines; commit?: string; missing?: boolean; visual?: boolean }) {
+        if (input.visual) return yield* reviewQuestions.ask((yield* focusedRoom).id, { ticketId: input.ticketId, question: VISUAL_ASK, visual: true });
         const question = input.question?.trim() || (input.missing ? MISSING_REASONS_QUESTION : "");
         if (!question) return "failed: 'question' in your user's words, or missing: true for every missing reason";
         const { id: roomId } = yield* focusedRoom;

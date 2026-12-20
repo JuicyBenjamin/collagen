@@ -297,6 +297,64 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         return said;
       });
 
+    /** Once per person, when a request for a Visual was not simply drawn: whether to change that steering. */
+    const offerSteering = (level: string) =>
+      Effect.gen(function* () {
+        if ((yield* store.get).visualAskOffered) return "";
+        yield* store.update((state) => ({ ...state, visualAskOffered: true }));
+        return ` Once: ask your user whether to change their steering for a reader's ask for a Visual (now ${level}): never, ask first, act then tell, or just do it — set-steering kind visualAsked.`;
+      });
+
+    /** A reader asks for a review's Visual: kept, one open per review, and
+     *  answered as the author's steering for it says. The line their agent reads. */
+    const visualAsked = (handle: RoomHandle, message: RoomMessage) =>
+      Effect.gen(function* () {
+        const question = message.reviewQuestion!;
+        const held: ReviewQuestionHeld = { roomId: handle.id, id: question.id, ticketId: question.ticketId, from: message.from, fromName: message.fromName, project: message.project, threadId: message.threadId, question: question.question, visual: true, stage: "new", ts: message.ts };
+        yield* keep(held);
+        const found = yield* reviewOf(handle.id, question.ticketId);
+        const title = found ? (found.ticket.title ?? found.ticket.goal) : question.ticketId;
+        // drawn already, or a reason given: the reader has it
+        if (found?.review.visual || found?.review.noVisual) {
+          yield* move(held, "allowed").pipe(Effect.flatMap((moved) => (moved ? move(moved, "answered") : Effect.succeed(null))));
+          yield* tellAsker(held, "answered", "", { answer: found.review.visual ? "Drawn." : `Nothing to draw: ${found.review.noVisual}` });
+          return null;
+        }
+        // one open per review: a second waits on the first
+        const open = ((yield* store.get).reviewQuestions ?? []).some((other) => other.visual && other.id !== held.id && other.roomId === held.roomId && other.ticketId === held.ticketId && (other.stage === "asking" || other.stage === "answering"));
+        if (open) {
+          yield* move(held, "asked");
+          yield* tellAsker(held, "asking");
+          return null;
+        }
+        const level = levelOf(yield* store.get, "visualAsked", causeOf(held), handle.id);
+        const send = `ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisual' with why there is nothing to draw`;
+        if (level === "never") {
+          yield* move(held, "declined");
+          yield* tellAsker(held, "declined");
+          const offer = yield* offerSteering("never");
+          return offer ? `\n${message.fromName}'s ask for a Visual is declined: their steering for it is never.${offer}` : null;
+        }
+        if (level === "act" || level === "auto") {
+          yield* move(held, "allowed");
+          yield* tellAsker(held, "answering");
+          return `\nDRAW IT: ${message.fromName} asks for the Visual of "${title}": ${send}.${level === "act" ? " Tell your user in one line." : ""}`;
+        }
+        yield* move(held, "asked");
+        yield* tellAsker(held, "asking");
+        return `\nASK YOUR USER in one line whether to draw the Visual ${message.fromName} asks for on "${title}". Yes: ${send}. No: review-question {questionId: "${held.id}", decline: their reason}.${yield* offerSteering(level === "unset" ? "not chosen" : "ask first")}`;
+      });
+
+    /** The Visual sent, or why there is none: every open request for it answered. */
+    const visualGiven = (roomId: string, ticketId: string, reason: string | undefined) =>
+      Effect.gen(function* () {
+        const open = ((yield* store.get).reviewQuestions ?? []).filter((held) => held.visual && held.roomId === roomId && held.ticketId === ticketId && (held.stage === "asking" || held.stage === "answering" || held.stage === "waiting"));
+        for (const held of open) {
+          yield* move(held, "answered");
+          yield* tellAsker(held, "answered", "", { answer: reason ? `Nothing to draw: ${reason}` : "Drawn." });
+        }
+      });
+
     /** A question arrives: kept, and answered as the author's steering says.
      *  The line their agent reads says what was done and what is theirs to do. */
     const asked = (handle: RoomHandle, message: RoomMessage, seq: number | undefined) =>
@@ -305,7 +363,12 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         const known = yield* heldOf(handle.id, question.id);
         const id = `questionId: "${question.id}"`;
         let line = "";
-        if (!known) {
+        if (!known && question.visual) {
+          // nothing for their AI to do (drawn, one already open, or declined and offered before): no wake
+          const said = yield* visualAsked(handle, message);
+          if (said === null) return;
+          line = said;
+        } else if (!known) {
           const held: ReviewQuestionHeld = {
             roomId: handle.id,
             id: question.id,
@@ -477,7 +540,10 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           if (refused("declined")) return refused("declined")!;
           yield* move(held, "declined");
           yield* tellAsker(held, "declined", input.decline.trim());
-          return `declined; ${held.fromName} is told.`;
+          return `declined; ${held.fromName} is told.${held.visual ? yield* offerSteering(levelOf(yield* store.get, "visualAsked", causeOf(held), roomId)) : ""}`;
+        }
+        if (held.visual) {
+          return `failed: a request for a Visual is answered by drawing it: ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisual' with why there is nothing to draw; decline: their reason`;
         }
         if (input.verdict !== undefined && input.reply === undefined) {
           if (!held.guess) return "failed: nobody has guessed at it — there is no guess to settle; reply with the answer instead";
@@ -562,12 +628,20 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         if (!found) return `failed: no review ticket ${input.ticketId} in this room`;
         const author = found.review.authorName;
         const id = input.id ?? crypto.randomUUID();
-        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { missing: true } : {}) };
+        // a Visual: one request open per review, and none once it has one or a reason
+        if (input.visual) {
+          if (found.review.visual) return "It has a Visual: nothing to ask.";
+          if (found.review.noVisual) return `Its author says there is nothing to draw: ${found.review.noVisual}`;
+          if (((yield* store.get).visualAsks ?? []).some((ask) => ask.roomId === roomId && ask.ticketId === input.ticketId && ask.stage === "asked")) return "Asked already: waiting on its author.";
+          yield* store.update((state) => ({ ...state, visualAsks: [...(state.visualAsks ?? []).filter((ask) => !(ask.roomId === roomId && ask.ticketId === input.ticketId)), { roomId, ticketId: input.ticketId, id, stage: "asked" as const }].slice(-200) }));
+        }
+        const question = { id, ticketId: input.ticketId, question: input.question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { missing: true } : {}), ...(input.visual ? { visual: true } : {}) };
         // single player: the person's own review — the conversation of theirs that did the work answers, as their own answering steering says, and nothing goes to the room
         if (found.ticket.createdBy === identity.pubkey) {
           const me = yield* SubscriptionRef.get(nameRef);
           const message: RoomMessage = { id: crypto.randomUUID(), threadId: deriveThreadId(identity.pubkey, identity.pubkey, found.ticket.project), from: identity.pubkey, fromName: me, to: identity.pubkey, project: found.ticket.project, intent: "review-question", findings: `Your user asks about their own review "${found.ticket.title ?? found.ticket.goal}"${input.lines ? `, ${input.lines.file} line ${input.lines.from.line}` : ""}: ${input.question}`, ts: yield* Clock.currentTimeMillis, ticketId: input.ticketId, reviewQuestion: question };
           yield* asked(found.handle, message, undefined);
+          if (input.visual) return "Asked: the conversation that did the work draws it, as your user's steering for a Visual asked for says.";
           return `asked the conversation that did the work, on this machine: it answers as your user's answering steering for their own questions says, and the answer comes back to the review page's chat and onto the review's decisions. TELL YOUR USER ONLY THIS: "asked the conversation that did the work".`;
         }
         const done = yield* outbox.send({
@@ -584,9 +658,13 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
             reviewQuestion: question,
           },
         });
-        if (done._tag === "refused") return done.text;
+        if (done._tag === "refused") {
+          if (input.visual) yield* store.update((state) => ({ ...state, visualAsks: (state.visualAsks ?? []).filter((ask) => !(ask.roomId === roomId && ask.id === id)) }));
+          return done.text;
+        }
         const sent: Heard = { roomId, fromName: author, answer: { id, ticketId: input.ticketId, stage: "waiting" } };
         yield* SubscriptionRef.update(heard, (all) => [...all, sent].slice(-200));
+        if (input.visual) return `${done.text}: asked ${author} for its Visual. Their steering decides; the Visual tab shows how it stands.`;
         return `${done.text}: asked ${author}'s AI. Their collagen answers from the conversation the work was done in, as their steering allows; the answer comes back to the review page's chat and onto the review's decisions. TELL YOUR USER ONLY THIS: "asked ${author}'s AI".`;
       });
 
@@ -611,6 +689,15 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         return done._tag === "refused" ? done.text : `sent: it goes on ${author}'s review's decisions as a guess, for them to confirm, correct or reject.`;
       });
 
+    /** A Visual the person asked for, as its author's collagen says it stands. */
+    const visualHeard = (roomId: string, back: ReviewAnswer) =>
+      store.update((state) => {
+        const asks = state.visualAsks ?? [];
+        if (!asks.some((ask) => ask.roomId === roomId && ask.id === back.id)) return state;
+        const kept = back.stage === "answered" ? asks.filter((ask) => !(ask.roomId === roomId && ask.id === back.id)) : asks.map((ask) => (ask.roomId === roomId && ask.id === back.id ? { ...ask, stage: back.stage === "declined" ? ("declined" as const) : ("asked" as const) } : ask));
+        return { ...state, visualAsks: kept };
+      });
+
     /** How a question the person asked stands: kept for the chat, and on
      *  their inbox for their agent — with, when the author cannot answer for
      *  now, what to offer instead of a guess. */
@@ -618,6 +705,8 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
       Effect.gen(function* () {
         const back = message.reviewAnswer!;
         yield* SubscriptionRef.update(heard, (all) => [...all, { roomId: handle.id, fromName: message.fromName, answer: back }].slice(-200));
+        // a request for a Visual: declined stays on the reader's tab; answered, the review shows it
+        yield* visualHeard(handle.id, back);
         const offer = back.why
           ? `\nTell your user, in one line, that ${message.fromName}'s AI cannot answer for now, and why; then offer, instead of a guess: your own reading of why it is this way, plainly marked as an assumption, or a critical look at it — what may be wrong, and what they would ask ${message.fromName} to change.`
           : "";
@@ -648,7 +737,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
       Effect.forkScoped,
     );
 
-    return { ask, respond, heard, assume } as const;
+    return { ask, respond, heard, assume, visualGiven } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);
