@@ -1,4 +1,4 @@
-import { For } from "solid-js";
+import { Errored, For, Show } from "solid-js";
 import type { Decision, Fork, Visual as VisualData, VisualPicture, VisualUse } from "~/data";
 import { Call } from "./components/Call";
 import { Key } from "./components/Key";
@@ -75,3 +75,18 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
     </div>
   );
 }
+
+/** A Visual as it came, never a blank tab: one in a shape this build does
+ *  not draw, or one that breaks while drawing, says so. */
+function Checked(props: { visual: VisualData; decisions: ReadonlyArray<Decision>; forks: ReadonlyArray<Fork> }) {
+  const drawable = () => typeof props.visual.does === "string" && (Array.isArray(props.visual.uses) || Array.isArray(props.visual.calls));
+  return (
+    <Show when={drawable()} fallback={<p class="visual-broken">This Visual is in a shape this page does not draw. Reload, or ask its author to send it again.</p>}>
+      <Errored fallback={(error) => <p class="visual-broken">This Visual cannot be drawn: {(() => { const thrown = error(); return thrown instanceof Error ? thrown.message : String(thrown); })()}</p>}>
+        <Visual visual={props.visual} decisions={props.decisions} forks={props.forks} />
+      </Errored>
+    </Show>
+  );
+}
+
+Visual.Checked = Checked;
