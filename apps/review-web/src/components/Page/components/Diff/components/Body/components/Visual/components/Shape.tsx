@@ -4,7 +4,8 @@ import { Thing } from "./Thing";
 
 type Field = { readonly is: string; readonly label: string };
 
-/** A record before and after: its fields side by side, what the change
+/** A record before and after: its fields side by side, each by what it
+ *  holds (its name in the code is checked, never shown), what the change
  *  added marked new, what it took out struck through, and what happens to
  *  what was stored before. */
 export function Shape(props: {
@@ -26,7 +27,7 @@ export function Shape(props: {
           <For each={props.before}>
             {(field) => (
               <li class={{ removed: !kept(field, props.after) }}>
-                <Thing is={field.is} label={field.label} />
+                <Thing is={field.is} />
               </li>
             )}
           </For>
@@ -57,7 +58,7 @@ export function Shape(props: {
           <For each={props.after}>
             {(field) => (
               <li class={{ new: !kept(field, props.before) }}>
-                <Thing is={field.is} label={field.label} />
+                <Thing is={field.is} />
               </li>
             )}
           </For>

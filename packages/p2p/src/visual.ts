@@ -701,7 +701,7 @@ export const visualReadBack = (whole: ReviewVisual): string => {
     ),
     ...(visual.shapes ?? []).map(
       (shape) =>
-        `${shape.title}: ${lower(thing(shape.name))} held ${shape.before.map((field) => lower(thing(field))).join(", ") || "nothing"}; now ${shape.after.map((field) => lower(thing(field))).join(", ") || "nothing"}. What was stored before: ${shape.old}.`,
+        `${shape.title}: ${lower(thing(shape.name))} held ${shape.before.map((field) => lower(field.is)).join(", ") || "nothing"}; now ${shape.after.map((field) => lower(field.is)).join(", ") || "nothing"}. What was stored before: ${shape.old}.`,
     ),
     ...(visual.rules ?? []).map(
       (rule) =>

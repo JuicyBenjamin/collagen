@@ -37,7 +37,7 @@ export function Approach() {
         <p class="visual-story-name">The approach</p>
         <button
           type="button"
-          class="btn btn-sm rounded-full"
+          class="btn btn-sm btn-outline rounded-full"
           disabled={sending()}
           onClick={() => void take("Agrees with the approach.", false)}
         >
@@ -45,7 +45,7 @@ export function Approach() {
         </button>
         <button
           type="button"
-          class={["btn btn-sm rounded-full", { "btn-active": disagreeing() }]}
+          class={["btn btn-sm btn-outline rounded-full", { "btn-active": disagreeing() }]}
           disabled={sending()}
           onClick={() => setDisagreeing(!disagreeing())}
         >
