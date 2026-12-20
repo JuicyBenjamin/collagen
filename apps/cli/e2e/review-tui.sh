@@ -19,7 +19,7 @@ rm -f "$PTY" "$MARKS" "$OUT/review-tui.go" "$LOG" "$LOG.keys" "$OUT/opened"
 mkdir -p "$OUT/bin"; for b in open xdg-open; do printf '#!/bin/sh\necho "$@" >> "%s/opened"\n' "$OUT" > "$OUT/bin/$b"; chmod +x "$OUT/bin/$b"; done
 mark() { echo "$1 $(wc -c < "$PTY")" >> "$MARKS"; }
 ( while [ ! -f "$OUT/review-tui.go" ]; do sleep 1; done; wait_pty "$PTY" "tickets"; sleep 1
-  printf '\033'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M0_tickets
+  printf '\033'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M0_tickets
   printf 'o'; sleep 2; mark M0b_opened_in_browser
   printf '\r'; sleep 2; mark M1_opened
   printf '\033[A'; sleep 1; mark M2_decisions_section
@@ -49,7 +49,7 @@ await_mark() { local i; for i in $(seq 1 40); do grep -q "$1" "$MARKS" 2>/dev/nu
 await_mark M5_back_to_ticket; sleep 1
 KEYS=$(cut -d' ' -f2 "$LOG.keys" 2>/dev/null | tr '\n' ' ')
 TEXT=$(perl -pe 's/\e\[[0-9;?]*[a-zA-Z]//g' "$PTY")
-expect "↓↓↓ from the tab bar reached the tickets list, past its tabs" "$KEYS" "tickets"
+expect "↓↓↓↓ from the tab bar reached the review, under the task collagen filed for it" "$KEYS" "tickets"
 expect "enter opened the ticket: the cursor landed on its steps" "$KEYS" "ticket-steps"
 expect "↑ from the steps reached the decisions section" "$KEYS" "ticket-review"
 expect "the ticket page says where the code is and how many decisions came with it" "$(echo "$TEXT" | grep -cE 'feat/opening-animation .{1,6} main')" "^[1-9]"
