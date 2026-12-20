@@ -58,7 +58,7 @@ export const answerQuestion = Effect.fn("InvestigationView.answer")(function* (t
     const all = yield* SubscriptionRef.get(handle.room.tickets);
     const ticket = all.get(ticketId);
     if (!ticket) continue;
-    if (ticket.kind !== "investigation" || !visibleTo(ticket, all, me)) return { error: `no investigation ${ticketId} in your rooms` } satisfies HostWrite;
+    if (ticket.kind !== "investigation" || !visibleTo(ticket, all, me)) return { error: `no investigation ${ticketId} in any room here` } satisfies HostWrite;
     if (ticket.createdBy !== me) return { error: "only the investigation's author answers its questions" } satisfies HostWrite;
     if (closedAs(ticket) !== null) return { error: "the investigation is closed" } satisfies HostWrite;
     const asked = ticket.steps.flatMap((step) => (step.answers ?? []).flatMap((goalAnswer) => (goalAnswer.questions ?? []).flatMap((question) => (typeof question === "string" ? [] : [{ question, goal: goalAnswer.goal }])))).find(({ question }) => question.id === questionId);
@@ -81,5 +81,5 @@ export const answerQuestion = Effect.fn("InvestigationView.answer")(function* (t
     }
     return { ok: true as const } satisfies HostWrite;
   }
-  return { error: `no investigation ${ticketId} in your rooms` } satisfies HostWrite;
+  return { error: `no investigation ${ticketId} in any room here` } satisfies HostWrite;
 });

@@ -75,7 +75,7 @@ export function ThemePicker() {
             </option>
           )}
         </For>
-        <optgroup label="Yours">
+        <optgroup label="Saved">
           <For each={saved()}>
             {(theme) => (
               <option value={savedValue(theme.id)} selected={chosen() === savedValue(theme.id)} title={theme.name}>

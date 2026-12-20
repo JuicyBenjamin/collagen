@@ -3,52 +3,51 @@
 A pull request shows the files a to z. Related changes end up far apart, unrelated ones
 side by side, and the intent behind them is gone — worse when an agent wrote the code.
 A collagen review ticket already carries the key to put it back together: its **decisions**
-names, for every decision, `where` it landed (`file:line`), and for every fork in the
-road, `at` (`file:line`). So the review can be read **by intent**.
+names, for every decision, `where` it landed (`file:line`), and for every fork,
+`at` (`file:line`). So the review can be read **by intent**.
 
 ## Opening it
 
-`o` opens a review ticket in your browser — on its row in the overview's ticket list (the
+`o` opens a review ticket in the browser — on its row in the overview's ticket list (the
 hint says so when a review is selected), on the **decisions** section of its page, or on the
 full decisions page:
 
 ```
-http://127.0.0.1:<your instance's port>/room/<room>/ticket/<ticket>
+http://127.0.0.1:<instance port>/room/<room>/ticket/<ticket>
 ```
 
 Every page lives under its room, by short ids: a ticket's page (a review, an
 investigation) at `/room/<room>/ticket/<ticket>`, the room's audit at
 `/room/<room>/audit`, its merges at `/room/<room>/merges/<project>`.
 
-It also opens by itself when your agent starts reading a review you were asked for — once,
-and only while the [switch](./using-the-cli#switches) for it is on (it is by default; your
-agent can switch it off for you). Your agent can open it on request as well
-(`open-review`).
+It also opens by itself when the agent starts reading a review the person was asked for —
+once, and only while the [switch](./using-the-cli#switches) for it is on (it is by default;
+the agent can switch it off). The agent opens it on request as well (`open-review`).
 
 If that review's page is already open, `o` brings its tab to the front instead of opening
 another — on macOS, in Chrome, Safari, Brave, Edge, Arc, Vivaldi or Chromium, which macOS
-asks you once to allow. Anywhere else (or if you said no) it opens a new tab, and the old
-one hands it your place — the section and how far down you were — and closes itself. A
-browser that won't let the old tab close leaves you with two.
+asks once to allow. Anywhere else (or after a no) it opens a new tab, and the old
+one hands it the place — the section and how far down — and closes itself. A
+browser that won't let the old tab close leaves two.
 
-The page keeps itself current: your collagen tells it when the review's decisions are revised (the
+The page keeps itself current: collagen tells it when the review's decisions are revised (the
 author's agent amends it whenever the code moves), when the ticket moves, or when the
-branch's commit in your clone changes, and it reloads its data in place — what is on screen
+branch's commit in the local clone changes, and it reloads its data in place — what is on screen
 stays until the new data is in.
 
 Opening it, the title stands at once; the outline and the code show their shape and fill in
 as the diff is read.
 
-It is served by your own running collagen, beside the MCP server, on **loopback only** —
-nothing about the code leaves your machine, and a request that names another host is
-refused. The url also goes to the log (`l`), for a machine with no browser to open.
+It is served by the local running collagen, beside the MCP server, on **loopback only** —
+nothing about the code leaves the machine, and a request that names another host is
+refused. The url also goes to the activity log (`l`), for a machine with no browser to open.
 
 ## What it shows
 
 It is for a person reading code, so the code is the loudest thing on it — after the
 purpose. A review's title heads the page — a few words, what the change is for — with its
-summary beneath it and where the code is above it, small, so you know what the change is
-for before reading any of it (a review filed before titles leads with its summary). Then the change in **units**: code
+summary beneath it and where the code is above it, small, so what the change is for is
+known before reading any of it (a review filed before titles leads with its summary). Then the change in **units**: code
 that together achieves one thing — a component with its sub-components and its
 implementation; a service and its routes — each titled by what it achieves ("Big exports
 finish"), never by a file. Tests are in no unit: they have [a tab of their own](#tests).
@@ -62,8 +61,8 @@ finish"), never by a file. Tests are in no unit: they have [a tab of their own](
   the section titled by that decision — a sub-component in a folder below with the
   component using it. What no decision covers is **Not explained**, read last: a finding in itself, worth a
   question to the author.
-- **Order.** Building blocks first: a unit comes before the units that import it, so you
-  read what something is made of before what uses it. Otherwise the author's order.
+- **Order.** Building blocks first: a unit comes before the units that import it, so what
+  something is made of reads before what uses it. Otherwise the author's order.
 - **Each unit**: what it achieves, the line on what it does, **Decisions:** the decisions
   that shaped it — each a chip that opens it in the column beside the code — then how many
   changes in how many files, and its code: a file's changes under one header. A bar in the
@@ -76,13 +75,13 @@ finish"), never by a file. Tests are in no unit: they have [a tab of their own](
   marks them all. Collagen compares the uses
   itself: a file whose change is not the same as the rest's — it does more, or less — is
   flagged **Differs from the rest** and shown whole, so a wrong grouping cannot hide it.
-- **Beside it, the decisions in full**, folded until you open them from a chip, a gutter
+- **Beside it, the decisions in full**, folded until opened from a chip, a gutter
   bar or the column's toggle: the decisions that shaped this unit — each with its title
   (unless the unit is titled by it), what was done, "Guided by …" naming any skill or agent file (`CLAUDE.md`, `AGENTS.md`) that
   told the agent to do it that way, how the person steered it (their words) and what their
-  agent reasoned. A decision that shaped other units too links them. Then the **forks in
-  the road** that fall in this unit — what was chosen over what, why, and whose call it was.
-  It stays in view as you scroll, and a column taller than the window scrolls on its own,
+  agent reasoned. A decision that shaped other units too links them. Then the **forks** that fall
+  in this unit — what was chosen over what, the reason, and whose call it was.
+  It stays in view on scrolling, and a column taller than the window scrolls on its own,
   the code staying put; on a narrower window it opens under the title. When a decision also points at code the diff does not change, a quiet note says the
   decisions may be older than the branch.
 
@@ -97,12 +96,12 @@ Forks that fall in no change of the diff close the page. With no diff to read, t
 lists the decisions and where they point.
 
 **Whole file**, on a file's header or on the band above any of its later changes, opens the
-file as the branch has it — read from your clone, never its working tree — every line
+file as the branch has it — read from the local clone, never its working tree — every line
 numbered, this diff's added lines marked and its removed lines put back where they stood, so
 a changed line never reads as new. It opens in place of that file's changes, not
-beside them, with the line you were reading where it was on screen; types and peeks work on
-it as on the hunk. "Just the changes" folds it back, again keeping your place. It is offered
-when the diff came from your clone, and not on a deleted file.
+beside them, with the line being read where it was on screen; types and peeks work on
+it as on the hunk. "Just the changes" folds it back, again keeping the place. It is offered
+when the diff came from the local clone, and not on a deleted file.
 
 A **Markdown** file reads rendered: just the blocks this diff adds and the ones it takes out,
 marked green and red as lines of code are, in the order they stand. **Whole file** renders
@@ -110,16 +109,16 @@ all of it, its changed blocks marked; **Raw** shows its lines as written.
 
 **Viewed**, on each file's header, marks it as read, as on GitHub: the file folds to its
 header everywhere it shows on the page, and the top of the decisions list counts how many
-of the review's files you have viewed. A mark is for the file as you read it, at the branch's commit then —
+of the review's files are viewed. A mark is for the file as read, at the branch's commit then —
 when the author pushes a change to it, it opens again and says "changed since viewed", and
 shows **only what moved since that commit**: each of its hunks shows the changes that fall in
 it, a count of lines added and removed above them, and a hunk where nothing moved stays
-folded, "unchanged since you viewed it". So three changed lines in an 800-line file are three
+folded, "unchanged since viewed". So three changed lines in an 800-line file are three
 lines to read, not eight hundred. "Whole change" switches back to the diff against the base;
 ticking Viewed again marks it as it is now. After a rebase the changes since include what the
 new base brought in; if the branch was rewritten and that commit is gone, the page says so and
-shows the whole change. It works when the diff came from your clone. Marks are kept by your
-own collagen, per review: they outlast the browser, every open page follows them, and your
+shows the whole change. It works when the diff came from the local clone. Marks are kept by the
+local collagen, per review: they outlast the browser, every open page follows them, and the
 agent reads and makes the same marks (`review-progress`). They never go to the room.
 
 The plumbing stays out of the way: no decision ids, no pointer lists (each hunk names its
@@ -127,17 +126,34 @@ file), and where the diff came from is one line at the foot of the page.
 
 ## Visual
 
-What the change lets someone do, readable without the code. Its
-author's agent builds it from blocks: what someone does step by step, a
-tool's call, what stays the same, a record's fields before and after, who
-may do what, what happens by itself, what is gone. Every word in a block is
-the code's own: collagen checks each against the file it names and refuses
+The change for a reader who never had the conversation behind it: three
+pictures of one place in the product, each with one sentence.
+
+- **Context**: where this is and how it was, with sample content.
+- **Problem**: what was wrong or missing there, marked on the same
+  picture, and where the task states it: its goal or a decision.
+- **Solution**: the same place now, what was added or removed marked.
+
+Under them, the blocks, under a key of their shapes: user flows step by
+step, interfaces (a tool, API endpoint or command, with its input, output
+and errors), what stays unchanged, data models before and after,
+permissions, automations, removals. Each thing in a block has a
+description in plain words, with the code's own label beneath it in
+quotes; collagen checks each label against the file it names and refuses
 what is not there.
 
-These are the first blocks. When none can hold a part of a change, the
-agent says so instead of bending it to fit: the Visual shows that part as
-not drawn, with why, and a link to propose the block it would need as an
-issue on collagen's repository.
+Left to right is order in time; top to bottom is a list of separate things.
+A row too wide wraps to the next line like text and never turns to fit.
+
+Last, set apart from the picture, the question "Is this the right
+approach?": Agree approves the review; Disagree asks which part and what
+instead, and asks for changes. It is the same verdict as the review pill's,
+and once given it shows there and here.
+
+These are the first blocks. When none fits a part of a change, the agent
+says so instead of bending it to fit: the Visual shows "No block fits" for
+that part, with the reason, and a link to propose the block it would need
+as an issue on collagen's repository.
 
 Read each picture left to right:
 
@@ -146,12 +162,11 @@ Read each picture left to right:
 | Box | Element: on screen |
 | Pill | Action: done to it |
 | Rounded box | Result: on screen afterwards |
-| Box with double sides | Code: a tool or API, with what it takes, gives and refuses |
-| Box with a heavy left side | Trigger: what starts something by itself |
+| Box with a heavy left side | Trigger: what starts an automation |
+| Box with double sides | Handler: the code an automation runs |
 
 A dashed arrow is a Failure, with its cause on it. Green is Added; struck
-through in red is Removed. What no block holds can be the author's
-note, marked as theirs and not checked.
+through in red is Removed.
 
 Each part links to its decision on the Timeline and to its code.
 
@@ -165,14 +180,14 @@ plays it.
 - **The states are drawn once,** left to right, each saying what a person sees of a thing in
   it. Arrows between them say what takes a thing from one to the next.
 - **The things that run it move through them,** beat by beat: page parts, tickets, peers. On
-  the left are the sources of what moves them — a service, a person, your clone. When a
+  the left are the sources of what moves them — a service, a person, the local clone. When a
   source gives something, it lights with every thing that needs it, and only those move.
 - **A line beneath says what each beat means.** Blue is what is happening now.
 - **Before and After** appear only when the change alters a machine that was there. Before
   marks in red what the change takes out; After tags what it adds as new. A machine the
   change brings in has no Before.
 
-The agent passes it to `ask-review` as `machine`. It is refused if it names a state, thing or
+The agent passes it to `ask-review` as `howItWorks`. It is refused if it names a state, thing or
 source it does not have, or plays a move the machine lacks.
 
 ## Timeline
@@ -183,13 +198,13 @@ fork follows the first decision in its file).
 
 - **Each point is its summary:** a decision's title and what was done, a fork's option taken
   over the options not taken. Click it for how it came to be.
-- **Disagree with a fork.** Say which option, and why. It is a comment on that fork's lines,
-  in your review with the rest, said when you finish it, and the author's AI reads it with
-  your other comments. It shows beside the code too.
-- **Disagreements branch off their fork:** yours, other readers' once said, and your AI's drafts.
+- **Disagree with a fork.** Say which option, and the reason. It is a comment on that fork's lines,
+  in the review with the rest, said when it is finished, and the author's AI reads it with
+  the other comments. It shows beside the code too.
+- **Disagreements branch off their fork:** the reader's own, other readers' once said, and AI drafts.
 
-Your AI can disagree with a fork too (`review-comments` with `forkOf`), as a draft for you to
-accept, and take you to this tab (`open-review` with `view: "timeline"`). A point outside the
+The AI can disagree with a fork too (`review-comments` with `forkOf`), as a draft to
+accept, and go to this tab (`open-review` with `view: "timeline"`). A point outside the
 diff has no lines to disagree on.
 
 ## Tests
@@ -205,9 +220,9 @@ its title, under the describes it sits in, marked **new**, **changed** or **remo
 read from the file at the branch and at the base it forked from. Tests the diff does not
 touch are not listed. The decisions and forks pointing into the file sit above its tests.
 
-- **Worth testing** or **Question** records your call on a test, by its file and titles,
-  so a push that rewrites its body keeps it; the outline counts how many you have judged
-  and how many you questioned. Calls stay in your browser, per review.
+- **Worth testing** or **Question** records a call on a test, by its file and titles,
+  so a push that rewrites its body keeps it; the outline counts how many are judged
+  and how many questioned. Calls stay in the browser, per review.
 - **Code** opens the whole test as one hunk, what the diff changed in it marked; a line the
   diff shows takes a comment, as anywhere else.
 - A change outside every test — a helper, setup — is a click away under the file's tests.
@@ -217,7 +232,7 @@ A **Stories** tab does the same for Storybook files (`*.stories.*`; one named as
 `*.test.stories.*`, tests with its play steps and stays under **Tests**): each story the diff adds, changes or removes, by its name as Storybook shows it. A
 story's picture is not in a review, so the question is its name: does the state it names
 make sense, and should it be here? A name that does not is the finding. **Makes sense** or
-**Question** records your call; **Code** opens the story.
+**Question** records a call; **Code** opens the story.
 
 Tests are found as `describe` / `it` / `test` calls (Vitest, Jest, Mocha, Pest), else as
 named test functions (`testFoo`, `TestFoo`, `test_foo`). With no clone to read the files
@@ -227,7 +242,7 @@ from, they are read from the diff alone, as far as it goes.
 A diff does not show whether the change works. When the author's agent knows where it ran,
 it says so on the review (`shows` on `ask-review`), and the page lists those pages under the
 header — localhost, a preview environment, a Storybook story — each opening in a new tab. A
-loopback address runs on the author's machine, so only the author sees it ("on your
+loopback address runs on the author's machine, so only the author sees it ("on this
 machine"); nobody else can open it, so for anyone else it is not listed at all. A url
 carrying a password or a token is refused when the review is filed: the ticket reaches every
 peer.
@@ -237,7 +252,7 @@ peer.
 On TypeScript, JavaScript and PHP files the code answers to the pointer, on added and
 unchanged lines:
 
-- a word you can ask about is underlined under the pointer, and the cursor says it can be
+- a word that can be asked about is underlined under the pointer, and the cursor says it can be
   clicked;
 - **rest on it** and its type appears beside it — what a function takes and returns, what
   a value is — with the first paragraph of its doc comment (an overloaded function shows
@@ -246,13 +261,13 @@ unchanged lines:
   line, its doc comment as text (the first paragraph, "More" for the rest), then the
   declaration itself, coloured — long ones fold after eighteen lines, and further overloads
   or definitions fold under one line. It works the same for the branch's own code and for
-  a package's types, Effect's or Solid's from your `node_modules`, Laravel's or Symfony's
-  from your `vendor/`; a language's own functions say "built into TypeScript" or "built
+  a package's types, Effect's or Solid's from `node_modules`, Laravel's or Symfony's
+  from `vendor/`; a language's own functions say "built into TypeScript" or "built
   into PHP". `×`, Esc, or a second click closes it.
 
 Each language's server is collagen's own, not the project's, pinned to one version and
 not shipped with collagen. The first time a review has code in that language, the page
-offers it, and only your click installs it — that exact version, from npm's registry, its
+offers it, and only a click installs it — that exact version, from npm's registry, its
 install scripts not run, into collagen's own folder (`~/.config/collagen/tools/`). `×` puts
 the offer away in that browser; nothing changes for anyone who never clicks.
 
@@ -265,18 +280,18 @@ Intelephense is not open source. Hover and go to definition — all the page ask
 in its free tier, so no licence key or purchase is needed; installing it means agreeing to
 [its licence](https://intelephense.com/eula), which the offer links. Collagen never ships,
 changes or bundles it, keeps its telemetry off (its default), and shows on the page any
-message it asks to show you. It reads the whole tree — your `vendor/` included — before it
+message it asks to show. It reads the whole tree — `vendor/` included — before it
 knows every type: under a second for a small project, a minute or more the first time for a
 large `vendor/`. Until then a hover shows what it knows so far with "Intelephense is reading
 the project · 40%", and the page asks again by itself until the answer is whole. What it read
 is kept, so the next time — a new commit, a restart, another review of the same clone — it
 reads only what changed.
 
-The project gives the code: the branch's commit is unpacked from your clone into a folder
-of its own (`git archive`; your repository and its working tree are never touched), with
+The project gives the code: the branch's commit is unpacked from the local clone into a folder
+of its own (`git archive`; the repository and its working tree are never touched), with
 the clone's `node_modules` (beside each `package.json`) and `vendor/` (beside each
-`composer.json`) linked in so imports resolve to what you have installed. A branch that
-changes its dependencies is therefore checked against yours. That folder is kept per clone
+`composer.json`) linked in so imports resolve to what is installed. A branch that
+changes its dependencies is therefore checked against the installed ones. That folder is kept per clone
 and moved from commit to commit by what changed, so a file that did not change is not read
 again. The server starts as the page opens, stays for the page, and stops after ten idle
 minutes.
@@ -284,14 +299,14 @@ Removed lines are the base's and are not asked about.
 
 ## Where the diff comes from
 
-**Your own clone**, which is git, which is the source of truth: the project's folder on
-your machine (the one you shared or located on the projects tab), `git fetch`, then
+**The local clone**, which is git, which is the source of truth: the project's folder on
+the machine (the one shared or located on the projects tab), `git fetch`, then
 `git diff <base>...<branch>`, local refs first, then `origin/`. No host API, no copy of the
 code anywhere new. When the ticket names no base, `main` is assumed.
 
-When there is no clone to read — you have not located the project here, or the branch is
+When there is no clone to read — the project is not located here, or the branch is
 not in it — and the review's link is on GitHub, the page asks GitHub for the compare
-through **your own `gh` login**, and says so at the top. Hosts sit behind one interface
+through **the person's own `gh` login**, and says so at the top. Hosts sit behind one interface
 (`RepoHost`, `apps/cli/src/services/RepoHost.ts`), GitHub the only one so far; they are also
 where the page's back-links come from (the pull request, its checks, the compare), and what
 the page acts on the pull request through (below).
@@ -299,7 +314,7 @@ the page acts on the pull request through (below).
 **A merged pull request** is still reviewed. Once it is in its base, `<base>...<branch>`
 holds no change, and its branch may be deleted; the page then reads the pull request by
 its commits — its last commit, fetched from where the host keeps it (`refs/pull/<n>/head`
-on GitHub) when your clone lacks it, against the base just before the merge — and, with no
+on GitHub) when the local clone lacks it, against the base just before the merge — and, with no
 clone that can, the host's own diff of it.
 
 With none of these, the page lists the decisions and forks with their pointers, and in
@@ -314,7 +329,7 @@ hunk (the old lines, the new lines) is tokenized as one block, so a string or co
 opens on one line colours the next, and the tokens are rendered as the page's own spans —
 nothing is ever set as HTML. About 28 KB gzipped. The cli build builds it and ships it in
 `dist/review-web`; running collagen from source serves `apps/review-web/dist`
-(`pnpm --filter @collagen/review-web build`). The page talks to your collagen through
+(`pnpm --filter @collagen/review-web build`). The page talks to collagen through
 Solid's server functions (`apps/review-web/src/api.ts`), not routes: each is called on the
 page like a function and runs in collagen's own process, on its own services, through a
 backend the page declares (`src/server/backend.ts`) and collagen provides when it loads the
@@ -328,19 +343,19 @@ fake `gh` in (`COLLAGEN_GH`), so no test ever reaches GitHub.
 ## On GitHub
 
 When the review's code is on GitHub — its link names the repository or the pull request,
-or your clone's remote does — the page acts on the pull request through **your own `gh`
+or the local clone's remote does — the page acts on the pull request through **the person's own `gh`
 login**. collagen keeps no token; whatever `gh` is signed in as is who the page acts as.
 
 - **Who is signed in**, top right: the avatar and name a review or comment goes out under,
   seen before anything is sent. Not signed in, it says so and how (`gh auth login`).
 - **The pull request**: the one the review's link names, else the one whose head is the
   review's branch (the open one, else the latest) — its number, state and decision, linked.
-- **Review**: a box like GitHub's "Review changes" — your words, and Comment, Approve or
+- **Review**: a box like GitHub's "Review changes" — words, and Comment, Approve or
   Request changes (`gh pr review`). GitHub asks for words with anything but an approval,
-  and lets you only comment on your own pull request; the page says both before sending.
+  and allows only a comment on one's own pull request; the page says both before sending.
 - **Comments on lines**, as on GitHub: hover a line and a **+** shows at the code's edge;
   click it to comment on that line, or press it and drag down — or shift-click another
-  line's + — for a block of lines in the same hunk, which stays marked while you write.
+  line's + — for a block of lines in the same hunk, which stays marked while writing.
   **Suggest a change** puts the picked lines in a ```` ```suggestion ```` block to edit
   (new-side lines only, as on GitHub). The comment goes to that file and those lines **at
   the commit the page shows** (`gh api …/pulls/N/comments`), shows at once while it is
@@ -354,7 +369,7 @@ login**. collagen keeps no token; whatever `gh` is signed in as is who the page 
   writes one; it sits at the top of the file, and goes to GitHub as a comment on the file
   (in a review: the review is opened, the file's comments added, then it is submitted —
   a refusal on the way takes it back, so nothing is half said). GitHub's own file comments
-  sit there too. Your AI drafts one by leaving out the line.
+  sit there too. The AI drafts one by leaving out the line.
 - **The stack**: when the branch is built on another branch that is itself under review — a
   pull request whose base is another's head, or a review in the room naming that base — a
   row under the branch line shows the chain from the trunk up, this one, and what builds on
@@ -366,54 +381,54 @@ login**. collagen keeps no token; whatever `gh` is signed in as is who the page 
   first — each review with its verdict (approved, changes requested, commented) and its words
   on the whole, the pull request's conversation, and line comments on code that has changed
   since, with where they were — the latest three, the rest a click away. Comments said in
-  collagen (yours, your AI's once accepted, a colleague's) show with them, each once.
+  collagen (the reader's, AI drafts once accepted, a colleague's) show with them, each once.
 - **When GitHub is asked**: never on a timer. When the page opens; when the review moves (a
-  push, a revision); after anything sent from the page; when you come back to the tab after a
+  push, a revision); after anything sent from the page; on coming back to the tab after a
   minute or more away; and on **↻ Refresh**, beside when it was last asked.
 
 GitHub is a network and a login away: each part that cannot be read says why where it
 would be, and the diff never waits for any of it (it is read in a call of its own). The
-writes are not reads: Solid refuses them from any page but this one, so a site you visit
-cannot send a review in your name; collagen finds the pull request from the ticket itself
+writes are not reads: Solid refuses them from any page but this one, so another site
+cannot send a review in the person's name; collagen finds the pull request from the ticket itself
 and never takes a number from the page.
 
-## Your review, as on GitHub
+## The review, as on GitHub
 
-A review is written, then finished. Comments go into **your review** — pending, on your
-machine only — and are said together when you **finish** it, from the three round buttons
-in one pill with how many files you have viewed — under your name at the top, and flying to
+A review is written, then finished. Comments go into **the review** — pending, on the
+machine only — and are said together on **finish**, from the three round buttons
+in one pill with how many files are viewed — under the person's name at the top, and flying to
 the corner once that has scrolled away: **comment** (blue, with how many are pending), **request changes** (yellow)
 or **approve** (green). Each opens its
-panel for your words on the whole, and sending it says every pending comment at once: **in the room** as yours (the
+panel for words on the whole, and sending it says every pending comment at once: **in the room** as the person's (the
 author's agent reads them in `review-context`) and, when the review has an open pull request,
-**on it as one review**, through your own `gh`, under whoever `gh` is signed in as at that
+**on it as one review**, through their own `gh`, under whoever `gh` is signed in as at that
 moment — if that is no longer who the page showed, nothing is sent and the page says who it
 is now. A refusal leaves the whole review pending. A finish is said once: sent again it
 is not repeated, and one from a tab that no longer shows the review as it is (finished in
-another tab, comments added or deleted since) is refused for you to look again. While a
+another tab, comments added or deleted since) is refused, to look again. While a
 finish is under way, nothing in the review can be changed or deleted. With no pull request the comments are said in the room
 alone: a verdict, or words on the whole, would have nowhere to go, so the page asks for
-neither. On **your own pull request** — the one you are signed in to `gh` as opened —
-nothing is posted to GitHub, where you would be its only reader: your comments stay in
+neither. On **one's own pull request** — opened by whoever `gh` is signed in as —
+nothing is posted to GitHub, where its author would be the only reader: the comments stay in
 collagen, and the page says so. **Discard review** drops what is pending.
 
 A comment stays with the code it was written on. When the branch moves, every comment — a
-draft, one pending in your review, one already said — follows its lines: three lines put in
+draft, one pending in the review, one already said — follows its lines: three lines put in
 above it, and it sits three lines lower; its file renamed, and it follows the file. One whose
 lines were changed or taken out is never put on other code: it sits on its file, marked
-**Outdated** with where it was and those lines as they were. One not said yet you **Keep on the
-file**, or delete. Until each outdated one is kept or deleted the review is not submitted to
+**Outdated** with where it was and those lines as they were. One not said yet is **Kept on the
+file**, or deleted. Until each outdated one is kept or deleted the review is not submitted to
 the pull request: its panel lists them, each with a way to it, and **Submit review** waits.
-Your agent does the same with `review-comments`: `keep`, `move` (to the lines it now belongs
+The agent does the same with `review-comments`: `keep`, `move` (to the lines it now belongs
 on), or `decline`. A comment whose file the change no longer has at all is listed at the top
 of the page, to delete or decline there. Should a
 finish stop after GitHub has the review but before the room does, its comments stay marked
 **On GitHub**; the next finish tells the room first, without posting them twice — and
 anything new it brings (words, a verdict, comments) goes out as a review of its own.
 
-On a line's composer, **Start a review** (then **Add review comment**) puts a comment in your
+On a line's composer, **Start a review** (then **Add review comment**) puts a comment in the
 review; **Add single comment** says it at once, on its own, as GitHub's button does. A pending
-comment sits under its line marked **Pending**, to edit or delete until you finish.
+comment sits under its line marked **Pending**, to edit or delete until finished.
 
 ### How strongly a comment asks
 
@@ -424,71 +439,71 @@ for a plain comment:
 | --------- | --------------------------------------- |
 | `nit`     | take it or leave it                     |
 | `suggest` | worth considering                       |
-| `wish`    | you would like it changed               |
+| `wish`    | wanted changed                          |
 | `must`    | it has to change                        |
 
 It is written as a prefix on the comment's words — `nit: trailing space` — so it goes
 wherever they go: the room, and GitHub, which has no such thing. The page reads it back from
-the words, whoever wrote them, and marks each comment with it. One **must** in your review
+the words, whoever wrote them, and marks each comment with it. One **must** in the review
 makes the whole review **Request changes** (GitHub has one verdict per review): the other
-verdicts are off while it is there, and it needs no words on the whole. Your agent's drafts
+verdicts are off while it is there, and it needs no words on the whole. The agent's drafts
 carry a strength too, when it can tell (`review-comments`, `strength`).
 
-### Your AI's comments
+### AI comments
 
-Ask your agent to review the change and it reads the code, then leaves each remark about
+Asked to review the change, the agent reads the code, then leaves each remark about
 particular lines as a **draft** on the page (`review-comments`), under the lines it is about
 — not as a wall of text in the chat. A bar at the top says how many are waiting; each draft
-is marked **Draft from your AI**, its suggested changes shown as changes, with **Add to
-review**, **Edit** and **Decline**. Added, a draft is pending in your review like any comment
-you wrote, and goes out when you finish it — marked **with AI** once said. Your agent can do
-the same on your word ("looks good, post them": it adds them, then finishes the review),
+is marked **AI draft**, its suggested changes shown as changes, with **Add to
+review**, **Edit** and **Decline**. Added, a draft is pending in the review like any other comment,
+and goes out on finish — marked **with AI** once said. The agent can do
+the same on the person's word ("looks good, post them": it adds them, then finishes the review),
 never calling GitHub itself: collagen wires it.
 
 A draft reads as a person would say it: a sentence or two, no priority codes like `[P2]`.
-What your agent wrote at length for the author's agent sits under **In full**, closed until
-you open it; that is what the author's agent reads (`review-context`), and the short words
+What the agent wrote at length for the author's agent sits under **In full**, closed until
+opened; that is what the author's agent reads (`review-context`), and the short words
 are what goes to GitHub. A comment posted to GitHub shows once on the page — GitHub's copy,
-marked **with AI** when your agent drafted it.
+marked **with AI** when the agent drafted it.
 
-### Asking your AI about code
+### Asking the AI about code
 
-Select code in the diff and **Ask AI** appears under it: the lines go with your question,
-and the answer streams into a panel in the corner as your AI writes it. Collagen brings no
-model of its own — it runs your AI (the one your conversations use most; Claude Code or Codex) in your clone,
+Select code in the diff and **Ask AI** appears under it: the lines go with the question,
+and the answer streams into a panel in the corner as the AI writes it. Collagen brings no
+model of its own — it runs the person's AI (the one their conversations use most; Claude Code or Codex) in the local clone,
 read-only, told which commit the page shows, and the next question goes on with the same
 conversation. **Stop** ends an answer where it is; **New chat** starts over. The
-conversation is your AI's own: collagen keeps only which one it is, per review, so every
+conversation is the AI's own: collagen keeps only which one it is, per review, so every
 tab shows it, and after a restart the next question re-enters it, its earlier turns read back
-from your AI's log. Nothing of it reaches the room or the host.
+from the AI's log. Nothing of it reaches the room or the host.
 
-When the code and the review's decisions can't answer your question, your AI says so instead of
+When the code and the review's decisions can't answer the question, the AI says so instead of
 guessing, and the question can go to the **author's AI**: their collagen answers it from the
-conversation the work was done in, without interrupting it. Your forwarding
-[steering](./conversations#steering-how-much-your-agent-does-on-its-own) decides whether that
+conversation the work was done in, without interrupting it. The forwarding
+[steering](./conversations#steering-how-much-the-agent-does-on-its-own) decides whether that
 takes a click (**Ask Christian's AI**) or happens on its own; the author's answering steering
-decides whether their AI answers at once or asks them first. The answer comes back into your
-chat, and onto the review's decisions, marked **Read from their AI**. On your own review (working
-alone), the same question goes to your own conversation that did the work, as your answering
-steering for your own questions says, and nothing of it reaches the room. When answering shows something
+decides whether their AI answers at once or asks them first. The answer comes back into the
+chat, and onto the review's decisions, marked **Read from their AI**. On one's own review (working
+alone), the same question goes to the conversation that did the work, as the answering
+steering for one's own questions says, and nothing of it reaches the room. When answering shows something
 wrong with the change, the author's work steering raises it with them, or hands it to the
-conversation that built the work to fix, and your chat says it is being fixed. When the author can't answer for now (they haven't turned answering on, or no
-conversation of theirs holds the work), your chat says why, and offers your own AI's reading
-instead. **Assume the reason**: your AI's best reading of the reason goes onto their review's decisions as
+conversation that built the work to fix, and the chat says it is being fixed. When the author can't answer for now (they haven't turned answering on, or no
+conversation of theirs holds the work), the chat says the reason, and offers the reader's own AI's reading
+instead. **Assume the reason**: that AI's best reading of the reason goes onto their review's decisions as
 a guess, marked **Assumption** with how sure it is, for them (or their AI, once they turn
 answering on) to confirm, correct or reject; the page then marks it **Guessed, confirmed** or
 **corrected**. **Critique it**: the same guess, then whether it is a good enough reason; each
-change your AI would ask for becomes a draft comment on the lines, yours to accept, edit or
+change the AI would ask for becomes a draft comment on the lines, to accept, edit or
 decline. A later answer from them still lands in its place.
 
 ## A review built from assumptions
 
-For a change its author did not file in collagen — a colleague's pull request, say — ask
-your agent to review it and it builds the review from **assumptions** (`assume-review`): it reads what it
+For a change its author did not file in collagen — a colleague's pull request, say — the agent,
+asked to review it, builds the review from **assumptions** (`assume-review`): it reads what it
 can reach — the pull request's description and commits, the tickets it links (a Jira or
 Linear ticket, through whatever tools it has), the code — and infers what the change cannot
-say: the problem behind it, and why the author solved it this way. From there it is a review
-like any other — you judge the code, comment on its lines, have your agent draft comments,
+say: the problem behind it, and the author's reasons for this solution. From there it is a review
+like any other — judge the code, comment on its lines, have the agent draft comments,
 and finish it — with the guesses standing where the author's decisions would:
 
 - a banner says it is an assumption-based review, and whose;
@@ -497,8 +512,8 @@ and finish it — with the guesses standing where the author's decisions would:
   and the AI's reading — in place of the person's words a told decision has; its chip beside
   the code is dashed.
 
-The ticket is yours to read: your review step, and nobody to address it, since its author
-did not file it. Tell your agent it is off and it edits the guesses in place with `assume-review` — or
+The ticket is the reader's to read: their review step, and nobody to address it, since its author
+did not file it. Told it is off, the agent edits the guesses in place with `assume-review` — or
 withdraws one that should not be there; it stays the same review.
 
 **When the author joins**, their collagen sees the code is theirs and tells their agent, once.
@@ -517,12 +532,12 @@ however the copies arrive.
 
 ## A review asked for without a ticket
 
-When a colleague who uses collagen says their branch is ready, or you have already read it,
-ask your agent to ask them for a review (`request-review`), naming the branch or the pull
+When a colleague who uses collagen says their branch is ready, or it is already read,
+ask the agent to ask them for a review (`request-review`), naming the branch or the pull
 request. It reaches them as an ask, not a message, and waits on the room's log while they
-are offline. If you have already written your review, send it with the ask.
+are offline. A review already written goes with the ask.
 
-**The author files the ticket, never you.** Their collagen finds the conversation the work
+**The author files the ticket, never the asker.** Their collagen finds the conversation the work
 was done in, from their AI's own session logs on their machine: the folder and branch every
 Claude Code entry records, and the folder, branch and parent a Codex thread records. When
 every session runs on one branch, as in a GitButler workspace, the conversation that names
@@ -540,68 +555,68 @@ Their steering for review asks (`review`, others') decides what happens:
   interrupting the conversation, and files the review ticket with the decisions from it, in their
   name. The conversation stays on their machine; only the decisions go out.
 
-Each stage comes back to you on your thread with them: waiting on them, asking them,
-filing, filed, or declined with their reason. Once the ticket is filed, the review you sent
-goes on it as your take; without one, your review step arrives and your agent starts the
+Each stage comes back to the asker on the thread with them: waiting on them, asking them,
+filing, filed, or declined with their reason. Once the ticket is filed, the review sent
+goes on it as the asker's verdict; without one, their review step arrives and their agent starts the
 review.
 
-## Saying what you think
+## Finishing a review
 
 The three round buttons beside the files viewed finish a review on the page, whatever its
 pull request:
 
-- **Someone else's review:** your verdict and words go on the collagen ticket as your take,
-  as your agent's `post-review` would, and on the pull request too when there is one to put
-  them on, with your pending comments.
-- **A review you filed:** approve opens **Accept**, which closes it as done — or, when
-  collagen merges it on your accept, approves it — and says which before you press it. Request
-  changes puts a take asking for changes on it, for your agent to act on. Comments still
-  pending are said first, whichever you send. Dropping a review is not done here: your agent
+- **Someone else's review:** the verdict and words go on the collagen ticket as a verdict,
+  as the agent's `post-review` would, and on the pull request too when there is one to put
+  them on, with the pending comments.
+- **A review one filed:** approve opens **Accept**, which closes it as done — or, when
+  collagen merges it on accept, approves it — and says which before it is pressed. Request
+  changes puts a verdict asking for changes on it, for the agent to act on. Comments still
+  pending are said first, whichever is sent. Dropping a review is not done here: the agent
   closes it as not done (`close-ticket`). What the review grew from, still open, is offered
-  beside Accept to close too, ticked when your closing [steering](./conversations#steering-how-much-your-agent-does-on-its-own)
+  beside Accept to close too, ticked when the closing [steering](./conversations#steering-how-much-the-agent-does-on-its-own)
   acts on its own.
 
-Once you have finished one, what you gave and when stands in for the buttons — **You
-requested changes · 2 h ago** — whether you finished it here, through your agent or on
+Once finished, the verdict and when stand in for the buttons — **Requested
+changes · 2 h ago** — whether finished here, through the agent or on
 GitHub; the latest counts. The buttons come back when the change moves after it (a push, a
-revised decisions: "changed since"), when comments are pending, or when you press it to review
-again. Under **On GitHub**, your face is ringed and your reviews are marked **you**. Your
+revised decisions: "changed since"), when comments are pending, or when it is pressed to review
+again. Under **On GitHub**, the person's face is ringed and their reviews are marked **self**. The
 agent reads the same in `get-ticket` (`yourUserReviewed`), from the room.
 
-A comment, yours or anyone's, approves nothing: it answers the review, but collagen never
+A comment, anyone's, approves nothing: it answers the review, but collagen never
 merges on it.
 
-Both go out through your outbox like everything you send.
+Both go out through the outbox like every send.
 
-### Merged for you
+### Merged by collagen
 
-Collagen can merge the pull request of a review you filed once it is approved, so you do not
-have to. Whose approval it waits for is yours to say:
+Collagen can merge the pull request of a review one filed once it is approved. Whose
+approval it waits for is the author's to say:
 
 | Setting | Merges when |
 | --- | --- |
-| **never** (the default) | you merge it yourself |
+| **never** (the default) | the author merges it |
 | **when someone else approves** | another reader approves it |
-| **when I accept** | you press Accept on its page — Accept then approves it instead of closing it |
-| **when they approve and I accept** | both |
+| **on accept** | Accept pressed on its page — Accept then approves it instead of closing it |
+| **on approval and accept** | both |
 
 It is set in three layers, the narrowest winning: one review (on its page, beside its pull request, or
-`merge` on `ask-review`), the room you are in, and a default each room is given when you first
-enter it — your work room can wait for a colleague while a side project merges on your own
-accept. Settings has the default and the room; your agent sets any of them with `set-merging`.
+`merge` on `ask-review`), the current room, and a default each room is given on first
+entering it — a work room can wait for a colleague while a side project merges on one's own
+accept. Settings has the default and the room; the agent sets any of them with `set-merging`.
 
-Whatever the setting, it also waits for green checks and for no take asking for changes, and
-the repository's own rules come first: collagen merges as you, through your own `gh`, in the
+Whatever the setting, it also waits for green checks and for no verdict asking for changes, and
+the repository's own rules come first: collagen merges as the person, through their own `gh`, in the
 repository's default way, and never past branch protection. If the repository wants an approval
-from someone else, it waits, and your agent tells you why.
+from someone else, it waits, and the agent says the reason.
 
-Merging is an act on the repo host in your name, so it also waits on your repo-host
-[steering](./conversations#steering-how-much-your-agent-does-on-its-own): not chosen, collagen
-never merges, and your agent tells you it is ready; ask first, your agent asks you, and on your
+Merging is an act on the repo host in the person's name, so it also waits on their repo-host
+[steering](./conversations#steering-how-much-the-agent-does-on-its-own): not chosen, collagen
+never merges, and the agent says it is ready; ask first, the agent asks, and on a
 yes (`merge-review`) it is merged.
 
-Only your own collagen merges your reviews. It looks whenever the room's tickets move and every
-minute while one waits on its checks, so an approval that came while you were away is merged
-when you are back. Once merged, the review is closed as done and your agent is told — with what
-the ticket said to do when closed and the tickets waiting on it — so the work you queued behind
-it carries on by your steering.
+Only the author's own collagen merges their reviews. It looks whenever the room's tickets move and every
+minute while one waits on its checks, so an approval that came while away is merged
+on return. Once merged, the review is closed as done and the agent is told — with what
+the ticket said to do when closed and the tickets waiting on it — so the work queued behind
+it carries on by the steering.

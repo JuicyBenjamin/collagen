@@ -110,14 +110,14 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
   if (!ticket || gated) {
     return (
       <text fg={theme.dim} marginTop={1}>
-        ticket {ticketId.slice(0, 8)} is {gated ? "not shown to you yet" : "not in this room"} — esc goes back
+        ticket {ticketId.slice(0, 8)} is {gated ? "not shown here yet" : "not in this room"} — esc goes back
       </text>
     );
   }
 
   const me = identity?.pubkey ?? "";
   const nameFor = (key: string): string =>
-    key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
   const review = reviews.find((existing) => existing.ticketId === ticket.id);
   // an epic is a folder: a page of its own, its tickets rather than steps
   if (ticket.kind === "epic") {
@@ -265,7 +265,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
         >
           {(focused) => (
             <>
-              <SectionTitle title="decisions" note={`${log.length} logged`} focused={focused} />
+              <SectionTitle title="timeline" note={`${log.length} logged`} focused={focused} />
               <FollowScroll follow={picked ? { id: `log-${picked.id}` } : null} height={Math.min(log.length, LOG_ROWS)} flexShrink={0}>
                 {log.map((decision, index) => {
                   const files = new Set((decision.code?.files ?? []).map((file) => file.file)).size;
@@ -276,7 +276,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                       {decision.title}
                       <span fg={theme.dim}>
                         {files > 0 ? ` · ${files} ${files === 1 ? "file" : "files"}` : ""}
-                        {decision.design ? ` · ${decision.design.handle}${decision.departs ? " departs" : ""}` : ""} · {nameFor(decision.by)}
+                        {decision.design ? ` · ${decision.design.handle}${decision.departs ? " deviates" : ""}` : ""} · {nameFor(decision.by)}
                         {via(decision.agent)}
                       </span>
                     </text>
@@ -302,7 +302,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                   ) : null}
                   {picked.departs ? (
                     <text fg={theme.warn} wrapMode="word">
-                      {"    "}departs: {picked.departs}
+                      {"    "}deviates: {picked.departs}
                     </text>
                   ) : null}
                   {picked.code ? (
@@ -358,7 +358,7 @@ export function TicketPage({ ticketId, route }: { ticketId: string; route: Ticke
                     {focused && index === sSel ? "› " : "  "}
                     <span fg={step.status === "settled" ? theme.ok : step.status === "failed" ? theme.warn : theme.dim}>{STEP_GLYPH[step.status]}</span> {step.id}{" "}
                     {step.owner === undefined ? <span fg={theme.warn}>anyone</span> : nameFor(step.owner)}
-                    {step.agent ? <span fg={theme.dim}>{via(step.agent)}</span> : null} · {step.intent}
+                    {step.agent ? <span fg={theme.dim}>{via(step.agent)}</span> : null} · {step.intent === "take" ? "verdict" : step.intent}
                     {step.needs.length > 0 ? <span fg={theme.dim}> · needs {step.needs.join("+")}</span> : null}
                   </text>
                   <text fg={theme.dim} wrapMode="word">

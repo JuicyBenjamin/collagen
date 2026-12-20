@@ -114,7 +114,7 @@ export function Tickets() {
     return runningShort(runningOn(ticketId, jobs, peers), SPINNER[frame]!) ?? (hands.length > 0 ? `awaiting ${hands.join(", ")} by hand` : null);
   };
   const nameFor = (key: string): string =>
-    key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
 
   // every ticket the room has that is not over, grouped; the cursor walks
   // the rows in the order they are drawn, headers are not stops
@@ -632,7 +632,7 @@ const foldedParts = (block: EpicBlock<Row>, open: boolean): ReadonlyArray<Part> 
   const yours = block.rows.filter((row) => row.summary.state === "needs-you").length;
   return [
     ...(!open && block.rows.length > 0 ? [{ text: `${block.rows.length} folded` }] : []),
-    ...(!open && yours > 0 ? [{ text: `${GLYPH.yours} ${yours} yours`, warn: true }] : []),
+    ...(!open && yours > 0 ? [{ text: `${GLYPH.yours} ${yours} to act`, warn: true }] : []),
   ];
 };
 

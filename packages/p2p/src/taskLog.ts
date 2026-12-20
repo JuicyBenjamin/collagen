@@ -86,7 +86,7 @@ export const LoggedDecision = Schema.Struct({
   decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
   code: Schema.optional(CodeAt),
   design: Schema.optional(DesignAt),
-  /** how it departs from the design it points at */
+  /** how it deviates from the design it points at; stored as `departs` */
   departs: Schema.optional(Schema.String),
   /** steering notes that applied to its code ("note:<id>") */
   guidedBy: Schema.optional(Schema.Array(Schema.String)),
@@ -198,7 +198,7 @@ export interface WorkDecision {
   readonly at?: number;
   readonly code: { readonly tree?: string; readonly head?: string; readonly branch?: string; readonly files: ReadonlyArray<FileLines> };
   readonly design?: DesignAt;
-  readonly departs?: string;
+  readonly deviation?: string;
   readonly guidedBy: ReadonlyArray<string>;
   readonly follows: ReadonlyArray<string>;
 }
@@ -240,7 +240,7 @@ export function decisionsOf(ticket: Ticket, all: ReadonlyMap<string, Ticket>, re
     at: entry.at,
     code: entry.code ? { ...(entry.code.tree ? { tree: entry.code.tree } : {}), ...(entry.code.head ? { head: entry.code.head } : {}), ...(entry.code.branch ? { branch: entry.code.branch } : {}), files: entry.code.files } : { files: [] },
     ...(entry.design ? { design: entry.design } : {}),
-    ...(entry.departs ? { departs: entry.departs } : {}),
+    ...(entry.departs ? { deviation: entry.departs } : {}),
     guidedBy: entry.guidedBy ?? [],
     follows: entry.follows ?? [],
   }));

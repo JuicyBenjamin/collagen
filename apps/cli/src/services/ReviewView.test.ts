@@ -83,8 +83,8 @@ describe("a merged pull request's diff", () => {
     const lost = { ...squashedPull, number: 3, head: "f".repeat(40) };
     const got = await Effect.runPromise(readDiff({ base: "main", branch: "feat/never", link: "x" }, { path: clone }, false, hostWith(lost)));
     expect(got.kind).toBe("none");
-    expect(got.why).toContain("feat/never is not in your clone");
-    expect(got.why).toContain("#3's last commit fffffff is not in your clone, nor on TheHost");
+    expect(got.why).toContain("feat/never is not in the clone");
+    expect(got.why).toContain("#3's last commit fffffff is not in the clone, nor on TheHost");
   });
 
   it("the host's own diff of it, when the clone cannot", async () => {

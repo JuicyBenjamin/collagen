@@ -10,10 +10,10 @@ export const MERGE_LEVELS: ReadonlyArray<MergeFor> = ["off", "theirs", "mine", "
 
 /** What each level means, for the person and the agent alike. */
 export const MERGE_HELP: Record<MergeFor, string> = {
-  off: "never: you merge it yourself",
+  off: "never: merged by hand",
   theirs: "when someone else approves it",
-  mine: "when you accept it on its page",
-  both: "when someone else approves it and you accept it",
+  mine: "when accepted on its page",
+  both: "when someone else approves it and it is accepted",
 };
 
 /** Whose approval a review waits for: its own, else its room's, else the default. */
@@ -61,7 +61,7 @@ export type Readiness = { readonly merge: true } | { readonly waiting: string } 
  *  answered, and no take asking for changes. A take that only comments
  *  answers, but approves nothing. */
 export const ticketReadiness = (ticket: Ticket, me: string, level: MergeFor, nameOf: (key: string) => string): Readiness => {
-  if (level === "off") return { never: "merging for you is off" };
+  if (level === "off") return { never: "merging is off" };
   if (ticket.kind !== "review") return { never: "only a review's pull request is merged" };
   if (ticket.createdBy !== me) return { never: "only its author's collagen merges it" };
   if (closedAs(ticket) !== null) return { never: "the review is closed" };
@@ -75,7 +75,7 @@ export const ticketReadiness = (ticket: Ticket, me: string, level: MergeFor, nam
   const theirs = others.some(approves);
   const mine = takes.some((step) => step.owner === me && approves(step));
   if ((level === "theirs" || level === "both") && !theirs) return { waiting: "waiting for someone else to approve it" };
-  if ((level === "mine" || level === "both") && !mine) return { waiting: "waiting for you to accept it" };
+  if ((level === "mine" || level === "both") && !mine) return { waiting: "waiting to be accepted" };
   return { merge: true };
 };
 

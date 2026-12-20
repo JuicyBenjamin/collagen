@@ -52,7 +52,7 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
      *  as it is. */
     const show = Effect.fn("ReviewPages.show")(function* (ticketId: string, view: ReviewView | null = null) {
       const page = yield* ticketUrl(ticketId);
-      if (page === null) return `failed: no ticket ${ticketId} in your rooms`;
+      if (page === null) return `failed: no ticket ${ticketId} in any room here`;
       const already = isOpen(ticketId);
       if (view === null && already && Option.isNone(yield* openerOverride) && (yield* Effect.promise(() => focusTab(page)))) return `review page brought forward: ${page}`;
       const url = `${page}${view === null ? "" : `#${view}`}`;
@@ -84,7 +84,7 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
        *  the person's browser. Says what happened, url included. */
       showInvestigation: Effect.fn("ReviewPages.showInvestigation")(function* (ticketId: string) {
         const url = yield* ticketUrl(ticketId);
-        if (url === null) return `failed: no ticket ${ticketId} in your rooms`;
+        if (url === null) return `failed: no ticket ${ticketId} in any room here`;
         return (yield* launch(url)) ? `investigation page opened: ${url}` : `investigation page: ${url} (could not open a browser — paste it into one)`;
       }),
       /** Open a room's audit page (review-web, /room/<room>/audit) in the

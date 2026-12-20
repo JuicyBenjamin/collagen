@@ -65,7 +65,7 @@ export function AttachPage({ ticketId, back }: { ticketId: string; back: Route }
   return (
     <box flexDirection="column" marginTop={1} flexGrow={1} flexShrink={1} overflow="hidden">
       <text fg={theme.dim} truncate wrapMode="none" flexShrink={0}>
-        attach to <span fg={theme.fg}>{goal}</span> — a file on this machine, or a transcript you collected
+        attach to <span fg={theme.fg}>{goal}</span> — a file on this machine, or a collected transcript
       </text>
       <Focusable
         id="attach-files"
@@ -122,7 +122,7 @@ export function AttachPage({ ticketId, back }: { ticketId: string; back: Route }
                       if (path.length > 0 && !marked.includes(path)) setMarked((previous) => [...previous, path]);
                       stopTyping();
                     }}
-                    placeholder="/Users/you/Desktop/shot.png"
+                    placeholder="~/Desktop/shot.png"
                   />
                 </box>
               ) : null}

@@ -116,7 +116,7 @@ export class Transcripts extends Context.Service<Transcripts>()("cli/Transcripts
         own++;
       }
       const asked = yield* handle.room.requestTranscripts({ requestId: crypto.randomUUID(), subject, threadIds });
-      yield* Effect.log(`transcripts: asked ${asked} peer(s) about ${subject} (${threadIds.length} thread(s)); ${own} of our own filed`);
+      yield* Effect.log(`transcripts: asked ${asked} peer(s) about ${subject} (${threadIds.length} thread(s)); ${own} own filed`);
       return { asked, own, dir: join(transcriptsDir, safe(subject)) };
     });
 
@@ -160,7 +160,7 @@ export class Transcripts extends Context.Service<Transcripts>()("cli/Transcripts
         const outcome = yield* outbox.send({
           roomId: ask.roomId,
           to: ask.requesterName,
-          title: `${ask.subject} · thread ${ask.threadId} · your ${ask.ai} conversation`,
+          title: `${ask.subject} · thread ${ask.threadId} · own ${ask.ai} conversation`,
           outgoing: {
             kind: "transcript",
             requestId: ask.requestId,
@@ -189,7 +189,7 @@ export class Transcripts extends Context.Service<Transcripts>()("cli/Transcripts
       const waiting = (yield* asks).filter((ask) => matches(ask, filter));
       if (waiting.length === 0) return "no transcript requests are waiting";
       yield* drop(filter);
-      return `dropped ${waiting.length} transcript request(s) — the peer is not told; tell them yourself if you want to`;
+      return `dropped ${waiting.length} transcript request(s) — the peer is not told`;
     });
 
     /** One room: asks are kept for the person, answers become files. */
@@ -220,7 +220,7 @@ export class Transcripts extends Context.Service<Transcripts>()("cli/Transcripts
                   const kept = (current.transcriptAsks ?? []).filter((existing) => !(existing.requestId === ask.requestId && existing.threadId === ask.threadId));
                   return { ...current, transcriptAsks: [...kept, ask] };
                 });
-                yield* Effect.log(`${requester} asks for your ${adopted.ai} conversation on thread ${threadId} (${transcriptRequest.subject}) — nothing has left; say the word (share-transcripts)`);
+                yield* Effect.log(`${requester} asks for the ${adopted.ai} conversation on thread ${threadId} (${transcriptRequest.subject}) — nothing has left; say the word (share-transcripts)`);
               }
             }),
           ),

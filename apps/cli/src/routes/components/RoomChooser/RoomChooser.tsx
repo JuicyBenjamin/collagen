@@ -64,9 +64,9 @@ export function RoomChooser({
           <text fg={theme.fg}>{title}</text>
           <box flexDirection="column">
             <text fg={choice === 0 ? theme.accent : theme.fg}>{choice === 0 ? "› " : "  "}create a new room</text>
-            <text fg={theme.dim}>    start fresh — you get an invite id to share with friends</text>
+            <text fg={theme.dim}>    start fresh — with an invite id to share</text>
             <text fg={choice === 1 ? theme.accent : theme.fg}>{choice === 1 ? "› " : "  "}join a friend's room</text>
-            <text fg={theme.dim}>    paste the invite id they sent you</text>
+            <text fg={theme.dim}>    paste an invite id</text>
           </box>
           <text fg={theme.dim}>↑↓ select · enter confirm · esc back</text>
         </>
@@ -94,7 +94,7 @@ export function RoomChooser({
                 setInviteId(value);
               }}
               onSubmit={submitJoin}
-              placeholder="paste the invite id your friend copied with c"
+              placeholder="invite id, copied with c"
             />
           </box>
           {error ? <text fg={theme.warn}>{error}</text> : null}

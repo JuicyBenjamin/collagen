@@ -10,39 +10,39 @@ import { IdentityService } from "./Identity";
 import { Outbox } from "./Outbox";
 import { reviewNamed } from "./ReviewView";
 
-// A review finished on its page, as the reader's agent would: their take on
+// A review finished on its page, as the reader's agent would: their verdict on
 // someone else's review (post-review), or — on one they filed — closing it,
 // accepted as done or dropped. Both go out through the outbox, as the
 // agent's do, so they are said in the room as theirs and show in what went.
 
-/** The reader's take on a review: their words, and whether they reject it —
+/** The reader's verdict on a review: their words, and whether they reject it —
  *  or, `comment`, approve nothing. */
 export const takeReview = Effect.fn("ReviewFinish.take")(function* (ticketId: string, findings: string, failed: boolean, comment = false) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies HostWrite;
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies HostWrite;
   const me = (yield* IdentityService).identity.pubkey;
   const all = yield* SubscriptionRef.get(found.room.tickets);
   if (!visibleTo(found.ticket, all, me) || !isJudged(found.ticket.kind)) return { error: "this ticket takes no review" } satisfies HostWrite;
   const words = findings.trim();
-  if (words.length === 0) return { error: "Say what you think of it." } satisfies HostWrite;
+  if (words.length === 0) return { error: "Say something about it." } satisfies HostWrite;
   const peers = yield* SubscriptionRef.get(found.room.roster);
   const members = yield* SubscriptionRef.get(found.room.members);
   const author = found.ticket.createdBy === me ? "the room" : (peers.find((peer) => peer.key === found.ticket.createdBy)?.name ?? members.find((member) => member.key === found.ticket.createdBy)?.name ?? "the room");
   const told = yield* (yield* Outbox).tell({
     roomId: found.roomId,
     to: author,
-    title: `${found.ticket.goal} · your review`,
+    title: `${found.ticket.goal} · own review`,
     outgoing: { kind: "post-review", ticketId, findings: words, failed, ...(comment ? { comment: true } : {}) },
   });
   return told.startsWith("failed") ? ({ error: told.replace(/^failed: /, "") } satisfies HostWrite) : ({ ok: true as const } satisfies HostWrite);
 });
 
 /** Close a review the reader filed: accepted (done) or dropped. Someone
- *  else's is refused — what they think goes on it as a take. */
+ *  else's is refused — what they think goes on it as a verdict. */
 export const closeReview = Effect.fn("ReviewFinish.close")(function* (ticketId: string, outcome: "done" | "dropped") {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies HostWrite;
-  if (found.ticket.createdBy !== (yield* IdentityService).identity.pubkey) return { error: "it is not yours to close — give your review instead" } satisfies HostWrite;
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies HostWrite;
+  if (found.ticket.createdBy !== (yield* IdentityService).identity.pubkey) return { error: "not its author: review it instead" } satisfies HostWrite;
   const told = yield* (yield* Outbox).tell({
     roomId: found.roomId,
     to: "the room",
@@ -75,7 +75,7 @@ export const closeParent = Effect.fn("ReviewFinish.closeParent")(function* (tick
   const parents = yield* parentsOf(ticketId);
   const parent = parents.find((candidate) => candidate.id === parentId);
   const found = yield* reviewNamed(ticketId);
-  if (!found || !parent) return { error: "that is not an open ticket of yours this review grew from" } satisfies HostWrite;
+  if (!found || !parent) return { error: "not an open own ticket this review grew from" } satisfies HostWrite;
   const told = yield* (yield* Outbox).tell({
     roomId: found.roomId,
     to: "the room",

@@ -108,7 +108,7 @@ export function ProjectsPage() {
     >
       {(focused) =>
         picking ? (
-          <Panel title={picking.as ? `your copy of ${picking.as}` : "pick a folder"} color={theme.accent} grow>
+          <Panel title={picking.as ? `local copy of ${picking.as}` : "pick a folder"} color={theme.accent} grow>
             <FsPicker start={homedir()} onPick={addFolder} onCancel={stopPicking} />
           </Panel>
         ) : (
@@ -119,7 +119,7 @@ export function ProjectsPage() {
               // padded, not spaced: a narrow terminal wraps it, every line under the first
               <box paddingLeft={2}>
                 <text fg={theme.dim} wrapMode="word">
-                  No projects yet: add a folder of code you work on, and its reviews and merges are read from your copy.
+                  No projects yet: add a folder of code, and its reviews and merges are read from that copy.
                 </text>
               </box>
             ) : null}

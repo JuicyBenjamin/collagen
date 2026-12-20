@@ -26,7 +26,7 @@ const STEPS: Record<string, number> = {
   "just do it": 3,
 };
 const SUB = "Ask first, act then tell, just do it: from the middle out";
-const WHO = { Yours: "var(--viz-1)", "Others'": "var(--viz-2)" } as const;
+const WHO = { "Single player": "var(--viz-1)", Multiplayer: "var(--viz-2)" } as const;
 const word = (level: string) => level[0]!.toUpperCase() + level.slice(1);
 
 /** The person's steering as two shapes on one radar: how far collagen may
@@ -37,18 +37,18 @@ export function Steering(props: { steering: AuditPage["steering"] }) {
   const points = createMemo(() =>
     props.steering.flatMap((row) => [
       {
-        id: `${row.kind} yours`,
+        id: `${row.kind} single player`,
         kind: KIND_WORDS[row.kind] ?? row.kind,
-        who: "Yours" as const,
-        level: row.mine,
-        step: STEPS[row.mine] ?? 0,
+        who: "Single player" as const,
+        level: row.singlePlayer,
+        step: STEPS[row.singlePlayer] ?? 0,
       },
       {
-        id: `${row.kind} others`,
+        id: `${row.kind} multiplayer`,
         kind: KIND_WORDS[row.kind] ?? row.kind,
-        who: "Others'" as const,
-        level: row.others,
-        step: STEPS[row.others] ?? 0,
+        who: "Multiplayer" as const,
+        level: row.multiplayer,
+        step: STEPS[row.multiplayer] ?? 0,
       },
     ]),
   );
@@ -100,17 +100,17 @@ export function Steering(props: { steering: AuditPage["steering"] }) {
       <p class="audit-sub">{SUB}</p>
       <div class="audit-legend">
         <span>
-          <i style={{ background: WHO.Yours }} />
-          Your acts
+          <i style={{ background: WHO["Single player"] }} />
+          Single player
         </span>
         <span>
-          <i style={{ background: WHO["Others'"] }} />
-          Others' acts
+          <i style={{ background: WHO.Multiplayer }} />
+          Multiplayer
         </span>
       </div>
       <Chart
         definition={definition()}
-        ariaLabel="How far collagen goes on its own for each kind, for your acts and others'"
+        ariaLabel="How far collagen goes on its own for each kind, single player and multiplayer"
         height={340}
       />
     </section>
@@ -122,8 +122,8 @@ Steering.Skeleton = () => (
     title="Steering"
     sub={SUB}
     legend={[
-      { label: "Your acts", colour: WHO.Yours },
-      { label: "Others' acts", colour: WHO["Others'"] },
+      { label: "Single player", colour: WHO["Single player"] },
+      { label: "Multiplayer", colour: WHO.Multiplayer },
     ]}
     height={340}
   />

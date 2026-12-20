@@ -28,9 +28,9 @@ NODECISIONS='{"title":"The opening animation","peers":["bob"],"project":"sandbox
 expect "no decisions: refused, and told to mine the conversation" "$(call $A "$SA" ask-review "$NODECISIONS")" "failed: pass the decisions behind the change"
 NOREASON='{"title":"X","peers":["bob"],"project":"sandbox","summary":"x","decisions":[{"title":"Pure frame functions","what":"pure frame functions"}],"forks":[]}'
 expect "a decision with no reason at all: refused, naming which" "$(call $A "$SA" ask-review "$NOREASON")" "decision 1 .{1,3}pure frame functions.{1,3} has no reason"
-NOPROJ='{"title":"X","peers":["bob"],"project":"nope","summary":"x","decisions":[{"title":"A","what":"a","userReason":"b"}],"forks":[]}'
+NOPROJ='{"title":"X","peers":["bob"],"project":"nope","summary":"x","decisions":[{"title":"A","what":"a","userReason":"b","where":["src/a.ts"]}],"forks":[]}'
 expect "a project alice does not share: refused with what she does share" "$(call $A "$SA" ask-review "$NOPROJ")" "not a project your user shares in this room .{0,10}theirs: sandbox"
-NOPEER='{"title":"X","peers":["kristian"],"project":"sandbox","summary":"x","decisions":[{"title":"A","what":"a","userReason":"b"}],"forks":[]}'
+NOPEER='{"title":"X","peers":["kristian"],"project":"sandbox","summary":"x","decisions":[{"title":"A","what":"a","userReason":"b","where":["src/a.ts"]}],"forks":[]}'
 NOTITLE='{"title":"X","peers":["bob"],"project":"sandbox","summary":"x","decisions":[{"what":"pure frame functions","userReason":"b"}],"forks":[]}'
 expect "a decision with no title: refused by the tool's own schema, which marks it required" "$(call $A "$SA" ask-review "$NOTITLE")" "Missing key.*title"
 BLANKTITLE='{"title":"X","peers":["bob"],"project":"sandbox","summary":"x","decisions":[{"title":" ","what":"pure frame functions","userReason":"b"}],"forks":[]}'
@@ -44,7 +44,7 @@ expect "someone who is not in the room: refused, naming who is" "$(call $A "$SA"
 echo "## the ask: alice's steering, her agent's reasons, and the fork it took"
 D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userReason":"she said make it look cool, and was fine with a longer boot for it","agentReason":"a frame is then testable without a terminal","where":["src/lib/logoFrame.ts:60"],"guidedBy":["skill: frontend-design","CLAUDE.md"]}'
 D2='{"title":"A fast boot is","what":"a fast boot is still held until the sweep is seen","userReason":"collagen first in the middle, the tagline below, then it animates to its place","where":["src/lib/opening.ts:14"]}'
-F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator in @opentui/core","reason":"no new dependency and the frame stays pure","by":"agent"}'
+F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator in @opentui/core","reason":"no new dependency and the frame stays pure","decidedBy":"agent"}'
 ASK="{\"title\":\"The opening animation: the logo starts\",\"peers\":[\"bob\"],\"project\":\"sandbox\",\"base\":\"main\",\"focus\":\"the timing constants\",\"summary\":\"the opening animation: the logo starts centred and glides into the header\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 ASKED=$(call $A "$SA" ask-review "$ASK")
 expect "ask-review files the ticket and says it asks bob" "$ASKED" "review ticket filed, asked of bob"
@@ -156,7 +156,7 @@ expect "…" "$(rows $A "$SA" "$OPEN_TICKET")" "closed: false"
 expect "bob cannot close alice's ticket" "$(call $B "$SB" close-ticket "{\"ticketId\":\"$OPEN_TICKET\",\"outcome\":\"done\"}")" "is alice.s ticket to close"
 CLOSED=$(call $A "$SA" close-ticket "{\"ticketId\":\"$OPEN_TICKET\",\"outcome\":\"done\",\"reason\":\"shipped as reviewed\"}")
 expect "alice closes it, with a reason on the record" "$CLOSED" "closed .{1,3}review the sheen.{1,3} .ticket [0-9a-f-]{36}. as done .{1,3} shipped as reviewed"
-expect "…and is told what to report: ticket closed, nothing more" "$CLOSED" "TELL YOUR USER ONLY THIS: .{1,3}ticket closed"
+expect "…and is told to report it closed, and to bring up the task collagen filed behind it" "$CLOSED" "TELL YOUR USER that the ticket is closed.{0,60}close what it grew from.{0,30}review the sheen"
 expect "the record says so, reason included, steps as they were" "$(rows $A "$SA" "$OPEN_TICKET")" "closed: true"
 expect "…" "$(rows $A "$SA" "$OPEN_TICKET")" "closedBecause: shipped as reviewed"
 expect "closing twice is refused" "$(call $A "$SA" close-ticket "{\"ticketId\":\"$OPEN_TICKET\",\"outcome\":\"done\"}")" "was already closed by alice"

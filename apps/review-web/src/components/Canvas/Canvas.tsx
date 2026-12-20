@@ -2,9 +2,11 @@ import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "so
 import type { JSX } from "@solidjs/web";
 import { createParts } from "@ui-sdk/solid/primitive";
 import { createAgent, registerTools } from "@ui-sdk/solid/agent";
+import { animate } from "motion";
 import { Corner } from "~/components/Corner";
+import { Appear } from "~/components/Appear";
 import { CANVAS_AGENT, COLUMN_HEAD, finalOf, focusAt, layoutOf, favoritesShown, partKey, versionOf, whoseOf, type AgentDoing, type Box, type CanvasAuthor, type Drawer, type Sticker, type StickerKind } from "~/canvasData";
-import { canvasLines, draftFavorite, draftPart, draftRow, focusFor, seenBy, draftFrame, draftSticker, DRAW_HOW, findFrame, newestRow, rowDone, unheard, stickerDone, partSource, frameReadback, stickersAt, stickerWhere, usesPart, type PartInput, type RowInput, type SetFrameInput, type StickerInput } from "~/canvasDraw";
+import { canvasLines, focusStatus, draftFavorite, draftPart, draftRow, focusFor, seenBy, draftFrame, draftSticker, DRAW_HOW, findFrame, newestRow, rowDone, unheard, stickerDone, partSource, frameReadback, stickersAt, stickerWhere, usesPart, type PartInput, type RowInput, type SetFrameInput, type StickerInput } from "~/canvasDraw";
 import { place } from "~/place";
 import { setFinal } from "~/api";
 import { lasting } from "~/lasting";
@@ -95,13 +97,39 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     setTurnedOff(keys);
     localStorage.setItem(hiddenKey, JSON.stringify([...keys]));
   };
-  /** Out of view: what the person turned off, and while a focus goes on, everyone else's. */
-  const hidden = createMemo((): ReadonlySet<string> => (focusing() ? new Set(layout().columns.map((column) => column.drawer.key).filter((key) => key !== mineKey())) : turnedOff()));
-  // a focus starting or ending changes what is in view: the view follows
+  // focus mode hides everyone else's columns: they fade out before they go,
+  // and fade back in once it ends, with one line saying so
+  const [hidesOthers, setHidesOthers] = createSignal(focusing() !== undefined);
+  const [ended, setEnded] = createSignal(false);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const others = () => [...document.querySelectorAll<HTMLElement>("[data-who]")].filter((element) => element.dataset.who !== mineKey());
+  const fade = (elements: ReadonlyArray<HTMLElement>, to: number) =>
+    still.matches || elements.length === 0 ? Promise.resolve() : Promise.race([animate([...elements], { opacity: to === 0 ? [1, 0] : [0, 1] }, { duration: 0.2 }).then(() => undefined), new Promise<void>((done) => setTimeout(done, 400))]);
+  /** Out of view: what the person turned off, and while focus mode goes on, everyone else's. */
+  const hidden = createMemo((): ReadonlySet<string> => (hidesOthers() ? new Set(layout().columns.map((column) => column.drawer.key).filter((key) => key !== mineKey())) : turnedOff()));
+  // focus mode starting or ending changes what is in view: the view follows
+  let wasFocusing = focusing() !== undefined;
   createEffect(
     () => focusing() !== undefined,
-    () => {
-      requestAnimationFrame(() => fit?.click());
+    (on) => {
+      if (on === wasFocusing) return;
+      wasFocusing = on;
+      if (on) {
+        setEnded(false);
+        void fade(others(), 0).then(() => {
+          if (!wasFocusing) return;
+          setHidesOthers(true);
+          requestAnimationFrame(() => fit?.click());
+        });
+        return;
+      }
+      setHidesOthers(false);
+      setEnded(true);
+      setTimeout(() => setEnded(false), 5000);
+      requestAnimationFrame(() => {
+        void fade(others(), 1);
+        fit?.click();
+      });
     },
   );
   const shownIds = createMemo(() => new Set(room.rows().filter((row) => !hidden().has(whose()(row.by))).map((row) => row.id)));
@@ -190,11 +218,11 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     done = setTimeout(() => room.agentAt(CANVAS_AGENT, box ? { cursor: { x: box.x + box.width / 2, y: box.y } } : {}), AGENT_DRAWS_MS);
   };
   const favoriteDone = (favorite: ReturnType<typeof draftFavorite>) => {
-    if (favorite === null) return "took back your person's favorite";
+    if (favorite === null) return "took back your user's favorite";
     if (typeof favorite === "string") return favorite;
     const label = room.rows().find((row) => row.id === favorite.row)?.label;
     const others = room.rows().filter((row) => [...layout().favorites.values()].includes(row.id) && row.id !== favorite.row);
-    return `${label} is your person's favorite${others.length > 0 ? `, beside ${others.map((row) => `${row.label} (${row.by.name})`).join(", ")}` : ""}`;
+    return `${label} is your user's favorite${others.length > 0 ? `, beside ${others.map((row) => `${row.label} (${row.by.name})`).join(", ")}` : ""}`;
   };
   const tools: CanvasTools = {
     read: (allStickers) => {
@@ -267,13 +295,13 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
     focus: (minutes) => {
       if (minutes === null) {
         room.setFocus(null);
-        return "ended the focus: everyone's rows show again";
+        return "focus mode off: everyone's rows show again on every page";
       }
       const focus = focusFor(minutes, by, new Date());
       room.setFocus(focus);
-      return `focus until ${focus.until}: each person sees only their own rows till then`;
+      return `focus mode until ${focus.until}: everyone else's rows are hidden on every page till then`;
     },
-    favoritesBox: () => layout().favoritesBand ?? "no favorites yet — setFavorite stars one of your person's own rows",
+    favoritesBox: () => layout().favoritesBand ?? "no favorites yet — setFavorite stars one of your user's own rows",
     boxOf: (ref) => {
       const found = findFrame(ref, room.rows(), room.frames());
       if (typeof found === "string") return found;
@@ -428,7 +456,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         {/* a column out of view, by a focus or turned off, goes names and all; the rest stay where they stand */}
         <For each={layout().columns.filter((column) => !hidden().has(column.drawer.key))}>
           {(column) => (
-            <header class="canvas-column-head" style={{ transform: `translate(${column.box.x}px, ${column.box.y}px)`, width: `${column.box.width}px`, height: `${COLUMN_HEAD}px`, "--who": colorOf(column.drawer), "--zoom": String(zoom()) }}>
+            <header class="canvas-column-head" data-who={column.drawer.key} style={{ transform: `translate(${column.box.x}px, ${column.box.y}px)`, width: `${column.box.width}px`, height: `${COLUMN_HEAD}px`, "--who": colorOf(column.drawer), "--zoom": String(zoom()) }}>
               <h2 class="canvas-column-name">{column.drawer.name}</h2>
               <span class="canvas-column-count">{(() => {
                   const count = room.rows().filter((row) => whose()(row.by) === column.drawer.key).length;
@@ -448,6 +476,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
           {(row) => (
             <Row
               row={row}
+              who={whose()(row.by)}
               box={layout().rows.get(row.id)!}
               color={colorOf(layout().columns.find((column) => column.drawer.key === whose()(row.by))?.drawer ?? row.by)}
               sourceOf={sourceOf}
@@ -462,7 +491,7 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         </For>
         {/* by id, so a redrawn frame keeps its iframes and fades from its last pass to the new one */}
         <For each={frames()} keyed={(frame) => frame.id}>
-          {(frame) => <Frame frame={frame()} parts={room.parts()} box={layout().frames.get(frame().id)!} zoom={zoom()} measured={room.measureOf(frame().id)} onMeasure={(measure) => room.measure(frame().id, measure)} onIframe={(iframe) => iframes.set(frame().id, iframe)} playing={tool() === "play"} sourceOf={sourceOf} />}
+          {(frame) => <Frame who={(() => { const row = room.rows().find((each) => each.id === frame().row); return row ? whose()(row.by) : undefined; })()} frame={frame()} parts={room.parts()} box={layout().frames.get(frame().id)!} zoom={zoom()} measured={room.measureOf(frame().id)} onMeasure={(measure) => room.measure(frame().id, measure)} onIframe={(iframe) => iframes.set(frame().id, iframe)} playing={tool() === "play"} sourceOf={sourceOf} />}
         </For>
         <Stickers placed={placed()} zoom={zoom()} self={props.place.self.name} moving={grip()?.moved ? (grip()?.moving?.id ?? null) : null} onTake={room.takeSticker} onNote={write} />
         <Show when={ghost()}>{(shown) => <StickerGhost kind={shown().kind} color={shown().color} x={shown().at.x} y={shown().at.y} zoom={zoom()} held={shown().held} />}</Show>
@@ -523,24 +552,24 @@ export function CanvasApp(props: { readonly place: CanvasPlace }): JSX.Element {
         <Show
           when={focusing()}
           fallback={
-            <button type="button" class="btn btn-sm btn-ghost" title="Everyone sees only their own rows for 10 minutes" onClick={() => room.setFocus(focusFor(undefined, by, new Date()))}>
-              Focus
-            </button>
+            <>
+              <button type="button" class="btn btn-sm btn-ghost" title="Hides everyone else's columns for 10 min, on every page" onClick={() => room.setFocus(focusFor(undefined, by, new Date()))}>
+                Focus mode
+              </button>
+              <Appear when={ended()} way="across">
+                {() => <span class="badge badge-ghost canvas-focus-ended">Focus mode over · every column back</span>}
+              </Appear>
+            </>
           }
         >
-          {(focus) => {
-            const left = () => Math.max(0, Math.ceil((Date.parse(focus().until) - now().getTime()) / 1000));
-            return (
-              <span class="canvas-focus" title={`Started by ${focus().by}`}>
-                <span class="badge badge-primary badge-soft">
-                  Focus {Math.floor(left() / 60)}:{String(left() % 60).padStart(2, "0")}
-                </span>
-                <button type="button" class="btn btn-xs btn-ghost" onClick={() => room.setFocus(null)}>
-                  End
-                </button>
-              </span>
-            );
-          }}
+          {(focus) => (
+            <span class="canvas-focus">
+              <span class="badge badge-primary badge-soft">{focusStatus(focus(), now())}</span>
+              <button type="button" class="btn btn-xs btn-ghost" onClick={() => room.setFocus(null)}>
+                End
+              </button>
+            </span>
+          )}
         </Show>
         <Show when={layout().favoritesBand && !focusing()}>
           <ShowFavorites class="btn btn-sm btn-ghost">Favorites</ShowFavorites>

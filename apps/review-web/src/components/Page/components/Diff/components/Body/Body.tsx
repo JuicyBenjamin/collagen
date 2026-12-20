@@ -199,14 +199,14 @@ export function Body(props: { data: ReviewPageData }) {
       </TabsRoot>
       <footer class="note">
         <p>
-          A review or comment sent from here goes to the pull request on its host, in your name,
-          and your verdict on the collagen ticket, as your take.
+          A review or comment sent from here goes to the pull request on its host, under the
+          reader's account, and the verdict to the collagen ticket.
         </p>
         <p title={props.data.source.detail}>
           {props.data.source.kind === "clone"
-            ? "Diff read from your own clone."
+            ? "Diff read from the local clone."
             : props.data.source.kind === "host"
-              ? "Diff read from the host, not your clone."
+              ? "Diff read from the host, not the local clone."
               : `No diff: ${props.data.source.detail}`}
         </p>
       </footer>

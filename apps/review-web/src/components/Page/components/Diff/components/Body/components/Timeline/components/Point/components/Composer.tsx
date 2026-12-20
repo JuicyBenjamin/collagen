@@ -55,7 +55,7 @@ export function Composer(props: { spot: CommentSpot; forkOf: string }) {
             <button type="button" class="btn btn-sm" onClick={() => setOpen(false)}>
               Cancel
             </button>
-            <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Into your review, said when you finish it">
+            <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Said with the review, when finished">
               {sending() ? "Adding…" : "Add to review"}
             </button>
           </div>

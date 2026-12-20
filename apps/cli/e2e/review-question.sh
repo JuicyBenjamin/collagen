@@ -40,7 +40,7 @@ export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls" FAKE_CLAUDE_H
 python3 -c 'import json,sys; p=sys.argv[1]; s=json.load(open(p)); s["preferredAi"]=None; json.dump(s, open(p,"w"))' "$CFG/state-bob-$SCN.json"
 start alice; start bob
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
-expect "alice's answering job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"answering","harness":"claude-code"}')" "answering a question about your review: with Claude Code, model sonnet"
+expect "alice's answering job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"answering","harness":"claude-code"}')" "answering a question about a review: with Claude Code, model sonnet"
 D1='{"title":"Counts right again","what":"thing() doubles its count","userReason":"the dashboard shows half","where":["thing.js:1"]}'
 TICKET=$(call $A "$SA" ask-review "{\"title\":\"Thing counts twice\",\"project\":\"sandbox\",\"branch\":\"feat/review-me\",\"base\":\"main\",\"summary\":\"the dashboard is right again\",\"decisions\":[$D1]}" | grep -oE "$UUID" | head -1)
 wait_until "bob has her review" "Thing counts twice" call $B "$SB" get-tickets '{}'
@@ -80,7 +80,7 @@ wait_until "her decisions have it, marked as bob's AI's assumption" "bob's AI as
 expect "…with how sure it is" "$(decisions)" "doubled in thing\(\) so the dashboard is right"
 
 echo "## just do it: her AI answers from the conversation the work was done in"
-call $A "$SA" set-steering '{"kind":"answer","whose":"others","level":"auto"}' > /dev/null
+call $A "$SA" set-steering '{"kind":"answer","whose":"multiplayer","level":"auto"}' > /dev/null
 YES=$(call $A "$SA" review-question "{\"questionId\":\"$QID\",\"answer\":true}")
 echo "  (yes: ${YES:0:300})"
 wait_until "bob's page sees alice's AI answering, and how far it is" '"who":"alice".*"kind":"answering","step":1,"of":2,"doing":"reading the conversation"' next
@@ -90,13 +90,13 @@ wait_until "her AI's answer settles bob's guess: corrected, the real reason in i
 expect "…and her conversation was only read, never written" "$(tail -1 "$PROJECTS/-alice-sandbox/$SESSION.jsonl")" "Edited thing.js"
 
 echo "## a question that finds a flaw: with her work steering at just do it, the conversation that built it fixes it"
-call $A "$SA" set-steering '{"kind":"work","whose":"others","level":"auto"}' > /dev/null
+call $A "$SA" set-steering '{"kind":"work","whose":"multiplayer","level":"auto"}' > /dev/null
 call $B "$SB" ask-author "{\"ticketId\":\"$TICKET\",\"question\":\"What about a negative count?\"}" > /dev/null
 wait_until "bob hears it is being fixed, and what" "fixing it in the conversation the work was done in.*negative" bob_saw
 expect "…her thread with bob now wakes the conversation that built the work" "$(python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); print(json.dumps(s.get("threads",{})))' "$CFG/state-alice-$SCN.json")" "$SESSION"
 
 echo "## single player: alice asks about her own review; the conversation that did the work answers, and nothing goes to the room"
-call $A "$SA" set-steering '{"kind":"answer","whose":"mine","level":"auto"}' > /dev/null
+call $A "$SA" set-steering '{"kind":"answer","whose":"singlePlayer","level":"auto"}' > /dev/null
 OWNSAID=$(call $A "$SA" ask-author "{\"ticketId\":\"$TICKET\",\"question\":\"Is thing() the right place, asked alone?\"}")
 expect "her own review: the conversation that did the work is asked" "$OWNSAID" "asked the conversation that did the work"
 wait_until "…and its answer goes on her decisions, read from her AI" "Is thing\(\) the right place, asked alone" decisions

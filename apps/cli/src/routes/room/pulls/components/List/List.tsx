@@ -88,7 +88,7 @@ export function List({ project }: { project: string }) {
     return true;
   };
 
-  const who = (pull: OpenPull) => (pull.mine ? "you" : pull.author);
+  const who = (pull: OpenPull) => (pull.mine ? "self" : pull.author);
   const infoOf = (line: Line): string => {
     if (line.kind === "stack") {
       const bottom = line.stack.pulls[0]!;

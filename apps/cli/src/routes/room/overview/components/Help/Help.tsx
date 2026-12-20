@@ -55,7 +55,7 @@ function helpLines(): ReadonlyArray<{ readonly key: string; readonly node: React
       <>
         {"  "}
         <span fg={theme.fg}>{`self ${GLYPH.approved}`.padEnd(COL)}</span>
-        <span fg={theme.dim}>the author's own take on their own ticket</span>
+        <span fg={theme.dim}>the author's own verdict on their own ticket</span>
       </>
     ),
   });
@@ -137,12 +137,12 @@ function helpLines(): ReadonlyArray<{ readonly key: string; readonly node: React
 
 /** The list's own keys, beyond moving and opening. */
 const LIST_KEYS: ReadonlyArray<readonly [string, string]> = [
-  ["←→", "on the tabs above the list: every ticket, what is yours to act on now, or one kind at a time, by project"],
+  ["←→", "on the tabs above the list: every ticket, what is up to act on now, or one kind at a time, by project"],
   ["/", "narrow the list by typing: a row stays when its title, who filed it or its project says every word; esc clears it"],
   ["h", "the closed tickets too, below the open ones, each saying how it ended"],
   ["e", "open the epic the ticket is in"],
   ["p", "open the ticket it came from"],
-  ["o", "a review's diff, or an investigation's findings, in your browser"],
+  ["o", "a review's diff, or an investigation's findings, in the browser"],
 ];
 
 /** What the overview's words and glyphs mean, on demand (`?`): the kinds of

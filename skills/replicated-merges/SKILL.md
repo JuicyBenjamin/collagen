@@ -30,7 +30,7 @@ order the author tested and wrong for another.
    what the writer had seen (`knows`) and decide causally; pick the reason you
    show by the same rule that decided the state, never "the latest by time".
 5. **Only the author advances the author's clock.** `structureAt` moves only
-   on an author revision; a peer's take or settle moves `updatedAt`. A stale
+   on an author revision; a peer's verdict or settle moves `updatedAt`. A stale
    copy must never revert the author's latest decision.
 6. **Grow-only where possible.** Moves, turns, steps: union sets keyed by a
    unique id; "removal" is another entry (an exclusion, a reopen), not a delete.

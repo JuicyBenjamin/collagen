@@ -48,7 +48,7 @@ export const boardData = Effect.fn("BoardView.data")(function* (shortId: string,
   ];
   const unread = unreadTickets(unseen);
   const nameFor = (key: string): string =>
-    key === me ? "you" : (roster.find((person) => person.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (roster.find((person) => person.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
   const card = ({ ticket, summary }: Row) => ({
     id: ticket.id,
     kind: ticket.kind,

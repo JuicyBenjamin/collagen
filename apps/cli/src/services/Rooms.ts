@@ -621,7 +621,7 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
       const liveHandles = yield* SubscriptionRef.get(handles);
       const handle = liveHandles.find((live) => live.id === id);
       if (!handle) return "not in that room";
-      if (liveHandles.length === 1) return "cannot leave your only room — join or create another first";
+      if (liveHandles.length === 1) return "cannot leave the only room — join or create another first";
       const remaining = liveHandles.filter((live) => live.id !== id);
       if ((yield* SubscriptionRef.get(focused)) === id) yield* setFocus(remaining[0]!.id);
       yield* SubscriptionRef.set(handles, remaining);

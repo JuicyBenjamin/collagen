@@ -188,11 +188,11 @@ export function age(at: number, now: number): string {
   return `${Math.round(seconds / 86400)}d`;
 }
 
-export const STATE_LABEL: Record<TicketState, string> = { "needs-you": "needs you", waiting: "waiting", failed: "failed", done: "done", closed: "closed" };
+export const STATE_LABEL: Record<TicketState, string> = { "needs-you": "to act", waiting: "waiting", failed: "failed", done: "done", closed: "closed" };
 
 /** What each state means, spelled out — for the ? panel. */
 export const STATE_WORDS: Record<TicketState, string> = {
-  "needs-you": "a step of yours is up — or every step of your own ticket is answered and it is yours to close",
+  "needs-you": "an own step is up, or every step of an own ticket is answered and it is to close",
   waiting: "a step is up for somebody else, or for anyone to take",
   failed: "a step failed, and nothing is up",
   done: "every step answered; its author has not closed it yet",

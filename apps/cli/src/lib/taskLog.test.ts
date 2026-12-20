@@ -110,10 +110,10 @@ describe("a task is the log of its work", () => {
     // the one read the review page builds on: in order, each with its code moment and its design
     const read = decisionsOf(all.get("r1")!, all, [review]);
     expect(read.task).toBe("t1");
-    expect(read.decisions.map((decision) => ({ id: decision.id, reviewId: decision.reviewId, tree: decision.code.tree, files: decision.code.files.length, design: decision.design?.handle, departs: decision.departs }))).toEqual([
-      { id: "e1", reviewId: "d1", tree: first.tree, files: 3, design: "B2/Cart/pay", departs: undefined },
-      { id: "e3", reviewId: "d2", tree: undefined, files: 0, design: undefined, departs: undefined },
-      { id: "e2", reviewId: "f1", tree: second.tree, files: 1, design: "B2/Cart/pay", departs: "the drawing has no totals" },
+    expect(read.decisions.map((decision) => ({ id: decision.id, reviewId: decision.reviewId, tree: decision.code.tree, files: decision.code.files.length, design: decision.design?.handle, deviation: decision.deviation }))).toEqual([
+      { id: "e1", reviewId: "d1", tree: first.tree, files: 3, design: "B2/Cart/pay", deviation: undefined },
+      { id: "e3", reviewId: "d2", tree: undefined, files: 0, design: undefined, deviation: undefined },
+      { id: "e2", reviewId: "f1", tree: second.tree, files: 1, design: "B2/Cart/pay", deviation: "the drawing has no totals" },
     ]);
   });
 });

@@ -46,7 +46,7 @@ COLLAGEN_TYPESCRIPT="$ROOT/node_modules/typescript" COLLAGEN_INTELEPHENSE="$IP/n
 SA=$(mcp $A)
 D1='{"title":"Stream the rows","what":"stream the rows","userReason":"she said the export times out","agentReason":"a map keeps memory flat","where":["src/export.ts:2"],"guidedBy":["CLAUDE.md"]}'
 D2='{"title":"Page by id","what":"page by id","userReason":"pages of a hundred","where":["src/page.ts"]}'
-F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","reason":"no new dependency","by":"agent"}'
+F1='{"at":"src/export.ts:2","chose":"map to strings","instead":"a csv library","reason":"no new dependency","decidedBy":"agent"}'
 ASK="{\"title\":\"Stream the export\",\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"stream the export\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 TICKET=$(call $A "$SA" ask-review "$ASK" | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
 ORIGIN=${A%/mcp}
@@ -93,7 +93,7 @@ print("hunks", len(every), "once" if len(every) == len(set(every)) == len(code) 
 print("order", " ".join(u["title"] for u in g["units"]))'; }
 SHAPE=$(shape <<< "$DATA")
 echo "$SHAPE" | sed 's/^/    /'
-expect "read from alice's own clone, main...branch" "$SHAPE" "source clone main...feat/stream-export from your clone"
+expect "read from alice's own clone, main...branch" "$SHAPE" "source clone main...feat/stream-export from the clone"
 expect "every change shown once, in exactly one unit" "$SHAPE" "^hunks [0-9]+ once$"
 expect "no unit named: each change under the decision that points at it, titled by it — the export with its fork" "$SHAPE" "unit Stream the rows by decision hunks src/export.ts#[0-9]+ decisions d1 forks f1 unexplained $"
 expect "…the page under its own decision" "$SHAPE" "unit Page by id by decision hunks src/page.ts#[0-9]+ decisions d2 forks  unexplained $"
@@ -197,7 +197,7 @@ expect "…and of the tip when the page shows it" "$(sfn wholeFile "[\"$TICKET\"
 expect "what moved since, up to the commit the page shows: nothing yet on the older page" "$(sfn sinceViewed "[\"$TICKET\",\"src/use.ts\",\"$VIEWED_AT\",\"$VIEWED_AT\"]")" '^\{"hunks":\[\]\}$'
 expect "a type on the older page is the older code's, not the moved branch's" "$(sfn hoverAt "[\"$TICKET\",\"src/use.ts\",3,21,\"$VIEWED_AT\"]")" "const stream: \\(rows: any\\) => any"
 expect "…and on the page showing the tip, the tip's" "$(sfn hoverAt "[\"$TICKET\",\"src/use.ts\",3,21,\"$NOW\"]")" "const stream: \\(rows: number\\[\\]\\) => number"
-expect "…a commit the page names but the clone lacks is refused, not swapped for the tip" "$(sfn wholeFile "[\"$TICKET\",\"src/use.ts\",\"0000000000000000000000000000000000000000\"]")" "not in your clone"
+expect "…a commit the page names but the clone lacks is refused, not swapped for the tip" "$(sfn wholeFile "[\"$TICKET\",\"src/use.ts\",\"0000000000000000000000000000000000000000\"]")" "not in the clone"
 kill $CURL 2>/dev/null
 # o on a review open where its tab cannot be brought forward opens one
 # marked ?take, which the old tab hands over to: the marker serves the page

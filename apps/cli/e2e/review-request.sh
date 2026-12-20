@@ -4,7 +4,7 @@
 # did the work in (a Claude Code session log on her machine), a filing job —
 # a stand-in `claude` (fake-claude.mjs) — reads a copy of it and files the
 # review ticket in her name with the decisions from it, and bob's review starts on
-# it: his step arrives, or the review he already wrote goes on as his take.
+# it: his step arrives, or the review he already wrote goes on as his verdict.
 # Every stage comes back to bob on their thread. Covers her steering not
 # chosen (nothing runs until she chooses), just do it (filed on its own),
 # her being offline when asked, and ask first (her agent asks; she declines).
@@ -44,7 +44,7 @@ export PATH="$OUT/bin:$PATH" FAKE_CLAUDE_CALLS="$OUT/claude.calls"
 python3 -c 'import json,sys; p=sys.argv[1]; s=json.load(open(p)); s["preferredAi"]=None; json.dump(s, open(p,"w"))' "$CFG/state-bob-$SCN.json"
 start alice; start bob
 SA=$(mcp $A); wait_for_peer $A "$SA" bob; SB=$(mcp $B); admitted bob
-expect "alice's filing job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"filing","harness":"claude-code"}')" "filing a review asked of you: with Claude Code, model sonnet"
+expect "alice's filing job runs with Claude Code" "$(call $A "$SA" set-jobs '{"job":"filing","harness":"claude-code"}')" "filing a review asked for: with Claude Code, model sonnet"
 
 # the thread between them, and what is on it for each
 pair() { call "$1" "$2" pending-threads '{}' | grep -oE '[0-9a-f]{16}' | head -1; }
@@ -68,7 +68,7 @@ wait_until "bob hears it waits on alice" "review-request:waiting.*Waits on alice
 expect "nothing ran" "$(cat "$OUT/claude.calls" 2>/dev/null | grep -c -- '"-p"')" "^0$"
 
 echo "## alice chooses just do it for others' asks, and says yes to this one"
-expect "set-steering takes the new kind" "$(call $A "$SA" set-steering '{"kind":"review","whose":"others","level":"auto"}')" "review: filing a review of your work someone asks for"
+expect "set-steering takes the new kind" "$(call $A "$SA" set-steering '{"kind":"review","whose":"multiplayer","level":"auto"}')" "review: filing a review someone asks for"
 FILING=$(call $A "$SA" review-request "$YES")
 expect "her yes starts the filing job" "$FILING" "Claude Code \(sonnet\) (is reading|will read)"
 wait_until "the job filed it, and bob hears so with the ticket" "filed the review ticket: Thing counts twice \[$UUID\]" bob_saw
@@ -95,12 +95,12 @@ expect "her decisions are her own words, from that conversation" "$(call $B "$SB
 wait_until "bob's review starts: his step reaches him on their thread" "ticket-step:review" bob_saw
 expect "…his agent is told to start it" "$(cat "$BOBSAW")" "start the review as their work steering allows"
 
-echo "## a review bob already wrote goes on the ticket as his take"
+echo "## a review bob already wrote goes on the ticket as his verdict"
 WRITTEN=$(call $B "$SB" request-review '{"peer":"alice","branch":"feat/review-me","review":{"findings":"Looks right. Name the factor.","failed":false}}')
-expect "the ask says his review goes on once filed" "$WRITTEN" "your user's review goes on it as their take"
+expect "the ask says his review goes on once filed" "$WRITTEN" "your user's review goes on it as their verdict"
 wait_until "filed on its own, at just do it" "^2$" filed_count
 SECOND=$(grep -oE "filed the review ticket: Thing counts twice \[$UUID" "$BOBSAW" | grep -oE "$UUID" | grep -v "$TICKET" | head -1)
-wait_until "bob's written review is his take on it" "Looks right. Name the factor." rows $B "$SB" "$SECOND"
+wait_until "bob's written review is his verdict on it" "Looks right. Name the factor." rows $B "$SB" "$SECOND"
 expect "…on a step of his own, nobody asked" "$(rows $B "$SB" "$SECOND")" "bob,.*review,settled"
 
 echo "## alice is offline when bob asks; it is filed once she is back"
@@ -112,7 +112,7 @@ start alice; SA=$(mcp $A); wait_for_peer $A "$SA" bob
 wait_until "filed after she came back" "^3$" filed_count
 
 echo "## ask first: her agent asks her; she declines, and bob is told why"
-call $A "$SA" set-steering '{"kind":"review","whose":"others","level":"ask"}' > /dev/null
+call $A "$SA" set-steering '{"kind":"review","whose":"multiplayer","level":"ask"}' > /dev/null
 call $B "$SB" request-review '{"peer":"alice","branch":"feat/review-me","note":"once more"}' > /dev/null
 wait_until "alice's agent is to ask her" "ASK YOUR USER, in one line, whether to file the review ticket" said $A "$SA"
 REQ2=$(call $A "$SA" review-request '{}' | grep -oE "$UUID" | tail -1)

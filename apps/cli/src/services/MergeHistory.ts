@@ -73,7 +73,7 @@ export const namesIn = (room: RoomHandle["room"], me: string) =>
     const peers = yield* SubscriptionRef.get(room.roster);
     const members = yield* SubscriptionRef.get(room.members);
     return (key: string): string =>
-      key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+      key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
   });
 
 export class MergeHistory extends Context.Service<MergeHistory>()("cli/MergeHistory", {

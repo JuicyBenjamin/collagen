@@ -52,9 +52,9 @@ const whose = (fork: ForkData): string =>
     : fork.verdict
       ? `Guessed, ${fork.verdict === "confirmed" ? "confirmed" : fork.verdict === "corrected" ? "corrected" : "wrong"} by ${assumedNow.claimedBy() ?? "its author"}`
       : fork.by === "user"
-        ? "Person's call"
+        ? "Decided by person"
         : fork.by === "agent"
-          ? "Agent's call"
+          ? "Decided by agent"
           : "";
 
 /** Why the option was taken and whose call it was — or that it is assumed,

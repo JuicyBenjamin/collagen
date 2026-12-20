@@ -75,10 +75,10 @@ export function Composer(props: { file: string; onClose: () => void }) {
         <button type="button" class="btn btn-sm" onClick={() => props.onClose()}>
           Cancel
         </button>
-        <button type="button" class="btn btn-sm" disabled={sending() || body().trim().length === 0} onClick={() => void send(true)} title="Say it now, on its own — not as part of your review">
+        <button type="button" class="btn btn-sm" disabled={sending() || body().trim().length === 0} onClick={() => void send(true)} title="Said now, alone, not in the review">
           Add single comment
         </button>
-        <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Keep it in your review, said with the rest when you finish it">
+        <button type="submit" class="btn btn-primary btn-sm" disabled={sending() || body().trim().length === 0} title="Said with the review, when finished">
           {sending() ? "Adding…" : hostNow.pending().length > 0 ? "Add review comment" : "Start a review"}
         </button>
       </div>

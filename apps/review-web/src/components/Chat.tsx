@@ -36,7 +36,7 @@ export function Chat() {
             // the selection must outlive the press: it is what is asked about
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => chatNow.take()}
-            title={`Ask your AI about ${selectionLabel(offer().selection)}`}
+            title={`Ask AI about ${selectionLabel(offer().selection)}`}
           >
             {`Ask ${settingsNow.settings().assistant?.name ?? "AI"}`}
           </button>
@@ -166,11 +166,11 @@ function Panel(props: { placed: (element: HTMLElement) => void }) {
     <aside
       // above the review's pill once it floats in the corner
       class={["chat-panel", { lifted: floating() }]}
-      aria-label="Chat with your AI"
+      aria-label="Chat with AI"
       ref={props.placed}
     >
       <div class="chat-head">
-        <span class="chat-ai">{chatNow.view()?.ai ?? "Your AI"}</span>
+        <span class="chat-ai">{chatNow.view()?.ai ?? "AI"}</span>
         {/* a new chat keeps the one before: back to any of them */}
         <Show when={(chatNow.view()?.earlier.length ?? 0) > 0}>
           <select
@@ -278,7 +278,7 @@ function Turn(props: { turn: ChatTurn }) {
   const author = () => chatNow.view()?.author ?? "the author";
   const whose = (name: string) => (name === "you" ? "the conversation that did the work" : `${name}'s AI`);
   /** who answers: the reader's own AI, or the review's author's */
-  const answerer = () => (props.turn.from === undefined ? (chatNow.view()?.ai ?? "Your AI") : props.turn.from === "you" ? "The conversation that did the work" : `${props.turn.from}'s AI`);
+  const answerer = () => (props.turn.from === undefined ? (chatNow.view()?.ai ?? "AI") : props.turn.from === "you" ? "The conversation that did the work" : `${props.turn.from}'s AI`);
   return (
     <div class="chat-turn">
       {/* an author's AI answers under the question it was asked: no question of its own */}
@@ -327,7 +327,7 @@ function Turn(props: { turn: ChatTurn }) {
       {/* the author cannot answer for now: the reader's own AI, instead of a guess passed off as theirs */}
       <Show when={props.turn.fallback && props.turn.from}>
         <div class="chat-fallback">
-          <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "assume")} title="Your AI's best reading of the reason, sent to their review's decisions as a guess for them to settle">
+          <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "assume")} title="The AI's best reading of the reason, sent to their review's decisions as a guess for them to settle">
             Assume the reason
           </button>
           <button type="button" class="btn btn-xs" disabled={chatNow.answering()} onClick={() => void chatNow.instead(props.turn.id, "critique")} title="The same guess, then whether it is good enough: what it asks to change becomes your draft comments">

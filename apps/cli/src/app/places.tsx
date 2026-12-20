@@ -6,7 +6,7 @@ import { Places } from "../services/Places";
 import { to, useRouter } from "./router";
 import { runtimeAtom } from "./runtime";
 
-/** The place the person's agent last asked to take them to (open-settings, open-waiting, open-log). */
+/** The place the person's agent last asked to take them to (open-settings, open-waiting, open-activity-log). */
 const placeAtom = runtimeAtom.atom(
   Stream.unwrap(
     Effect.gen(function* () {

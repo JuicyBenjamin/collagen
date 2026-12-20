@@ -31,7 +31,7 @@ const drawnOf = ({ id, name, device, theme, html, css }: Frame): FrameDrawn => (
  *  recorded, with what has gone from the canvas since said, and whether the
  *  frame is as it was when the decision was logged. `own`: the tickets whose
  *  canvas needs no naming (the review and its task). */
-export const designOf = (canvases: CanvasReads, roomId: string, design: DesignAt, departs: string | undefined, all: ReadonlyMap<string, Ticket>, me: string, own: ReadonlySet<string>): DecisionDesign => {
+export const designOf = (canvases: CanvasReads, roomId: string, design: DesignAt, deviation: string | undefined, all: ReadonlyMap<string, Ticket>, me: string, own: ReadonlySet<string>): DecisionDesign => {
   const ticketId = ticketOfDesign(canvases, design);
   if (!seenBy(ticketId, all, me)) return { hidden: true };
   const canvasId = canvases.foldedInto(design.canvas) ?? design.canvas;
@@ -40,14 +40,14 @@ export const designOf = (canvases: CanvasReads, roomId: string, design: DesignAt
   const said = {
     handle: design.handle,
     ...(ticket && !own.has(ticket.id) ? { on: { kind: ticket.kind, title: ticket.title ?? ticket.goal } } : {}),
-    ...(departs ? { departs } : {}),
+    ...(deviation ? { deviation } : {}),
   };
   // a canvas of another room, or one not here yet, is not drawn
   if (!canvas || canvas.roomId !== roomId) return { ...said, path: canvasPath(roomId, canvasId), moment: "now", drawn: { at: "gone", what: "row" } };
   const rows = canvases.rows(canvasId);
   const frames = canvases.frames(canvasId);
   const parts = canvases.parts(canvasId);
-  const spot = (fields: Omit<DesignSpot, "handle" | "on" | "departs">): DesignSpot => ({ ...said, ...fields });
+  const spot = (fields: Omit<DesignSpot, "handle" | "on" | "deviation">): DesignSpot => ({ ...said, ...fields });
   // a shared part with no frame named: drawn in a frame that uses it, the final row's first
   if (design.part !== undefined && design.row === undefined) {
     const part = parts.find((each) => partKey(each.name) === partKey(design.part!));
@@ -82,7 +82,7 @@ export const designOf = (canvases: CanvasReads, roomId: string, design: DesignAt
 export const decisionDesignsOf = (canvases: CanvasReads, roomId: string, ticket: Ticket, all: ReadonlyMap<string, Ticket>, review: ReviewContext, me: string): ReadonlyMap<string, DecisionDesign> => {
   const { task, decisions } = decisionsOf(ticket, all, [review]);
   const own = new Set([ticket.id, ...(task ? [task] : [])]);
-  return new Map(decisions.flatMap((decision) => (decision.reviewId && decision.design ? [[decision.reviewId, designOf(canvases, roomId, decision.design, decision.departs, all, me, own)] as const] : [])));
+  return new Map(decisions.flatMap((decision) => (decision.reviewId && decision.design ? [[decision.reviewId, designOf(canvases, roomId, decision.design, decision.deviation, all, me, own)] as const] : [])));
 };
 
 /** A design as an agent reads it: where it is (the ticket whose canvas it
@@ -90,7 +90,7 @@ export const decisionDesignsOf = (canvases: CanvasReads, roomId: string, ticket:
  *  the reader may not see. `moment`: how the page draws it, when known. */
 export const designWords = (design: DesignAt, all: ReadonlyMap<string, Ticket>, me: string, moment?: DesignSpot["moment"]): string => {
   const ticketId = design.ticket;
-  if (!seenBy(ticketId, all, me)) return "on a ticket you cannot see";
+  if (!seenBy(ticketId, all, me)) return "on a hidden ticket";
   const ticket = ticketId === undefined ? undefined : all.get(ticketId);
   const what =
     design.part !== undefined && design.row === undefined

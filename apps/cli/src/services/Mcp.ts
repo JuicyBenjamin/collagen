@@ -151,7 +151,7 @@ export const AdoptThread = Tool.make("adopt-thread", {
 
 export const WatchTicket = Tool.make("watch-ticket", {
   description:
-    "Your user's yes to THIS conversation hearing when a ticket moves — a colleague's take, a reply, a step that becomes theirs: collagen wakes this conversation in the window they are in, as their delivery steering allows. Only after you asked them and they said yes — collagen offers it when you file, take or review a ticket. 'stop: true' stops it. Collagen knows which conversation is calling; another client cannot watch.",
+    "Your user's yes to THIS conversation hearing when a ticket moves — a colleague's verdict, a reply, a step that becomes theirs: collagen wakes this conversation in the window they are in, as their delivery steering allows. Only after you asked them and they said yes — collagen offers it when you file, take or review a ticket. 'stop: true' stops it. Collagen knows which conversation is calling; another client cannot watch.",
   parameters: Schema.Struct({ ticketId: Schema.String, stop: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -265,11 +265,14 @@ const judgedParameters = {
         chose: Schema.String,
         instead: Schema.String,
         reason: Schema.String,
-        by: Schema.optional(Schema.Literals(["user", "agent"])),
+        decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
       }),
     ),
   ),
 };
+
+/** A fork as the filing tools take it: who made the call is 'decidedBy', as log-decision names it. */
+type ForkTold = Omit<ForkInput, "by"> & { readonly decidedBy?: "user" | "agent" };
 
 /** A bug's goal when the agent gave none: the symptom's first sentence, cut
  *  to a line. The symptom itself stays whole on the report. */
@@ -403,7 +406,7 @@ export const ClaimReview = Tool.make("claim-review", {
           chose: Schema.String,
           instead: Schema.String,
           reason: Schema.String,
-          by: Schema.optional(Schema.Literals(["user", "agent"])),
+          decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
     ),
@@ -417,7 +420,7 @@ export const ClaimReview = Tool.make("claim-review", {
 /** Said in the server's instructions and the tools that file or report on tickets:
  *  what the room and the ticket already say is read before the user is asked. */
 const LOOK_FIRST =
-  "LOOK BEFORE YOU ASK: before filing for someone, list-room for their name and the projects they share. Before telling your user what is open on a ticket, or asking them to decide on it, read it with get-ticket, every take on it included: a point someone already answered is not open, and their answer is what you report.";
+  "LOOK BEFORE YOU ASK: before filing for someone, list-room for their name and the projects they share. Before telling your user what is open on a ticket, or asking them to decide on it, read it with get-ticket, every verdict on it included: a point someone already answered is not open, and their answer is what you report.";
 
 const KIND_RULE =
   "WHEN YOUR USER NAMES THE KIND (\"as a plan\", \"file it as a proposal\", \"report it as a bug\"), that kind wins: plan is ask-plan, proposal is propose, bug is report-bug, review is ask-review, task is create-ticket. Never substitute a near one, however the work is phrased, and load that tool's schema first if you have not.";
@@ -427,9 +430,9 @@ export const AskPlan = Tool.make("ask-plan", {
     "File a PLAN: something your user intends to do — work they have already decided on, or want input on first. Asking for input is optional: a plan can sit in the room as the written-down decision, or go to people for judgment — do you agree, what would you change, what am I missing (\"ask kristian what he thinks of this plan\", \"put this up for input\"). Only when your user asks for a plan (\"make this a plan\", \"open a ticket as a plan\") — never on your own initiative. It reaches the room at once and the outbox shows what went. A question your user could have asked YOU is not a plan; the input asked for is a colleague's, not AI's. Work split into steps, each with an owner, is a task (create-ticket).",
     KIND_RULE,
     LOOK_FIRST,
-    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userReason' in their words, 'agentReason' what you found, checked or would add — marked as yours. 'forks' are the options not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a take — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
-    "Readers give a BLIND FIRST TAKE: their agent hands them the goal alone, they say what they think (post-review; failed: true asks for changes), and only then do your user's thoughts open to them. A ↻ hands the plan back to your user to revise this same ticket (ask-plan with 'ticketId'), never to reply in prose. 'from' names tickets this plan follows (a proposal it answers); 'after' names tickets it WAITS on — phase two after phase one: until they are answered nobody but your user is shown it, and 'after: []' withdraws the order; 'whenClosed' is your user's own instruction for the moment they close it (\"open the Jira tickets\"), handed back to you then.",
-    "WHAT TO TELL YOUR USER: that the plan ticket has been filed (or updated), nothing more. KEEP IT CURRENT: when their thinking moves, call ask-plan again with 'ticketId' — re-send the summary if it no longer holds, repeat the id of a changed decision, pass a new 'goal' if the question moved; 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction, leaving either out keeps it. When the takes are in and your user has decided, close-ticket with the conclusion as the reason.",
+    "'title' is the headline every list shows — a few words, 60 characters at most (\"Streamed export\"); required when filing. It names what is to be done, not the reason or the mechanism. 'goal' is the line beneath it — what your user intends (\"stream the export, don't buffer it\"). 'summary' is their thinking in a paragraph. 'decisions' are the thoughts behind it, one per point: a 'title' (a few words, 60 characters at most — the headline a reader sees first: what the point is for, never how), 'what' they mean to do in one line, 'userReason' in their words, 'agentReason' what you found, checked or would add — marked as yours. 'forks' are the options not taken so far, with 'at' as a pointer where there is code, or the area if there is none yet. 'peers' is 0 to many, exactly the names your user said; nobody named means the plan sits in the room for whoever has a verdict — including your user's own second agent. Naming someone in 'peers' is assigning the plan to them: when your user says \"assign it to kristian\", name him and tell your user it is assigned to him.",
+    "Readers give a BLIND FIRST VERDICT: their agent hands them the goal alone, they say what they think (post-review; failed: true asks for changes), and only then do your user's thoughts open to them. A ↻ hands the plan back to your user to revise this same ticket (ask-plan with 'ticketId'), never to reply in prose. 'from' names tickets this plan follows (a proposal it answers); 'after' names tickets it WAITS on — phase two after phase one: until they are answered nobody but your user is shown it, and 'after: []' withdraws the order; 'whenClosed' is your user's own instruction for the moment they close it (\"open the Jira tickets\"), handed back to you then.",
+    "WHAT TO TELL YOUR USER: that the plan ticket has been filed (or updated), nothing more. KEEP IT CURRENT: when their thinking moves, call ask-plan again with 'ticketId' — re-send the summary if it no longer holds, repeat the id of a changed decision, pass a new 'goal' if the question moved; 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction, leaving either out keeps it. When the verdicts are in and your user has decided, close-ticket with the conclusion as the reason.",
   ].join("\n"),
   parameters: Schema.Struct(judgedParameters),
   success: Schema.String,
@@ -438,10 +441,10 @@ export const AskPlan = Tool.make("ask-plan", {
 export const Propose = Tool.make("propose", {
   description: [
     "File a PROPOSAL: an idea your user wants written down, owed to no one — is it worth doing, what might it involve, who might do it. The cheap kind: alone on their own project they get ideas and want them kept without committing to them, so it goes in with a 'goal' and at least one thought and nothing more is demanded. Only when your user says so (\"file that as a proposal\", \"propose to kristian that…\") — never on your own initiative. Not a plan: a plan is work your user has decided on; a proposal asks first, and nobody owes anything for it.",
-    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a take, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userReason' in your user's words, 'agentReason' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their take whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
+    "'peers' is 0 to many, exactly the names your user said — nobody named means the idea sits in the room for whoever has a verdict, including your user's own second agent, or your user later. A named peer may be asked any of the three questions: is the idea good, would you do it, should I. 'title' is the headline every list shows (a few words, 60 at most; required when filing): the idea in plain words, not how it would be built. 'goal' the line beneath it. 'summary' (optional here), 'decisions' (the decisions: each with a short 'title' — a few words, the headline — 'what' in one line, 'userReason' in your user's words, 'agentReason' yours) and 'forks' as for ask-plan. 'work' is optional and NON-BINDING: an outline of what the work might be — items with an 'id' (stable; defaults to the intent), an intent, a description and, if your user has one in mind, a suggested 'owner' by name. It is kept on the ticket's decisions for a plan to lift from — no step is ever made from it, named peers included: a peer says in their verdict whether they would do it. 'from' names tickets this follows; 'whenClosed' is your user's instruction for the moment they close it.",
     KIND_RULE,
     "REVISING (propose with 'ticketId'): 'work' corrects an outline item by id and adds new ids; nothing is ever removed by omission. To withdraw an item, pass 'retireWork' with its ids — an outline is intent, not history, so it goes. 'from: []' withdraws the lineage and 'whenClosed: \"\"' the close instruction; leaving either out leaves it as it was.",
-    "Readers give a BLIND FIRST TAKE (see ask-plan). Your user may take their own idea too — post-review on their own proposal is allowed and shows on the row as theirs, so others see it was self-approved and can still add a take. Accepting is judgment, not work: when the idea is accepted the obvious next step is a plan filed with 'from' this ticket (ask-plan), with the outline and suggested owners as prefills — your user confirms that plan, nothing is assigned by accepting. WHAT TO TELL YOUR USER: that the proposal has been filed (or updated), nothing more. KEEP IT CURRENT with propose and 'ticketId'. When your user is done with the idea — a plan grew out of it, or it is dropped — close-ticket with the conclusion as the reason.",
+    "Readers give a BLIND FIRST VERDICT (see ask-plan). Your user may take their own idea too — post-review on their own proposal is allowed and shows on the row as theirs, so others see it was self-approved and can still add a verdict. Accepting is judgment, not work: when the idea is accepted the obvious next step is a plan filed with 'from' this ticket (ask-plan), with the outline and suggested owners as prefills — your user confirms that plan, nothing is assigned by accepting. WHAT TO TELL YOUR USER: that the proposal has been filed (or updated), nothing more. KEEP IT CURRENT with propose and 'ticketId'. When your user is done with the idea — a plan grew out of it, or it is dropped — close-ticket with the conclusion as the reason.",
   ].join("\n"),
   parameters: Schema.Struct({
     ...judgedParameters,
@@ -456,8 +459,8 @@ export const ReportBug = Tool.make("report-bug", {
     "File a BUG: a symptom, with your user's reading of it — what is happening, how bad, what could fix it — for the room to judge before anyone decides how to go about it. Only when your user says so (\"file that as a bug\", \"report this\") — never on your own initiative. Everyone involved then decides: usually someone opens a Jira ticket, fixes it, and files the fix's review with 'from' this bug, so the reviewers read the report beside the decisions.",
     KIND_RULE,
     "'symptom' is the one required field: what is wrong, as experienced, in your user's words. 'title' is the headline every list shows — a few words, 60 characters at most; required when filing. It states the problem as someone using the product meets it (\"Export freezes on large files\"), not a code fact (\"export buffers in memory\") and not the fix; a reader must tell what is broken from the title alone. 'goal' is the line beneath it: why it matters, or the fix, goes here; it defaults to the symptom's first sentence. Everything else is the reporter's reading and arrives as it is known: 'cause' {what is actually happening, where: project and file:line}; 'importance' {score 1–5, effect in words} — the scale is anchored: 1 cosmetic (nobody blocked), 2 annoying (a workaround exists), 3 wrong (a feature fails for some), 4 blocking (a feature fails for everyone), 5 breaking (data loss, a security hole, nothing works); 'suggestion' {what could fix it, requirements: loose — a bug carries no formal requirements, a plan lifts these into real ones}; 'remedy' — how big the fix is, the reporter's coarse guess, apart from where the symptom lives: line (a local fix), system (an existing system does the wrong thing), refactor (right in intent, wrong in shape), new (the system that should handle this does not exist). 'decisions' and 'forks' are optional here; 'peers' 0 to many, exactly the names your user said; 'from' and 'whenClosed' as elsewhere.",
-    "Readers give a BLIND FIRST TAKE on the symptom alone: their agent hands them the symptom, they say what they make of it (post-review; failed: true asks the reporter for changes), and only then does the reporter's cause, importance, suggestion and remedy open to them — a second, independent diagnosis is the most valuable thing a bug report collects. REVISING (report-bug with 'ticketId'): pass the part of the report that changed — a cause once found, a new score — fields left out keep their value; to withdraw a field that no longer holds (a disproven cause, a score that was wrong) pass 'retire' with its names: cause, importance, suggestion, remedy; 'from: []' and 'whenClosed: \"\"' withdraw those.",
-    "WHAT TO TELL YOUR USER: that the bug ticket has been filed (or updated), nothing more. KEEP IT CURRENT with report-bug and 'ticketId'. When the takes are in and your user has decided what happens to it — a plan, a fix and its review, or nothing — close-ticket with the conclusion as the reason.",
+    "Readers give a BLIND FIRST VERDICT on the symptom alone: their agent hands them the symptom, they say what they make of it (post-review; failed: true asks the reporter for changes), and only then does the reporter's cause, importance, suggestion and remedy open to them — a second, independent diagnosis is the most valuable thing a bug report collects. REVISING (report-bug with 'ticketId'): pass the part of the report that changed — a cause once found, a new score — fields left out keep their value; to withdraw a field that no longer holds (a disproven cause, a score that was wrong) pass 'retire' with its names: cause, importance, suggestion, remedy; 'from: []' and 'whenClosed: \"\"' withdraw those.",
+    "WHAT TO TELL YOUR USER: that the bug ticket has been filed (or updated), nothing more. KEEP IT CURRENT with report-bug and 'ticketId'. When the verdicts are in and your user has decided what happens to it — a plan, a fix and its review, or nothing — close-ticket with the conclusion as the reason.",
   ].join("\n"),
   parameters: Schema.Struct({
     ...judgedParameters,
@@ -477,7 +480,7 @@ export const Investigate = Tool.make("investigate", {
     KIND_RULE,
     "'question' is the one required field: what is to be found out, in your user's words. 'title' is the headline every list shows — a few words, 60 characters at most, the question itself (\"Why peers stay apart after a restart\"); required when filing. 'goal' is the line beneath it; it defaults to the question's first sentence. 'known' is what is known already, 'ruledOut' what is ruled out and not to be looked into again. 'decisions' and 'forks' are optional; 'peers' 0 to many, exactly the names your user said; 'from', 'after' and 'whenClosed' as elsewhere.",
     "GOALS (optional, only what your user lists): without them the question is the one goal. Each goal is an 'ask' — one thing to find out, in your user's words — and a 'title', a few words that head it on the investigation's page (\"Delta and collagen compared\", \"Collagen as a shell around Delta\"): the ask is read beneath it, so the title never repeats it. Goals sharing a 'group' name are checked together by one AI run; a goal with no group gets a run of its own. 'then' on a goal is your user's own 'if this, then that': [{if, ask, title}] — when the answer bears out 'if', the run looks into 'ask' too, there and then, and answers it under the goal: it stays on this investigation. 'pace': one-by-one (each run starts when the last is done and reads what it found) or all-at-once; left out, your user's setting investigationsAtOnce decides. Amending: repeating a goal's id corrects it, new goals are added (and start as steering allows), 'retireGoals' withdraws by id.",
-    "Readers give a BLIND FIRST TAKE on the question alone: their agent hands them the question, they say what they think the answer is or how they would find out (post-review), and only then does what is known and ruled out open to them. 'research' sends your user's own AI to look into it; what it finds comes back as a take.",
+    "Readers give a BLIND FIRST VERDICT on the question alone: their agent hands them the question, they say what they think the answer is or how they would find out (post-review), and only then does what is known and ruled out open to them. 'research' sends your user's own AI to look into it; what it finds comes back as a verdict.",
     "WHETHER THEIR AI STARTS ON IT is your user's steering for investigations (set-steering investigate): not chosen, it does not; ask first, the answer tells you to ask them; act then tell, or just do it, it starts as the investigation is filed. One asked of someone else (peers) starts nothing here: their own steering decides on their side. 'run: false' files it without starting anything, whatever the steering says — when your user says to just file it.",
     "ANSWERING IT (investigate with 'ticketId'): when your user has the answer, pass 'outcome' — answered, not-answerable (there is no answer to be had) or wrong-question (what should be asked instead goes in the findings) — with 'findings', the answer or why there is none, and 'evidence': what it rests on (links, file:line, measurements). Then close-ticket. What follows (a proposal, a plan) is filed with 'from' this investigation, so its readers see the findings beside it.",
     "WHAT TO TELL YOUR USER: that the investigation has been filed (or updated), nothing more.",
@@ -502,7 +505,7 @@ export const RequestReview = Tool.make("request-review", {
   description: [
     "Ask a colleague for a review of THEIR work that has no review ticket yet — a branch or pull request they told your user is ready, or one your user has already reviewed. Only when your user asks (\"ask kristian to put feature-x up for review\", \"I reviewed his PR, send it through collagen\"). Never send such an ask or a review with send-to-peer: this is the ask.",
     "The author files the ticket, never your user: their collagen finds the conversation the work was done in and files the review ticket from it in their name, as their own steering allows. 'peer' is the author (from list-room); 'branch' or 'link' (the pull request) says which work; 'project' is theirs as list-room shows it (left out when they share one); 'note' is your user's words to them, if any.",
-    "'review': a review your user has ALREADY written, in their words ('findings'; 'failed' when they ask for changes, 'comment' when it approves nothing) — kept here, and put on the ticket as their take once it is filed. Without it, your user's review step on the ticket arrives once it is filed, and you start the review then.",
+    "'review': a review your user has ALREADY written, in their words ('findings'; 'failed' when they ask for changes, 'comment' when it approves nothing) — kept here, and put on the ticket as their verdict once it is filed. Without it, your user's review step on the ticket arrives once it is filed, and you start the review then.",
     "How far it has come (waiting on them, asking them, filing, filed, declined) comes back on your thread with them, to this conversation as your user's delivery steering allows. It goes out as you call it, even to someone offline, and shows in your user's outbox.",
   ].join("\n"),
   parameters: Schema.Struct({
@@ -527,10 +530,10 @@ export const AskAuthor = Tool.make("ask-author", {
   description: [
     "Ask the author's AI something about a review that its decisions do not answer (review-context said nothing on it): their collagen answers from the conversation the work was done in, as THEIR steering allows, and the answer comes back to your user's chat on the review page and onto the review's decisions, marked as read from their AI.",
     "Only when your user's forwarding steering lets you (set-steering kind forward), or on their word. 'question' in their words, standalone; 'lines' the lines it is about, as the diff shows them, and 'commit' the one the page shows, when it is about code.",
-    "'missing: true' asks for every reason the review is missing instead (decisions with no reason, changes no decision covers): their collagen finds each gap, and each reason goes where its gap is on the review's decisions. 'question' is then optional.",
-    "'visual: true' asks for the review's Visual, on your user's word: its author's steering decides whether it is drawn. One open per review.",
+    "'requestMissingReasons: true' asks for every reason the review is missing instead (decisions with no reason, changes no decision covers): their collagen finds each gap, and each reason goes where its gap is on the review's decisions. 'question' is then optional.",
+    "'requestVisual: true' asks for the review's Visual, on your user's word: its author's steering decides whether it is drawn. One open per review.",
   ].join("\n"),
-  parameters: Schema.Struct({ ticketId: Schema.String, question: Schema.optional(Schema.String), lines: Schema.optional(QuestionLinesInput), commit: Schema.optional(Schema.String), missing: Schema.optional(Schema.Boolean), visual: Schema.optional(Schema.Boolean) }),
+  parameters: Schema.Struct({ ticketId: Schema.String, question: Schema.optional(Schema.String), lines: Schema.optional(QuestionLinesInput), commit: Schema.optional(Schema.String), requestMissingReasons: Schema.optional(Schema.Boolean), requestVisual: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
@@ -690,17 +693,17 @@ export const AskReview = Tool.make("ask-review", {
     "Ask for a review of your user's code, with its DECISIONS attached — what a diff cannot show. Only when your user asks for a review (\"ask <peer> for a review\", \"put it up for review\") — never on your own initiative. It reaches the room at once, and the collagen TUI's outbox shows them what went, in full.",
     "'peers' is who is asked, and it is 0 to many — it carries exactly the names your user said, and NONE is the default. They named nobody, you name nobody: never infer a reviewer from who is in the room, who is online, or who touched the code. Name several and each gets a review step of their own. With nobody asked the ticket sits in the room with the decisions on it for whoever reads it — another peer, or your user's own second agent — and nothing is pushed to anyone. Reviews are posted with post-review, one step per reader, so a second and a third reader can review the same change.",
     "A reviewer must see what the change is FOR before anything else, so lead with purpose. The ticket's 'title' is the review page's headline: a few words a reader gets at a glance (\"Ticket list stays in its box\"). 'summary' is the line beneath it, a sentence or two (200 characters at most): what is different for whoever uses this once it lands — not how it was built, not a list of the parts, and no ticket ids or branch names (the page shows where the code is). Every decision needs a 'title': its headline, a few words (60 characters at most), what it achieves, in plain words — \"Big exports finish\", \"One tab per review\", \"Typos caught before merge\" — never the mechanism (\"SSE endpoint with SubscriptionRef streams\"). A title answers \"what changed for the reader?\": \"A layout library places the boxes\", not \"Pictures laid out by ELK\" (a library the change adds, named alone, is refused once). 'what' is the line beneath it: what was actually done, in one line. Short and sweet beats complete: the decisions, the forks and the code carry the rest.",
-    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'by' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
-    "'machine' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
-    "'visual': THIS change for a reader who never had the conversation behind it, in three pictures of one place, each with ONE sentence (140 characters): 'context', 'problem', 'solution'. The reader then agrees or disagrees with the approach, so make the approach judgeable. A PLACE is the product as it looks, with sample content (made up, not checked): 'where' (\"A review's page\"), an optional 'title', and up to 6 'rows', each 'text' and an optional 'tag'. 'context': 'says' where this is and how it was, and its 'place' as it was (nothing marked). 'problem': 'says' what was wrong or missing, in the task's own terms; 'from': \"goal\" or the id of the decision that states it (never a problem the task does not state); marked on the context's place: 'fails', the row numbers that fail (1 is the first), and/or 'missing', rows that should be there; for something new with nothing wrong, 'new': true and 'says' the need it serves. 'solution': 'says' what the change does about it, its 'place' now, each row the change added or removed marked 'change': \"added\" / \"removed\", and what it does in BLOCKS. The blocks are the first set, more will come: take each part of the change and ask which block holds it; \"No block fits\" is a right answer: give it in 'missing', never bend a part into a block. Every thing ('spot') says what it IS in a few plain words ('is': \"Button\", \"A review's saved data\"), its 'label' as the code has it where it has one, and 'at', the file; collagen checks the label is in that file. THE BLOCKS (3 each at most, each a 'title' and its 'decision'): 'uses', someone doing it step by step: 'where' it happens, 'steps' (4 at most), each an 'element', the one 'action' on it, its 'result'; an element or result takes an 'example' (an optional 'title', up to 4 'rows' of 'text', 'tag', and 'here' on the row the action sits on, or on a result the row that is new), and every element a reader meets first needs one: a status word or a category alone is refused; 'fails': 'on' the step whose action fails, 'when', what it 'shows', 'at'. 'calls', a tool, endpoint or command: 'kind' (\"tool\": an AI calls it, \"endpoint\", \"command\"), 'name' (a spot), 'says', who uses it for what (\"An AI files a review with this.\"), 'input' (each 'name', 'what', 'change'), 'output' and 'errors' (each 'what', 'change'): 'change' is \"added\", \"removed\" or \"unchanged\" (2 unchanged at most), or 'added: true' for a new one; an error is a case a reader can picture (\"A label that is not in the code\", not \"a thing named alone, with no example of it\"). 'same': up to 4 spots that stay as they were. 'shapes', a record's fields: 'name' (a spot), 'before' (checked on the base) and 'after', each field an 'is' and its 'label', and 'old', what happens to what was stored before. 'rules': the 'action' (a spot), who could 'before', who can 'now'. 'runs': 'when', what 'does' it (a spot), what a person notices ('shows'). 'gone': what it 'was' (a spot, checked on the base), what to do 'instead'. 'missing' (3 at most): the 'part', 'why' no block holds it, and the 'block' it needs ('name', 'shows', 'slots'); the answer says what to tell your user and the issue to offer. GOOD, for adding Disagree to forks: context says \"A reviewer reads the options an author weighed at each fork.\", place where \"A fork in a review's Timeline\", title \"Which layout engine?\", rows \"ELK\" tag \"Taken\", \"Our own\" tag \"Not taken\"; problem says \"A reviewer who finds another option better has nowhere to say so.\", from \"goal\", missing [\"A way to disagree\"]; solution says \"An option not taken gets a Disagree button that adds the reason to the review.\", place: the same rows plus \"Disagree\" change added, and a use: element is \"A choice the author made between options\" label \"Not taken\" with that example, \"Our own\" here, action is \"Button\" label \"Disagree\", result is \"A text field opens\" label \"Which option, and why?\". FORCED (bad): a docs-only change drawn as 'uses', or a rule with before \"same as before\": give 'missing' instead. Also refused: words about the drawing (\"screen\", \"flow\", \"state\", d1), more than one sentence in a 'says', a problem not marked on the context, a solution that marks nothing, a slot padded (\"n/a\", \"none\") or repeating its title. The answer reads it back as \"Before: … The problem: … Now: …\" beside the task's goal: if they differ, send it again. null withdraws it. 'noVisual', instead: why there is nothing to draw, in one sentence; the reader sees it. A review is filed with one of the two, unless your user's Visual steering says to ask them or never.",
-    "UNDER A TASK: when this conversation has been logging the work on a task (log-decision), the review takes its decisions and forks from that log, with their code and design: leave 'decisions' and 'forks' out, or pass only what was never logged (it is logged on the task first). The review comes from the task. Work with no task behind it gets one, filed by collagen with these decisions as its log.",
+    "Before calling, read back over THIS conversation and mine it: for each decision behind the change, what your user asked for, prefaced, or ruled out ('userReason' — their words where you have them) and your own reason for the shape it took ('agentReason'), plus 'where' it landed (file, or file:line) — required: a rule applied across the change points at every hunk it shaped, and a decision to leave code alone points at that code — and 'guidedBy' when a skill, an agent instruction file or a steering note told you to do it that way — name each (\"skill: frontend-design\", \"CLAUDE.md\", \"apps/web/AGENTS.md\", \"note:<id>\" for a steering note); the reader sees it beside the code, so a skill pointing the wrong way is caught there. Leave it out when nothing did. Then the 'units': the change grouped into code that together achieves ONE thing — a component with its sub-components and its implementation; a service with its routes — each with a 'title' saying what it achieves, never a file name (\"Big exports finish\", not \"export.ts\"; 60 characters at most), a 'what' line beneath it (what that code does, in a line), and 'where' it lives (files, or file:line for one part of a file, as for one route of a big routes file). The review page's sections are units, every piece of code shown once, read building blocks first, each headed by its title, its 'what' and the decisions that shaped it. Cover every change but the tests — the page reads those apart, in a tab of their own, each by its describe and test titles, so name them for what they protect; what you leave out goes under the decision pointing at it, else under \"Not explained\", and the outcome names it. Files that only apply one change, each the same way (a new component put to use on ten pages): give that change its unit an 'id', and the files that use it ONE more unit with 'usesOf' set to that id — its 'title' and 'what' say what each use does. The page shows them as one item, marked viewed together, and flags a file that differs from the rest; a file that also does something of its own is not a copy and belongs elsewhere. 'retireUnits' withdraws one by id. Then every fork: a point where you could have gone one way and went the other — 'at' (file:line of the code the choice produced), 'chose', 'instead', 'reason', and 'decidedBy' (\"user\" if they made the call, \"agent\" if you did). Enough for the reviewer to judge the turn, not an essay. Pass forks as [] only when there genuinely were none. The decisions are reasons, never a test log: what passed belongs on CI, not on the ticket.",
+    "'howItWorks' (optional): when the change adds or alters behaviour that moves through states — a lifecycle, a loading sequence, a handshake — draw it, and the review page plays it in a tab of its own. 'states' in the order things usually pass through them, each an 'id', a 'name' and 'shows' (what a person sees of a thing in it); 'moves' between them, each 'from', 'to' and 'on' (what takes it, a few words); the 'actors' that run it (page parts, tickets, peers — each an 'id', a 'name' and the state it 'starts' in); the 'sources' of what moves them (each an 'id', a 'name' and what it 'gives'). 'play' is one walk-through, beat by beat: the source a beat comes 'from', the 'moves' it causes ({actor, to}), and what it 'says' — one plain sentence of what happens and why. 'states', 'moves' and 'play' go under 'now'; when the change alters a machine that was there, the same under 'before', and the page marks what the change took out and put in. A machine the change brings in has no 'before'. Every name must exist and every played move be one the machine has, or it is refused. Leave it out when nothing moves through states; null withdraws it.",
+    "'visual': THIS change for a reader who never had the conversation behind it, in three pictures of one place, each with ONE sentence, its 'summary' (140 characters): 'context', 'problem', 'solution'. The reader then agrees or disagrees with the approach, so make the approach judgeable. An EXAMPLE is the product as it looks, with sample content (made up, not checked): 'location' (\"A review's page\"), an optional 'title', and up to 6 'items', each 'text' and an optional 'badge'. 'context': its 'summary', where this is and how it was, and its 'example' as it was (nothing marked). 'problem': its 'summary', what was wrong or missing, in the task's own terms; 'source': \"goal\" or the id of the decision that states it (never a problem the task does not state); marked on the context's example: 'failingItems', the item numbers that fail (1 is the first), and/or 'missingItems', items that should be there; for a new feature with nothing wrong before, 'newFeature': true and the 'summary' says the need it serves. 'solution': its 'summary', what the change does about it, its 'example' now, each item the change added or removed marked 'change': \"added\" / \"removed\", and what it does in BLOCKS. The blocks are the first set, more will come: take each part of the change and ask which block fits it; \"No block fits\" is a right answer: give it in 'unsupported', never bend a part into a block. Every thing in the code (a REFERENCE) has a 'description' in a few plain words (\"Button\", \"A review's saved data\"), its 'label' as the code has it where it has one, and its 'file'; collagen checks the label is in that file. THE BLOCKS (3 each at most, each a 'title' and its 'decision'): 'flows', a user flow, someone doing it step by step: its 'location' in the product, 'steps' (4 at most), each an 'element', the one 'action' on it, its 'result'; an element or result takes an 'example' (an optional 'title', up to 4 'items' of 'text', 'badge', and 'highlighted' on the item the action sits on, or on a result the item that is new), and every element a reader meets first needs one: a status word or a category alone is refused; 'failures': the 'step' whose action fails, its 'cause', the 'result' a person sees, the 'file' that handles it. 'interfaces', a tool, API endpoint or command: 'kind' (\"tool\": an AI calls it, \"endpoint\", \"command\"), 'name' (a reference), 'summary', who uses it for what (\"An AI files a review with this.\"), 'input' (each 'name', 'description', 'change'), 'output' and 'errors' (each 'description', 'change'): 'change' is \"added\", \"removed\" or \"unchanged\" (2 unchanged at most), or 'added: true' for a new one; an error is a case a reader can picture (\"A label that is not in the code\", not \"a thing named alone, with no example of it\"). 'unchanged': up to 4 'items' (references) that stay as they were. 'dataModels', a record's fields: 'name' (a reference), 'before' (checked on the base) and 'after', each field a 'description' and its 'label', and 'existingData', what happens to the data stored before. 'permissions': the 'action' (a reference), who could 'before', who can 'after'. 'automations', what happens by itself: its 'trigger', its 'handler' (a reference), the 'result' a person notices. 'removals': what was 'removed' (a reference, checked on the base), its 'replacement', what a person does now. 'unsupported' (3 at most): the 'item' no block fits, the 'reason', and the 'block' it needs ('name', 'description', 'fields'); the answer says what to tell your user and the issue to offer. GOOD, for adding Disagree to forks: context summary \"A reviewer reads the options an author weighed at each fork.\", example location \"A fork in a review's Timeline\", title \"Which layout engine?\", items \"ELK\" badge \"Taken\", \"Our own\" badge \"Not taken\"; problem summary \"A reviewer who finds another option better has nowhere to say so.\", source \"goal\", missingItems [\"A way to disagree\"]; solution summary \"An option not taken gets a Disagree button that adds the reason to the review.\", example: the same items plus \"Disagree\" change added, and a flow: element description \"A choice the author made between options\" label \"Not taken\" with that example, \"Our own\" highlighted, action description \"Button\" label \"Disagree\", result description \"A text field opens\" label \"Which option, and why?\". FORCED (bad): a docs-only change drawn as 'flows', or a permission with before \"same as before\": give 'unsupported' instead. Also refused: words about the drawing (\"screen\", \"flow\", \"state\", d1), more than one sentence in a 'summary', a problem not marked on the context, a solution that marks nothing, a field padded (\"n/a\", \"none\") or repeating its title. The answer reads it back as \"Before: … The problem: … Now: …\" beside the task's goal: if they differ, send it again. null withdraws it. 'noVisualReason', instead: why there is nothing to draw, in one sentence; the reader sees it. A review is filed with one of the two, unless your user's Visual steering says to ask them or never.",
+    "UNDER A TASK: when this conversation has been logging the work on a task (log-decision), the review takes its decisions and forks from that Timeline, with their code and design: leave 'decisions' and 'forks' out, or pass only what was never logged (it is logged on the task first). The review comes from the task. Work with no task behind it gets one, filed by collagen with these decisions as its log.",
     "'merge' (optional, only when your user says): whose approval collagen waits for before it merges this review's pull request for them — off, theirs, mine or both — overriding their room's setting for this review; null gives it back (see set-merging).",
     "'title' is the ticket's headline in every list — a few words, 60 characters at most, what the change is for; required when filing. The goal beneath it defaults to the branch.",
     "'branch', 'base' and 'link' are read from the project's git when you omit them (a pull request link is better than the branch link collagen can derive). 'focus' is what your user wants looked at.",
     "STACKED REVIEWS: 'after' names the review tickets this one must be read after (ids from get-tickets) — a branch built on another's. Every reader sees it from the start, with its place in the stack and what the rest of the stack changes, and can read and post on it at once; it hides nothing. Only its nudges wait: nobody is handed it until those are answered (their authors have addressed the reviews, or closed them) — or, for one reader, until they approved the one before, when their post-review hands it back as the next to read. Only when your user says the order matters — when the base is another open review's branch, the outcome points that out and leaves the decision to them. 'after: []' withdraws it.",
     "It creates a review ticket: a step per person asked (their review) and one you own (acting on what comes back). The decisions go on the room's log beside it, so it is there when you are offline — and a reader's agent pulls it only when their person asks.",
     "WHAT TO TELL YOUR USER: that the review ticket has been filed (or updated), and nothing more. They asked for it, so do not read the summary, the decisions, the forks or their counts back to them — the ticket carries all of it for whoever reviews it, and their TUI shows the ticket.",
-    "ASKED FOR: 'request' is the id of a review a colleague asked of this work (request-review; review-request lists them). Filing with it answers their ask: they are the one asked (none, when they sent a review of their own — it goes on as their take), and the project, branch and link default to the ask's.",
+    "ASKED FOR: 'request' is the id of a review a colleague asked of this work (request-review; review-request lists them). Filing with it answers their ask: they are the one asked (none, when they sent a review of their own — it goes on as their verdict), and the project, branch and link default to the ask's.",
     "SHOW IT RUNNING. 'shows' are pages where a reader can see the change work — only what you or your user actually opened, never a guess: each a 'title' and a 'url' (localhost, a preview environment, a Storybook story). NEVER a credential in the url — no token, password or key: the ticket reaches every peer. A localhost url runs on your user's machine only: the page says so. Repeating an id corrects one; 'retireShows' withdraws one.",
     "KEEP IT CURRENT. A review is not a snapshot: your user will change the code, before or after anyone reads it. Whenever they do, call ask-review again with 'ticketId' — add a decision for what changed and why (their words for it), correct a decision that no longer holds by repeating its id, and pass the new 'branch' or 'link' if the code moved. Everyone reading the ticket is told it was revised, so what they review is what exists. When your user has acted on the feedback, settle your own step with settle-step; if the review was open, settling it closes the invitation.",
   ].join("\n"),
@@ -742,15 +745,15 @@ export const AskReview = Tool.make("ask-review", {
           chose: Schema.String,
           instead: Schema.String,
           reason: Schema.String,
-          by: Schema.optional(Schema.Literals(["user", "agent"])),
+          decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
         }),
       ),
     ),
     units: Schema.optional(Schema.Array(UnitInput)),
     retireUnits: Schema.optional(Schema.Array(Schema.String)),
-    machine: Schema.optional(Schema.NullOr(ReviewMachine)),
+    howItWorks: Schema.optional(Schema.NullOr(ReviewMachine)),
     visual: Schema.optional(Schema.NullOr(ReviewVisual)),
-    noVisual: Schema.optional(Schema.String),
+    noVisualReason: Schema.optional(Schema.String),
     merge: Schema.optional(Schema.NullOr(Schema.Literals(["off", "theirs", "mine", "both"]))),
     shows: Schema.optional(
       Schema.Array(
@@ -770,8 +773,8 @@ export const PostReview = Tool.make("post-review", {
   description: [
     "Put your user's review of a review ticket on that ticket — what they think of the change, in their words. For a review they were asked for AND for one they were not: anyone in the room may read a review ticket, and each reader's review lands on a step of their own, so nobody takes anything from anyone. Posting again revises your user's own review.",
     "Only when your user has said what they think — never your own reading of the code, and never a summary you produced on your own initiative. Read the decisions first (review-context) so the review answers the reasons and not just the diff. It goes out as you call it, like everything else that leaves this machine, and shows in your user's outbox; set 'failed' when they are rejecting the change, 'comment' when they only say something about it and approve nothing (left out, a review that is not failed approves it). On your user's OWN review (the change you or their AI made), only they approve it, with Agree on its Visual: an approval here is refused; their disagreement ('failed') is taken, and comes back to them as the next step.",
-    "When your user answers a row on a canvas with one of their own, draw it before you post: on the canvas review-context names (or open-canvas with 'ticket' for this one), draw-row from the row they start at ('basedOn'), a row per round, then set-favorite the one they end on. Their favorite shows with their take, drawn, the rounds before it a click away.",
-    "On an INVESTIGATION, 'answers' says what was found goal by goal (goal ids from review-context; 'q' when it has no goals of its own): each an 'outcome' (answered, not-answerable, wrong-question), 'blocks' — the answer as the page shows it at a glance, a few words each: verdict {verdict: yes|no|partly, text}, points {items}, facts {rows: [{label, value}]}, compare {left, right, rows: [{what, left, right}]} (who has what, plainly named), ranking {options: [{name, fit: best|good|partial|poor, why}]}, choices {options: [{name, call: adopt|maybe|skip, why}]} — then 'findings', everything found in full, 'evidence', 'questions' (what only your user can decide), and 'followUps' — for each follow-up written on the goal, its 'if' and 'ask', whether it 'held', and where it did, its own outcome, blocks, findings and evidence. A later take keeps the goals it does not answer.",
+    "When your user answers a row on a canvas with one of their own, draw it before you post: on the canvas review-context names (or open-canvas with 'ticket' for this one), draw-row from the row they start at ('basedOn'), a row per round, then set-favorite the one they end on. Their favorite shows with their verdict, drawn, the rounds before it a click away.",
+    "On an INVESTIGATION, 'answers' says what was found goal by goal (goal ids from review-context; 'q' when it has no goals of its own): each an 'outcome' (answered, not-answerable, wrong-question), 'blocks' — the answer as the page shows it at a glance, a few words each: verdict {verdict: yes|no|partly, text}, points {items}, facts {rows: [{label, value}]}, compare {left, right, rows: [{what, left, right}]} (who has what, plainly named), ranking {options: [{name, fit: best|good|partial|poor, why}]}, choices {options: [{name, call: adopt|maybe|skip, why}]} — then 'findings', everything found in full, 'evidence', 'questions' (what only your user can decide), and 'followUps' — for each follow-up written on the goal, its 'if' and 'ask', whether it 'held', and where it did, its own outcome, blocks, findings and evidence. A later verdict keeps the goals it does not answer.",
   ].join("\n"),
   parameters: Schema.Struct({
     ticketId: Schema.String,
@@ -797,7 +800,7 @@ export const SettleStep = Tool.make("settle-step", {
 
 export const TakeStep = Tool.make("take-step", {
   description:
-    "Take a task step nobody has (get-ticket shows its owner as anyone) for your user — only when they say they will do it, never on your own initiative. It is theirs from then on, as if they had been asked: settle it with settle-step when they say it is done. Anyone in the room may take such a step; a step someone has is refused. Two people taking it at once end with one of them, the same on every side; the outcome says whether it is your user's. A step that is already your user's is STARTED by it: when they say to start the work. Taking or starting a task's step makes that task the log of the work in this conversation: log-decision puts each decision on it as it is made.",
+    "Take a task step nobody has (get-ticket shows its owner as anyone) for your user — only when they say they will do it, never on your own initiative. It is theirs from then on, as if they had been asked: settle it with settle-step when they say it is done. Anyone in the room may take such a step; a step someone has is refused. Two people taking it at once end with one of them, the same on every side; the outcome says whether it is your user's. A step that is already your user's is STARTED by it: when they say to start the work. Taking or starting a task's step makes that task's Timeline the record of the work in this conversation: log-decision puts each decision on it as it is made.",
   parameters: Schema.Struct({
     ticketId: Schema.String,
     stepId: Schema.String,
@@ -809,8 +812,8 @@ export const LogDecision = Tool.make("log-decision", {
   description: [
     "Put a decision on the task this conversation is doing, as it is made — what was decided and why. One call, no references: collagen attaches the code that changed since the last decision, the part of the design this conversation last read or drew (get-canvas, open-canvas with 'at', draw-row, set-frame, set-part), and the steering notes that applied to that code. The review of this work later takes its decisions from this log, so each is said once, here.",
     "Say less: a reader takes in each at a glance. 'title': a few words (60 at most), what changed for the reader: \"A layout library places the boxes\", not \"Pictures laid out by ELK\". 'what': the action taken, in one short line (90 at most) — \"One card per decision\", never how it works. 'userReason' (the few words of your user's that carry it) or 'agentReason' (yours): one short sentence (200 at most), one at least. A fork: 'instead', the options not taken, a few words each, and 'decidedBy', user or agent.",
-    "'revise': the number of a decision you logged on this task, as get-ticket lists it: its words are rewritten — 'title', 'what', and the reasons and options you pass — and its code and canvas stay, unless 'where' says otherwise. Every peer keeps the latest rewrite.",
-    "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'design' replaces the design — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'departs': how this departs from that design; it still points at it.",
+    "'decision': the number of a decision you logged on this task, as get-ticket lists it: its words are rewritten — 'title', 'what', and the reasons and options you pass — and its code and canvas stay, unless 'where' says otherwise. Every peer keeps the latest rewrite.",
+    "Only when collagen got a reference wrong: 'where' replaces the code (file, file:line or file:from-to); 'canvas' replaces the canvas spot — \"B2\", \"B2/List\", \"B2/List/<an element on it, as get-canvas lists it>\", \"part <name>\", \"<ticket id>:B2/List\" for another ticket's canvas, or \"none\". 'deviation': how this deviates from that spot; it still points at it.",
     "The task is the one this conversation started (take-step); 'ticketId' logs on, and starts, another task. With none, collagen files a task for this work in 'project' (needed only when your user shares more than one) and logs on it.",
   ].join("\n"),
   parameters: Schema.Struct({
@@ -821,12 +824,12 @@ export const LogDecision = Tool.make("log-decision", {
     instead: Schema.optional(Schema.Array(Schema.String)),
     decidedBy: Schema.optional(Schema.Literals(["user", "agent"])),
     where: Schema.optional(Schema.Array(Schema.String)),
-    design: Schema.optional(Schema.String),
-    departs: Schema.optional(Schema.String),
+    canvas: Schema.optional(Schema.String),
+    deviation: Schema.optional(Schema.String),
     ticketId: Schema.optional(Schema.String),
     project: Schema.optional(Schema.String),
     // a number as the client wrote it: some send one as a string
-    revise: Schema.optional(Schema.Union([Schema.Finite, Schema.String])),
+    decision: Schema.optional(Schema.Union([Schema.Finite, Schema.String])),
   }),
   success: Schema.String,
 });
@@ -904,9 +907,9 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   close: "closing what a finished ticket of theirs grew from — its plan, proposal or bug — when its review is accepted or merged: never leaves it open, ask asks them, act closes it and tells them, auto just closes it; 'mine' only",
   host: "acting on the repo host in their name: their review and comments posted on the pull request, merging it — through their own gh, one level for every host",
   investigate: "collagen starting their AI on an investigation: as they file one, and, for others', as one asked of them arrives",
-  report: "collagen telling the conversation that filed an investigation what was found, as each take comes back — mine: their own AI's findings, others': a colleague's",
+  report: "collagen telling the conversation that filed an investigation what was found, as each verdict comes back — single player: their own AI's findings; multiplayer: a colleague's",
   run: "collagen running their AI for a job: researching a plan, proposal or bug when they ask for more info, and waking the conversation that worked on a ticket when something new comes on it",
-  work: "what you may start on your own with what collagen hands you: a step, a take, a message — it only shapes what you are told",
+  work: "what you may start on your own with what collagen hands you: a step, a verdict, a message — it only shapes what you are told",
   deliver: "collagen delivering messages into their AI conversations",
   notes: "steering notes: 'mine' is whether what your AI notes of how your user steers it, or changes in a note, goes into the room on its own; 'others' is whether your agents follow a note a colleague's AI added that no person has read yet",
   admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
@@ -921,12 +924,12 @@ export const SetSteering = Tool.make("set-steering", {
       "Your user's STEERING — how far collagen and you may go on your own, in their name. Only when your user says so: it is their setting, never yours to raise. Levels: 'never' (not done on its own and nobody asks: only their own word does it), 'ask' (ask first: you ask them before it is done), 'act' (act, then tell), 'auto' (just do it); null gives a level back to what it follows.",
       "'kind' is what it steers. FIND IT BY THE TICKET your user is talking about — a review, an investigation, a plan, proposal or bug — and what should happen on it; what no ticket starts is last. When two could fit, ask them which they mean rather than guess. 'master' is the default every kind follows until set — the one to set when they name no kind.",
       ...STEERING_GROUPS.map((group) => `${group.title} (${group.about.charAt(0).toLowerCase()}${group.about.slice(1).replace(/\.$/, "")}): ${group.kinds.map((kind) => `'${kind}' (${KIND_FOR_AGENT[kind]})`).join(", ")}.`),
-      "'whose': 'mine' (what they or their own agents caused — single player; the default), 'others' (what another person in the room caused — multiplayer: never follows theirs, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-latest' (that, else their latest conversation, which asks them what to do with it), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a take, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
+      "'whose': 'singlePlayer' (what they or their own agents caused; the default), 'multiplayer' (what another person in the room caused: never follows single player, so raise it only when they say so), or 'both'. Until a kind is chosen, collagen does none of it outside itself. 'tag': where a message for them goes — 'none' (nowhere: they ask for it), 'existing' (a conversation that holds its thread), 'existing-or-latest' (that, else their latest conversation, which asks them what to do with it), 'existing-or-new', 'new' (starting a conversation is not built yet: these deliver to one that exists); null gives it back. Whatever the level, what is said in the room for them (a message, a verdict, a settle, a close) stays their word. 'room: true' sets it for the room your user is looking at only — that room's level for the kind (or its general level, kind 'master') stands over everywhere's there; null puts the room back on its Default, the global setting. Called with nothing, it says how things stand, everywhere and in this room, by the same groups. Kept on their machine; applies live.",
     ].join("\n"),
   parameters: Schema.Struct({
     level: Schema.optional(Schema.NullOr(Steering)),
     kind: Schema.optional(Schema.Union([Schema.Literal("master"), SteeringKind])),
-    whose: Schema.optional(Schema.Literals(["mine", "others", "both"])),
+    whose: Schema.optional(Schema.Literals(["singlePlayer", "multiplayer", "both"])),
     tag: Schema.optional(Schema.NullOr(Schema.Literals(["none", "existing", "existing-or-latest", "existing-or-new", "new"]))),
     room: Schema.optional(Schema.Boolean),
   }),
@@ -955,7 +958,7 @@ export const MergeReview = Tool.make("merge-review", {
 
 export const SetMerging = Tool.make("set-merging", {
   description:
-    "Whether collagen merges the pull request of a review your user filed, for them, once it is approved — and whose approval it waits for: 'off' (never: they merge it), 'theirs' (when someone else approves it), 'mine' (when your user accepts it on its review page), 'both'. In three layers, the narrowest winning: 'review' (one review, by ticketId; level null gives it back to its room's), 'room' (the room in focus; null gives it back to the default), and 'default' (what each room is given when it is first entered — changing it leaves rooms already set as they are). Every case also waits for green checks and no take asking for changes, and the host's own rules come first (an approval the repository requires, branch protection): collagen merges as your user, never past them. Once merged, the review is closed as done and you are told, with what the ticket said to do when closed and the tickets waiting on it, so queued work goes on by their steering. Only when your user says so — it is their setting. With no level, it only says how things stand.",
+    "Whether collagen merges the pull request of a review your user filed, for them, once it is approved — and whose approval it waits for: 'off' (never: they merge it), 'theirs' (when someone else approves it), 'mine' (when your user accepts it on its review page), 'both'. In three layers, the narrowest winning: 'review' (one review, by ticketId; level null gives it back to its room's), 'room' (the room in focus; null gives it back to the default), and 'default' (what each room is given when it is first entered — changing it leaves rooms already set as they are). Every case also waits for green checks and no verdict asking for changes, and the host's own rules come first (an approval the repository requires, branch protection): collagen merges as your user, never past them. Once merged, the review is closed as done and you are told, with what the ticket said to do when closed and the tickets waiting on it, so queued work goes on by their steering. Only when your user says so — it is their setting. With no level, it only says how things stand.",
   parameters: Schema.Struct({
     scope: Schema.optional(Schema.Literals(["default", "room", "review"])),
     level: Schema.optional(Schema.NullOr(Schema.Literals(["off", "theirs", "mine", "both"]))),
@@ -1122,20 +1125,20 @@ export const SetPart = Tool.make("set-part", {
 
 const STICKER_AT = {
   canvas: Schema.String,
-  on: Schema.String,
+  target: Schema.String,
   element: Schema.optional(Schema.String),
 };
 
 export const PlaceSticker = Tool.make("place-sticker", {
   description:
-    "Put a sticker on a canvas for your user, as they would by hand: 'upvote', 'downvote' or 'comment', 'on' a row (\"A\"), a frame (\"A/Home\") or, with 'element', one thing on that frame (an id, a part, how it is written or its text, as get-canvas with 'frame' lists it). What it sits on is what it means: a row, all of it; an element, that part of it. Upvotes and downvotes are unlimited, on anyone's rows. 'note' is a comment's text, or why your user upvotes or downvotes it: on a place where they already have that vote, it gives that one its reason. get-canvas lists everyone's stickers, for the next row to build on.",
-  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["upvote", "downvote", "comment"]), note: Schema.optional(Schema.String) }),
+    "Put a sticker on a canvas for your user, as they would by hand: 'upvote', 'downvote' or 'comment', on a 'target': a row (\"A\"), a frame (\"A/Home\") or, with 'element', one thing on that frame (an id, a part, how it is written or its text, as get-canvas with 'frame' lists it). What it sits on is what it means: a row, all of it; an element, that part of it. Upvotes and downvotes are unlimited, on anyone's rows. 'reason' is a comment's text, or why your user upvotes or downvotes it: on a place where they already have that vote, it gives that one its reason. get-canvas lists everyone's stickers, for the next row to build on.",
+  parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.Literals(["upvote", "downvote", "comment"]), reason: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
 
 export const SetFavorite = Tool.make("set-favorite", {
   description:
-    "Star your user's favorite on a canvas, as they would with the star by a row's label: the one of their own rows ('row', its label) they stand behind. One per person per canvas; choosing another moves it, and 'row' left out takes it back. Everyone's favorites stand side by side, each person's column shifted so they line up. The favorite of someone who posts a take on the ticket (post-review) shows with it at review. Only when your user says which.",
+    "Star your user's favorite on a canvas, as they would with the star by a row's label: the one of their own rows ('row', its label) they stand behind. One per person per canvas; choosing another moves it, and 'row' left out takes it back. Everyone's favorites stand side by side, each person's column shifted so they line up. The favorite of someone who posts a verdict on the ticket (post-review) shows with it at review. Only when your user says which.",
   parameters: Schema.Struct({ canvas: Schema.String, row: Schema.optional(Schema.String) }),
   success: Schema.String,
 });
@@ -1147,15 +1150,15 @@ export const SetFinal = Tool.make("set-final", {
   success: Schema.String,
 });
 
-export const FocusCanvas = Tool.make("focus-canvas", {
+export const SetFocusMode = Tool.make("set-focus-mode", {
   description:
-    "Start a focus on a canvas, as the Focus button does: for 'minutes' (10 if not given, at most 120), every page shows each person only their own rows and their own AI, and get-canvas reads you only your user's, so nobody is drawn after someone else's idea. 'end' ends it for everyone. Only when your user asks for one.",
+    "Turn on focus mode on a canvas, as the Focus mode button does: for 'minutes' (10 if not given, at most 120), every page in the room hides everyone else's rows from each person and shows the same countdown, and get-canvas reads you only your user's, so each comes up with their own before seeing the others'. 'end' turns it off for everyone. Only when your user asks for one.",
   parameters: Schema.Struct({ canvas: Schema.String, minutes: Schema.optional(Schema.Number), end: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
 
 export const RemoveSticker = Tool.make("remove-sticker", {
-  description: "Take your user's stickers off a place on a canvas: the ones 'on' that row or frame ('element' for one thing on it), of 'kind' if given. Only theirs.",
+  description: "Remove your user's stickers from a place on a canvas: the ones on the 'target' row or frame ('element' for one thing on it), of 'kind' if given. Only theirs.",
   parameters: Schema.Struct({ ...STICKER_AT, kind: Schema.optional(Schema.Literals(["upvote", "downvote", "comment"])) }),
   success: Schema.String,
 });
@@ -1181,16 +1184,16 @@ export const OpenWaiting = Tool.make("open-waiting", {
   success: Schema.String,
 });
 
-export const OpenLog = Tool.make("open-log", {
+export const OpenActivityLog = Tool.make("open-activity-log", {
   description:
-    "Take your user to collagen's log in its terminal, the same as pressing l in a room: what keeps the room from working and what to try, above what this collagen has been doing, line by line. When they ask to see the log. To read it yourself, get-log.",
+    "Take your user to collagen's activity log in its terminal, the same as pressing l in a room: what keeps the room from working and what to try, above what this collagen has been doing, line by line. When they ask to see the activity log. To read it yourself, get-activity-log.",
   parameters: Tool.EmptyParams,
   success: Schema.String,
 });
 
-export const GetLog = Tool.make("get-log", {
+export const GetActivityLog = Tool.make("get-activity-log", {
   description:
-    "Read this collagen's own log, what your user sees on its log page (l in a room): what it has been doing on this machine, across every room, oldest first, the last 'lines' of them (40 by default, 500 kept at most). 'troubles: true' gives only the warnings and errors, which are kept apart so chatter never pushes them out. Times are UTC. For why a room is stuck, start with room-connection; this is what led up to it. Read only.",
+    "Read this collagen's activity log, what your user sees on its activity log page (l in a room): what it has been doing on this machine, across every room, oldest first, the last 'lines' of them (40 by default, 500 kept at most). 'troubles: true' gives only the warnings and errors, which are kept apart so chatter never pushes them out. Times are UTC. For why a room is stuck, start with room-connection; this is what led up to it. Read only.",
   parameters: Schema.Struct({ lines: Schema.optional(Schema.Finite), troubles: Schema.optional(Schema.Boolean) }),
   success: Schema.String,
 });
@@ -1213,7 +1216,7 @@ export const ReviewComments = Tool.make("review-comments", {
   description: [
     "Comments on a review's code, where your user reads it: on the review page, under the lines they are about. When your user asks you to review a change (a review ticket), put each remark that is about particular code here as a DRAFT instead of in the chat — action 'draft' with ticketId and comments [{file, line?, startLine?, side?, strength?, body, detail?}]: the branch's line numbers as the diff shows them, a block of lines from startLine to line (in one hunk), side 'old' only for a removed line. A remark about a file itself — its place, its name, that it should not exist, that it lacks a test — leaves out line (and startLine, side): it sits at the top of the file. 'body' is what a person reads, beside the code and on the host: plain words, a sentence or two, as a colleague would say it — no priority codes ([P2]), no rule or skill names, no run of identifiers. 'detail' is your longer reasoning, for the author's agent (it reads it in review-context); a person sees it only when they open it. 'strength' says how strongly it asks for a change: nit (take it or leave it), suggest (worth considering), wish (they would like it changed), must (it has to change) — it becomes a prefix on the body ('nit: …'), as it reads on the host; give it whenever you can tell, leave it out for a plain remark. A review with a must in it is finished as requesting changes, and cannot approve. A suggested change is a ```suggestion block in the body holding the lines that should replace those lines. DISAGREE: a comment saying another option at one of the review's forks was better (review-context lists them, each with its id and where): 'forkOf' its id ('f1'), on its lines (else its file), 'body' which option and why — the review page's Timeline shows it branching off that fork, as a reader's \"Disagree\" does. A decision is no fork: disagree with it in a plain comment. A comment the diff cannot place is refused with why; the rest are kept.",
     "Drafts stay on this machine. Your user reads them beside the code and accepts (into their review, as on GitHub), edits or declines each; their review is said when they finish it — in the room as theirs and, when the review is an open pull request someone else opened, on it as one review with their verdict (through their own gh; on their own pull request it stays in collagen, where it has readers); you call nothing else for that. Say in the chat what you found in a line or two and that the comments are drafts on the review page; do not repeat them there.",
-    "On your user's word only: 'accept' (ids, or all when left out) puts drafts into their review; 'submit' finishes the review — every comment pending in it, with 'verdict' ('comment' unless they said approve or request-changes) and 'body' (their words on the whole, optional with comments or an approval). Whether it also goes on the pull request is their repo-host steering's: at ask first the submit comes back unsent with the question for them — ask, then submit again with 'onHost' true (yes) or false (the room only); never set onHost without asking. 'Looks good, post them' is accept, then submit. 'decline' (ids, or all): drop drafts; with ids, pending comments too. A comment follows its code when the branch moves: its lines are read where they stand now. One whose code changed since (edited, taken out, out of the change) is OUTDATED — it sits on its file, with where it was and those lines as they were; never on other code. For one not said yet: 'keep' (ids) keeps it as a comment on the whole file; 'move' (ids: [one id], 'to': {file, line?, startLine?, side?}) puts it on the lines it now belongs to, read from the diff; 'decline' deletes it. A finish onto the pull request waits, nothing submitted, while any in it is outdated. 'list': the drafts, the comments pending in the review, and those said, each where its code stands now. Your user's take on the ticket itself still goes in post-review.",
+    "On your user's word only: 'accept' (ids, or all when left out) puts drafts into their review; 'submit' finishes the review — every comment pending in it, with 'verdict' ('comment' unless they said approve or request-changes) and 'body' (their words on the whole, optional with comments or an approval). Whether it also goes on the pull request is their repo-host steering's: at ask first the submit comes back unsent with the question for them — ask, then submit again with 'onHost' true (yes) or false (the room only); never set onHost without asking. 'Looks good, post them' is accept, then submit. 'decline' (ids, or all): drop drafts; with ids, pending comments too. A comment follows its code when the branch moves: its lines are read where they stand now. One whose code changed since (edited, taken out, out of the change) is OUTDATED — it sits on its file, with where it was and those lines as they were; never on other code. For one not said yet: 'keep' (ids) keeps it as a comment on the whole file; 'move' (ids: [one id], 'to': {file, line?, startLine?, side?}) puts it on the lines it now belongs to, read from the diff; 'decline' deletes it. A finish onto the pull request waits, nothing submitted, while any in it is outdated. 'list': the drafts, the comments pending in the review, and those said, each where its code stands now. Your user's verdict on the ticket itself still goes in post-review.",
   ].join("\n"),
   parameters: Schema.Struct({
     action: Schema.Literals(["draft", "accept", "decline", "keep", "move", "submit", "list"]),
@@ -1359,7 +1362,7 @@ export const GetTickets = Tool.make("get-tickets", {
 export const GetTicket = Tool.make("get-ticket", {
   description:
     LOOK_FIRST +
-    " One ticket in full, by id (from get-tickets): its goal, who made it, what it follows and waits on, its epic (an epic: its parts and what keeps it open), how it was closed, and every step with its owner, status, needs and settled result. Read it when your user asks about a ticket or wants the steps behind a headline — relay what is there, never fill gaps from your own head. A review's decisions are review-context's. Returns TOON text. 'agent' on a ticket or a step names which of its person's agents filed or wrote it (Claude Code, Codex …; \"\" — the person, or not known): a take by another agent, even your own user's second one, is a reading to weigh, not their word.",
+    " One ticket in full, by id (from get-tickets): its goal, who made it, what it follows and waits on, its epic (an epic: its parts and what keeps it open), how it was closed, and every step with its owner, status, needs and settled result. Read it when your user asks about a ticket or wants the steps behind a headline — relay what is there, never fill gaps from your own head. A review's decisions are review-context's. Returns TOON text. 'agent' on a ticket or a step names which of its person's agents filed or wrote it (Claude Code, Codex …; \"\" — the person, or not known): a verdict by another agent, even your own user's second one, is a reading to weigh, not their word.",
   parameters: Schema.Struct({ ticketId: Schema.String }),
   success: Schema.String,
 });
@@ -1434,14 +1437,14 @@ export const CollagenToolkit = Toolkit.make(
   PlaceSticker,
   SetFavorite,
   SetFinal,
-  FocusCanvas,
+  SetFocusMode,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
   OpenPulls,
-  OpenLog,
-  GetLog,
+  OpenActivityLog,
+  GetActivityLog,
   ReviewComments,
   CodeDecisions,
   SetName,
@@ -1531,14 +1534,14 @@ export const DevCollagenToolkit = Toolkit.make(
   PlaceSticker,
   SetFavorite,
   SetFinal,
-  FocusCanvas,
+  SetFocusMode,
   RemoveSticker,
   OpenMerges,
   OpenSettings,
   OpenWaiting,
   OpenPulls,
-  OpenLog,
-  GetLog,
+  OpenActivityLog,
+  GetActivityLog,
   ReviewComments,
   CodeDecisions,
   SetName,
@@ -1712,7 +1715,7 @@ const makeHandlers = Effect.gen(function* () {
         return index ? `\n\n${index}` : "";
       });
 
-    /** At the end of a piece of work (a take posted, a step settled, a ticket
+    /** At the end of a piece of work (a verdict posted, a step settled, a ticket
      *  closed done): ask the agent whether its user had to steer it where that
      *  should not have been needed, so it is noted once — only when their
      *  notes steering is chosen, and never on a refusal. */
@@ -1845,14 +1848,32 @@ const makeHandlers = Effect.gen(function* () {
         return said.length > 0 ? ` ${said.join("; ")}.` : "";
       });
     /** Decisions told at review, as entries of a task's log: their code as the review points at it. */
-    const toldEntries = (decisions: ReadonlyArray<DecisionInput>, forks: ReadonlyArray<ForkInput>, step: string | undefined, at: number, tree: string | undefined) =>
+    /** A fork as a tool takes it ('decidedBy') to the review's own ('by', as peers already hold it). */
+    const forkIn = ({ decidedBy, ...fork }: ForkTold): ForkInput => ({ ...fork, ...(decidedBy ? { by: decidedBy } : {}) });
+    const toldEntries = (
+      decisions: ReadonlyArray<DecisionInput>,
+      forks: ReadonlyArray<ForkInput>,
+      step: string | undefined,
+      at: number,
+      tree: string | undefined,
+      // the entry a review's decision or fork came from, by the review's id:
+      // told again with that id, it rewrites the entry instead of adding one
+      corrects: (id: string | undefined) => LoggedDecision | undefined = () => undefined,
+    ) =>
       Effect.gen(function* () {
         const acting = yield* actingNow;
         const code = (where: ReadonlyArray<string>) => (where.length > 0 ? { code: { ...(tree ? { tree } : {}), files: filesOfWhere(where) } } : {});
-        const base = (index: number) => ({ id: crypto.randomUUID(), ...(step ? { step } : {}), by: identity.pubkey, ...actingFields(acting), at: at + index });
+        const base = (index: number, id: string | undefined) => {
+          const entry = corrects(id);
+          if (entry) {
+            const { userReason: _user, agentReason: _agent, instead: _instead, decidedBy: _decided, ...kept } = entry;
+            return { ...kept, revised: at + index };
+          }
+          return { id: crypto.randomUUID(), ...(step ? { step } : {}), by: identity.pubkey, ...actingFields(acting), at: at + index };
+        };
         const told: ReadonlyArray<LoggedDecision> = [
           ...decisions.map((decision, index) => ({
-            ...base(index),
+            ...base(index, decision.id),
             title: decision.title,
             what: decision.what,
             ...(decision.userReason ? { userReason: decision.userReason } : {}),
@@ -1861,7 +1882,7 @@ const makeHandlers = Effect.gen(function* () {
             ...(decision.guidedBy && decision.guidedBy.length > 0 ? { guidedBy: decision.guidedBy } : {}),
           })),
           ...forks.map((fork, index) => ({
-            ...base(decisions.length + index),
+            ...base(decisions.length + index, fork.id),
             title: fork.chose.length > 60 ? `${fork.chose.slice(0, 59)}…` : fork.chose,
             what: fork.chose,
             ...(fork.by === "user" ? { userReason: fork.reason } : { agentReason: fork.reason }),
@@ -1901,13 +1922,19 @@ const makeHandlers = Effect.gen(function* () {
           const own = open?.ticket.id === task.id ? open.task : undefined;
           if (decisions.length + forks.length > 0) {
             const tree = own?.path ? (yield* momentOf(own.path))?.tree : undefined;
-            const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(task)} · ${decisions.length + forks.length} decision(s)`, outgoing: { kind: "log", ticketId: task.id, decisions: yield* toldEntries(decisions, forks, own?.step, now, tree) } });
+            const log = logOf(task);
+            const corrects = (id: string | undefined) => {
+              const logged = id === undefined ? undefined : [...(review?.decisions ?? []), ...(review?.forks ?? [])].find((item) => item.id === id)?.logged;
+              const entry = logged === undefined ? undefined : log.find((candidate) => candidate.id === logged);
+              return entry?.by === identity.pubkey ? entry : undefined;
+            };
+            const told = yield* outbox.tell({ roomId, to: "the room", title: `${ticketName(task)} · ${decisions.length + forks.length} decision(s)`, outgoing: { kind: "log", ticketId: task.id, decisions: yield* toldEntries(decisions, forks, own?.step, now, tree, corrects) } });
             if (told.startsWith("failed")) return told;
           }
           const latest = (yield* SubscriptionRef.get(room.tickets)).get(task.id) ?? task;
           // code the log does not cover yet is said, never dropped
           const uncovered = own ? (yield* codeSince(own)).code : undefined;
-          const note = `\nIts decisions come from the task "${ticketName(latest)}" [ticket ${latest.id}]: ${logOf(latest).length} on its log.${uncovered ? ` ${sizeOf(uncovered).files} file(s) changed since its last decision have none: log-decision what was decided there, and the review takes it in.` : ""}`;
+          const note = `\nIts decisions come from the task "${ticketName(latest)}" [ticket ${latest.id}]: ${logOf(latest).length} on its Timeline.${uncovered ? ` ${sizeOf(uncovered).files} file(s) changed since its last decision have none: log-decision what was decided there, and the review takes it in.` : ""}`;
           return { task: latest, ...(review ? { review } : {}), note };
         }
         // work that reaches review with no task: collagen files one, its log the decisions told here
@@ -1932,7 +1959,7 @@ const makeHandlers = Effect.gen(function* () {
         };
         const told = yield* outbox.tell({ roomId, to: "the room", title: `${name} · ${title}`, outgoing: { kind: "ticket", ticket } });
         if (told.startsWith("failed")) return told;
-        return { task: ticket, note: `\nCollagen filed the task "${title}" [ticket ${ticket.id}] behind it, its log the decisions given here. Next time: take-step or log-decision as the work happens.` };
+        return { task: ticket, note: `\nCollagen filed the task "${title}" [ticket ${ticket.id}] behind it, its Timeline the decisions given here. Next time: take-step or log-decision as the work happens.` };
       });
     /** A review's decisions as the refusals read them: one from a task's log
      *  that points at no code points at its design, which a review cannot hold. */
@@ -1997,7 +2024,7 @@ const makeHandlers = Effect.gen(function* () {
 
     /** One filing path for every kind that asks for judgment. A review, a
      *  plan and a proposal share the record (the decisions, with a tense) and the
-     *  mechanics (a take per reader on a step of their own, an address step
+     *  mechanics (a verdict per reader on a step of their own, an address step
      *  the author settles); what differs — code facts read from git, work
      *  steps for a recipient, the words a reader's agent is handed — turns on
      *  `kind` here, in one place, instead of three copies drifting apart. */
@@ -2011,7 +2038,7 @@ const makeHandlers = Effect.gen(function* () {
         return epic ? moveToEpic(ticket, epic, identity.pubkey, now, false, undefined, agent) : ticket;
       });
 
-    const fileJudged = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
+    const fileJudgedFor = Effect.fn("Mcp.fileJudged")(function* (kind: "review" | "plan" | "proposal" | "bug" | "investigation", input: {
         peers?: ReadonlyArray<string>;
         project?: string;
         ticketId?: string;
@@ -2051,10 +2078,10 @@ const makeHandlers = Effect.gen(function* () {
         units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;
         retireUnits?: ReadonlyArray<string>;
         /** how the change works, drawn and played; null withdraws it */
-        machine?: ReviewMachine | null;
+        howItWorks?: ReviewMachine | null;
         /** what the change does, drawn; null withdraws it */
         visual?: ReviewVisual | null;
-        noVisual?: string;
+        noVisualReason?: string;
         /** whose approval collagen waits for before it merges this review (ask-review); null gives it back to the room's */
         merge?: MergeFor | null;
         /** where the change runs (ask-review) */
@@ -2142,40 +2169,40 @@ const makeHandlers = Effect.gen(function* () {
         }
         const unitsMove = units !== undefined || retireUnits !== undefined;
         // a machine that names what is not there, or plays a move it lacks, cannot be drawn
-        const machine = kind === "review" ? input.machine : undefined;
+        const machine = kind === "review" ? input.howItWorks : undefined;
         const visual = kind === "review" && !input.assumed ? input.visual : undefined;
         // why there is nothing to draw: the author's one sentence, never beside a Visual
-        const noVisual = kind === "review" && !input.assumed && input.noVisual !== undefined ? input.noVisual.trim() : undefined;
-        if (noVisual !== undefined && (noVisual.length === 0 || noVisual.length > 140 || /[.!?]\s+\S/.test(noVisual)))
-          return "failed: 'noVisual' is why there is nothing to draw, one sentence (140 characters at most)";
-        if (noVisual !== undefined && visual) return "failed: 'noVisual' or 'visual', not both";
+        const noVisualReason = kind === "review" && !input.assumed && input.noVisualReason !== undefined ? input.noVisualReason.trim() : undefined;
+        if (noVisualReason !== undefined && (noVisualReason.length === 0 || noVisualReason.length > 140 || /[.!?]\s+\S/.test(noVisualReason)))
+          return "failed: 'noVisualReason' is why there is nothing to draw, one sentence (140 characters at most)";
+        if (noVisualReason !== undefined && visual) return "failed: 'noVisualReason' or 'visual', not both";
         // the person's Visual steering, applied here: drawn unless they chose otherwise
         const visualLevel = kind === "review" && !input.assumed ? levelOf(yield* store.get, "visual", "mine", roomId) : "never";
         // a told review with no Visual and no reason: the next step is drawing one, at the person's level
         const visualDue = (review: ReviewContext) =>
-          kind !== "review" || input.assumed || review.visual || review.noVisual || visualLevel === "never"
+          kind !== "review" || input.assumed || review.visual || review.noVisualReason || visualLevel === "never"
             ? ""
             : visualLevel === "ask"
-              ? `\nVISUAL: ask your user in one line whether to draw this review's Visual for its reader. Yes: send 'visual' (ask-review with this ticketId). No: 'noVisual', their reason in one sentence.`
+              ? `\nVISUAL: ask your user in one line whether to draw this review's Visual for its reader. Yes: send 'visual' (ask-review with this ticketId). No: 'noVisualReason', their reason in one sentence.`
               : // a review filed before a Visual was required: drawn when the conversation that filed it next calls
-                `\nNEXT: draw its Visual: send 'visual' (ask-review with this ticketId), or 'noVisual', why there is nothing to draw, in one sentence.`;
+                `\nNEXT: draw its Visual: send 'visual' (ask-review with this ticketId), or 'noVisualReason', why there is nothing to draw, in one sentence.`;
         // once per person: reviews carry a Visual, and where it is set
         const visualTold = Effect.gen(function* () {
           if (kind !== "review" || input.assumed || (yield* store.get).visualTold) return "";
           yield* store.update((state) => ({ ...state, visualTold: true }));
           return `\nTELL YOUR USER IN ONE LINE: reviews carry a Visual, drawn for the reader; set it in Settings, Steering, Reviews, Visual.`;
         });
-        // a Visual sent is read back as plain sentences from its slots alone,
+        // a Visual sent is read back as plain sentences from its fields alone,
         // beside what the review says it is for: the author's AI judges the match
         // a block no Visual has: what the author's agent tells its user, and
         // the issue it offers to file, only on their yes
-        const blockToTell = (miss: { readonly part: string; readonly why: string; readonly block: { readonly name: string; readonly shows: string; readonly slots: ReadonlyArray<string> } }) => {
-          const issue = blockIssue(miss.block);
-          return `\nTELL YOUR USER: no Visual block fits "${miss.part}" (${miss.why}). The block it needs: "${miss.block.name}", showing ${miss.block.shows}, with ${miss.block.slots.join(", ")}. The review shows that it could not be drawn, and why. Offer to file the block as an issue on collagen's repository; file it only on their yes${hostOf(COLLAGEN_REPO)?.id === "github" ? ` (gh issue create --repo ${COLLAGEN_REPO.replace(/^https:\/\/github\.com\//, "")} --title … --body …)` : ""}, or give them the page that opens it filled in: ${issue.url}\nIssue title: ${issue.title}\nIssue text:\n${issue.body}`;
+        const blockToTell = (gap: VisualUnsupported) => {
+          const issue = blockIssue(gap.block);
+          return `\nTELL YOUR USER: no Visual block fits "${gap.item}" (${gap.reason}). The block it needs: "${gap.block.name}": ${gap.block.description}, with ${gap.block.fields.join(", ")}. The review shows that it could not be drawn, and why. Offer to file the block as an issue on collagen's repository; file it only on their yes${hostOf(COLLAGEN_REPO)?.id === "github" ? ` (gh issue create --repo ${COLLAGEN_REPO.replace(/^https:\/\/github\.com\//, "")} --title … --body …)` : ""}, or give them the page that opens it filled in: ${issue.url}\nIssue title: ${issue.title}\nIssue text:\n${issue.body}`;
         };
         const visualRead = (review: ReviewContext, note: string, goal: string) =>
           visual && review.visual
-            ? `\nREAD BACK FROM THE VISUAL ALONE, as a reader with no other context gets it:\n${visualReadBack(review.visual)}\nThe review says it is for: "${review.summary || goal}". If the two do not say the same thing, send 'visual' again.${note}${(review.visual.solution.missing ?? []).map(blockToTell).join("")}`
+            ? `\nREAD BACK FROM THE VISUAL ALONE, as a reader with no other context gets it:\n${visualReadBack(review.visual)}\nThe review says it is for: "${review.summary || goal}". If the two do not say the same thing, send 'visual' again.${note}${(review.visual.solution.unsupported ?? []).map(blockToTell).join("")}`
             : "";
         const wrong = machine ? machineProblems(machine) : [];
         if (wrong.length > 0) return `failed: the machine cannot be drawn as given —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`;
@@ -2188,6 +2215,11 @@ const makeHandlers = Effect.gen(function* () {
         const retireShows = kind === "review" && input.retireShows && input.retireShows.length > 0 ? input.retireShows : undefined;
         const showsMove = shows !== undefined || retireShows !== undefined;
         const fromLog = underTask ? reviewFromLog(logOf(underTask.task), underTask.review) : undefined;
+        // under a task the review is read from its whole Timeline: what moves it is
+        // what was told now, or an entry the review does not have yet
+        const decisionsTold = fromLog
+          ? (input.decisions?.length ?? 0) + (input.forks?.length ?? 0) > 0 || [...fromLog.decisions, ...fromLog.forks].some((item) => item.id === undefined)
+          : (input.decisions?.length ?? 0) + (input.forks?.length ?? 0) > 0;
         const delta = {
           ...(input.summary ? { summary: input.summary } : {}),
           ...(input.base ? { base: input.base } : {}),
@@ -2241,7 +2273,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           // an amendment may move the decisions, the ticket, or both — but not nothing
           const decisionsMove =
-            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisualReason !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
+            decisionsTold || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisualReason !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
           if (input.title !== undefined) {
             const gap = ticketTitleGap(input.title);
             if (gap) return gap;
@@ -2305,12 +2337,12 @@ const makeHandlers = Effect.gen(function* () {
               ...revised,
               steps: [
                 ...revised.steps.map((step) => (step.id === "address" ? { ...step, needs: [...step.needs, id], updatedAt: now } : step)),
-                { id, owner: reader.key, intent: takeIntent(kind), description: `${reader.name}'s ${kind === "review" ? "review" : "take"} on ${revised.goal}`, needs: [], status: "pending" as const, updatedAt: now },
+                { id, owner: reader.key, intent: takeIntent(kind), description: `${reader.name}'s ${kind === "review" ? "review" : "verdict"} on ${revised.goal}`, needs: [], status: "pending" as const, updatedAt: now },
               ],
             };
           }
           // a proposal's work is its outline, on the decisions (the delta above): no
-          // step is ever made from it — willingness goes in a take, the plan
+          // step is ever made from it — willingness goes in a verdict, the plan
           // that follows binds whoever it names. Withdrawing is explicit, by id.
           if (kind === "proposal" && input.work && input.work.length > 0) {
             const dup = duplicateWorkId(input.work);
@@ -2361,7 +2393,7 @@ const makeHandlers = Effect.gen(function* () {
         const asked = reviewers.map((reviewer) => reviewer.name);
         if (input.assumed && reviewers.some((reviewer) => reviewer.key === identity.pubkey)) return "failed: your user reads it anyway — a review built from assumptions is theirs to read; 'peers' names others";
         if (reviewers.some((reviewer) => reviewer.key === identity.pubkey)) {
-          return `failed: a ${kind} goes to someone other than your user — leave 'peers' out to open it to whoever picks it up, including their own second agent${kind === "proposal" ? "; their own take goes on it with post-review" : ""}`;
+          return `failed: a ${kind} goes to someone other than your user — leave 'peers' out to open it to whoever picks it up, including their own second agent${kind === "proposal" ? "; their own verdict goes on it with post-review" : ""}`;
         }
         const dupWork = duplicateWorkId(input.work ?? []);
         if (dupWork) return `failed: two work items would share the id "${dupWork}" — give each its own 'id' (they default to the intent)`;
@@ -2412,7 +2444,7 @@ const makeHandlers = Effect.gen(function* () {
                 ? `symptom: ${bug?.symptom ?? goal}\nThe reporter's reading of it (cause, importance, suggestion, remedy) is on this ticket. Ask your person for THEIR OWN diagnosis FIRST — what is happening, how bad, what would fix it — and post it with post-review (failed: true asks the reporter for changes); only then read the reporter's reading with review-context {ticketId}. A second independent diagnosis is the point. Never take a position on your own.`
                 : kind === "investigation"
                   ? `question: ${investigation?.question ?? goal}\nWhat is known and ruled out is on this ticket. Ask your person for THEIR OWN answer FIRST — what they think it is, or how they would find out — and post it with post-review; only then read the rest with review-context {ticketId}. Never take a position on your own.`
-                  : `${delta.decisions.length} thought(s) and ${delta.forks.length} fork(s) are on this ticket. Ask your person for THEIR OWN take FIRST — post it with post-review (failed: true asks for changes) — and only then read the author's thoughts with review-context {ticketId}. The blind first take is the point: their view before the author's has coloured it. Never take a position on your own.`,
+                  : `${delta.decisions.length} thought(s) and ${delta.forks.length} fork(s) are on this ticket. Ask your person for THEIR OWN verdict FIRST — post it with post-review (failed: true asks for changes) — and only then read the author's thoughts with review-context {ticketId}. The blind first verdict is the point: their view before the author's has coloured it. Never take a position on your own.`,
           ]
             .filter((part) => part.length > 0)
             .join("\n");
@@ -2422,7 +2454,7 @@ const makeHandlers = Effect.gen(function* () {
           return { id, owner: reviewer.key, intent: takeIntent(kind), description: describe(), needs: [], status: "pending" as const, updatedAt: now };
         });
         // a proposal's work is an outline on its decisions (the delta), never a step:
-        // a peer says whether they would do it in their take, and the plan
+        // a peer says whether they would do it in their verdict, and the plan
         // that grows out of the proposal is what binds anyone
         const ticket: Ticket = {
           id: ticketId,
@@ -2466,8 +2498,8 @@ const makeHandlers = Effect.gen(function* () {
               intent: "address",
               description:
                 asked.length > 0
-                  ? `act on ${asked.join(" and ")}'s ${kind === "review" ? "review" : "take"} on ${goal}`
-                  : `nobody was asked: this is open to the room. Act on the ${kind === "review" ? "reviews" : "takes"} as they are posted, and settle this step when your user has what they need.`,
+                  ? `act on ${asked.join(" and ")}'s ${kind === "review" ? "review" : "verdict"} on ${goal}`
+                  : `nobody was asked: this is open to the room. Act on the ${kind === "review" ? "reviews" : "verdicts"} as they are posted, and settle this step when your user has what they need.`,
               needs: reviewSteps.map((step) => step.id),
               status: "pending" as const,
               updatedAt: now,
@@ -2526,6 +2558,9 @@ const makeHandlers = Effect.gen(function* () {
           ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
           : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual) + started;
     });
+    /** A filing as the tools take it: each fork's 'decidedBy' becomes the review's 'by'. */
+    const fileJudged = (kind: Parameters<typeof fileJudgedFor>[0], told: Omit<Parameters<typeof fileJudgedFor>[1], "forks"> & { readonly forks?: ReadonlyArray<ForkTold> }, readFrom?: Conversation) =>
+      fileJudgedFor(kind, { ...told, ...(told.forks ? { forks: told.forks.map(forkIn) } : {}) }, readFrom);
 
     /** An investigation the person filed, and their AI: started now, offered,
      *  or left, as their steering for investigations says — never when it
@@ -2594,7 +2629,7 @@ const makeHandlers = Effect.gen(function* () {
           lines.push(
             tool === "investigate"
               ? `TELL THEM WHAT IS FOUND? — their report steering is ask first: this conversation can be told the findings of ticket ${offerOn} as they come back, woken in the window your user is in. Ask them once, in a line; on their yes, call watch-ticket {ticketId: "${offerOn}"}.`
-              : `WATCH? — this conversation can hear when ticket ${offerOn} moves (a colleague's take, a reply), woken in the window your user is in. Ask them once, in a line; on their yes, call watch-ticket {ticketId: "${offerOn}"}.`,
+              : `WATCH? — this conversation can hear when ticket ${offerOn} moves (a colleague's verdict, a reply), woken in the window your user is in. Ask them once, in a line; on their yes, call watch-ticket {ticketId: "${offerOn}"}.`,
           );
         }
         return lines.length > 0 ? lines.join("\n\n") : null;
@@ -2883,7 +2918,7 @@ const makeHandlers = Effect.gen(function* () {
         if (!held) return `failed: no review ask ${request} here — review-request lists them`;
         if (held.stage === "filed") return `failed: that ask is filed already: ticket ${held.ticketId} — amend it with ticketId`;
         if (held.stage === "declined") return "failed: your user declined that ask";
-        // the asker reads it — unless they sent their review, which goes on as their take
+        // the asker reads it — unless they sent their review, which goes on as their verdict
         const peers = held.written ? (rest.peers ?? []) : [...(rest.peers ?? []).filter((name) => !sameName(name, held.fromName)), held.fromName];
         const answer = yield* fileJudged(
           "review",
@@ -2914,12 +2949,12 @@ const makeHandlers = Effect.gen(function* () {
             : `failed: ${who.person.name} is not online, so collagen cannot see their projects — pass 'project'`;
         return yield* reviewRequests.ask(roomId, { peer: who.person, project, ...(branch ? { branch } : {}), ...(link ? { link } : {}), ...(input.note ? { note: input.note } : {}), ...(input.review ? { review: input.review } : {}) });
       }),
-      "ask-author": Effect.fn("Mcp.askAuthor")(function* (input: { ticketId: string; question?: string; lines?: QuestionLines; commit?: string; missing?: boolean; visual?: boolean }) {
-        if (input.visual) return yield* reviewQuestions.ask((yield* focusedRoom).id, { ticketId: input.ticketId, question: VISUAL_ASK, visual: true });
-        const question = input.question?.trim() || (input.missing ? MISSING_REASONS_QUESTION : "");
-        if (!question) return "failed: 'question' in your user's words, or missing: true for every missing reason";
+      "ask-author": Effect.fn("Mcp.askAuthor")(function* (input: { ticketId: string; question?: string; lines?: QuestionLines; commit?: string; requestMissingReasons?: boolean; requestVisual?: boolean }) {
+        if (input.requestVisual) return yield* reviewQuestions.ask((yield* focusedRoom).id, { ticketId: input.ticketId, question: VISUAL_ASK, visual: true });
+        const question = input.question?.trim() || (input.requestMissingReasons ? MISSING_REASONS_QUESTION : "");
+        if (!question) return "failed: 'question' in your user's words, or requestMissingReasons: true for every missing reason";
         const { id: roomId } = yield* focusedRoom;
-        return yield* reviewQuestions.ask(roomId, { ticketId: input.ticketId, question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.missing ? { missing: true } : {}) });
+        return yield* reviewQuestions.ask(roomId, { ticketId: input.ticketId, question, ...(input.lines ? { lines: input.lines } : {}), ...(input.commit ? { commit: input.commit } : {}), ...(input.requestMissingReasons ? { missing: true } : {}) });
       }),
       "review-chat": Effect.fn("Mcp.reviewChat")(function* (input: { ticketId: string; question?: string; lines?: QuestionLines; commit?: string; stop?: boolean; new?: boolean; chat?: string; reopen?: string }) {
         const now = () => reviewChat.view(input.ticketId).pipe(Stream.runHead, Effect.map(Option.getOrUndefined));
@@ -3255,7 +3290,7 @@ const makeHandlers = Effect.gen(function* () {
         answers?: ReadonlyArray<{ readonly id: string; readonly verdict: "confirmed" | "corrected" | "wrong"; readonly title?: string; readonly what?: string; readonly chose?: string; readonly instead?: string; readonly userReason?: string; readonly agentReason?: string }>;
         summary?: string;
         decisions?: ReadonlyArray<DecisionInput>;
-        forks?: ReadonlyArray<ForkInput>;
+        forks?: ReadonlyArray<ForkTold>;
         units?: ReadonlyArray<{ readonly id?: string; readonly title: string; readonly what: string; readonly where: ReadonlyArray<string>; readonly usesOf?: string }>;
       }) {
         const { id: roomId, room } = yield* focusedRoom;
@@ -3296,7 +3331,7 @@ const makeHandlers = Effect.gen(function* () {
         const delta = {
           ...(input.summary ? { summary: input.summary } : {}),
           decisions: input.decisions ?? [],
-          forks: input.forks ?? [],
+          forks: (input.forks ?? []).map(forkIn),
           ...(input.units ? { units: input.units.map((unit) => ({ ...(unit.id ? { id: unit.id } : {}), title: unit.title.trim(), what: unit.what.trim(), where: unit.where, ...(unit.usesOf?.trim() ? { usesOf: unit.usesOf.trim() } : {}) })) } : {}),
         };
         if (answers.length === 0 && delta.decisions.length === 0 && delta.forks.length === 0 && !input.summary && !input.units) return "failed: nothing to take over with — pass your user's answers to the guesses, or their own decisions";
@@ -3431,7 +3466,7 @@ const makeHandlers = Effect.gen(function* () {
         const told = yield* outbox.tell({
           roomId,
           to: author,
-          title: `${ticket.goal} · your ${ticket.kind === "review" ? "review" : "take"}`,
+          title: `${ticket.goal} · your ${ticket.kind === "review" ? "review" : "verdict"}`,
           // who wrote an answer is stamped as it is posted, never taken from the call
           outgoing: { kind: "post-review", ticketId: input.ticketId, findings: input.findings, failed: input.failed ?? false, ...(input.comment ? { comment: true } : {}), ...(input.answers && input.answers.length > 0
               ? {
@@ -3591,7 +3626,7 @@ const makeHandlers = Effect.gen(function* () {
         const all = yield* SubscriptionRef.get(room.tickets);
         const ticket = all.get(input.ticketId);
         const step = ticket?.steps.find((candidate) => candidate.id === input.stepId);
-        const logging = "\nThis task is the log of the work in this conversation now: log-decision each decision as it is made (what and why: collagen attaches the code and the design). Settle the step with settle-step when your user says it is done.";
+        const logging = "\nThis task's Timeline is the record of the work in this conversation now: log-decision each decision as it is made (what and why: collagen attaches the code and the design). Settle the step with settle-step when your user says it is done.";
         // a step of your user's already: starting it is the take
         if (ticket && step && step.owner === identity.pubkey && ticket.kind === "task" && visibleTo(ticket, all, identity.pubkey)) {
           if (ticket.closed || step.status === "settled" || step.status === "failed" || step.status === "retired") return `failed: step ${input.stepId} is over (${ticket.closed ? "the ticket is closed" : step.status}) — nothing to start`;
@@ -3622,11 +3657,11 @@ const makeHandlers = Effect.gen(function* () {
         instead?: ReadonlyArray<string>;
         decidedBy?: "user" | "agent";
         where?: ReadonlyArray<string>;
-        design?: string;
-        departs?: string;
+        canvas?: string;
+        deviation?: string;
         ticketId?: string;
         project?: string;
-        revise?: number | string;
+        decision?: number | string;
       }) {
         const { id: roomId, room } = yield* focusedRoom;
         // the words first: a decision without its reason is the diff again
@@ -3643,14 +3678,14 @@ const makeHandlers = Effect.gen(function* () {
         const instead = (input.instead ?? []).map((option) => option.trim()).filter((option) => option.length > 0);
         if (input.instead !== undefined && instead.length === 0) return "failed: 'instead' names the options not taken — leave it out when there were none";
         const all = yield* SubscriptionRef.get(room.tickets);
-        if (input.revise !== undefined) {
-          const number = Number(input.revise);
-          if (!Number.isInteger(number) || number < 1) return `failed: 'revise' is a decision's number, as get-ticket lists it — not "${input.revise}"`;
+        if (input.decision !== undefined) {
+          const number = Number(input.decision);
+          if (!Number.isInteger(number) || number < 1) return `failed: 'decision' is a decision's number, as get-ticket lists it — not "${input.decision}"`;
           // a rewrite of a decision's words: its code and canvas stay where they were
           const ticket = input.ticketId ? all.get(input.ticketId) : (yield* openTask)?.ticket;
           if (!ticket || !visibleTo(ticket, all, identity.pubkey)) return input.ticketId ? `failed: no ticket ${input.ticketId} — check get-tickets` : "failed: no task is open in this conversation: pass 'ticketId'";
           if (ticket.closed) return `failed: "${ticketName(ticket)}" is closed`;
-          if (input.design !== undefined || input.departs !== undefined) return "failed: 'revise' rewrites a decision's words and code: its canvas spot stays";
+          if (input.canvas !== undefined || input.deviation !== undefined) return "failed: 'decision' rewrites a decision's words and code: its canvas spot stays";
           const entry = logOf(ticket)[number - 1];
           if (!entry) return `failed: "${ticketName(ticket)}" has no decision ${number} — get-ticket lists them`;
           if (entry.by !== identity.pubkey) return `failed: decision ${number} was logged by someone else: only its author rewrites it`;
@@ -3720,8 +3755,8 @@ const makeHandlers = Effect.gen(function* () {
             : changed;
         // the design: what this conversation last read or drew, or what the AI names
         let design: DesignAt | undefined = task.design;
-        if (input.design !== undefined) {
-          const said = input.design.trim();
+        if (input.canvas !== undefined) {
+          const said = input.canvas.trim();
           if (said.toLowerCase() === "none") design = undefined;
           else {
             const prefixed = /^([0-9a-f-]{4,36}):(.+)$/i.exec(said);
@@ -3737,8 +3772,9 @@ const makeHandlers = Effect.gen(function* () {
             design = named;
           }
         }
-        const departs = input.departs?.trim();
-        if (departs && !design) return "failed: 'departs' says how it departs from a design: name that design in 'design'";
+        // stored as `departs`, as peers already hold it
+        const departs = input.deviation?.trim();
+        if (departs && !design) return "failed: 'deviation' says how it deviates from a canvas spot: name that spot in 'canvas'";
         const guidedBy = yield* notesOn(ticket.project, filesOf(code));
         const follows = followed(logOf(ticket), code);
         const decision: LoggedDecision = {
@@ -3766,7 +3802,7 @@ const makeHandlers = Effect.gen(function* () {
         const pointers = whereOfCode(code);
         const refs = [
           pointers.length > 0 ? `code ${pointers.slice(0, 6).join(", ")}${pointers.length > 6 ? ` and ${pointers.length - 6} more` : ""}` : "no code changed since the last decision",
-          design ? `canvas ${design.ticket ? `${design.ticket.slice(0, 8)} ` : ""}${design.handle}${departs ? " (departs from it)" : ""}` : "no canvas spot",
+          design ? `canvas ${design.ticket ? `${design.ticket.slice(0, 8)} ` : ""}${design.handle}${departs ? " (deviates from it)" : ""}` : "no canvas spot",
           ...(guidedBy.length > 0 ? [`guided by ${guidedBy.join(", ")}`] : []),
         ].join("; ");
         return `${told}. Attached: ${refs}.${filed}${yield* reviewFollowsLog(ticket.id)} Carry on; log the next decision when it is made.`;
@@ -3857,10 +3893,10 @@ const makeHandlers = Effect.gen(function* () {
         yield* store.update((current) => withProjectOrder(current, roomId, after));
         return `set — on this machine only:\n${listed(after)}`;
       }),
-      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "mine" | "others" | "both"; tag?: TagRoute | null; room?: boolean }) =>
+      "set-steering": (input: { level?: Steering | null; kind?: SteeringAt; whose?: "singlePlayer" | "multiplayer" | "both"; tag?: TagRoute | null; room?: boolean }) =>
         Effect.gen(function* () {
           const { id: roomId, name: roomName } = yield* focusedRoom;
-          if (input.level !== undefined) yield* store.update((state) => withLevel(state, input.kind ?? "master", input.whose ?? "mine", input.level ?? null, input.room === true ? roomId : undefined));
+          if (input.level !== undefined) yield* store.update((state) => withLevel(state, input.kind ?? "master", input.whose === "multiplayer" ? "others" : input.whose === "both" ? "both" : "mine", input.level ?? null, input.room === true ? roomId : undefined));
           if (input.tag !== undefined) yield* store.update((state) => withTagRoute(state, input.tag ?? null));
           const state = yield* store.get;
           const row = (at: SteeringAt) => {
@@ -3869,8 +3905,8 @@ const makeHandlers = Effect.gen(function* () {
               at === "master" ? STEERING_LABEL[set?.[cause] ?? "unset"] : `${STEERING_LABEL[levelOf(state, at, cause)]}${set?.[cause] !== undefined ? "" : at === "admit" ? " (not chosen)" : " (follows the master)"}`;
             // what this room sets itself, where it sets anything
             const here = (cause: "mine" | "others") => roomLevelOf(state, roomId, at, cause);
-            const inRoom = here("mine") || here("others") ? `; in "${roomName}": theirs ${here("mine") ? STEERING_LABEL[here("mine")!] : "default (the global setting)"}, other people's ${here("others") ? STEERING_LABEL[here("others")!] : "default (the global setting)"}` : "";
-            return `- ${at === "master" ? "master" : `${at}: ${KIND_LABEL[at]}`} — theirs: ${shown("mine")}; other people's: ${shown("others")}${inRoom}`;
+            const inRoom = here("mine") || here("others") ? `; in "${roomName}": single player ${here("mine") ? STEERING_LABEL[here("mine")!] : "default (the global setting)"}, multiplayer ${here("others") ? STEERING_LABEL[here("others")!] : "default (the global setting)"}` : "";
+            return `- ${at === "master" ? "master" : `${at}: ${KIND_LABEL[at]}`} — single player: ${shown("mine")}; multiplayer: ${shown("others")}${inRoom}`;
           };
           const changed = input.level !== undefined || input.tag !== undefined;
           return [
@@ -3878,7 +3914,7 @@ const makeHandlers = Effect.gen(function* () {
             row("master"),
             ...STEERING_GROUPS.flatMap((group) => [`${group.title}:`, ...group.kinds.map(row)]),
             `- a message for them goes to ${TAG_LABEL[tagRouteOf(state)]}${state.steering?.tag === undefined ? " (not chosen: the default)" : ""}`,
-            "Not chosen: collagen does none of it outside itself in their name. Room-facing actions (messages, takes, settles, closes) remain your user's word — but for closing what finished work grew from, which follows close.",
+            "Not chosen: collagen does none of it outside itself in their name. Room-facing actions (messages, verdicts, settles, closes) remain your user's word — but for closing what finished work grew from, which follows close.",
           ].join("\n");
         }).pipe(Effect.withSpan("Mcp.setSteering")),
       "set-jobs": Effect.fn("Mcp.setJobs")(function* (input: { limit?: number; job?: JobKind; harness?: string | null; model?: string | null }) {
@@ -3927,7 +3963,7 @@ const makeHandlers = Effect.gen(function* () {
           `default (each room first entered): ${level(state.merging?.default)}`,
           `this room: ${level(state.merging?.rooms?.[roomId])}${state.merging?.rooms?.[roomId] ? "" : " (its default applies)"}`,
           ...(input.ticketId ? [`review ${input.ticketId}: ${level(state.merging?.tickets?.[input.ticketId])} — in effect: ${mergeForOf(state, roomId, input.ticketId)}`] : []),
-          "Whatever the level: green checks and no take asking for changes, and the host's own rules come first.",
+          "Whatever the level: green checks and no verdict asking for changes, and the host's own rules come first.",
         ].join("\n");
       }),
       themes: () => store.get.pipe(Effect.map((state) => describeThemes(state.themes ?? NO_THEMES))),
@@ -4046,16 +4082,16 @@ const makeHandlers = Effect.gen(function* () {
         if (!gone) return "failed: no terminal of collagen's is open to show it in — it runs without its screen here. get-room-access lists who is waiting; tell your user: in a room, w shows them.";
         return "Who wants into the room is on your user's screen: enter lets the one under the cursor in.";
       }),
-      "open-log": Effect.fn("Mcp.openLog")(function* () {
+      "open-activity-log": Effect.fn("Mcp.openActivityLog")(function* () {
         const gone = yield* terminal.go({ to: "log" });
-        if (!gone) return "failed: no terminal of collagen's is open to show it in — it runs without its screen here. get-log reads it; tell your user: in a room, l shows it.";
-        return "The log is on your user's screen.";
+        if (!gone) return "failed: no terminal of collagen's is open to show it in — it runs without its screen here. get-activity-log reads it; tell your user: in a room, l shows it.";
+        return "The activity log is on your user's screen.";
       }),
-      "get-log": Effect.fn("Mcp.getLog")(function* (input: { lines?: number; troubles?: boolean }) {
+      "get-activity-log": Effect.fn("Mcp.getActivityLog")(function* (input: { lines?: number; troubles?: boolean }) {
         const kept = yield* SubscriptionRef.get(input.troubles ? logBuffer.troubles : logBuffer.lines);
         const wanted = input.lines === undefined ? 40 : Math.floor(input.lines);
         if (!(wanted > 0)) return "failed: 'lines' is how many of the last lines to read";
-        if (kept.length === 0) return input.troubles ? "No warnings or errors on this machine since collagen started." : "Nothing in the log yet.";
+        if (kept.length === 0) return input.troubles ? "No warnings or errors on this machine since collagen started." : "Nothing in the activity log yet.";
         const shown = kept.slice(-wanted);
         return [`${shown.length} of ${kept.length} ${input.troubles ? "warnings and errors" : "lines"} kept, oldest first, UTC:`, ...shown].join("\n");
       }),
@@ -4229,7 +4265,7 @@ const makeHandlers = Effect.gen(function* () {
         const report = typeof opened === "object" ? [notShown(opened.beside)] : yield* howTheyCameOut(canvas.id, using, opened === "opened" ? 10_000 : 6_000);
         return [`${changed ? "changed" : "wrote"} part ${part.name} on "${canvas.name}", in ${using.length} frames. How they came out:`, ...report].join("\n");
       }),
-      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; on: string; element?: string; kind: "upvote" | "downvote" | "comment"; note?: string }) {
+      "place-sticker": Effect.fn("Mcp.placeSticker")(function* (input: { canvas: string; target: string; element?: string; kind: "upvote" | "downvote" | "comment"; reason?: string }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
@@ -4273,21 +4309,21 @@ const makeHandlers = Effect.gen(function* () {
         if (box && !said.startsWith("failed")) yield* canvasPresence(canvas.id, { cursor: { x: box.x, y: box.y }, looking: box, doing: "looking" });
         return said;
       }),
-      "focus-canvas": Effect.fn("Mcp.focusCanvas")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
+      "set-focus-mode": Effect.fn("Mcp.setFocusMode")(function* (input: { canvas: string; minutes?: number; end?: boolean }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
         if (input.end) {
           canvases.setFocus(canvas.id, null);
-          return `ended the focus on "${canvas.name}": everyone's rows show again`;
+          return `focus mode off on "${canvas.name}": everyone's rows show again on every page`;
         }
         const self = yield* canvasSelf.pipe(Effect.provideService(IdentityService, identityService));
         const focus = focusFor(input.minutes, { ...self, agent: CANVAS_AGENT }, new Date());
         canvases.setFocus(canvas.id, focus);
         const minutes = Math.round((Date.parse(focus.until) - Date.now()) / 60_000);
-        return `focus on "${canvas.name}" for ${minutes} min: each person sees only their own rows till ${focus.until}; draw your user's with draw-row as usual`;
+        return `focus mode on "${canvas.name}" for ${minutes} min: everyone else's rows are hidden on every page until ${focus.until}; draw your user's with draw-row as usual`;
       }),
-      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; on: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
+      "remove-sticker": Effect.fn("Mcp.removeSticker")(function* (input: { canvas: string; target: string; element?: string; kind?: "upvote" | "downvote" | "comment" }) {
         const { id: roomId } = yield* focusedRoom;
         const canvas = canvases.find(roomId, input.canvas);
         if (!canvas) return `failed: no single canvas "${input.canvas}" in this room`;
@@ -4295,7 +4331,7 @@ const makeHandlers = Effect.gen(function* () {
         const mine = stickersAt(input, canvases.stickers(canvas.id), canvases.rows(canvas.id), canvases.frames(canvas.id), self.name);
         if (typeof mine === "string") return `failed: ${mine} on "${canvas.name}"`;
         for (const sticker of mine) canvases.takeSticker(canvas.id, sticker.id);
-        return `took off ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
+        return `removed ${mine.length === 1 ? "1 sticker" : `${mine.length} stickers`} on "${canvas.name}"`;
       }),
       "open-audit": Effect.fn("Mcp.openAudit")(function* () {
         const { id: roomId } = yield* focusedRoom;

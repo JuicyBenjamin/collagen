@@ -96,7 +96,8 @@ export const ticketView = (
   steps: ticket.steps.map((step) => ({
     id: step.id,
     owner: ownerName(step.owner, nameFor),
-    intent: step.intent,
+    // a reader's answer step is stored as `take`: met as a verdict
+    intent: step.intent === "take" ? "verdict" : step.intent,
     status: step.status,
     needs: step.needs.join("+"),
     description: step.description,
@@ -119,8 +120,8 @@ const logLines = (ticket: Ticket, nameFor: (key: string) => string, all: Readonl
     by: `${nameFor(decision.by)}${decision.agent ? ` (${decision.agent})` : ""}`,
     code: whereOfCode(decision.code).join(" "),
     canvas: decision.design ? designWords(decision.design, all, me) : "",
-    // how it departs says what the canvas shows: not for a spot the reader may not see
-    departs: decision.design && !designSeen(decision.design, all, me) ? "" : (decision.departs ?? ""),
+    // how it deviates says what the canvas shows: not for a spot the reader may not see
+    deviation: decision.design && !designSeen(decision.design, all, me) ? "" : (decision.departs ?? ""),
   }));
 
 /** A conversation as an agent reads it: "codex 019a…", "claude-code 230d…". */

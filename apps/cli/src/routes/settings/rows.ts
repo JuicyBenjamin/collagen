@@ -64,19 +64,19 @@ export const JOB_WORDS: Record<JobKind, string> = { wake: "wake-ups", research: 
 /** What each kind of run does, a line under its name. */
 export const JOB_ABOUT: Record<JobKind, string> = {
   wake: "Wakes the conversation that worked on a ticket when something new comes on it.",
-  research: "Looks into a ticket when you ask for more info, and posts what it found.",
+  research: "Looks into a ticket when more info is asked for, and posts what it found.",
   investigation: "Works through an investigation's goals, and posts what it found.",
-  filing: "Reads the conversation your work was done in, and files the review someone asked for.",
-  answering: "Reads the conversation your work was done in, and answers a question about your review.",
-  chat: "Answers what you ask about a review on its page, reading your clone.",
-  guidance: "Checks a review you file against the steering notes that apply, before anyone else reads it.",
+  filing: "Reads the conversation the work was done in, and files the review someone asked for.",
+  answering: "Reads the conversation the work was done in, and answers a question about its review.",
+  chat: "Answers questions about a review on its page, reading the local clone.",
+  guidance: "Checks a filed review against the steering notes that apply, before anyone else reads it.",
 };
 
-/** Where a message for you goes, short. */
+/** Where a message for the person goes, short. */
 export const TAG_WORDS: Record<TagRoute, string> = {
-  none: "your inbox only",
+  none: "the inbox only",
   existing: "the conversation on its ticket",
-  "existing-or-latest": "that, else your latest conversation, asking",
+  "existing-or-latest": "that, else the latest conversation, asking",
   "existing-or-new": "that, else a new conversation",
   new: "a new conversation",
 };
@@ -117,7 +117,7 @@ let spaces = 0;
 const space = (): Row => ({ id: `space:${spaces++}`, kind: "space" });
 
 /** On the room's page, once: what its Default is. */
-const inRoom = (scope: Scope): ReadonlyArray<string> => (scope === "room" ? ["Default: your global setting (g), until you choose one for this room."] : []);
+const inRoom = (scope: Scope): ReadonlyArray<string> => (scope === "room" ? ["Default: the global setting (g), until this room sets one."] : []);
 
 /** One side's steering rows (single player or multiplayer), by the ticket
  *  kind that starts them: each kind's name over its rows, none where no row
@@ -147,21 +147,21 @@ const rowsOf = (scope: Scope): Record<Tab, ReadonlyArray<Row>> => ({
     section(
       "Single player",
       [
-        scope === "room" ? "Your AI acting for you in this room: how far collagen goes with it before asking you." : "Your AI acting for you: how far collagen goes with it before asking you, in every room that sets nothing of its own.",
-        "What you or your AI started.",
+        scope === "room" ? "The AI acting in this room: how far collagen goes with it before asking." : "The AI acting: how far collagen goes with it before asking, in every room that sets nothing of its own.",
+        "What this person or their AI started.",
         ...inRoom(scope),
       ],
       ...byTicket("mine", false),
     ),
     section(
       "Multiplayer",
-      ["What someone else started: what they may set off on your side."],
+      ["What someone else started: what they may set off on this side."],
       ...byTicket("others", false),
       ...(scope === "global"
         ? [
             [
-              { id: "label:tag", kind: "label", text: "messages for you" },
-              { id: "about:tag", kind: "note", text: "When a message comes for you: wake the conversation that worked on its ticket, or keep it in your inbox.", indent: 4 },
+              { id: "label:tag", kind: "label", text: "messages in" },
+              { id: "about:tag", kind: "note", text: "When a message comes in: wake the conversation that worked on its ticket, or keep it in the inbox.", indent: 4 },
               { id: "tag", kind: "tag" },
             ] satisfies ReadonlyArray<Row>,
           ]
@@ -169,7 +169,7 @@ const rowsOf = (scope: Scope): Record<Tab, ReadonlyArray<Row>> => ({
     ),
     ...(scope === "global" ? [section(
       "AI runs",
-      ["When collagen runs your AI itself: the harness and model each kind of run uses."],
+      ["When collagen runs the AI itself: the harness and model each kind of run uses."],
       [{ id: "jobLimit", kind: "jobLimit" }],
       job("wake"),
       job("research"),
@@ -183,17 +183,17 @@ const rowsOf = (scope: Scope): Record<Tab, ReadonlyArray<Row>> => ({
   tools: sections(
     section(
       "Single player",
-      ["What collagen does with your accounts itself, with no AI, like posting a review or merging.", "Your own doing, like your approval.", ...inRoom(scope)],
+      ["What collagen does with the accounts here itself, with no AI, like posting a review or merging.", "Own doing, like an approval.", ...inRoom(scope)],
       ...byTicket("mine", true).map((group) => [...group, { id: "merge", kind: "merge" } satisfies Row]),
     ),
-    section("Multiplayer", ["A colleague's doing, like their approval merging your pull request."], ...byTicket("others", true)),
+    section("Multiplayer", ["A colleague's doing, like their approval merging a pull request here."], ...byTicket("others", true)),
   ),
   general: sections(
     section(
       "Steering",
       [
-        scope === "room" ? "The level every row on AI and Tools follows in this room until you set it." : "The level every row on AI and Tools follows until you set it.",
-        "Single player: what you or your AI started. Multiplayer: what someone else started.",
+        scope === "room" ? "The level every row on AI and Tools follows in this room until set." : "The level every row on AI and Tools follows until set.",
+        "Single player: own work or own AI's. Multiplayer: what someone else started.",
         ...inRoom(scope),
       ],
       [...steer("master")],

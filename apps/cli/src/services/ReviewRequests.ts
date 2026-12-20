@@ -38,7 +38,7 @@ import { StateStore } from "./StateStore";
 //
 // The asker's end: each stage reaches the conversation that asked, as their
 // delivery steering allows; once the ticket is filed, a review the asker
-// already wrote goes on it as their take. Without one, their review step on
+// already wrote goes on it as their verdict. Without one, their review step on
 // it arrives like any other (actionableSteps).
 
 /** How far back a conversation is looked for when the branch's own history does not say. */
@@ -417,7 +417,7 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
         yield* store.update((state) => ({ ...state, askedReviews: [...(state.askedReviews ?? []), kept].slice(-200) }));
         const findings = [
           `${me} asks your user for a review of their work on ${what}, which has no review ticket yet.`,
-          input.review ? `${me} has written their review already: it goes on the ticket as their take once it is filed.` : "",
+          input.review ? `${me} has written their review already: it goes on the ticket as their verdict once it is filed.` : "",
           input.note?.trim() ? `${me}: ${input.note.trim()}` : "",
         ]
           .filter((part) => part.length > 0)
@@ -432,7 +432,7 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
           yield* store.update((state) => ({ ...state, askedReviews: (state.askedReviews ?? []).filter((had) => had.id !== id) }));
           return done.text;
         }
-        return `${done.text}: asked ${input.peer.name} for a review ticket on ${what}. Their collagen files it from the conversation the work was done in, as their steering allows; each stage comes back on your thread with them, and once it is filed ${input.review ? "your user's review goes on it as their take" : "your user's review step on it arrives"}. TELL YOUR USER ONLY THIS: "asked ${input.peer.name} for a review ticket".`;
+        return `${done.text}: asked ${input.peer.name} for a review ticket on ${what}. Their collagen files it from the conversation the work was done in, as their steering allows; each stage comes back on your thread with them, and once it is filed ${input.review ? "your user's review goes on it as their verdict" : "your user's review step on it arrives"}. TELL YOUR USER ONLY THIS: "asked ${input.peer.name} for a review ticket".`;
       });
 
     /** The review the person wrote, put on the ticket once it is here: their
@@ -449,11 +449,11 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
         const said = yield* outbox.tell({
           roomId: handle.id,
           to: author,
-          title: `${kept.project} · your review`,
+          title: `${kept.project} · own review`,
           outgoing: { kind: "post-review", ticketId, findings: kept.review.findings, failed: kept.review.failed ?? false, ...(kept.review.comment ? { comment: true } : {}) },
         });
-        yield* Effect.log(`review ask ${kept.id.slice(0, 8)}: your review on ${ticketId.slice(0, 8)} — ${said.split("\n")[0]}`);
-      }).pipe(Effect.catch(() => Effect.logWarning(`review ask ${kept.id.slice(0, 8)}: ticket ${ticketId.slice(0, 8)} did not arrive, so your review was not put on it`)));
+        yield* Effect.log(`review ask ${kept.id.slice(0, 8)}: own review on ${ticketId.slice(0, 8)} — ${said.split("\n")[0]}`);
+      }).pipe(Effect.catch(() => Effect.logWarning(`review ask ${kept.id.slice(0, 8)}: ticket ${ticketId.slice(0, 8)} did not arrive, so the review was not put on it`)));
 
     /** How far an ask the person made has come: the line their agent reads,
      *  and once filed, their written review put on the ticket. */
@@ -467,7 +467,7 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
           if (kept?.review && !kept.ticketId) yield* Effect.forkScoped(postWritten(handle, kept, ticketId, message.fromName));
           if (kept) yield* store.update((state) => ({ ...state, askedReviews: (state.askedReviews ?? []).map((had) => (had.id === kept.id ? { ...had, ticketId } : had)) }));
           line = kept?.review
-            ? `\nYour user's review goes on it as their take (ticket ${ticketId}). Tell them, in one line.`
+            ? `\nYour user's review goes on it as their verdict (ticket ${ticketId}). Tell them, in one line.`
             : `\nTheir review step on ticket ${ticketId} comes with it: start the review as their work steering allows (review-context, then the code with them, then post-review in their words).`;
         }
         yield* inbox.push(handle.id, { ...message, findings: `${message.findings}${line}` }, seq);

@@ -129,7 +129,12 @@ export interface AskAuthor {
   readonly commit?: string;
   /** every missing reason, not one question */
   readonly missing?: boolean;
+  /** not a question: a request for the review's Visual */
+  readonly visual?: boolean;
 }
+
+/** What a request for a Visual says, to an author's collagen too old to know one. */
+export const VISUAL_ASK = "Draw this review's Visual: its change's context, problem and solution.";
 
 /** Who answers a question about the person's own review: the conversation
  *  of theirs that did the work. The chat names it so. */
@@ -184,7 +189,8 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
       Effect.gen(function* () {
         const answer: ReviewAnswer = { id: held.id, ticketId: held.ticketId, stage, ...(said.answer ? { answer: said.answer } : {}), ...(said.flaw ? { flaw: said.flaw } : {}), ...(said.why ? { why: said.why } : {}) };
         if (held.from === identity.pubkey) {
-          yield* Effect.log(`review question ${held.id.slice(0, 8)} (your own review): ${stage}`);
+          yield* Effect.log(`review question ${held.id.slice(0, 8)} (own review): ${stage}`);
+          yield* visualHeard(held.roomId, answer);
           return yield* SubscriptionRef.update(heard, (all) => [...all, { roomId: held.roomId, fromName: OWN, answer }].slice(-200));
         }
         const handle = yield* handleOf(held.roomId);
@@ -551,7 +557,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           if (refused("answered")) return refused("answered")!;
           yield* settleGuess(held, "confirmed", undefined);
           yield* move(held, "answered");
-          yield* tellAsker(held, "answered", "", { answer: `${yield* SubscriptionRef.get(nameRef)} confirms the reason your AI assumed: ${held.guess.what}` });
+          yield* tellAsker(held, "answered", "", { answer: `${yield* SubscriptionRef.get(nameRef)} confirms the reason the AI assumed: ${held.guess.what}` });
           return `confirmed; ${held.fromName} is told, and the guess on the review's decisions are marked confirmed.`;
         }
         if (input.reasons !== undefined) {

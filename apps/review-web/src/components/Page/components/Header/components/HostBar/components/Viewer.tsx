@@ -74,7 +74,7 @@ Viewer.Skeleton = function Skeleton() {
   return (
     <span class="sk viewer" aria-hidden="true">
       <span class="avatar sk-avatar" />
-      <Masked>{lastName.last ?? "Your name"}</Masked>
+      <Masked>{lastName.last ?? "Name"}</Masked>
     </span>
   );
 };

@@ -65,7 +65,7 @@ export function useRoomPeople(): ReadonlyArray<Person> {
 
 /** One line of names after its mark, as many as fit, then `…`. */
 function NamesLine({ mark, markColor, people, width, cursor }: { mark: string; markColor: string; people: ReadonlyArray<Person>; width: number | undefined; cursor: boolean }) {
-  const names = people.map((person) => (person.you ? "you" : person.name));
+  const names = people.map((person) => (person.you ? "self" : person.name));
   // the cursor, the mark and a space before the names
   const fit = width === undefined ? { shown: names.length, more: false } : fitNames(names, Math.max(1, width - 4));
   return (

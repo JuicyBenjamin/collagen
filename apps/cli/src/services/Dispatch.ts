@@ -25,7 +25,7 @@ export const sent = (text: string): Done => ({ _tag: "sent", text });
 /** Nothing left this machine, and the text says why. */
 export const refused = (text: string): Done => ({ _tag: "refused", text });
 
-const NOT_ADMITTED = refused("failed: you are not admitted to this room's log yet — a member has to be online once to admit you");
+const NOT_ADMITTED = refused("failed: not admitted to this room's log yet — a member has to be online once to admit this device");
 
 /** Writes an Outgoing to its room's log. The only place the cli
  *  appends messages, tickets or settlements on the agent's behalf — and it is
@@ -128,7 +128,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const tool = kind === "review" ? "ask-review" : kind === "plan" ? "ask-plan" : kind === "bug" ? "report-bug" : kind === "investigation" ? "investigate" : "propose";
           const say = (what: string) =>
             `TELL YOUR USER ONLY THIS: "${kind} ticket has been ${what}". They asked for it, so the fact that it is done is the whole report — do not read the summary, the decisions, the forks or the counts back to them, and do not list what you wrote. It is on the ticket for whoever reads it, and their TUI shows the ticket.`;
-          const keepCurrent = `Next time this changes — ${kind === "review" ? "a fix, a fork taken differently" : "your user rethinks a part of it, a reader's take changes their mind"}, anything your user asks for — call ${tool} again with ticketId "${out.review.ticketId}" and say what changed and why, in their words: re-send the summary if it no longer holds, and repeat the id of any decision or fork that has changed. What the room reads has to be what your user means.`;
+          const keepCurrent = `Next time this changes — ${kind === "review" ? "a fix, a fork taken differently" : "your user rethinks a part of it, a reader's verdict changes their mind"}, anything your user asks for — call ${tool} again with ticketId "${out.review.ticketId}" and say what changed and why, in their words: re-send the summary if it no longer holds, and repeat the id of any decision or fork that has changed. What the room reads has to be what your user means.`;
           const held = `(${decisions.length} decision(s), ${forks.length} fork(s) now on it — for your own bookkeeping, not for your user)`;
           if (!out.ticket || known) return sent(`${kind} ticket updated [ticket ${out.review.ticketId}] ${held}. ${say("updated")} ${keepCurrent}`);
           // asked of others — a reading step of the filer's own (an assumed review) is not asking anyone
@@ -159,7 +159,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const done = settleStep(ticket, out.stepId, identity.pubkey, out.result, out.failed, now, acting);
           if (!done) return refused(`failed: no step ${out.stepId} on ticket ${out.ticketId}`);
           if (done.outcome === "not-yours") {
-            return refused(`failed: step ${out.stepId} is ${nameFor(done.owner)}'s to settle${isJudged(ticket.kind) ? " — put your user's own take on the ticket with post-review" : " — say what your user thinks with send-to-peer (pass ticketId)"}`);
+            return refused(`failed: step ${out.stepId} is ${nameFor(done.owner)}'s to settle${isJudged(ticket.kind) ? " — put your user's own verdict on the ticket with post-review" : " — say what your user thinks with send-to-peer (pass ticketId)"}`);
           }
           const merged = yield* room.shareTicket(done.ticket).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
           if (!merged) return NOT_ADMITTED;
@@ -332,7 +332,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const merged = yield* room.shareTicket(updated).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
           if (!merged) return NOT_ADMITTED;
           const others = merged.steps.filter((step) => isTake(step) && step.owner !== identity.pubkey).length;
-          const word = ticket.kind === "review" ? "review" : "take";
+          const word = ticket.kind === "review" ? "review" : "verdict";
           return sent(`your ${word} is on "${ticket.goal}" as step ${stepId}${others > 0 ? ` (beside ${others} other reader(s))` : ""} — anyone else in the room can still post theirs\n${render(merged)}`);
         }
         case "attach": {

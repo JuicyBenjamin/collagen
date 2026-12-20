@@ -56,7 +56,7 @@ const linesOf = (review: ReviewContext, by: string, width: number): ReadonlyArra
     out.push({ text: `  ${fork.id} ${fork.at}`, color: theme.ok });
     para(`chose ${fork.chose}`, theme.fg, "      ");
     para(`instead of ${fork.instead}`, theme.dim, "      ");
-    para(`${fork.reason}${fork.by ? ` · ${fork.by === "user" ? "the user's" : "the agent's"} call` : ""}`, theme.warn, "      ");
+    para(`${fork.reason}${fork.by ? ` · decided by ${fork.by === "user" ? "person" : "agent"}` : ""}`, theme.warn, "      ");
   }
   return out;
 };
@@ -87,7 +87,7 @@ export function ReviewPage({ ticketId }: { ticketId: string }) {
   const review = reviews.find((existing) => existing.ticketId === ticketId);
   const ticket = tickets.find((candidate) => candidate.id === ticketId);
   const nameFor = (key: string): string =>
-    key === (identity?.pubkey ?? "") ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === (identity?.pubkey ?? "") ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
 
   if (!review) {
     return (

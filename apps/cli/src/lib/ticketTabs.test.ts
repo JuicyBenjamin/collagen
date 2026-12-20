@@ -7,7 +7,7 @@ const ticketOf = (over: Partial<Ticket>): Ticket => ({ id: "t", project: "collag
 describe("the ticket list's tabs", () => {
   it("all tickets, what is yours, then a tab per kind with its glyph", () => {
     expect(TICKET_TABS.slice(0, 2)).toEqual(["all", "yours"]);
-    expect(tabLabel("yours")).toBe("▸ yours");
+    expect(tabLabel("yours")).toBe("▸ to act");
     expect(tabLabel("all")).toBe("all tickets");
     expect(tabLabel("bug")).toBe("⚑ bugs");
     expect(tabLabel("epic")).toBe("♛ epics");
@@ -67,7 +67,7 @@ describe("the tabs in a narrow pane", () => {
   const row = (fitted: ReturnType<typeof fitTabs>) => `${fitted.before ? "‹ " : ""}${fitted.tabs.map((drawn) => (drawn.open ? `[${drawn.text}]` : drawn.text)).join(" ")}${fitted.after ? " ›" : ""}`;
 
   it("all of them, when they fit", () => {
-    expect(row(fitTabs("all", counts, 140))).toBe("[all tickets 12] ▸ yours 0 ♛ epics 0 ? investigations 0 ✦ proposals 9 ⚑ bugs 0 ≡ plans 0 ☐ tasks 3 ± reviews 0");
+    expect(row(fitTabs("all", counts, 140))).toBe("[all tickets 12] ▸ to act 0 ♛ epics 0 ? investigations 0 ✦ proposals 9 ⚑ bugs 0 ≡ plans 0 ☐ tasks 3 ± reviews 0");
   });
 
   it("the open one whole, the others by glyph, when they do not", () => {

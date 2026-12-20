@@ -15,7 +15,7 @@ export const TICKET_TABS: ReadonlyArray<TicketTab> = ["all", "yours", ...KIND_OR
 export const kindGlyph = (kind: TicketKind): string => (kind === "epic" ? EPIC_MARK : KIND_GLYPH[kind]);
 
 /** "all tickets", or "✦ proposals" — a kind's glyph and its plural. */
-export const tabLabel = (tab: TicketTab): string => (tab === "all" ? "all tickets" : tab === "yours" ? `${GLYPH.yours} yours` : `${kindGlyph(tab)} ${tab}s`);
+export const tabLabel = (tab: TicketTab): string => (tab === "all" ? "all tickets" : tab === "yours" ? `${GLYPH.yours} to act` : `${kindGlyph(tab)} ${tab}s`);
 
 /** A tab that is not the open one, when the row is short of room: "all", or its glyph. */
 const tabMark = (tab: TicketTab): string => (tab === "all" ? "all" : tab === "yours" ? GLYPH.yours : kindGlyph(tab));

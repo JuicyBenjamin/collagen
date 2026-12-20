@@ -98,9 +98,9 @@ export function Said() {
                 <For each={speakers().slice(0, AVATARS)}>
                   {(speaker) =>
                     speaker.avatarUrl ? (
-                      <img class={["avatar", { mine: isMe(speaker) }]} src={speaker.avatarUrl} alt="" title={isMe(speaker) ? `${speaker.login} (you)` : speaker.login} onError={(event) => (event.currentTarget.style.visibility = "hidden")} width={18} height={18} />
+                      <img class={["avatar", { mine: isMe(speaker) }]} src={speaker.avatarUrl} alt="" title={isMe(speaker) ? `${speaker.login} (self)` : speaker.login} onError={(event) => (event.currentTarget.style.visibility = "hidden")} width={18} height={18} />
                     ) : (
-                      <span class={["avatar host-initial", { mine: isMe(speaker) }]} title={isMe(speaker) ? `${speaker.login} (you)` : speaker.login}>
+                      <span class={["avatar host-initial", { mine: isMe(speaker) }]} title={isMe(speaker) ? `${speaker.login} (self)` : speaker.login}>
                         {speaker.login.slice(0, 1).toUpperCase()}
                       </span>
                     )
@@ -126,7 +126,7 @@ export function Said() {
                       <Show when={item.author.avatarUrl}>{(src) => <img class="avatar" src={src()} alt="" onError={(event) => (event.currentTarget.style.visibility = "hidden")} width={18} height={18} />}</Show>
                       <strong>{item.author.login}</strong>
                       <Show when={isMe(item.author)}>
-                        <span class="you-mark">you</span>
+                        <span class="you-mark">self</span>
                       </Show>
                       <Show when={item.kind === "review"}>
                         <span class={["verdict", (item as HostReview).verdict.replace(" ", "-")]}>{(item as HostReview).verdict}</span>

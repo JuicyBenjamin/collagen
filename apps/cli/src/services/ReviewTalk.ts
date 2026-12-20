@@ -63,7 +63,7 @@ const forkRefused = (found: Found, forkOf: string | undefined): string | null =>
   forkOf === undefined || found.review.forks.some((fork) => fork.id === forkOf)
     ? null
     : found.review.decisions.some((decision) => decision.id === forkOf)
-      ? `${forkOf} is a decision, not a fork: say what you think of it as a plain comment`
+      ? `${forkOf} is a decision, not a fork: comment on it plainly`
       : `the review has no fork ${forkOf}`;
 
 /** Words with nothing in them but, at most, a strength. */
@@ -123,7 +123,7 @@ const one = <A, E, R>(ticketId: string, effect: Effect.Effect<A, E, R>) => {
 export const draftComments = (ticketId: string, items: ReadonlyArray<DraftInput>) => one(ticketId, draftOnce(ticketId, items));
 const draftOnce = Effect.fn("ReviewTalk.draft")(function* (ticketId: string, items: ReadonlyArray<DraftInput>) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` };
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` };
   if (found.ticket.kind !== "review") return { error: `"${found.ticket.goal}" is a ${found.ticket.kind}: comments go on a review's code` };
   const diff = yield* reviewHunks(found);
   if ("error" in diff) return { error: `cannot read the review's code here: ${diff.error}` };
@@ -168,7 +168,7 @@ const acceptOnce = Effect.fn("ReviewTalk.accept")(function* (ticketId: string, i
 export const addToReview = (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null = null) => one(ticketId, addOnce(ticketId, spot, commit, body, forkOf));
 const addOnce = Effect.fn("ReviewTalk.addToReview")(function* (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies HostWrite;
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies HostWrite;
   const text = body.trim();
   if (saysNothing(text)) return { error: "Write the comment first." } satisfies HostWrite;
   const refused = forkRefused(found, forkOf ?? undefined);
@@ -226,17 +226,17 @@ const hostFor = (found: Found, shownAs: string | null, from: SaidFrom): Effect.E
     const viewer = yield* host.viewerNow;
     if (!("user" in viewer)) return { refused: viewer.signIn };
     if (shownAs !== null && viewer.user.login !== shownAs) return { refused: `${host.name} has ${viewer.user.login} signed in now, not ${shownAs} as the page showed — reload the page to see whose name this goes out under.` };
-    if (viewer.user.login === named.pull.author) return { roomOnly: "it is your own pull request, where you would be its only reader" };
+    if (viewer.user.login === named.pull.author) return { roomOnly: "a self-authored pull request: its only reader would be its author" };
     // the reader's own act on the host, in their name: as their steering says
     if ("agent" in from && from.onHost === false) return { roomOnly: "your user chose the room only" };
     const gate = allow(yield* (yield* StateStore).get, "host", "mine", "agent" in from && from.onHost === true, found.roomId);
-    if ("held" in gate && gate.held === "unset") return { roomOnly: `collagen posts nothing on ${host.name} in your name until you choose a repo-host steering level` };
-    if ("held" in gate && gate.held === "never") return { roomOnly: `your repo-host steering is never, so collagen posts nothing on ${host.name} in your name` };
+    if ("held" in gate && gate.held === "unset") return { roomOnly: `collagen posts nothing on ${host.name} until a repo-host steering level is chosen` };
+    if ("held" in gate && gate.held === "never") return { roomOnly: `repo-host steering is never, so collagen posts nothing on ${host.name}` };
     if ("held" in gate)
       return {
         refused:
           "page" in from
-            ? `Not sent: your repo-host steering is ask first, so your agent asks you whether this also goes on ${host.name} — ask your agent to do it.`
+            ? `Not sent: repo-host steering is ask first — the agent posts it on ${host.name} when asked.`
             : `NOT FINISHED — ${gate.why}: ask your user whether this should also go on the pull request on ${host.name}, as them through their own gh. Then do it again with onHost: true, or onHost: false for the room only.`,
       };
     return { host, link, number: named.pull.number, author: named.pull.author, permit: gate.go };
@@ -292,7 +292,7 @@ const logComments = (
 export const sayComment = (ticketId: string, spot: Spot, commit: string, body: string, shownAs: string | null, from: SaidFrom = { page: true }) => one(ticketId, sayOnce(ticketId, spot, commit, body, shownAs, from));
 const sayOnce = Effect.fn("ReviewTalk.say")(function* (ticketId: string, spot: Spot, commit: string, body: string, shownAs: string | null, from: SaidFrom) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies HostWrite;
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies HostWrite;
   const text = body.trim();
   if (saysNothing(text)) return { error: "Write the comment first." } satisfies HostWrite;
   const refuses = yield* roomRefuses(found);
@@ -340,7 +340,7 @@ export const submitReview = (ticketId: string, verdict: Verdict, body: string, c
   one(ticketId, submitOnce(ticketId, verdict, body, commit, shownAs, seen, from));
 const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, verdict: Verdict, body: string, commit: string | null, shownAs: string | null, seen: Finish | null, from: SaidFrom) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies SubmitResult;
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` } satisfies SubmitResult;
   const mine = yield* draftsOf(ticketId);
   const refuses = yield* roomRefuses(found);
   if (refuses) return { error: refuses } satisfies SubmitResult;
@@ -359,8 +359,8 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
       // sent again, never for a new one, whose words and verdict are kept
       const again = seen !== null && (yield* finishedOf(ticketId)).includes(seen.id);
       return again
-        ? ({ error: `${result.error} — your review is on the pull request already; finishing again with no words or verdict tells the room`, onHost: true as const } satisfies SubmitResult)
-        : ({ error: `Your earlier review is on the pull request, but the room has not taken it yet (${result.error}). Nothing of this finish was sent — try again once the room takes it.` } satisfies SubmitResult);
+        ? ({ error: `${result.error} — the review is on the pull request already; finishing again with no words or verdict tells the room`, onHost: true as const } satisfies SubmitResult)
+        : ({ error: `The earlier review is on the pull request, but the room has not taken it yet (${result.error}). Nothing of this finish was sent — try again once the room takes it.` } satisfies SubmitResult);
     }
     yield* done(halfSaid.map((draft) => draft.id));
   }
@@ -375,11 +375,11 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
     const now = new Set(pending.map((draft) => draft.id));
     const saw = seen.pending.filter((id) => !recoveredIds.has(id));
     if (saw.length !== now.size || saw.some((id) => !now.has(id)))
-      return { error: `${recovered > 0 ? `Your earlier review is in the room now (${recovered} comment(s), on the pull request already). ` : ""}Your review changed since the page last read it — finished elsewhere, or comments added or deleted. Look again, then finish it.` } satisfies SubmitResult;
+      return { error: `${recovered > 0 ? `The earlier review is in the room now (${recovered} comment(s), on the pull request already). ` : ""}The review changed since the page last read it — finished elsewhere, or comments added or deleted. Look again, then finish it.` } satisfies SubmitResult;
   } else if (recovered > 0 && (pending.length > 0 || text.length > 0 || verdict !== "comment")) {
     // from the agent, words or a verdict here may be the earlier review's sent again: asked, never assumed
     return {
-      error: `Your earlier review is in the room now: ${recovered} comment(s), on the pull request already with its words and verdict. Nothing else was sent — if these words, this verdict or the comments pending are a new review, finish it again.`,
+      error: `The earlier review is in the room now: ${recovered} comment(s), on the pull request already with its words and verdict. Nothing else was sent — if these words, this verdict or the comments pending are a new review, finish it again.`,
     } satisfies SubmitResult;
   }
   // only the room was left to tell
@@ -387,9 +387,9 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
   const to = yield* hostFor(found, shownAs, from);
   if ("refused" in to) return { error: to.refused } satisfies SubmitResult;
   if ("roomOnly" in to) {
-    if (verdict !== "comment") return { error: `Cannot ${verdict === "approve" ? "approve" : "request changes"} here — ${to.roomOnly.replace(/\.$/, "")}. Your take on the ticket itself goes through your agent.` } satisfies SubmitResult;
-    if (text.length > 0) return { error: `Words on the whole have nowhere to go here — ${to.roomOnly.replace(/\.$/, "")}. Put them on a line, or give your take on the ticket through your agent; nothing was said.` } satisfies SubmitResult;
-    if (pending.length === 0) return { error: "Nothing to finish: no comments are pending in your review." } satisfies SubmitResult;
+    if (verdict !== "comment") return { error: `Cannot ${verdict === "approve" ? "approve" : "request changes"} here — ${to.roomOnly.replace(/\.$/, "")}. A verdict on the ticket itself goes through the agent.` } satisfies SubmitResult;
+    if (text.length > 0) return { error: `Words on the whole have nowhere to go here — ${to.roomOnly.replace(/\.$/, "")}. Put them on a line, or give a verdict on the ticket through the agent; nothing was said.` } satisfies SubmitResult;
+    if (pending.length === 0) return { error: "Nothing to finish: no comments pending." } satisfies SubmitResult;
     // said by their own ids: a stop half way and a second go say each once
     const result = yield* sayAll(pending);
     if ("error" in result) return { error: result.error } satisfies SubmitResult;
@@ -406,11 +406,11 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
   // one must in the review asks for changes: the review does, the host having
   // one verdict for all of it — and an approval cannot go with it
   const musts = pending.filter((draft) => asksForChanges(draft.body)).length;
-  if (musts > 0 && verdict === "approve") return { error: `${musts === 1 ? "A must comment" : `${musts} must comments`} in your review cannot go with an approval: request changes, or soften ${musts === 1 ? "it" : "them"}.` } satisfies SubmitResult;
+  if (musts > 0 && verdict === "approve") return { error: `${musts === 1 ? "A must comment" : `${musts} must comments`} cannot go with an approval: request changes, or soften ${musts === 1 ? "it" : "them"}.` } satisfies SubmitResult;
   const asked: Verdict = musts > 0 ? "request-changes" : verdict;
   // the comments say what should change; with none, the words must
   if (asked === "request-changes" && text.length === 0 && pending.length === 0) return { error: `Say what should change — ${to.host.name} asks for it.` } satisfies SubmitResult;
-  if (verdict === "comment" && text.length === 0 && pending.length === 0) return { error: "Write something, or add comments to your review first." } satisfies SubmitResult;
+  if (verdict === "comment" && text.length === 0 && pending.length === 0) return { error: "Write something, or add comments first." } satisfies SubmitResult;
   // the one commit the review is of — the branch's now, once its comments are followed there; every comment in it there
   const written = [...new Set(placed.map((draft) => draft.commit))];
   let at = follow.head ?? commit ?? (written.length === 1 ? written[0]! : null);
@@ -425,8 +425,8 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
     return {
       error:
         at !== null && elsewhere.every((draft) => draft.outdated !== undefined)
-          ? `${elsewhere.length} comment(s) in your review are on code that changed since they were written: keep each on its file, move it to other lines, or delete it, then finish the review.`
-          : `${elsewhere.length} comment(s) in your review were written on ${at === null ? "different commits" : `another commit than ${commit ? "the one the page shows" : "the others"} (${short(at)})`}: keep or delete each, then finish the review.`,
+          ? `${elsewhere.length} comment(s) in the review are on code that changed since they were written: keep each on its file, move it to other lines, or delete it, then finish the review.`
+          : `${elsewhere.length} comment(s) in the review were written on ${at === null ? "different commits" : `another commit than ${commit ? "the one the page shows" : "the others"} (${short(at)})`}: keep or delete each, then finish the review.`,
       held: elsewhere.map((draft) => draft.id),
     } satisfies SubmitResult;
   const sent = yield* withHost(
@@ -462,7 +462,7 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
 export const keepDrafts = (ticketId: string, ids: ReadonlyArray<string>) => one(ticketId, keepOnce(ticketId, ids));
 const keepOnce = Effect.fn("ReviewTalk.keep")(function* (ticketId: string, ids: ReadonlyArray<string>) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { done: 0, failed: ids.map((id) => ({ id, error: `no review ticket ${ticketId} in your rooms` })) } satisfies DraftsResult;
+  if (!found) return { done: 0, failed: ids.map((id) => ({ id, error: `no review ticket ${ticketId} in any room here` })) } satisfies DraftsResult;
   const diff = yield* reviewHunks(found);
   if ("error" in diff) return { done: 0, failed: ids.map((id) => ({ id, error: `cannot read the review's code here: ${diff.error}` })) } satisfies DraftsResult;
   const mine = (yield* draftsOf(ticketId)).filter((draft) => ids.includes(draft.id) && !isPosted(draft));
@@ -485,7 +485,7 @@ const keepOnce = Effect.fn("ReviewTalk.keep")(function* (ticketId: string, ids: 
 export const moveDraft = (ticketId: string, id: string, spot: Spot) => one(ticketId, moveOnce(ticketId, id, spot));
 const moveOnce = Effect.fn("ReviewTalk.move")(function* (ticketId: string, id: string, spot: Spot) {
   const found = yield* reviewNamed(ticketId);
-  if (!found) return { done: 0, failed: [{ id, error: `no review ticket ${ticketId} in your rooms` }] } satisfies DraftsResult;
+  if (!found) return { done: 0, failed: [{ id, error: `no review ticket ${ticketId} in any room here` }] } satisfies DraftsResult;
   const draft = (yield* draftsOf(ticketId)).find((candidate) => candidate.id === id && !isPosted(candidate));
   if (!draft) return { done: 0, failed: [{ id, error: "no such comment waiting" }] } satisfies DraftsResult;
   const diff = yield* reviewHunks(found);

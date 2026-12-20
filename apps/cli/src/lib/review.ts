@@ -363,7 +363,7 @@ export const assumedGaps = (input: ReviewInput, amending: boolean): string | nul
 
 /** The reader's own finish of a review in the room, the later of two: their
  *  take on it (a verdict) and, on one they filed, its close. `since`: its
- *  decisions were revised after the take. None while they have given neither. */
+ *  decisions were revised after the verdict. None while they have given neither. */
 export const yourFinish = (ticket: Ticket, review: ReviewContext | undefined, me: string): YourReview | undefined => {
   const takes = ticket.steps.filter((step) => step.owner === me && isTake(step) && (step.status === "settled" || step.status === "failed"));
   const take = takes.reduce<(typeof takes)[number] | undefined>((latest, step) => (!latest || step.updatedAt >= latest.updatedAt ? step : latest), undefined);

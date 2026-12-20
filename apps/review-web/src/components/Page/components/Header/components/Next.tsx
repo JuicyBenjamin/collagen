@@ -13,7 +13,7 @@ const KIND_WORDS: Record<string, string> = {
 };
 
 const lineOf = (job: RunningJob): string =>
-  `${job.who === "you" ? "Your AI" : `${job.who}'s AI`} is ${KIND_WORDS[job.kind] ?? "working on it"}${job.step !== undefined && job.of !== undefined ? ` — step ${job.step} of ${job.of}` : ""}${job.doing ? `: ${job.doing}` : ""}`;
+  `${job.who === "you" ? "AI" : `${job.who}'s AI`} is ${KIND_WORDS[job.kind] ?? "working on it"}${job.step !== undefined && job.of !== undefined ? ` — step ${job.step} of ${job.of}` : ""}${job.doing ? `: ${job.doing}` : ""}`;
 
 /** What this review waits on now: each job running on it, whose and how far
  *  it says it is; and, when none runs, who it waits on next and for what —
@@ -38,7 +38,10 @@ export function Next() {
             {(waits) => (
               <div class={["alert alert-soft", waits().manual ? "alert-warning" : ""]}>
                 <span>
-                  Awaiting <strong>{waits().who}</strong>: {waits().what}
+                  {/* the reader's own step: the step alone, never "you" */}
+                  <Show when={waits().who !== "you"} fallback={<>Up next: {waits().what}</>}>
+                    Awaiting <strong>{waits().who}</strong>: {waits().what}
+                  </Show>
                 </span>
               </div>
             )}

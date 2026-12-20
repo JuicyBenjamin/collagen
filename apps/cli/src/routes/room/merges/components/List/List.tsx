@@ -60,7 +60,7 @@ export function List({ project }: { project: string }) {
 
   const me = identity?.pubkey ?? "";
   const nameFor = (key: string): string =>
-    key === me ? "you" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
+    key === me ? "self" : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
   const byId = new Map(tickets.map((ticket) => [ticket.id, ticket] as const));
   const now = Date.now();
 

@@ -19,7 +19,7 @@ export interface ProjectRow {
  *  wins for a project you hold; otherwise the first peer's. */
 export function projectRows(state: LocalState, roomId: string, peers: ReadonlyArray<Peer>): ProjectRow[] {
   const byName = new Map<string, ProjectRow>();
-  for (const project of state.rooms[roomId] ?? []) byName.set(projectKey(project.name), { name: project.name, mine: project, holders: ["you"] });
+  for (const project of state.rooms[roomId] ?? []) byName.set(projectKey(project.name), { name: project.name, mine: project, holders: ["self"] });
   for (const peer of peers) {
     for (const peerProject of peer.projects) {
       const key = projectKey(peerProject.name);

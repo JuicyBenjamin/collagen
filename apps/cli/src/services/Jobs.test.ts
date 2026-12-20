@@ -124,7 +124,7 @@ describe("jobs", () => {
   it("run nothing while running the person's AI is not chosen in their steering", async () => {
     const asked: Array<Job> = [];
     const said = await withJobs({ ...allowed, steering: {} }, asked, (jobs) => jobs.research({ roomId: "r", ticket: ticket("a"), cwd: "/tmp" }));
-    expect(said).toMatch(/^failed: steering for running your AI/);
+    expect(said).toMatch(/^failed: steering for running the AI/);
     expect(asked).toEqual([]);
   });
 });

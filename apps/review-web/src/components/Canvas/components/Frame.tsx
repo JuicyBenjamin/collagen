@@ -52,6 +52,8 @@ interface Taken {
 }
 
 export function Frame(props: {
+  /** whose column it stands in: what focus mode hides or brings back */
+  readonly who?: string;
   readonly frame: FrameData;
   readonly parts: ReadonlyArray<CanvasPart>;
   readonly box: Box;
@@ -170,7 +172,7 @@ export function Frame(props: {
   };
 
   return (
-    <section class="canvas-frame" data-playing={props.playing ? "" : undefined} data-device={props.frame.device} data-stage={props.frame.stage} aria-label={props.frame.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - FRAME_HEAD}px)`, width: `${props.box.width}px` }}>
+    <section class="canvas-frame" data-who={props.who} data-playing={props.playing ? "" : undefined} data-device={props.frame.device} data-stage={props.frame.stage} aria-label={props.frame.name} style={{ transform: `translate(${props.box.x}px, ${props.box.y - FRAME_HEAD}px)`, width: `${props.box.width}px` }}>
       <h3 class="canvas-frame-name">{props.frame.name}</h3>
       {/* a picture of a frame: its controls are drawn, not used, so no agent is offered them */}
       <div ref={view} class="canvas-frame-view" data-agent-hidden data-theme={props.frame.theme} style={{ height: `${props.box.height}px` }} onPointerMove={hover} onPointerLeave={() => setHovered(null)}>

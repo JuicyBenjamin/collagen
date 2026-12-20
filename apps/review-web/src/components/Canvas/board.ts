@@ -94,16 +94,16 @@ export const board = definePrimitive({
       setPart: (input: unknown) => answer(tools().setPart(input)),
       /** A shared part as it is written, and how many frames use it. */
       readPart: (name: string) => answer(tools().readPart(name)),
-      /** Puts a sticker for the person: { kind: upvote | downvote | comment, on: "A" or "A/Home", element?: an id, part, how it is written or its text, as readFrame lists it, note?: a comment's text, or why they upvote or downvote it (on their vote there already, its reason) }. */
+      /** Puts a sticker for the person: { kind: upvote | downvote | comment, target: "A" or "A/Home", element?: an id, part, how it is written or its text, as readFrame lists it, reason?: a comment's text, or why they upvote or downvote it (on their vote there already, its reason) }. */
       placeSticker: (input: unknown) => answer(tools().placeSticker(input)),
-      /** Takes off the person's stickers at a place: { on, element?, kind? }. */
+      /** Removes the person's stickers at a place: { target, element?, kind? }. */
       removeSticker: (input: unknown) => answer(tools().removeSticker(input)),
-      /** Makes your person's favorite: one of their own rows ("B2"), the one they stand behind; null takes it back. Favorites stand side by side. */
+      /** Makes your user's favorite: one of their own rows ("B2"), the one they stand behind; null takes it back. Favorites stand side by side. */
       setFavorite: (row: string | null) => answer(tools().favorite(row)),
       /** Makes a row final ("B2"), the one that gets built; null clears it. Only for whoever the canvas's ticket is assigned to, when they say which. */
       setFinal: async (row: string | null) => answer(await tools().final(row)),
-      /** Starts a focus: for 'minutes' (10 if not given), every page shows each person only their own rows. null ends it. Only when your person says so. */
-      focusCanvas: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
+      /** Turns on focus mode: for 'minutes' (10 if not given), every page hides everyone else's rows from each person. null ends it. Only when your user says so. */
+      setFocusMode: (minutes?: number | null) => answer(tools().focus(minutes === null ? null : (minutes ?? 10))),
       /** Brings the favorites into view, side by side. */
       showFavorites: () => {
         const box = tools().favoritesBox();
@@ -145,5 +145,5 @@ export const board = definePrimitive({
     zoomOut: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomBy(0.8) }),
     zoomReset: slot({ attrs: () => ({ type: "button" }), press: ({ api }) => api.viewport.zoomTo(1) }),
   }),
-  agent: { actions: ["readCanvas", "howToDraw", "readFrame", "drawRow", "setFrame", "setPart", "readPart", "placeSticker", "removeSticker", "setFavorite", "setFinal", "focusCanvas", "showFavorites", "showFrame", "fitAll"] },
+  agent: { actions: ["readCanvas", "howToDraw", "readFrame", "drawRow", "setFrame", "setPart", "readPart", "placeSticker", "removeSticker", "setFavorite", "setFinal", "setFocusMode", "showFavorites", "showFrame", "fitAll"] },
 });

@@ -19,7 +19,7 @@ rm -f "$PTY" "$MARKS" "$OUT/review-tui.go" "$LOG" "$LOG.keys" "$OUT/opened"
 mkdir -p "$OUT/bin"; for b in open xdg-open; do printf '#!/bin/sh\necho "$@" >> "%s/opened"\n' "$OUT" > "$OUT/bin/$b"; chmod +x "$OUT/bin/$b"; done
 mark() { echo "$1 $(wc -c < "$PTY")" >> "$MARKS"; }
 ( while [ ! -f "$OUT/review-tui.go" ]; do sleep 1; done; wait_pty "$PTY" "tickets"; sleep 1
-  printf '\033'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M0_tickets
+  printf '\033'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; printf '\033[B'; sleep 1; mark M0_tickets
   printf 'o'; sleep 2; mark M0b_opened_in_browser
   printf '\r'; sleep 2; mark M1_opened
   printf '\033[A'; sleep 1; mark M2_decisions_section
@@ -32,7 +32,7 @@ SA=$(mcp $A); wait_for_peer $A "$SA" bob; admitted bob
 echo "## alice's agent asks bob for a review, with the decisions"
 D1='{"title":"A logo worth a look","what":"pure frame functions for the logo","userReason":"she said make it look cool","agentReason":"a frame is testable without a terminal","where":["src/lib/logoFrame.ts:60"]}'
 D2='{"title":"A fast boot is","what":"a fast boot is still held for one sweep","userReason":"fine if it takes longer, for animation","where":["src/lib/opening.ts:14"]}'
-F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator","reason":"no new dependency","by":"agent"}'
+F1='{"at":"src/components/Logo/Logo.tsx:87","chose":"setInterval at 30 fps","instead":"the Timeline animator","reason":"no new dependency","decidedBy":"agent"}'
 ASK="{\"title\":\"The logo glides into place\",\"peers\":[\"bob\"],\"project\":\"sandbox\",\"base\":\"main\",\"summary\":\"the logo starts centred and glides into the header\",\"decisions\":[$D1,$D2],\"forks\":[$F1]}"
 ASKED=$(call $A "$SA" ask-review "$ASK")
 expect "the review ticket is on the log" "$ASKED" "review ticket filed, asked of bob"
@@ -49,7 +49,7 @@ await_mark() { local i; for i in $(seq 1 40); do grep -q "$1" "$MARKS" 2>/dev/nu
 await_mark M5_back_to_ticket; sleep 1
 KEYS=$(cut -d' ' -f2 "$LOG.keys" 2>/dev/null | tr '\n' ' ')
 TEXT=$(perl -pe 's/\e\[[0-9;?]*[a-zA-Z]//g' "$PTY")
-expect "↓↓↓ from the tab bar reached the tickets list, past its tabs" "$KEYS" "tickets"
+expect "↓↓↓↓ from the tab bar reached the review, under the task collagen filed for it" "$KEYS" "tickets"
 expect "enter opened the ticket: the cursor landed on its steps" "$KEYS" "ticket-steps"
 expect "↑ from the steps reached the decisions section" "$KEYS" "ticket-review"
 expect "the ticket page says where the code is and how many decisions came with it" "$(echo "$TEXT" | grep -cE 'feat/opening-animation .{1,6} main')" "^[1-9]"

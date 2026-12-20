@@ -31,8 +31,8 @@ describe("what keeps a room from working", () => {
 
   it("is waiting to be let in, with who could do it", () => {
     expect(troubleOf({ ...healthy, awaiting: true, logOpen: false, writable: false })).toEqual({
-      what: "Waiting for a member to let you in — 1 member connected.",
-      next: "Ask someone who may let people in to open collagen and let you in.",
+      what: "Waiting for a member to let this device in — 1 member connected.",
+      next: "Ask someone who may let people in to open collagen.",
       brief: "waiting to be let in",
     });
     expect(troubleOf({ ...healthy, awaiting: true, here: [], firewalled: true })?.next).toBe(
@@ -41,7 +41,7 @@ describe("what keeps a room from working", () => {
   });
 
   it("names the peer on another protocol before anything that follows from it", () => {
-    expect(troubleOf({ ...healthy, writable: false, here: [{ name: "carol", protocol: "12" }] })?.what).toBe("carol runs collagen protocol 12, you run 13: nothing gets through.");
+    expect(troubleOf({ ...healthy, writable: false, here: [{ name: "carol", protocol: "12" }] })?.what).toBe("carol runs collagen protocol 12, this device 13: nothing gets through.");
   });
 
   it("says an admit failed, and how long ago", () => {

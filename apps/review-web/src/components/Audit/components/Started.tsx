@@ -3,7 +3,7 @@ import type { AuditPage } from "~/data";
 import { PanelSkeleton } from "./PanelSkeleton";
 import { Pending } from "./Pending";
 
-const SUB = "Runs your steering began without asking, most first";
+const SUB = "Runs the steering began unasked, most first";
 
 /** What the person's steering started on its own — act, then tell or just
  *  do it, never their yes to one run — by kind of run, with the setting that
@@ -15,7 +15,7 @@ export function Started(props: { started: AuditPage["started"] }) {
       <h2>Started by steering</h2>
       <p class="audit-sub">{SUB}</p>
       <Show when={props.started.length > 0} fallback={<p class="audit-none">None</p>}>
-        <div class="audit-grid audit-started" role="table" aria-label="Runs your steering started, by kind and setting">
+        <div class="audit-grid audit-started" role="table" aria-label="Runs the steering started, by kind and setting">
           <div class="audit-grid-head" role="row">
             <span role="columnheader">Kind</span>
             <span role="columnheader">Setting</span>

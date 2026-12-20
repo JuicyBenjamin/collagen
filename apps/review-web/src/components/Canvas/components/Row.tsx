@@ -11,6 +11,8 @@ import type { Source } from "./Frame";
 // is marked Final; whoever the canvas's ticket is assigned to sets it here.
 
 export function Row(props: {
+  /** whose column it stands in: what focus mode hides or brings back */
+  who?: string;
   readonly row: RowData;
   readonly box: Box;
   readonly color: string;
@@ -27,7 +29,7 @@ export function Row(props: {
   readonly onFinal: (final: boolean) => void;
 }): JSX.Element {
   return (
-    <section class="canvas-row" aria-label={`${props.row.label}: ${props.row.title}`} data-final={props.final ? "" : undefined} style={{ transform: `translate(${props.box.x - 64}px, ${props.box.y - 48}px)`, width: `${props.box.width + 128}px`, height: `${props.box.height + 112}px`, "--who": props.color }}>
+    <section class="canvas-row" data-who={props.who} aria-label={`${props.row.label}: ${props.row.title}`} data-final={props.final ? "" : undefined} style={{ transform: `translate(${props.box.x - 64}px, ${props.box.y - 48}px)`, width: `${props.box.width + 128}px`, height: `${props.box.height + 112}px`, "--who": props.color }}>
       <header class="canvas-row-head">
         <span class="canvas-row-label">{props.row.label}</span>
         <Show when={props.mine} fallback={<Show when={props.favorite}><span class="canvas-row-star" data-favorite title={`${props.row.by.name}'s favorite`} aria-label={`${props.row.by.name}'s favorite`}>★</span></Show>}>
@@ -36,8 +38,8 @@ export function Row(props: {
             class="canvas-row-star"
             data-favorite={props.favorite ? "" : undefined}
             aria-pressed={props.favorite ? "true" : "false"}
-            aria-label={props.favorite ? "Your favorite" : "Favorite"}
-            title={props.favorite ? "Your favorite" : "Favorite"}
+            aria-label={props.favorite ? "Favorited" : "Favorite"}
+            title={props.favorite ? "Favorited" : "Favorite"}
             onClick={() => props.onFavorite(!props.favorite)}
           >
             {props.favorite ? "★" : "☆"}

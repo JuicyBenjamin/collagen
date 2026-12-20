@@ -294,7 +294,7 @@ export const hostNow = {
     const me: HostUser | null | undefined = hostNow.host()?.viewer;
     const going = pendingNow();
     setPending(() => []);
-    setComments((current) => [...current, ...going.map((draft): LineComment => ({ id: `sending-${draft.id}`, author: me ?? { login: "you" }, body: draft.body, ...placeOf(draft), url: "", at: new Date().toISOString(), pending: true, ...(draft.drafted ? { drafted: true as const } : {}) }))]);
+    setComments((current) => [...current, ...going.map((draft): LineComment => ({ id: `sending-${draft.id}`, author: me ?? { login: "reviewer" }, body: draft.body, ...placeOf(draft), url: "", at: new Date().toISOString(), pending: true, ...(draft.drafted ? { drafted: true as const } : {}) }))]);
     // this finish, named — sent again it is not said twice — with the
     // review as the page showed it (a comment still on its way has no id yet)
     const seen = { id: finishId, pending: going.map((draft) => draft.id).filter((id) => !id.startsWith("new-")) };
@@ -358,7 +358,7 @@ export const hostNow = {
     const commit = diffNow.commit();
     if (!commit) return { error: "The page does not know which commit its diff is." } as HostWrite;
     const me: HostUser | null | undefined = hostNow.host()?.viewer;
-    const mine: LineComment = { id: `pending-${Date.now()}`, author: me ?? { login: "you" }, body, ...at, url: "", at: new Date().toISOString() };
+    const mine: LineComment = { id: `pending-${Date.now()}`, author: me ?? { login: "reviewer" }, body, ...at, url: "", at: new Date().toISOString() };
     setComments((current) => [...current, mine]);
     const said = (yield sendComment(ticketId, at, body, commit, me?.login ?? null)) as HostWrite;
     if ("ok" in said) yield reread(talk, view);

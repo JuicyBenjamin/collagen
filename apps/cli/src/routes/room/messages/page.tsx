@@ -41,7 +41,7 @@ export function MessagesPage() {
 
   const nameFor = (key: string): string =>
     key === identity?.pubkey
-      ? "you"
+      ? "self"
       : (peers.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8));
 
 

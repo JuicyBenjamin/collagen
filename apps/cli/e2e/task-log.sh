@@ -35,11 +35,11 @@ D1=$(call $A "$SA" log-decision '{"title":"Pay from the cart","what":"The cart p
 expect "the code is attached" "$D1" "code cart.ts:2, cart.ts:4"
 expect "the frame read is attached" "$D1" "canvas ${TASK:0:8} A1/Cart"
 
-echo "## the next decision is only what moved since, and may depart from the design"
+echo "## the next decision is only what moved since, and may deviate from the canvas"
 printf 'one\nTWO\nthree\nfour\nfive\n' > "$R/cart.ts"
-D2=$(call $A "$SA" log-decision '{"title":"Totals stay","what":"Keep the totals line","instead":["drop it"],"decidedBy":"user","userReason":"people check the sum","departs":"the drawing has no totals"}')
+D2=$(call $A "$SA" log-decision '{"title":"Totals stay","what":"Keep the totals line","instead":["drop it"],"decidedBy":"user","userReason":"people check the sum","deviation":"the drawing has no totals"}')
 expect "only the new line" "$D2" "code cart.ts:5;"
-expect "it says it departs" "$D2" "A1/Cart \(departs from it\)"
+expect "it says it deviates" "$D2" "A1/Cart \(deviates from it\)"
 expect "a decision with no reason is refused" "$(call $A "$SA" log-decision '{"title":"Colour","what":"blue"}')" "^\"?failed: .*no reason"
 
 echo "## bob reads the log"
@@ -57,7 +57,7 @@ echo "## the review takes its decisions from the log"
 REVIEW=$(call $A "$SA" ask-review '{"title":"Pay from the cart","project":"sandbox","base":"main","summary":"checkout in one step"}')
 RID=$(echo "$REVIEW" | uuid)
 expect "it is filed without decisions passed" "$RID" "^[0-9a-f-]{36}$"
-expect "it says where they came from" "$REVIEW" "Its decisions come from the task \"Pay from the cart\" \[ticket $TASK\]: 2 on its log. 1 file\(s\) changed since its last decision"
+expect "it says where they came from" "$REVIEW" "Its decisions come from the task \"Pay from the cart\" \[ticket $TASK\]: 2 on its Timeline. 1 file\(s\) changed since its last decision"
 CTX=$(call $A "$SA" review-context "{\"ticketId\":\"$RID\"}")
 expect "the decision, pointing at its code" "$CTX" "d1,Pay from the cart,The cart pays without a second page,\"one step, as drawn\",\"\",\"cart.ts:2 cart.ts:4\""
 expect "the fork, at its code" "$CTX" "f1,\"cart.ts:5\",Keep the totals line,drop it,people check the sum,user"

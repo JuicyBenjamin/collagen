@@ -13,12 +13,12 @@ const stepsOf = (message: RoomMessage): ReadonlyArray<string> => {
     return [
       "What changed is in the message; the ticket as it stands is in 'tickets'; revised decisions are in 'revised'.",
       "Check it against what was asked on the ticket and in this thread: did it happen?",
-      "Where something asked for is missing, look on the ticket for why: a take, a settled result, a decision.",
+      "Where something asked for is missing, look on the ticket for why: a verdict, a settled result, a decision.",
       "Tell your user, briefly: what changed, what of what was asked is done, what is missing and why.",
     ];
   if (message.intent === "ticket-step:address")
     return [
-      "Go through every point the readers raised: their takes and their comments on the code, all in the message.",
+      "Go through every point the readers raised: their verdicts and their comments on the code, all in the message.",
       "Fix each one that is right; for one you disagree with, or do another way than asked, have the reason.",
       "Tell your user, point by point, what you did with each; then settle the step on their word, with every point answered in the result.",
     ];

@@ -11,7 +11,7 @@ describe("projects", () => {
   it("one project is one row, however its holders case it", () => {
     const rows = projectRows({ preferredAi: null, rooms: { r: [{ id: "1", name: "Collagen", path: "/me" }] } }, "r", [peer("bob", "collagen"), peer("carol", "COLLAGEN")]);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ name: "Collagen", holders: ["you", "bob", "carol"] });
+    expect(rows[0]).toMatchObject({ name: "Collagen", holders: ["self", "bob", "carol"] });
   });
 
   it("a project peers share that you lack is a row with no copy of yours", () => {

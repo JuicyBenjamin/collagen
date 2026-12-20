@@ -58,7 +58,7 @@ export const MergerDaemon = Layer.effectDiscard(
           const reviews = yield* SubscriptionRef.get(room.reviews);
           const roster = yield* SubscriptionRef.get(room.roster);
           const members = yield* SubscriptionRef.get(room.members);
-          const nameOf = (key: string) => (key === self.pubkey ? "you" : (roster.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8)));
+          const nameOf = (key: string) => (key === self.pubkey ? "self" : (roster.find((peer) => peer.key === key)?.name ?? members.find((member) => member.key === key)?.name ?? key.slice(0, 8)));
           for (const ticket of tickets.values()) {
             if (ticket.kind !== "review" || ticket.createdBy !== self.pubkey || closedAs(ticket) !== null) continue;
             const level = mergeForOf(state, handle.id, ticket.id);

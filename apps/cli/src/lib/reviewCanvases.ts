@@ -5,7 +5,7 @@ import type { Canvases } from "../services/Canvases";
 import { lineage } from "./mergeTickets";
 import { canvasPath } from "./pageAddress";
 
-/** Who posted a take on a ticket, by key. */
+/** Who posted a verdict on a ticket, by key. */
 const takersOf = (ticket: Ticket): ReadonlySet<string> =>
   new Set(
     ticket.steps
@@ -30,7 +30,7 @@ const builtOn = (row: Row, rows: ReadonlyArray<Row>): ReadonlyArray<Row> => {
 /** The canvases a ticket and the tickets it came from were drawn on, the
  *  earliest first: on each, its final row first, then every other person's
  *  favorite, with what it was built on and what was said on it. The final
- *  row, and a favorite of someone who posted a take on the canvas's ticket
+ *  row, and a favorite of someone who posted a verdict on the canvas's ticket
  *  or on `ticket`, come with their frames. Only tickets `me` may see; a
  *  ticket with no canvas adds none. */
 export const reviewCanvasesOf = (
@@ -57,7 +57,7 @@ export const reviewCanvasesOf = (
       const on = stickers.filter((sticker) => sticker.row === row.id).sort((left, right) => left.at.localeCompare(right.at));
       const favoriteOf = favorites
         .filter((favorite) => favorite.row === row.id)
-        .map((favorite) => ({ by: favorite.by.name, ...(favorite.by.key !== undefined && takers.has(favorite.by.key) ? { took: true as const } : {}) }));
+        .map((favorite) => ({ by: favorite.by.name, ...(favorite.by.key !== undefined && takers.has(favorite.by.key) ? { reviewed: true as const } : {}) }));
       const isFinal = final?.row === row.id;
       return [
         {
@@ -74,7 +74,7 @@ export const reviewCanvasesOf = (
             return sticker.note ? [{ kind: sticker.kind, note: sticker.note, by: sticker.by.name, ...(frame ? { frame } : {}) }] : [];
           }),
           from: builtOn(row, rows).map((built) => ({ label: built.label, title: built.title, path: canvasPath(roomId, canvas.id, { row: built.label }) })),
-          ...(isFinal || favoriteOf.some((favorite) => favorite.took)
+          ...(isFinal || favoriteOf.some((favorite) => favorite.reviewed)
             ? {
                 drawn: {
                   frames: frames.filter((frame) => frame.row === row.id).map(({ id, name, device, theme, html, css }) => ({ id, name, device, theme, html, ...(css ? { css } : {}) })),
