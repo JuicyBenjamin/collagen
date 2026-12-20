@@ -61,7 +61,7 @@ html { scrollbar-gutter: stable; }
 /* how far down the review: fills from the left, never moves the page */
 /* put in the top layer by code (topLayer.ts): none of a popover's own look */
 :where(.top-layer) { margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
-.reading-bar { position: fixed; inset: 0 0 auto 0; height: calc(var(--spacing) * 0.5); background: var(--accent); transform-origin: left; pointer-events: none; transition: transform 80ms linear; }
+.reading-bar { position: fixed; inset: 0 0 auto 0; width: 100%; height: calc(var(--spacing) * 0.5); background: var(--accent); transform-origin: left; pointer-events: none; transition: transform 80ms linear; }
 @media (prefers-reduced-motion: reduce) { .reading-bar { transition: none; } }
 body { margin: 0; background: var(--bg); color: var(--fg); font: var(--text-sm)/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 a { color: var(--accent); }
@@ -787,6 +787,134 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 /* how it works: a machine drawn once, the things running it moving through
    its states beat by beat. Blue is what happens now; red, in the version
    before the change, what the change took out. */
+/* The Visual tab: what someone can do now, the key, then each use as one
+   picture and each call as a card. Shape alone says a slot's kind and is
+   the same everywhere (similarity): what you see a box, what you do a pill,
+   what you get a rounded box, a call double-sided; the way through runs on
+   one line (continuity); what goes wrong hangs dashed off it. */
+.visual { --visual-ink: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); margin-top: calc(var(--spacing) * 10); }
+/* words keep a reading width; a picture has the whole tab, to run across */
+.visual-broken { margin-top: calc(var(--spacing) * 10); color: var(--warn); }
+.visual-absent { display: flex; align-items: center; gap: calc(var(--spacing) * 4); margin: calc(var(--spacing) * 4) 0; color: var(--dim); }
+.visual-absent p { margin: 0; }
+/* context, problem, solution: one place three times side by side, each with
+   its sentence; one under another where the room is narrow */
+/* left to right is order in time (context, problem, solution; a flow's steps;
+   before, after), top to bottom a list of separate things; a row too wide wraps
+   like text, never turning; each part as wide as it needs, on the left edge */
+.visual-story { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--spacing) * 84)); gap: calc(var(--spacing) * 6); }
+.visual-story-part { display: grid; grid-template-rows: auto auto 1fr auto; gap: calc(var(--spacing) * 2); align-content: start; }
+.visual-story-name { margin: 0; color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
+.visual-story-summary { margin: 0; }
+.visual-story-source { margin: 0; color: var(--dim); font-size: var(--text-xs); }
+.visual-picture-example { position: relative; display: grid; gap: calc(var(--spacing) * 1.5); align-content: start; padding: calc(var(--spacing) * 3); border: var(--border) dashed var(--dim); border-radius: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
+.visual-picture-example p { margin: 0; }
+.visual-picture-location { color: var(--dim); font-size: var(--text-xs); }
+.visual-picture-item { display: flex; align-items: center; gap: calc(var(--spacing) * 2); padding: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5); border: var(--border) solid transparent; border-radius: calc(var(--spacing) * 1); }
+.visual-picture-item.failing, .visual-picture-item.missing { color: var(--color-error); border-color: var(--color-error); }
+.visual-picture-item.missing { border-style: dashed; }
+.visual-picture-item.added { color: var(--color-success); border-color: var(--color-success); }
+.visual-picture-item.removed { color: var(--color-error); border-color: var(--color-error); text-decoration: line-through; }
+/* the reader's call, set apart from the drawing: the page's own question and
+   buttons, nothing of the Visual's shapes */
+.approach { display: grid; justify-items: start; gap: calc(var(--spacing) * 4); margin-top: calc(var(--spacing) * 14); padding-top: calc(var(--spacing) * 8); border-top: var(--border) solid var(--color-base-300); }
+.approach-question { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.approach-buttons { display: flex; gap: calc(var(--spacing) * 2); }
+.approach-form { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); width: min(100%, calc(var(--spacing) * 160)); }
+.approach-form .textarea { width: 100%; }
+.approach-parts { display: flex; gap: calc(var(--spacing) * 4); }
+.approach-part { display: flex; align-items: center; gap: calc(var(--spacing) * 1.5); font-size: var(--text-sm); }
+/* the key, pinned atop the blocks while they scroll: one layer, under the
+   page's chrome (the top layer) and over the blocks it names, opaque so
+   none shows through; one row, sideways when it is wider than the page */
+.visual-blocks { margin-top: calc(var(--spacing) * 10); }
+.visual-key { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: nowrap; gap: calc(var(--spacing) * 5); margin: 0 0 calc(var(--spacing) * 4); padding: calc(var(--spacing) * 2) 0; overflow-x: auto; scrollbar-width: thin; list-style: none; background: var(--bg); font-size: var(--text-xs); color: var(--dim); }
+.visual-key li { flex: none; display: inline-flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.visual-key-line { width: calc(var(--spacing) * 8); height: calc(var(--spacing) * 2); overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
+.visual-part { padding-block: calc(var(--spacing) * 6); border-top: var(--border) solid var(--line); }
+.visual-part-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4); margin-bottom: calc(var(--spacing) * 4); }
+.visual-part-title { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.visual-ties { margin-left: auto; display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3); font-size: var(--text-xs); color: var(--dim); }
+.visual-ties button { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+/* a picture: placed by a layered drawing, its nodes and words absolute in
+   the stage it sizes; column-gap is the space between nodes, row-gap an
+   element's inset around what it holds */
+.visual-picture { overflow-x: auto; overflow-y: hidden; padding-block: calc(var(--spacing) * 1); scrollbar-width: thin; }
+.visual-stage { position: relative; column-gap: calc(var(--spacing) * 6); row-gap: calc(var(--spacing) * 2); min-height: calc(var(--spacing) * 12); }
+.visual-links { position: absolute; top: 0; left: 0; overflow: visible; fill: none; stroke: var(--visual-ink); stroke-width: var(--border); }
+.visual marker path { fill: var(--visual-ink); stroke: none; }
+.visual-links .failure, .visual-key-line .failure { stroke-dasharray: calc(var(--spacing) * 1.25) calc(var(--spacing) * 1); }
+.visual-node, .visual-link-label, .visual-stage .visual-end { position: absolute; top: 0; left: 0; visibility: hidden; white-space: nowrap; }
+.visual-node.placed, .visual-link-label.placed, .visual-stage .visual-end.placed { visibility: visible; }
+.visual-node { display: grid; place-items: center; min-height: calc(var(--spacing) * 10); padding: calc(var(--spacing) * 2) calc(var(--spacing) * 4); border: var(--border) solid var(--visual-ink); background: var(--bg); color: inherit; font: inherit; font-size: var(--text-sm); }
+/* a thing: what it is leads, its label as the code has it beneath, smaller;
+   a box wraps to a few words a line, so the picture stays readable */
+.visual-thing { display: grid; gap: calc(var(--spacing) * 0.5); justify-items: center; text-align: center; white-space: normal; max-width: calc(var(--spacing) * 44); }
+.visual-label { font-size: var(--text-xs); color: var(--dim); }
+.visual-fields .visual-thing, .visual-interface-name .visual-thing, .visual-change .visual-thing { justify-items: start; text-align: start; max-width: none; }
+.visual-location { margin: calc(var(--spacing) * -2) 0 calc(var(--spacing) * 3); font-size: var(--text-sm); color: var(--dim); }
+/* a thing shown in its place: sample content, dashed, marked e.g.; the
+   action's button on the row it acts on, a result's new row in the added colour */
+.visual-node.scene { place-items: stretch; justify-items: start; gap: calc(var(--spacing) * 2); white-space: normal; width: calc(var(--spacing) * 76); }
+.visual-node.scene .visual-thing { justify-items: start; text-align: start; max-width: none; }
+.visual-example { position: relative; display: grid; gap: calc(var(--spacing) * 1); width: 100%; padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2.5); border: var(--border) dashed var(--dim); border-radius: calc(var(--spacing) * 1); font-size: var(--text-xs); }
+.visual-example p { margin: 0; }
+.visual-example-mark { position: absolute; top: calc(var(--spacing) * -2); right: calc(var(--spacing) * 2); padding: 0 calc(var(--spacing) * 1); background: var(--bg); color: var(--dim); }
+.visual-example-title { font-weight: 600; }
+.visual-example-item { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.visual-example-item.new { color: var(--color-success); }
+.visual-example-badge { padding: 0 calc(var(--spacing) * 1); border: var(--border) solid var(--dim); border-radius: calc(var(--spacing) * 1); color: var(--dim); white-space: nowrap; }
+.visual-example-button { margin-left: auto; padding: 0 calc(var(--spacing) * 2.5); border: var(--border) solid var(--visual-ink); border-radius: 999rem; white-space: nowrap; }
+.visual-node.element { border-radius: 0; }
+.visual-node.action { border-radius: 999rem; }
+.visual-node.state { border-radius: calc(var(--spacing) * 1.5); }
+.visual-node.function { border-radius: 0; border-inline-style: double; border-inline-width: calc(var(--border) * 4); }
+.visual-node.event { border-radius: 0; border-inline-start-width: calc(var(--border) * 4); }
+/* colour only for what the change made new or took out */
+.visual-node.new, .visual-fields .new { border-color: var(--color-success); color: var(--color-success); }
+.visual-node.removed, .visual-fields .removed { border-color: var(--color-error); text-decoration: line-through; }
+.visual-glyph.new, .visual-glyph.removed { text-decoration: none; }
+/* a part's shape outside a picture: in the flow, not placed */
+.visual-static { position: static; visibility: visible; display: inline-grid; }
+.visual-unchanged { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); margin: 0; padding: 0; list-style: none; }
+.visual-change { display: grid; justify-items: start; gap: calc(var(--spacing) * 3); }
+.visual-change-across { display: grid; grid-template-columns: 1fr auto 1fr; width: max-content; max-width: 100%; align-items: start; gap: calc(var(--spacing) * 4); margin: 0; }
+.visual-change-across dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.visual-change-across dd { margin: 0; }
+.visual-change-arrow { align-self: center; color: var(--visual-ink); }
+.visual-change-rows, .visual-data-model-existing { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3); margin: 0; align-self: center; }
+.visual-change-rows dt, .visual-data-model-head, .visual-data-model-existing span, .visual-unsupported span { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; }
+.visual-change-rows dd { margin: 0; }
+.visual-data-model { display: grid; grid-template-columns: 1fr auto 1fr; width: max-content; max-width: 100%; align-items: start; gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); }
+.visual-data-model-side { display: grid; gap: calc(var(--spacing) * 1); }
+.visual-data-model-head { margin: 0; }
+.visual-fields { position: static; visibility: visible; display: grid; place-items: start; gap: calc(var(--spacing) * 1); margin: 0; list-style: none; font-size: var(--text-sm); white-space: nowrap; }
+.visual-fields-name { font-weight: 600; }
+.visual-data-model-arrow { align-self: center; margin-top: calc(var(--spacing) * 5); }
+.visual-data-model-existing { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+.visual-unsupported { margin: 0; padding-block: calc(var(--spacing) * 4); border-top: var(--border) solid var(--line); max-width: calc(var(--spacing) * 180); }
+.visual-end { color: var(--color-base-content); display: inline-block; width: calc(var(--spacing) * 4); height: calc(var(--spacing) * 4); border-radius: 50%; background: currentColor; }
+.visual-end.end { border: var(--border) solid currentColor; box-shadow: inset 0 0 0 calc(var(--spacing) * 0.75) var(--bg); }
+.visual-link-label { font-size: var(--text-xs); color: var(--dim); }
+.visual-glyph.function { border-inline-style: double; border-inline-width: calc(var(--border) * 4); border-radius: 0; }
+.visual-glyph { position: static; visibility: visible; display: inline-block; width: calc(var(--spacing) * 7); min-height: 0; height: calc(var(--spacing) * 4.5); padding: 0; }
+/* a call: the double sides a call has in every picture */
+/* a call: what it is, its name, who uses it for what, then a list down of
+   what it takes, gives and refuses, marked as a record's fields are */
+.visual-interface { display: grid; gap: calc(var(--spacing) * 2); width: max-content; max-width: min(100%, calc(var(--spacing) * 160)); padding: calc(var(--spacing) * 3.5) calc(var(--spacing) * 4.5); border: var(--border) solid var(--visual-ink); border-radius: calc(var(--spacing) * 1.5); }
+.visual-interface-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin: 0; }
+.visual-interface-kind { color: var(--dim); font-size: var(--text-xs); }
+.visual-interface-new { padding: 0 calc(var(--spacing) * 1.5); border: var(--border) solid var(--color-success); border-radius: var(--radius-selector); color: var(--color-success); font-size: var(--text-xs); }
+.visual-interface-name { margin: 0; font-weight: 600; }
+.visual-interface-summary { margin: 0; }
+.visual-interface-terms { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4.5); margin: calc(var(--spacing) * 1) 0 0; font-size: var(--text-sm); }
+.visual-interface-terms dt { color: var(--dim); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; padding-top: calc(var(--spacing) * 0.5); }
+.visual-interface-terms dd { margin: 0; }
+.visual-interface-terms ul { margin: 0; padding: 0; list-style: none; display: grid; gap: calc(var(--spacing) * 1); }
+.visual-interface-terms .new { color: var(--color-success); }
+.visual-interface-terms .removed { color: var(--color-error); text-decoration: line-through; }
+.visual-interface-terms .visual-interface-unchanged { color: var(--faint); }
+
 .machine { margin-top: calc(var(--spacing) * 12); max-width: calc(var(--spacing) * 295); font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
 .machine-head { display: flex; justify-content: space-between; align-items: flex-start; gap: calc(var(--spacing) * 6); margin-bottom: calc(var(--spacing) * 5); }
 .machine-title { margin: 0 0 calc(var(--spacing) * 1); font-size: var(--text-lg); font-weight: 600; }
@@ -984,8 +1112,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    Charts take the page's own colours (its palette tokens), and a chart's
    colour always stands for something its legend or axis names */
 .audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); }
-/* the audit's charts and a fork's options */
-:where(.audit, .fork-options) {
+/* the audit's charts, the review's Visual and a fork's options */
+:where(.audit, .visual, .fork-options) {
   /* the charts' own colours, checked for colour blindness on both surfaces:
      four categorical slots used in this order, one blue ramp for how much,
      and a quiet grey for what is only context */

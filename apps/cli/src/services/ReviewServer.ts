@@ -28,6 +28,7 @@ import { Jobs } from "./Jobs";
 import { closeParent, closeReview, mergeView, parentsView, setMerge, takeReview } from "./ReviewFinish";
 import { Outbox } from "./Outbox";
 import { ReviewChat } from "./ReviewChat";
+import { ReviewQuestions, VISUAL_ASK } from "./ReviewQuestions";
 import { Rooms, type RoomHandle } from "./Rooms";
 import { StateStore } from "./StateStore";
 import { checkedThemes } from "@collagen/review-web/themeData";
@@ -154,7 +155,19 @@ const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly ch
   const store = yield* StateStore;
   const on = <A, E>(effect: Effect.Effect<A, E, Rooms | StateStore | ReviewTypes | ReviewPages | IdentityService | Outbox | Harnesses | Jobs | Canvases>) => effect.pipe(Effect.provideContext(context), Effect.orDie);
   const chat = yield* ReviewChat;
+  const questions = yield* ReviewQuestions;
+  /** Ask a review's author for its Visual, from its empty tab: the reader's word, as ask-author visual. */
+  const askVisual = (ticketId: string) =>
+    Effect.gen(function* () {
+      const handles = yield* SubscriptionRef.get((yield* Rooms).handles);
+      let roomId: string | undefined;
+      for (const handle of handles) if ((yield* SubscriptionRef.get(handle.room.tickets)).has(ticketId)) roomId = handle.id;
+      if (!roomId) return { error: "no such review" };
+      const said = yield* questions.ask(roomId, { ticketId, question: VISUAL_ASK, visual: true });
+      return said.startsWith("failed") ? { error: said.replace(/^failed: /, "") } : { ok: true as const };
+    });
   return {
+    askVisual: (ticketId) => (ticketIdOk(ticketId) ? on(askVisual(ticketId)) : Effect.succeed({ error: "bad request" })),
     head: (ticketId) => (ticketIdOk(ticketId) ? on(reviewHead(ticketId)) : Effect.succeed(null)),
     data: (ticketId) => (ticketIdOk(ticketId) ? on(reviewData(ticketId)) : Effect.succeed(null)),
     changes: (ticketId) => (ticketIdOk(ticketId) ? reviewChanges(ticketId).pipe(Stream.provideContext(context)) : Stream.empty),

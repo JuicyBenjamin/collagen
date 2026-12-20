@@ -4,13 +4,13 @@ import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
-import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type SteeringNote, type Ticket } from "@collagen/p2p";
+import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, visualReferences, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type ReviewVisual, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
 import type { DecisionDesign, HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
 import { boardPath, canvasPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
-import { yourFinish } from "../lib/review";
+import { blockIssue, yourFinish } from "../lib/review";
 import { agentOfLabel } from "../lib/agents";
 import { decisionDesignsOf } from "../lib/decisionDesigns";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
@@ -247,6 +247,46 @@ export const unitCoverageNote = (path: string, review: { readonly base?: string;
     return `\nNOTE FOR YOU, NOT FOR YOUR USER: no unit covers the changes in ${shown} — the page puts them under the decision that points at them, else under "Not explained". If they belong to a unit, call ask-review with this ticketId and that unit (same id) with them in its 'where'.`;
   });
 
+/** Whether a Visual's words are in the code: each spot's words in its file
+ *  as the review's branch has it, each failure's file there. `refused` says
+ *  slot by slot what is not, for the agent to fix; `note` names files
+ *  outside this review's change, which are drawn but may describe what it
+ *  did not do. Nothing to check against (no branch, no clone): neither. */
+export const visualGrounding = (path: string, review: { readonly base?: string; readonly branch?: string; readonly visual?: ReviewVisual }) =>
+  Effect.gen(function* () {
+    if (!review.visual || !review.branch || !gitDir(path)) return { refused: null, note: "" };
+    const branchRef = yield* firstRef(path, [review.branch, `origin/${review.branch}`]);
+    if (!branchRef) return { refused: null, note: "" };
+    const base = review.base ?? "main";
+    const baseRef = yield* firstRef(path, [base, `origin/${base}`]);
+    const fileOf = (file: string) => file.trim().replace(/:\d.*$/, "");
+    const files = new Map<string, string | null>();
+    const read = (file: string, on: "branch" | "base" = "branch") =>
+      Effect.gen(function* () {
+        const ref = on === "base" ? baseRef : branchRef;
+        if (ref === null) return null;
+        const key = `${on}:${file}`;
+        if (!files.has(key)) files.set(key, yield* run("git", ["show", `${ref}:${file}`], path, 5_000));
+        return files.get(key) ?? null;
+      });
+    const wrong: Array<string> = [];
+    for (const reference of visualReferences(review.visual.solution)) {
+      // what was there before is checked where it was: the base, if the clone has it
+      if (reference.revision === "base" && baseRef === null) continue;
+      const on = reference.revision === "base" ? base : review.branch;
+      const text = yield* read(fileOf(reference.file), reference.revision);
+      if (text === null) wrong.push(`${reference.path}: ${reference.file} is not on ${on}`);
+      else if (reference.label !== undefined && !text.includes(reference.label)) wrong.push(`${reference.path}: "${reference.label}" is not in ${fileOf(reference.file)} on ${on}; use the words as the code has them`);
+    }
+    for (const [index, flow] of (review.visual.solution.flows ?? []).entries())
+      for (const failure of flow.failures ?? []) if ((yield* read(fileOf(failure.file))) === null) wrong.push(`flow ${index + 1}, failure "${failure.cause}": ${failure.file} is not on ${review.branch}`);
+    if (wrong.length > 0) return { refused: `failed: the Visual says what is not in the code —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`, note: "" };
+    const got = yield* fromClone(path, review.base ?? "main", review.branch, false);
+    const changed = new Set(got.diff === null ? [] : parseDiff(got.diff).map((hunk) => hunk.file));
+    const outside = got.diff === null ? [] : [...new Set([...files.keys()].map((key) => key.replace(/^(branch|base):/, "")))].filter((file) => !changed.has(file));
+    return { refused: null, note: outside.length > 0 ? `\nNOTE FOR YOU: the Visual shows words from ${outside.join(", ")}, which this review does not change. Draw what this change does, not what was there before it.` : "" };
+  });
+
 export const commitOf = (path: string, ref: string) => run("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], path, 5_000).pipe(Effect.map((output) => output?.trim() || null));
 
 const withYours = (yours: YourReview | undefined, comments: number) => (yours ? { yours: comments > 0 ? { ...yours, comments } : yours } : {});
@@ -311,13 +351,21 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.noVisualReason ? { noVisualReason: review.noVisualReason } : {}), ...(review.visualOff ? { visualOff: true } : {}), ...(review.visual ? { visual: { ...review.visual, solution: { ...review.visual.solution, ...(review.visual.solution.unsupported ? { unsupported: review.visual.solution.unsupported.map((gap) => ({ ...gap, issue: blockIssue(gap.block).url })) } : {}) } } } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
+    ...(servedBuild() ? { build: servedBuild()! } : {}),
   };
 };
 
 /** The review without its diff: what the page stands on while the code is read. */
+/** The Visual this reader asked of a review's author: waiting, or declined. Theirs alone. */
+const visualAskOf = (roomId: string, ticketId: string) =>
+  Effect.gen(function* () {
+    const state = yield* (yield* StateStore).get;
+    return (state.visualAsks ?? []).find((ask) => ask.roomId === roomId && ask.ticketId === ticketId)?.stage;
+  });
+
 export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: string) {
   const rooms = yield* Rooms;
   const me = (yield* IdentityService).identity.pubkey;
@@ -331,7 +379,8 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const shows = shownShows(review.shows, review.author === me);
     const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
     const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
-    return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
+    const asked = review.visual ? undefined : yield* visualAskOf(handle.id, ticketId);
+    return { ...head, review: { ...head.review, ...(shows ? { shows } : {}), ...(asked ? { visualAsk: asked } : {}) }, stack };
   }
   return null;
 });
@@ -406,9 +455,10 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     const shows = shownShows(review.shows, review.author === me);
     const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
     const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
+    const asked = review.visual ? undefined : yield* visualAskOf(handle.id, ticketId);
     return {
       ...head,
-      review: { ...head.review, ...(shows ? { shows } : {}) },
+      review: { ...head.review, ...(shows ? { shows } : {}), ...(asked ? { visualAsk: asked } : {}) },
       source,
       ...(source.kind === "clone" && commit ? { commit } : {}),
       grouped: diff === null ? null : { ...groupByUnit(review, hunks, imports, (file) => tests.get(file) ?? { after: null, before: null }, unchangedTranslations), ...(links ? { links } : {}) },
@@ -522,6 +572,19 @@ export const projectNameOk = (name: unknown): name is string => typeof name === 
 const WEB_ROOTS = [new URL("./review-web/", import.meta.url), new URL("../../../review-web/dist/", import.meta.url)].map((url) => fileURLToPath(url));
 export const webRoot = (): string | null => WEB_ROOTS.find((dir) => existsSync(join(dir, "index.html"))) ?? null;
 
+/** The build of the page this server hands out: its entry script's name,
+ *  as its index.html loads it. A page that is not this build is older or
+ *  newer than the data it is sent, and reloads (review-web build.ts). */
+export const servedBuild = (): string | null => {
+  const root = webRoot();
+  if (!root) return null;
+  try {
+    return /assets\/(index-[^"/]+\.js)/.exec(readFileSync(join(root, "index.html"), "utf8"))?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+
 const NOT_BUILT = `The review page is not built. From the collagen repo: pnpm --filter @collagen/review-web build (looked in ${WEB_ROOTS.join(", ")})`;
 
 const TYPES: Record<string, string> = {
@@ -547,7 +610,8 @@ const pageAt = (place: Place) => {
   const root = webRoot();
   if (!root) return HttpServerResponse.text(NOT_BUILT, { status: 503 });
   const said = JSON.stringify(place).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  return HttpServerResponse.html(readFileSync(join(root, "index.html"), "utf8").replace("</head>", `<meta name="collagen-place" content="${said}">\n</head>`));
+  // never kept by the browser: a kept page would load a build older than the data it reads
+  return HttpServerResponse.html(readFileSync(join(root, "index.html"), "utf8").replace("</head>", `<meta name="collagen-place" content="${said}">\n</head>`)).pipe(HttpServerResponse.setHeader("cache-control", "no-cache"));
 };
 
 /** One of the person's rooms, by its short id. */

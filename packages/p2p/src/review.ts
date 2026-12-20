@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Conversation } from "./acting";
 import { ReviewMachine } from "./machine";
+import { ReviewVisual } from "./visual";
 
 // The decisions behind a change, as data. A code review normally shows only the
 // output — the what — and the reviewer has to guess the reasons. A review
@@ -254,7 +255,7 @@ export const InvestigationBrief = Schema.Struct({
 export type InvestigationBrief = typeof InvestigationBrief.Type;
 
 /** Everything the reviewer needs that a diff does not carry. One per ticket. */
-export const ReviewContext = Schema.Struct({
+const ReviewFields = Schema.Struct({
   ticketId: Schema.String,
   /** Whose agent wrote this (key), and their name at the time. */
   author: Schema.String,
@@ -285,6 +286,12 @@ export const ReviewContext = Schema.Struct({
   investigation: Schema.optional(InvestigationBrief),
   /** How the change works, drawn and played (see ReviewMachine). */
   machine: Schema.optional(ReviewMachine),
+  /** What the change does, drawn (see ReviewVisual). */
+  visual: Schema.optional(ReviewVisual),
+  /** No Visual, and why: the author's one sentence on why there is nothing to draw. */
+  noVisualReason: Schema.optional(Schema.String),
+  /** No Visual: its author's steering draws none. */
+  visualOff: Schema.optional(Schema.Literal(true)),
   /** Present when the decisions were inferred, not told (see Assumed). */
   assumed: Schema.optional(Assumed),
   /** Present once the code's author took an assumed review over (see Claimed). */
@@ -294,7 +301,11 @@ export const ReviewContext = Schema.Struct({
   retired: Schema.optional(Schema.Array(Schema.String)),
   ts: Schema.Finite,
 });
-export type ReviewContext = typeof ReviewContext.Type;
+/** A review as stored. Fields a newer build added and this one does not know
+ *  are kept, not stripped, so a rewrite here (mergeReview spreads the base)
+ *  hands them on instead of dropping them for the room. */
+export const ReviewContext = Schema.StructWithRest(ReviewFields, [Schema.Record(Schema.String, Schema.Unknown)]);
+export type ReviewContext = typeof ReviewFields.Type;
 
 /** An amendment: the fields the author is changing. Work continues while a
  *  review runs, so decisions and forks arrive in more than one go. */
@@ -350,6 +361,12 @@ export interface ReviewDelta {
   readonly retireGoals?: ReadonlyArray<string>;
   /** The machine, whole: given replaces it, null withdraws it. */
   readonly machine?: ReviewMachine | null;
+  /** The Visual, whole: given replaces it, null withdraws it. */
+  readonly visual?: ReviewVisual | null;
+  /** Why there is nothing to draw: given sets it, null withdraws it. A Visual given withdraws it too. */
+  readonly noVisualReason?: string | null;
+  /** The author's steering draws no Visual: true sets it, false withdraws it. A Visual given withdraws it too. */
+  readonly visualOff?: boolean;
   /** The decisions are inferred: who wrote the code, and what was read (see Assumed). */
   readonly assumed?: Assumed;
   /** Guesses withdrawn by id (d1, f2 …) — only ever an assumed review's: a
@@ -486,7 +503,12 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
           return { ...kept, ...rest, ...(goals !== undefined && goals.length > 0 ? { goals } : {}), ...(decided.length > 0 ? { decided } : {}) };
         })();
   const machine = delta.machine === null ? undefined : (delta.machine ?? base.machine);
-  const { machine: _machine, ...kept } = base;
+  const visual = delta.visual === null ? undefined : (delta.visual ?? base.visual);
+  // a Visual sent says all there is: no reason for its absence stays beside it
+  const drawn = delta.visual !== undefined && delta.visual !== null;
+  const noVisualReason = drawn || delta.noVisualReason === null ? undefined : (delta.noVisualReason ?? base.noVisualReason);
+  const visualOff = drawn || delta.visualOff === false ? undefined : (delta.visualOff ?? base.visualOff);
+  const { machine: _machine, visual: _visual, noVisualReason: _noVisualReason, visualOff: _visualOff, ...kept } = base;
   return {
     ...kept,
     summary: delta.summary ?? base.summary,
@@ -501,6 +523,9 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
     ...(bug !== undefined ? { bug } : {}),
     ...(investigation !== undefined ? { investigation } : {}),
     ...(machine !== undefined ? { machine } : {}),
+    ...(visual !== undefined ? { visual } : {}),
+    ...(noVisualReason !== undefined ? { noVisualReason } : {}),
+    ...(visualOff ? { visualOff: true as const } : {}),
     ...(delta.assumed ?? base.assumed ? { assumed: delta.assumed ?? base.assumed! } : {}),
     ...(retired.length > 0 ? { retired } : {}),
     ts: writtenAt,

@@ -7,6 +7,7 @@ export * from "./kinds";
 export * from "./migrate";
 export * from "./review";
 export * from "./machine";
+export * from "./visual";
 export * from "./errors";
 export * from "./types";
 export * from "./domain";

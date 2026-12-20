@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, Errored, Loading } from "solid-js";
 import type { ReviewPageData, ReviewPageHead } from "./data";
+import { otherBuild } from "./build";
 import { Page } from "./components/Page";
 import { Chat } from "./components/Chat";
 import { Popover } from "./components/Popover";
@@ -19,12 +20,14 @@ import { ticketId } from "./ticket";
 async function loadHead(): Promise<ReviewPageHead> {
   const head = await reviewHead(ticketId);
   if (!head) throw new Error(`no review ticket ${ticketId} in your rooms`);
+  if (otherBuild(head.build)) return new Promise(() => {});
   return head;
 }
 
 async function load(): Promise<ReviewPageData> {
   const data = await reviewData(ticketId);
   if (!data) throw new Error(`no review ticket ${ticketId} in your rooms`);
+  if (otherBuild(data.build)) return new Promise(() => {});
   return data;
 }
 

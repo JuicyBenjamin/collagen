@@ -179,6 +179,12 @@ export const takeReview = async (ticketId: string, findings: string, failed: boo
   return run((backend) => backend.take(ticketId, findings, failed, comment));
 };
 
+/** Ask a review's author for its Visual, from its empty tab. */
+export const askVisual = async (ticketId: string): Promise<HostWrite> => {
+  "use server";
+  return run((backend) => backend.askVisual(ticketId));
+};
+
 /** Close a review the reader filed: accepted as done, or dropped. */
 export const closeReview = async (ticketId: string, outcome: "done" | "dropped"): Promise<HostWrite> => {
   "use server";

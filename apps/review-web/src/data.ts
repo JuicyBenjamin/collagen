@@ -273,7 +273,7 @@ export interface Link {
 
 /** The review page's tabs other than the code, each at an address of its
  *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
-export const REVIEW_VIEWS = ["how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export const REVIEW_VIEWS = ["visual", "how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 /** What the page shows under its header: the code, unless its address names a view. */
 export type Tab = "code" | ReviewView;
@@ -336,6 +336,135 @@ export interface Machine {
   readonly before?: MachineVersion;
 }
 
+/** A review's Visual: the context (how it was), the problem (marked on
+ *  that same example, from what the task states), and the solution (the
+ *  example now, what was added or removed marked, and how it works, by its
+ *  blocks). */
+export interface Visual {
+  readonly context: { readonly summary: string; readonly example: VisualPicture };
+  readonly problem: { readonly summary: string; readonly source: string; readonly failingItems?: ReadonlyArray<number>; readonly missingItems?: ReadonlyArray<string>; readonly newFeature?: boolean };
+  readonly solution: VisualBlocks & { readonly summary: string; readonly example: VisualPicture };
+}
+
+/** A context's or solution's example: its location in the product, a
+ *  title, its items; on the solution, an item added or removed is marked. */
+export interface VisualPicture {
+  readonly location: string;
+  readonly title?: string;
+  readonly items: ReadonlyArray<{ readonly text: string; readonly badge?: string; readonly change?: "added" | "removed" }>;
+}
+
+/** How a Visual draws the change. */
+export interface VisualBlocks {
+  readonly flows?: ReadonlyArray<VisualFlow>;
+  readonly interfaces?: ReadonlyArray<VisualInterface>;
+  readonly unchanged?: ReadonlyArray<VisualPart & { readonly items: ReadonlyArray<VisualReference> }>;
+  readonly dataModels?: ReadonlyArray<VisualPart & { readonly name: VisualReference; readonly before: ReadonlyArray<VisualField>; readonly after: ReadonlyArray<VisualField>; readonly existingData: string }>;
+  readonly permissions?: ReadonlyArray<VisualPart & { readonly action: VisualReference; readonly before: string; readonly after: string }>;
+  readonly automations?: ReadonlyArray<VisualPart & { readonly trigger: string; readonly handler: VisualReference; readonly result: string }>;
+  readonly removals?: ReadonlyArray<VisualPart & { readonly removed: VisualReference; readonly replacement: string }>;
+  /** parts of the change no block fits, each with the block it needs and
+   *  the page that opens it as an issue on collagen's repository */
+  readonly unsupported?: ReadonlyArray<{ readonly item: string; readonly reason: string; readonly block: { readonly name: string; readonly description: string; readonly fields: ReadonlyArray<string> }; readonly issue?: string }>;
+}
+
+/** What every block of a Visual has: its title and its decision. */
+export interface VisualPart {
+  readonly title: string;
+  readonly decision?: string;
+}
+
+/** A thing in the code: what it is in plain words, its label as the code
+ *  has it where it has one, and the file that has it. */
+export interface VisualReference {
+  readonly description: string;
+  readonly label?: string;
+  readonly file: string;
+}
+
+/** A data model's field: what it holds, and its name in the code. */
+export interface VisualField {
+  readonly description: string;
+  readonly label: string;
+}
+
+/** Sample content as a thing looks on screen, made up: a title, and items,
+ *  each with a badge beside it; `highlighted` marks the item a step's action
+ *  sits on, or, on a result, the item that is new. */
+export interface VisualExample {
+  readonly title?: string;
+  readonly items: ReadonlyArray<{ readonly text: string; readonly badge?: string; readonly highlighted?: boolean }>;
+}
+
+/** An element or a result, with an example of it. */
+export interface VisualScene extends VisualReference {
+  readonly example?: VisualExample;
+}
+
+/** A user flow: each step an element, an action on it and its result, and
+ *  its failures (at which step, their cause, the result a person sees). */
+export interface VisualFlow extends VisualPart {
+  /** its location in the product */
+  readonly location: string;
+  readonly steps: ReadonlyArray<{ readonly element: VisualScene; readonly action: VisualReference; readonly result: VisualScene }>;
+  readonly failures?: ReadonlyArray<{ readonly step: number; readonly cause: string; readonly result: string; readonly file: string }>;
+}
+
+/** What the change did to one item of an interface's input, output or errors. */
+export type VisualChange = "added" | "removed" | "unchanged";
+
+/** One item of an interface's output or errors, and what the change did to it. */
+export interface VisualInterfaceItem {
+  readonly description: string;
+  readonly change?: VisualChange;
+}
+
+/** A tool, API endpoint or command as its caller meets it: its kind, a
+ *  summary of who uses it for what, and what the change did to its input,
+ *  output and errors (`added`: all of it is new). */
+export interface VisualInterface {
+  readonly name: VisualReference;
+  readonly kind: "tool" | "endpoint" | "command";
+  readonly summary: string;
+  readonly added?: boolean;
+  readonly decision?: string;
+  readonly input: ReadonlyArray<{ readonly name: string; readonly description: string; readonly change?: VisualChange }>;
+  readonly output: ReadonlyArray<VisualInterfaceItem>;
+  readonly errors: ReadonlyArray<VisualInterfaceItem>;
+}
+
+/** A node's shape: an element a box, an action a pill, a result a rounded
+ *  box, code double-sided, a trigger a box with a heavy start. */
+export type VisualKind = "element" | "action" | "state" | "function" | "event";
+
+/** A graph's node, in the shape of its kind. */
+export interface VisualNode {
+  readonly id: string;
+  readonly kind: VisualKind;
+  /** what it is, in plain words */
+  readonly description: string;
+  /** its label as the code has it */
+  readonly label?: string;
+  /** an example of it */
+  readonly example?: VisualExample;
+  /** the action drawn on its highlighted item, where the next link starts */
+  readonly button?: VisualReference;
+}
+
+/** One leads to the other ("start" and "end" are the graph's ends). */
+export interface VisualLink {
+  readonly from: string;
+  readonly to: string;
+  readonly label?: string;
+  readonly failure?: boolean;
+}
+
+/** What the page draws for one flow: its nodes and links, laid out by ELK. */
+export interface VisualGraph {
+  readonly nodes: ReadonlyArray<VisualNode>;
+  readonly links: ReadonlyArray<VisualLink>;
+}
+
 /** The machine as one version of the code has it. */
 export interface MachineVersion {
   readonly states: ReadonlyArray<{
@@ -393,6 +522,9 @@ export interface AgentParts {
 /** The review's own part of the page: its ticket, its decisions and its links,
  *  known as soon as the room is read — the diff comes after. */
 export interface ReviewPageHead {
+  /** the build of the page the server hands out (its entry script's name):
+   *  a page of another build reloads before it draws this data */
+  readonly build?: string;
   /** `mine`: the reader filed it — theirs to accept or drop; `closed`: it is over;
    *  `yours`: the reader's own finish of it in the room, when there is one */
   readonly ticket: {
@@ -425,6 +557,14 @@ export interface ReviewPageHead {
     };
     /** how the change works, drawn and played, when its author drew it */
     readonly machine?: Machine;
+    /** what the change does, drawn, when its author drew it */
+    readonly visual?: Visual;
+    /** no Visual: its author's one sentence on why there is nothing to draw */
+    readonly noVisualReason?: string;
+    /** no Visual: its author's steering draws none */
+    readonly visualOff?: boolean;
+    /** no Visual: this reader asked its author for one, and it waits, or they declined */
+    readonly visualAsk?: "asked" | "declined";
     /** where the change can be seen running */
     readonly shows?: ReadonlyArray<Show>;
     readonly ts: number;

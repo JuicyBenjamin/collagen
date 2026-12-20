@@ -57,6 +57,8 @@ export class ReviewBackend extends Context.Service<
     readonly keep: (ticketId: string, id: string) => Effect.Effect<DraftsResult>;
     /** the reader's take on a review, said in the room as theirs; `failed` rejects it, `comment` approves nothing */
     readonly take: (ticketId: string, findings: string, failed: boolean, comment: boolean) => Effect.Effect<HostWrite>;
+    /** ask the review's author for its Visual (the reader's word) */
+    readonly askVisual: (ticketId: string) => Effect.Effect<HostWrite>;
     /** a review the reader filed, closed: accepted as done, or dropped */
     readonly close: (ticketId: string, outcome: "done" | "dropped") => Effect.Effect<HostWrite>;
     /** what a review the reader filed grew from, still open and theirs to close */

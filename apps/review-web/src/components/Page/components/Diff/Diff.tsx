@@ -16,13 +16,13 @@ export function Diff(props: { head: ReviewPageHead; data: ReviewPageData }) {
   );
 }
 
-/** The code not read yet: its tabs — how it works when the review has a
- *  machine, the tests as last time — and the first unit's shape. The page's
+/** The code not read yet: its tabs — its Visual and how it works when the
+ *  review has them, the tests as last time — and the first unit's shape. The page's
  *  own placeholder, before even the head is read, has the code's tab alone. */
 Diff.Skeleton = function Skeleton(props: { head?: ReviewPageHead }) {
   return (
     <>
-      <Tabs.Skeleton machine={props.head?.review.machine !== undefined} decisions={(props.head?.review.decisions.length ?? 0) + (props.head?.review.forks.length ?? 0)} tests={lastTabs.last?.tests ?? 0} files={lastTabs.last?.files ?? 0} />
+      <Tabs.Skeleton machine={props.head?.review.machine !== undefined} decisions={(props.head?.review.decisions.length ?? 0) + (props.head?.review.forks.length ?? 0)} tests={lastTabs.last?.tests ?? 0} files={lastTabs.last?.files ?? 0} visual={props.head?.review.visual !== undefined} />
       <Unit.Skeleton />
     </>
   );

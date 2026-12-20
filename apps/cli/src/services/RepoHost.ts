@@ -122,6 +122,9 @@ export interface RepoHost {
   readonly pullRef: (pull: number) => string;
   /** a branch's page, from the repository's web address */
   readonly branchUrl: (repo: string, branch: string) => string;
+  /** the page that opens a new issue with its title and text filled in,
+   *  for a person to file themselves: nothing is sent */
+  readonly issueUrl: (repo: string, title: string, body: string) => string;
 }
 
 interface Ran {
@@ -182,6 +185,7 @@ export const github: RepoHost = {
   name: "GitHub",
   pullRef: (pull) => `refs/pull/${pull}/head`,
   branchUrl: (repo, branch) => `${repo}/tree/${branch.split("/").map(encodeURIComponent).join("/")}`,
+  issueUrl: (repo, title, body) => `${repo}/issues/new?${new URLSearchParams({ title, body }).toString()}`,
   matches: (link) => githubRepo(link) !== null,
   pullIn: pullNumberIn,
   compare: (link, base, branch) => {

@@ -125,6 +125,36 @@ agent reads and makes the same marks (`review-progress`). They never go to the r
 The plumbing stays out of the way: no decision ids, no pointer lists (each hunk names its
 file), and where the diff came from is one line at the foot of the page.
 
+## Visual
+
+What the change lets someone do, readable without the code. Its
+author's agent builds it from blocks: what someone does step by step, a
+tool's call, what stays the same, a record's fields before and after, who
+may do what, what happens by itself, what is gone. Every word in a block is
+the code's own: collagen checks each against the file it names and refuses
+what is not there.
+
+These are the first blocks. When none can hold a part of a change, the
+agent says so instead of bending it to fit: the Visual shows that part as
+not drawn, with why, and a link to propose the block it would need as an
+issue on collagen's repository.
+
+Read each picture left to right:
+
+| Shape | Key |
+| --- | --- |
+| Box | Element: on screen |
+| Pill | Action: done to it |
+| Rounded box | Result: on screen afterwards |
+| Box with double sides | Code: a tool or API, with what it takes, gives and refuses |
+| Box with a heavy left side | Trigger: what starts something by itself |
+
+A dashed arrow is a Failure, with its cause on it. Green is Added; struck
+through in red is Removed. What no block holds can be the author's
+note, marked as theirs and not checked.
+
+Each part links to its decision on the Timeline and to its code.
+
 ## How it works
 
 A diff shows what changed in the code, not how the thing it builds behaves. When a change
@@ -147,9 +177,9 @@ source it does not have, or plays a move the machine lacks.
 
 ## Timeline
 
-Code and How it works show what came out. The **Timeline** shows what went in: every
-decision and fork, one point each down a line, in the order the review gives them (a fork
-follows the first decision in its file).
+Code, the Visual and How it works show what came out. The **Timeline** shows what went in:
+every decision and fork, one point each down a line, in the order the review gives them (a
+fork follows the first decision in its file).
 
 - **Each point is its summary:** a decision's title and what was done, a fork's option taken
   over the options not taken. Click it for how it came to be.
