@@ -3,17 +3,22 @@ import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import type { GeneratedFile, LockFile, MigrationFile, TestFile, TranslationSet } from "~/data";
 import { Masked } from "~/components/Masked";
 
-/** The code, how it works, the decisions, the tests, the stories and the lockfiles: tabs under the header,
+/** The code, how its files connect, how it works, the decisions, the tests, the stories and the lockfiles: tabs under the header,
  *  always there — the code's alone when there is nothing else — so what comes
  *  under them stands in the same place whatever the review holds. How it
  *  works when the change has a machine drawn; decisions, tests and stories,
  *  counted, when it has them. */
-export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyArray<TestFile>; lockfiles: ReadonlyArray<LockFile>; generated: ReadonlyArray<GeneratedFile>; translations: ReadonlyArray<TranslationSet>; migrations: ReadonlyArray<MigrationFile>; files: number; machine: boolean; decisions: number }) {
+export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyArray<TestFile>; lockfiles: ReadonlyArray<LockFile>; generated: ReadonlyArray<GeneratedFile>; translations: ReadonlyArray<TranslationSet>; migrations: ReadonlyArray<MigrationFile>; files: number; diagram: boolean; machine: boolean; decisions: number }) {
   return (
     <TabsList class="tabs tabs-border diff-tabs" aria-label="Review">
       <TabsTab class="tab" value="code">
         Code <span class="tab-count">{props.files}</span>
       </TabsTab>
+      <Show when={props.diagram}>
+        <TabsTab class="tab" value="diagram">
+          Diagram
+        </TabsTab>
+      </Show>
       <Show when={props.machine}>
         <TabsTab class="tab" value="how-it-works">
           How it works
@@ -61,14 +66,20 @@ export function Tabs(props: { tests: ReadonlyArray<TestFile>; stories: ReadonlyA
   );
 }
 
-/** The tabs before the diff is read: the code's, how it works when the
- *  review has a machine, its decisions, and the tests — each counted as last time. */
-Tabs.Skeleton = function Skeleton(props: { machine: boolean; decisions: number; tests: number; files: number }) {
+/** The tabs before the diff is read: the code's, its diagram as last time,
+ *  how it works when the review has a machine, its decisions, and the tests —
+ *  each counted as last time. */
+Tabs.Skeleton = function Skeleton(props: { diagram: boolean; machine: boolean; decisions: number; tests: number; files: number }) {
   return (
     <div class="tabs tabs-border diff-tabs sk" aria-hidden="true">
       <span class="tab tab-active">
         <Masked>{props.files > 0 ? `Code ${props.files}` : "Code"}</Masked>
       </span>
+      <Show when={props.diagram}>
+        <span class="tab">
+          <Masked>Diagram</Masked>
+        </span>
+      </Show>
       <Show when={props.machine}>
         <span class="tab">
           <Masked>How it works</Masked>
