@@ -302,12 +302,12 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
       Effect.gen(function* () {
         if ((yield* store.get).visualAskOffered) return "";
         yield* store.update((state) => ({ ...state, visualAskOffered: true }));
-        return ` Once: ask your user whether to change their steering for a reader's ask for a Visual (now ${level}): never, ask first, act then tell, or just do it — set-steering kind visualAsked.`;
+        return ` Once: ask your user whether to change their steering for a reader's ask for a Visual (now ${level}): never, ask first, act then tell, or just do it — set-steering kind visualRequested.`;
       });
 
     /** A reader asks for a review's Visual: kept, one open per review, and
      *  answered as the author's steering for it says. The line their agent reads. */
-    const visualAsked = (handle: RoomHandle, message: RoomMessage) =>
+    const visualRequested = (handle: RoomHandle, message: RoomMessage) =>
       Effect.gen(function* () {
         const question = message.reviewQuestion!;
         const held: ReviewQuestionHeld = { roomId: handle.id, id: question.id, ticketId: question.ticketId, from: message.from, fromName: message.fromName, project: message.project, threadId: message.threadId, question: question.question, visual: true, stage: "new", ts: message.ts };
@@ -315,9 +315,9 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         const found = yield* reviewOf(handle.id, question.ticketId);
         const title = found ? (found.ticket.title ?? found.ticket.goal) : question.ticketId;
         // drawn already, or a reason given: the reader has it
-        if (found?.review.visual || found?.review.noVisual) {
+        if (found?.review.visual || found?.review.noVisualReason) {
           yield* move(held, "allowed").pipe(Effect.flatMap((moved) => (moved ? move(moved, "answered") : Effect.succeed(null))));
-          yield* tellAsker(held, "answered", "", { answer: found.review.visual ? "Drawn." : `Nothing to draw: ${found.review.noVisual}` });
+          yield* tellAsker(held, "answered", "", { answer: found.review.visual ? "Drawn." : `Nothing to draw: ${found.review.noVisualReason}` });
           return null;
         }
         // one open per review: a second waits on the first
@@ -327,8 +327,8 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           yield* tellAsker(held, "asking");
           return null;
         }
-        const level = levelOf(yield* store.get, "visualAsked", causeOf(held), handle.id);
-        const send = `ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisual' with why there is nothing to draw`;
+        const level = levelOf(yield* store.get, "visualRequest", causeOf(held), handle.id);
+        const send = `ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisualReason' with why there is nothing to draw`;
         if (level === "never") {
           yield* move(held, "declined");
           yield* tellAsker(held, "declined");
@@ -365,7 +365,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         let line = "";
         if (!known && question.visual) {
           // nothing for their AI to do (drawn, one already open, or declined and offered before): no wake
-          const said = yield* visualAsked(handle, message);
+          const said = yield* visualRequested(handle, message);
           if (said === null) return;
           line = said;
         } else if (!known) {
@@ -540,10 +540,10 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           if (refused("declined")) return refused("declined")!;
           yield* move(held, "declined");
           yield* tellAsker(held, "declined", input.decline.trim());
-          return `declined; ${held.fromName} is told.${held.visual ? yield* offerSteering(levelOf(yield* store.get, "visualAsked", causeOf(held), roomId)) : ""}`;
+          return `declined; ${held.fromName} is told.${held.visual ? yield* offerSteering(levelOf(yield* store.get, "visualRequest", causeOf(held), roomId)) : ""}`;
         }
         if (held.visual) {
-          return `failed: a request for a Visual is answered by drawing it: ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisual' with why there is nothing to draw; decline: their reason`;
+          return `failed: a request for a Visual is answered by drawing it: ask-review {ticketId: "${held.ticketId}", visual}, or 'noVisualReason' with why there is nothing to draw; decline: their reason`;
         }
         if (input.verdict !== undefined && input.reply === undefined) {
           if (!held.guess) return "failed: nobody has guessed at it — there is no guess to settle; reply with the answer instead";
@@ -631,7 +631,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
         // a Visual: one request open per review, and none once it has one or a reason
         if (input.visual) {
           if (found.review.visual) return "It has a Visual: nothing to ask.";
-          if (found.review.noVisual) return `Its author says there is nothing to draw: ${found.review.noVisual}`;
+          if (found.review.noVisualReason) return `Its author says there is nothing to draw: ${found.review.noVisualReason}`;
           if (((yield* store.get).visualAsks ?? []).some((ask) => ask.roomId === roomId && ask.ticketId === input.ticketId && ask.stage === "asked")) return "Asked already: waiting on its author.";
           yield* store.update((state) => ({ ...state, visualAsks: [...(state.visualAsks ?? []).filter((ask) => !(ask.roomId === roomId && ask.ticketId === input.ticketId)), { roomId, ticketId: input.ticketId, id, stage: "asked" as const }].slice(-200) }));
         }
@@ -641,7 +641,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
           const me = yield* SubscriptionRef.get(nameRef);
           const message: RoomMessage = { id: crypto.randomUUID(), threadId: deriveThreadId(identity.pubkey, identity.pubkey, found.ticket.project), from: identity.pubkey, fromName: me, to: identity.pubkey, project: found.ticket.project, intent: "review-question", findings: `Your user asks about their own review "${found.ticket.title ?? found.ticket.goal}"${input.lines ? `, ${input.lines.file} line ${input.lines.from.line}` : ""}: ${input.question}`, ts: yield* Clock.currentTimeMillis, ticketId: input.ticketId, reviewQuestion: question };
           yield* asked(found.handle, message, undefined);
-          if (input.visual) return "Asked: the conversation that did the work draws it, as your user's steering for a Visual asked for says.";
+          if (input.visual) return "Asked: the conversation that did the work draws it, as your user's steering for Visual requests says.";
           return `asked the conversation that did the work, on this machine: it answers as your user's answering steering for their own questions says, and the answer comes back to the review page's chat and onto the review's decisions. TELL YOUR USER ONLY THIS: "asked the conversation that did the work".`;
         }
         const done = yield* outbox.send({

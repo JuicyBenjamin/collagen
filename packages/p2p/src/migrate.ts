@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect";
 import { Ticket } from "./ticket";
+import { ReviewVisual } from "./visual";
 
 // Records written by an earlier protocol version, and how each becomes the
 // current shape. This is a MIGRATION, not a compatibility path: the app reads
@@ -18,9 +19,12 @@ import { Ticket } from "./ticket";
 const RENAMED: Readonly<Record<string, string>> = { userWhy: "userReason", agentWhy: "agentReason", whys: "missing" };
 /** Where a `why` was a reason: in these, by the key they sit under. */
 const WHY_UNDER = new Set(["guess", "forks", "options"]);
-/** Protocol 16 also named a Visual's call by a tool's own words: what it
- *  `takes`, `gives` and `refuses` became its `input`, `output` and `errors`. */
-const CALL_RENAMED: Readonly<Record<string, string>> = { takes: "input", gives: "output", refuses: "errors" };
+/** A review's Visual in words this build no longer reads (its blocks were
+ *  renamed before it shipped): dropped, so the review reads without one,
+ *  as not drawn yet, rather than not at all. */
+const isVisual = Schema.is(ReviewVisual);
+const unreadVisual = (key: string, value: unknown): boolean =>
+  key === "visual" && typeof value === "object" && value !== null && "context" in value && !isVisual(value);
 
 /** A record, anything holding one, as protocol 16 names its reasons: the
  *  same value back when nothing in it was renamed. Run before decoding: a
@@ -35,10 +39,11 @@ export const reasonsRenamed = (raw: unknown, under?: string): unknown => {
   let changed = false;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(raw)) {
-    const named =
-      RENAMED[key] ??
-      (under === "calls" ? CALL_RENAMED[key] : undefined) ??
-      (key === "why" && under !== undefined && WHY_UNDER.has(under) ? "reason" : key);
+    if (unreadVisual(key, value)) {
+      changed = true;
+      continue;
+    }
+    const named = RENAMED[key] ?? (key === "why" && under !== undefined && WHY_UNDER.has(under) ? "reason" : key);
     const inner = reasonsRenamed(value, key);
     if (named !== key || inner !== value) changed = true;
     out[named] = inner;

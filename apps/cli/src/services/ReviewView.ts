@@ -4,7 +4,7 @@ import { extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect, Layer, SubscriptionRef } from "effect";
 import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/http";
-import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, visualSpots, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type ReviewVisual, type SteeringNote, type Ticket } from "@collagen/p2p";
+import { closedAs, isClosed, logOf, noteNow, roomProjects, shortRoomId, taskOf, visibleTo, visualReferences, type LoggedDecision, type NoteTurn, type ReviewComment, type ReviewContext, type ReviewVisual, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
 import type { DecisionDesign, HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
@@ -259,7 +259,7 @@ export const visualGrounding = (path: string, review: { readonly base?: string; 
     if (!branchRef) return { refused: null, note: "" };
     const base = review.base ?? "main";
     const baseRef = yield* firstRef(path, [base, `origin/${base}`]);
-    const fileOf = (at: string) => at.trim().replace(/:\d.*$/, "");
+    const fileOf = (file: string) => file.trim().replace(/:\d.*$/, "");
     const files = new Map<string, string | null>();
     const read = (file: string, on: "branch" | "base" = "branch") =>
       Effect.gen(function* () {
@@ -270,16 +270,16 @@ export const visualGrounding = (path: string, review: { readonly base?: string; 
         return files.get(key) ?? null;
       });
     const wrong: Array<string> = [];
-    for (const spot of visualSpots(review.visual.solution)) {
+    for (const reference of visualReferences(review.visual.solution)) {
       // what was there before is checked where it was: the base, if the clone has it
-      if (spot.on === "base" && baseRef === null) continue;
-      const on = spot.on === "base" ? base : review.branch;
-      const text = yield* read(fileOf(spot.at), spot.on);
-      if (text === null) wrong.push(`${spot.where}: ${spot.at} is not on ${on}`);
-      else if (spot.label !== undefined && !text.includes(spot.label)) wrong.push(`${spot.where}: "${spot.label}" is not in ${fileOf(spot.at)} on ${on}; use the words as the code has them`);
+      if (reference.revision === "base" && baseRef === null) continue;
+      const on = reference.revision === "base" ? base : review.branch;
+      const text = yield* read(fileOf(reference.file), reference.revision);
+      if (text === null) wrong.push(`${reference.path}: ${reference.file} is not on ${on}`);
+      else if (reference.label !== undefined && !text.includes(reference.label)) wrong.push(`${reference.path}: "${reference.label}" is not in ${fileOf(reference.file)} on ${on}; use the words as the code has them`);
     }
-    for (const [index, use] of (review.visual.solution.uses ?? []).entries())
-      for (const fail of use.fails ?? []) if ((yield* read(fileOf(fail.at))) === null) wrong.push(`use ${index + 1}, fails "${fail.when}": ${fail.at} is not on ${review.branch}`);
+    for (const [index, flow] of (review.visual.solution.flows ?? []).entries())
+      for (const failure of flow.failures ?? []) if ((yield* read(fileOf(failure.file))) === null) wrong.push(`flow ${index + 1}, failure "${failure.cause}": ${failure.file} is not on ${review.branch}`);
     if (wrong.length > 0) return { refused: `failed: the Visual says what is not in the code —\n${wrong.map((problem) => `- ${problem}`).join("\n")}`, note: "" };
     const got = yield* fromClone(path, review.base ?? "main", review.branch, false);
     const changed = new Set(got.diff === null ? [] : parseDiff(got.diff).map((hunk) => hunk.file));
@@ -351,7 +351,7 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.noVisual ? { noVisual: review.noVisual } : {}), ...(review.visualOff ? { visualOff: true } : {}), ...(review.visual ? { visual: { ...review.visual, solution: { ...review.visual.solution, ...(review.visual.solution.missing ? { missing: review.visual.solution.missing.map((miss) => ({ ...miss, issue: blockIssue(miss.block).url })) } : {}) } } } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.noVisualReason ? { noVisualReason: review.noVisualReason } : {}), ...(review.visualOff ? { visualOff: true } : {}), ...(review.visual ? { visual: { ...review.visual, solution: { ...review.visual.solution, ...(review.visual.solution.unsupported ? { unsupported: review.visual.solution.unsupported.map((gap) => ({ ...gap, issue: blockIssue(gap.block).url })) } : {}) } } } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
     ...(servedBuild() ? { build: servedBuild()! } : {}),

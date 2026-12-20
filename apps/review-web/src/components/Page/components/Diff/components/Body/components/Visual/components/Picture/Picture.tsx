@@ -1,5 +1,5 @@
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
-import type { VisualPicture } from "~/data";
+import type { VisualGraph } from "~/data";
 import { placePicture, wrapPicture, type PicturePlacement } from "~/placePicture";
 import { Node } from "./components/Node";
 
@@ -21,16 +21,16 @@ const mark = (picture: symbol, cannot: boolean) => {
  *  the way through on one line, a failing link dashed below its step. Each
  *  node and each link's words are drawn, measured, then placed by a
  *  layered drawing (placePicture). */
-export function Picture(props: { picture: VisualPicture }) {
+export function Picture(props: { graph: VisualGraph }) {
   const me = Symbol("picture");
   onCleanup(() => mark(me, false));
   const ends = () =>
     (["start", "end"] as const).filter((end) =>
-      props.picture.links.some((link) => link.from === end || link.to === end),
+      props.graph.links.some((link) => link.from === end || link.to === end),
     );
   // the way through: the fewest links from the start to the end, failures left out
   const way = (): ReadonlyArray<string> => {
-    const from = ends().includes("start") ? "start" : props.picture.nodes[0]?.id;
+    const from = ends().includes("start") ? "start" : props.graph.nodes[0]?.id;
     if (from === undefined) return [];
     const came = new Map<string, string | null>([[from, null]]);
     const queue = [from];
@@ -38,8 +38,8 @@ export function Picture(props: { picture: VisualPicture }) {
     for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
       last = at;
       if (at === "end") break;
-      for (const link of props.picture.links)
-        if (link.from === at && !link.fails && !came.has(link.to)) {
+      for (const link of props.graph.links)
+        if (link.from === at && !link.failure && !came.has(link.to)) {
           came.set(link.to, at);
           queue.push(link.to);
         }
@@ -68,7 +68,7 @@ export function Picture(props: { picture: VisualPicture }) {
         id,
         ...sizeOf(host!.querySelector(`[data-end="${id}"]`)),
       })),
-      ...props.picture.nodes.map((node) => {
+      ...props.graph.nodes.map((node) => {
         const box = host!.querySelector(`[data-node="${CSS.escape(node.id)}"]`);
         // a button inside a scene: its links leave from the button's row
         const button = box?.querySelector("[data-button]");
@@ -87,7 +87,7 @@ export function Picture(props: { picture: VisualPicture }) {
         };
       }),
     ];
-    const labels = props.picture.links.map((link, index) =>
+    const labels = props.graph.links.map((link, index) =>
       link.label
         ? {
             ...sizeOf(host!.querySelector(`[data-link="${index}"]`)),
@@ -101,9 +101,9 @@ export function Picture(props: { picture: VisualPicture }) {
     if (question === asked) return;
     asked = question;
     const place = (down: boolean) =>
-      placePicture(nodes, props.picture.links, (index) => labels[index], gap, way(), down);
+      placePicture(nodes, props.graph.links, (index) => labels[index], gap, way(), down);
     const across = await place(false);
-    const wrapped = wrapPicture(across, props.picture.links, (index) => labels[index], room, gap);
+    const wrapped = wrapPicture(across, props.graph.links, (index) => labels[index], room, gap);
     if (question !== asked) return;
     mark(me, wrapped === null);
     const done = narrow().size > 0 ? await place(true) : (wrapped ?? across);
@@ -136,7 +136,7 @@ export function Picture(props: { picture: VisualPicture }) {
         ref={watch}
         style={placed() ? { width: `${placed()!.width}px`, height: `${placed()!.height}px` } : {}}
       >
-        <For each={props.picture.nodes}>
+        <For each={props.graph.nodes}>
           {(node) => <Node node={node} box={placed()?.nodes.get(node.id)} />}
         </For>
         <For each={ends()}>
@@ -170,14 +170,14 @@ export function Picture(props: { picture: VisualPicture }) {
           <For each={placed()?.links ?? []}>
             {(link, index) => (
               <path
-                class={{ fails: props.picture.links[index()]?.fails === true }}
+                class={{ failure: props.graph.links[index()]?.failure === true }}
                 d={shape(link.points)}
                 marker-end="url(#visual-arrow)"
               />
             )}
           </For>
         </svg>
-        <For each={props.picture.links}>
+        <For each={props.graph.links}>
           {(link, index) => (
             <Show when={link.label}>
               {(words) => (

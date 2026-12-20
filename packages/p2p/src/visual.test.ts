@@ -6,61 +6,73 @@ import { visualProblems, type ReviewVisual } from "./visual";
 const decode = Schema.decodeUnknownSync(ReviewContext);
 
 // The fork's Disagree, as its author's AI wrote it: the fork as it was,
-// what it lacked, and the change, every label in the code at its 'at'.
+// what it lacked, and the change, every label in the code in its 'file'.
 const composer =
   "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Composer.tsx";
 const fork = {
-  where: "A fork in a review's Timeline",
+  location: "A fork in a review's Timeline",
   title: "Which layout engine?",
-  rows: [
-    { text: "ELK", tag: "Taken" },
-    { text: "Our own", tag: "Not taken" },
+  items: [
+    { text: "ELK", badge: "Taken" },
+    { text: "Our own", badge: "Not taken" },
   ],
 };
 const disagree: ReviewVisual = {
-  context: { says: "A reviewer reads the options an author weighed at each fork.", place: fork },
+  context: {
+    summary: "A reviewer reads the options an author weighed at each fork.",
+    example: fork,
+  },
   problem: {
-    says: "A reviewer who finds another option better has nowhere to say so.",
-    from: "goal",
-    missing: ["A way to disagree"],
+    summary: "A reviewer who finds another option better has nowhere to say so.",
+    source: "goal",
+    missingItems: ["A way to disagree"],
   },
   solution: {
-    says: "An option not taken gets a Disagree button that adds the reason to the review.",
-    place: { ...fork, rows: [...fork.rows, { text: "Disagree", change: "added" }] },
-    uses: [
+    summary: "An option not taken gets a Disagree button that adds the reason to the review.",
+    example: { ...fork, items: [...fork.items, { text: "Disagree", change: "added" }] },
+    flows: [
       {
         title: "Disagree with a fork",
-        where: "On a fork in a review's Timeline",
+        location: "On a fork in a review's Timeline",
         decision: "d1",
         steps: [
           {
             element: {
-              is: "A choice the author made between options",
+              description: "A choice the author made between options",
               label: "Not taken",
               example: {
                 title: "Which layout engine?",
-                rows: [
-                  { text: "ELK", tag: "Taken" },
-                  { text: "Our own", tag: "Not taken", here: true },
+                items: [
+                  { text: "ELK", badge: "Taken" },
+                  { text: "Our own", badge: "Not taken", highlighted: true },
                 ],
               },
-              at: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx",
+              file: "apps/review-web/src/components/Page/components/Diff/components/Fork.tsx",
             },
-            action: { is: "Button", label: "Disagree", at: composer },
-            result: { is: "A text field opens", label: "Which option, and why?", at: composer },
+            action: { description: "Button", label: "Disagree", file: composer },
+            result: {
+              description: "A text field opens",
+              label: "Which option, and why?",
+              file: composer,
+            },
           },
           {
-            element: { is: "Text field", label: "Which option, and why?", at: composer },
-            action: { is: "Button", label: "Add to review", at: composer },
+            element: { description: "Text field", label: "Which option, and why?", file: composer },
+            action: { description: "Button", label: "Add to review", file: composer },
             result: {
-              is: "The comment is added to the review",
+              description: "The comment is added to the review",
               label: "In your review",
-              at: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx",
+              file: "apps/review-web/src/components/Page/components/Diff/components/Body/components/Timeline/components/Point/components/Branch.tsx",
             },
           },
         ],
-        fails: [
-          { on: 2, when: "Nothing written", shows: "The button stays disabled", at: composer },
+        failures: [
+          {
+            step: 2,
+            cause: "Nothing written",
+            result: "The button stays disabled",
+            file: composer,
+          },
         ],
       },
     ],
@@ -121,7 +133,7 @@ describe("a review's Visual", () => {
   it("is refused for words that describe a thing or the drawing, a step that changes nothing, or a failure on no step", () => {
     expect(visualProblems(disagree, new Set(["d1"]))).toEqual([]);
     const solution = disagree.solution;
-    const [use] = solution.uses ?? [];
+    const [use] = solution.flows ?? [];
     if (use === undefined) throw new Error("the example has a use");
     const [step] = use.steps;
     if (step === undefined) throw new Error("the example has a step");
@@ -129,28 +141,28 @@ describe("a review's Visual", () => {
       ...disagree,
       solution: {
         ...solution,
-        says: "The fork's screen shows d1",
-        uses: [
+        summary: "The fork's screen shows d1",
+        flows: [
           {
             ...use,
             steps: [{ ...step, result: step.element }],
-            fails: [{ ...use.fails![0]!, on: 3 }],
+            failures: [{ ...use.failures![0]!, step: 3 }],
           },
         ],
       },
     };
     // "screen" and "d1" are how it is drawn, step 1 gets what it saw, step 3 is not there
     expect(visualProblems(wrong, new Set(["d1"]))).toHaveLength(3);
-    // a thing named alone, with no example of it in its place, and a problem the task never stated
+    // a thing named alone, with no example of it, and a problem the task never stated
     const { example: _, ...bare } = step.element;
     expect(
       visualProblems(
         {
           ...disagree,
-          problem: { ...disagree.problem, from: "d9" },
+          problem: { ...disagree.problem, source: "d9" },
           solution: {
             ...solution,
-            uses: [{ ...use, steps: [{ ...step, element: bare }, ...use.steps.slice(1)] }],
+            flows: [{ ...use, steps: [{ ...step, element: bare }, ...use.steps.slice(1)] }],
           },
         },
         new Set(["d1"]),
@@ -160,57 +172,57 @@ describe("a review's Visual", () => {
     expect(
       visualProblems(
         {
-          context: { ...disagree.context, place: solution.place },
-          problem: { says: disagree.problem.says, from: "goal" },
-          solution: { says: solution.says, place: fork, uses: solution.uses },
+          context: { ...disagree.context, example: solution.example },
+          problem: { summary: disagree.problem.summary, source: "goal" },
+          solution: { summary: solution.summary, example: fork, flows: solution.flows },
         },
         new Set(["d1"]),
       ),
     ).toHaveLength(3);
     const author = {
       context: {
-        says: "An author writes tests by habit.",
-        place: { where: "A repository's skills", rows: [{ text: "say-less" }] },
+        summary: "An author writes tests by habit.",
+        example: { location: "A repository's skills", items: [{ text: "say-less" }] },
       },
       problem: {
-        says: "Tests are written that guard nothing.",
-        from: "goal",
-        missing: ["What earns a test"],
+        summary: "Tests are written that guard nothing.",
+        source: "goal",
+        missingItems: ["What earns a test"],
       },
     };
     const guide = {
-      says: "A skill says what earns a test.",
-      place: {
-        where: "A repository's skills",
-        rows: [{ text: "say-less" }, { text: "testing", change: "added" as const }],
+      summary: "A skill says what earns a test.",
+      example: {
+        location: "A repository's skills",
+        items: [{ text: "say-less" }, { text: "testing", change: "added" as const }],
       },
     };
-    // a change no block holds is never refused: the block it needs is its Visual
-    const missing = {
-      part: "The testing guideline",
-      why: "it is docs: nothing runs differently",
+    // a change no block fits is never refused: the block it needs is its Visual
+    const gap = {
+      item: "The testing guideline",
+      reason: "it is docs: nothing runs differently",
       block: {
         name: "Guidance",
-        shows: "a rule an author follows, and what it rules out",
-        slots: ["rule", "rules out", "where it applies"],
+        description: "a rule an author follows, and what it rules out",
+        fields: ["rule", "rules out", "where it applies"],
       },
     };
     expect(
-      visualProblems({ ...author, solution: { ...guide, missing: [missing] } }, new Set()),
+      visualProblems({ ...author, solution: { ...guide, unsupported: [gap] } }, new Set()),
     ).toEqual([]);
-    // a block filled to fit is caught: "same as before" pads a rule
+    // a block filled to fit is caught: "same as before" pads a permission
     expect(
       visualProblems(
         {
           ...author,
           solution: {
             ...guide,
-            rules: [
+            permissions: [
               {
                 title: "Who writes tests",
-                action: { is: "Button", label: "Disagree", at: "x.tsx" },
+                action: { description: "Button", label: "Disagree", file: "x.tsx" },
                 before: "same as before",
-                now: "whoever writes the code",
+                after: "whoever writes the code",
               },
             ],
           },

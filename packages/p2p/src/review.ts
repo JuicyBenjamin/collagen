@@ -289,7 +289,7 @@ const ReviewFields = Schema.Struct({
   /** What the change does, drawn (see ReviewVisual). */
   visual: Schema.optional(ReviewVisual),
   /** No Visual, and why: the author's one sentence on why there is nothing to draw. */
-  noVisual: Schema.optional(Schema.String),
+  noVisualReason: Schema.optional(Schema.String),
   /** No Visual: its author's steering draws none. */
   visualOff: Schema.optional(Schema.Literal(true)),
   /** Present when the decisions were inferred, not told (see Assumed). */
@@ -364,7 +364,7 @@ export interface ReviewDelta {
   /** The Visual, whole: given replaces it, null withdraws it. */
   readonly visual?: ReviewVisual | null;
   /** Why there is nothing to draw: given sets it, null withdraws it. A Visual given withdraws it too. */
-  readonly noVisual?: string | null;
+  readonly noVisualReason?: string | null;
   /** The author's steering draws no Visual: true sets it, false withdraws it. A Visual given withdraws it too. */
   readonly visualOff?: boolean;
   /** The decisions are inferred: who wrote the code, and what was read (see Assumed). */
@@ -506,9 +506,9 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
   const visual = delta.visual === null ? undefined : (delta.visual ?? base.visual);
   // a Visual sent says all there is: no reason for its absence stays beside it
   const drawn = delta.visual !== undefined && delta.visual !== null;
-  const noVisual = drawn || delta.noVisual === null ? undefined : (delta.noVisual ?? base.noVisual);
+  const noVisualReason = drawn || delta.noVisualReason === null ? undefined : (delta.noVisualReason ?? base.noVisualReason);
   const visualOff = drawn || delta.visualOff === false ? undefined : (delta.visualOff ?? base.visualOff);
-  const { machine: _machine, visual: _visual, noVisual: _noVisual, visualOff: _visualOff, ...kept } = base;
+  const { machine: _machine, visual: _visual, noVisualReason: _noVisualReason, visualOff: _visualOff, ...kept } = base;
   return {
     ...kept,
     summary: delta.summary ?? base.summary,
@@ -524,7 +524,7 @@ export const mergeReview = (base: ReviewContext, delta: ReviewDelta, writtenAt: 
     ...(investigation !== undefined ? { investigation } : {}),
     ...(machine !== undefined ? { machine } : {}),
     ...(visual !== undefined ? { visual } : {}),
-    ...(noVisual !== undefined ? { noVisual } : {}),
+    ...(noVisualReason !== undefined ? { noVisualReason } : {}),
     ...(visualOff ? { visualOff: true as const } : {}),
     ...(delta.assumed ?? base.assumed ? { assumed: delta.assumed ?? base.assumed! } : {}),
     ...(retired.length > 0 ? { retired } : {}),

@@ -4,10 +4,10 @@ import { Thing } from "../../Thing";
 
 type Box = { readonly x: number; readonly y: number };
 
-/** One node, in its slot's shape: an element a box, an action a pill, a
+/** One node, in its kind's shape: an element a box, an action a pill, a
  *  result a rounded box. One with an example shows it beneath, marked as a
- *  sample: the thing as it looks, the action's button on the row it acts
- *  on (where its link starts), a result's new row marked new. */
+ *  sample: the thing as it looks, the action's button on the item it acts
+ *  on (where its link starts), a result's new item marked new. */
 export function Node(props: { node: VisualNode; box?: Box }) {
   return (
     <div
@@ -22,7 +22,7 @@ export function Node(props: { node: VisualNode; box?: Box }) {
       data-node={props.node.id}
       style={props.box ? { transform: `translate(${props.box.x}px, ${props.box.y}px)` } : {}}
     >
-      <Thing is={props.node.is} label={props.node.label} />
+      <Thing description={props.node.description} label={props.node.label} />
       <Show when={props.node.example}>
         {(example) => (
           <div class="visual-example">
@@ -30,24 +30,24 @@ export function Node(props: { node: VisualNode; box?: Box }) {
             <Show when={example().title}>
               {(title) => <p class="visual-example-title">{title()}</p>}
             </Show>
-            <For each={example().rows}>
-              {(row) => (
+            <For each={example().items}>
+              {(item) => (
                 <p
                   class={[
-                    "visual-example-row",
+                    "visual-example-item",
                     {
-                      new: row.here === true && props.node.button === undefined,
+                      new: item.highlighted === true && props.node.button === undefined,
                     },
                   ]}
                 >
-                  <span>{row.text}</span>
-                  <Show when={row.tag}>
-                    {(tag) => <span class="visual-example-tag">{tag()}</span>}
+                  <span>{item.text}</span>
+                  <Show when={item.badge}>
+                    {(badge) => <span class="visual-example-badge">{badge()}</span>}
                   </Show>
-                  <Show when={row.here === true ? props.node.button : undefined}>
+                  <Show when={item.highlighted === true ? props.node.button : undefined}>
                     {(button) => (
                       <span class="visual-example-button" data-button>
-                        {button().label ?? button().is}
+                        {button().label ?? button().description}
                       </span>
                     )}
                   </Show>

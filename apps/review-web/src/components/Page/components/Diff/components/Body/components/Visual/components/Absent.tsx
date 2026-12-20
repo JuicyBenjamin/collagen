@@ -3,7 +3,12 @@ import { askVisual } from "~/api";
 import { ticketId } from "~/ticket";
 
 /** A review with no Visual: the fact, in one line, and the reader's ask for one. */
-export function Absent(props: { noVisual?: string; visualOff?: boolean; asked?: "asked" | "declined"; canAsk: boolean }) {
+export function Absent(props: {
+  noVisualReason?: string;
+  visualOff?: boolean;
+  asked?: "asked" | "declined";
+  canAsk: boolean;
+}) {
   const [asked, setAsked] = createSignal(false);
   const [said, setSaid] = createSignal<string | null>(null);
   const [sending, setSending] = createSignal(false);
@@ -22,8 +27,8 @@ export function Absent(props: { noVisual?: string; visualOff?: boolean; asked?: 
     }
   };
   const line = () =>
-    props.noVisual
-      ? `Nothing to draw: ${props.noVisual}`
+    props.noVisualReason
+      ? `Nothing to draw: ${props.noVisualReason}`
       : props.asked === "declined"
         ? "Declined by the author."
         : asked() || props.asked === "asked"
@@ -34,8 +39,13 @@ export function Absent(props: { noVisual?: string; visualOff?: boolean; asked?: 
   return (
     <div class="visual-absent">
       <p>{line()}</p>
-      <Show when={props.canAsk && !props.noVisual && !props.asked && !asked()}>
-        <button type="button" class="btn btn-sm btn-outline rounded-full" disabled={sending()} onClick={ask}>
+      <Show when={props.canAsk && !props.noVisualReason && !props.asked && !asked()}>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline rounded-full"
+          disabled={sending()}
+          onClick={ask}
+        >
           Ask for a Visual
         </button>
       </Show>

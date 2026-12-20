@@ -13,7 +13,7 @@ import { checkInvite } from "../lib/invite";
 import { branchLink, hostOf } from "./RepoHost";
 import { COLLAGEN_REPO } from "../app/version";
 import { describeIdentity, gitAuthors, identityOf, ownIdentities } from "./Authorship";
-import { type CodeAt, type DesignAt, type LoggedDecision, type OpenTask, actingFields, filesOfWhere, logOf, reviewFromLog, taskOf, whereOfCode, type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, ReviewVisual, visualReadBack, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
+import { type CodeAt, type DesignAt, type LoggedDecision, type OpenTask, actingFields, filesOfWhere, logOf, reviewFromLog, taskOf, whereOfCode, type MergeFor, Harness as HarnessId, afterProblem, closedAs, conversationKey, epicForFiling, moveToEpic, claimReview, Confidence, DriveAction, emptyReview, finished, heldBy, ImportanceScore, InvestigationOutcome, isJudged, isClosed, isOwned, isTake, kindsForAgents, noteNow, NotPermitted, NotWritable, machineProblems, ReviewVisual, visualReadBack, type VisualUnsupported, mergeReview, TicketKind, newProject, PROTOCOL_VERSION, Remedy, reviewStepId, Room, roomProjects, shortRoomId, ReviewMachine, takeIntent, ticketName, visibleTo, Settings, Assistant, Steering, SteeringKind, JobKind, GoalAnswer, GoalFollowUp, goalsOf, type InvestigationQuestion, InvestigationPace, type Conversation, type ReviewContext, type Ticket } from "@collagen/p2p";
 import { invitedRoomEntry, newRoomEntry, readProfileFile, upsertRoom, writeProfileFile } from "../config/profileFile";
 import { DiagnosticToolkit, diagnostics } from "../diagnostics";
 import { branchOf } from "../lib/gitInfo";
@@ -912,7 +912,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   admit: "letting people into a room, turning them away, and taking them out — what their role in the room allows. One level, whoever sets it off: it decides who else is in the room, so it follows no master and asks first until your user sets it",
   epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
   visual: "drawing the Visual on each review your user files, for its reader: auto or act draws it, ask asks them first, never draws none and the review says so. It follows no master and is drawn until they choose; 'mine' only",
-  visualAsked: "a reader asking for the Visual of a review of theirs that has none: auto or act has you draw it, ask asks them first, never declines it and the reader is told; 'others' when a colleague asks, 'mine' when they asked it themselves",
+  visualRequest: "a reader asking for the Visual of a review of theirs that has none: auto or act has you draw it, ask asks them first, never declines it and the reader is told; 'others' when a colleague asks, 'mine' when they asked it themselves",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -1807,14 +1807,14 @@ const makeHandlers = Effect.gen(function* () {
       const all = yield* SubscriptionRef.get(handle.room.tickets);
       const owed = (yield* SubscriptionRef.get(handle.room.reviews)).filter((review) => {
         const ticket = all.get(review.ticketId);
-        return ticket?.kind === "review" && ticket.createdBy === identity.pubkey && !isClosed(ticket) && !review.assumed && !review.visual && !review.noVisual && review.conversation?.ai === caller.ai && review.conversation.id === caller.id;
+        return ticket?.kind === "review" && ticket.createdBy === identity.pubkey && !isClosed(ticket) && !review.assumed && !review.visual && !review.noVisualReason && review.conversation?.ai === caller.ai && review.conversation.id === caller.id;
       });
       const first = owed[0];
       if (!first) return "";
       const name = ticketName(all.get(first.ticketId)!);
       return level === "ask"
-        ? `"${name}" [ticket ${first.ticketId}] has no Visual: ask your user in one line whether to draw it. Yes: ask-review with 'visual'. No: 'noVisual', their reason in one sentence.`
-        : `"${name}" [ticket ${first.ticketId}] has no Visual: draw it (ask-review with 'visual'), or say in one sentence why there is nothing to draw ('noVisual').`;
+        ? `"${name}" [ticket ${first.ticketId}] has no Visual: ask your user in one line whether to draw it. Yes: ask-review with 'visual'. No: 'noVisualReason', their reason in one sentence.`
+        : `"${name}" [ticket ${first.ticketId}] has no Visual: draw it (ask-review with 'visual'), or say in one sentence why there is nothing to draw ('noVisualReason').`;
     });
     /** The steering notes that apply to a decision's files by where they say they apply. */
     const notesOn = (project: string, files: ReadonlyArray<string>) =>
@@ -2071,7 +2071,7 @@ const makeHandlers = Effect.gen(function* () {
         // the person's Visual steering draws it: a new review is filed with its Visual, or why
         // there is none. Refused before anything is written (the task below is), with every
         // other problem found without writing, so one more call files it
-        if (kind === "review" && !input.assumed && !input.ticketId && !input.visual && input.noVisual === undefined) {
+        if (kind === "review" && !input.assumed && !input.ticketId && !input.visual && input.noVisualReason === undefined) {
           const level = levelOf(yield* store.get, "visual", "mine", roomId);
           if (level === "auto" || level === "act") {
             const also = [
@@ -2080,7 +2080,7 @@ const makeHandlers = Effect.gen(function* () {
               input.decisions || input.forks ? reviewGaps({ decisions: input.decisions ?? [], forks: input.forks ?? [] }, true, "review") : null,
               ...(input.units ?? []).map((unit) => unitTitleGap(unit.title, unit.what ?? "") ?? (unit.where.length === 0 ? `failed: unit "${unit.title}" points at no code` : null)),
             ].flatMap((gap) => (gap ? [gap.replace(/^failed: /, "")] : []));
-            return `failed: nothing was filed: a review is filed with its Visual (your user's steering): send it again with 'visual', or with 'noVisual', why there is nothing to draw, in one sentence. A part no block holds goes in the Visual's 'missing'. ${also.length === 0 ? "Its title, goal, decisions, forks and units are valid as sent." : `Also fix: ${also.join(" | ")}`}`;
+            return `failed: nothing was filed: a review is filed with its Visual (your user's steering): send it again with 'visual', or with 'noVisualReason', why there is nothing to draw, in one sentence. A part no block holds goes in the Visual's 'missing'. ${also.length === 0 ? "Its title, goal, decisions, forks and units are valid as sent." : `Also fix: ${also.join(" | ")}`}`;
           }
         }
         // a review of work done under a task takes its decisions from the task's log
@@ -2203,7 +2203,7 @@ const makeHandlers = Effect.gen(function* () {
           ...(retireUnits ? { retireUnits } : {}),
           ...(machine !== undefined ? { machine } : {}),
           ...(visual !== undefined ? { visual } : {}),
-          ...(noVisual !== undefined ? { noVisual } : {}),
+          ...(noVisualReason !== undefined ? { noVisualReason } : {}),
           ...(kind === "review" && !input.assumed ? { visualOff: visualLevel === "never" } : {}),
           ...(shows ? { shows: shows.map(cleanShow) } : {}),
           ...(retireShows ? { retireShows } : {}),
@@ -2241,7 +2241,7 @@ const makeHandlers = Effect.gen(function* () {
           }
           // an amendment may move the decisions, the ticket, or both — but not nothing
           const decisionsMove =
-            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisual !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
+            delta.decisions.length > 0 || delta.forks.length > 0 || !!input.summary || !!input.branch || !!input.link || !!input.base || outline !== undefined || retireOutline !== undefined || bugMoves || unitsMove || machine !== undefined || visual !== undefined || noVisualReason !== undefined || showsMove || (input.retireGuesses?.length ?? 0) > 0;
           if (input.title !== undefined) {
             const gap = ticketTitleGap(input.title);
             if (gap) return gap;
@@ -2343,7 +2343,7 @@ const makeHandlers = Effect.gen(function* () {
           const started =
             added.length > 0 ? yield* startOnFiling(roomId, revised, investigationOf(revised, [review]), project?.path ?? homedir(), named, input.run, added) : "";
           // a reader asked for its Visual: they have it now, or why there is none
-          if (!told.startsWith("failed") && (visual || noVisual)) yield* reviewQuestions.visualGiven(roomId, input.ticketId!, visual ? undefined : noVisual);
+          if (!told.startsWith("failed") && (visual || noVisualReason)) yield* reviewQuestions.visualGiven(roomId, input.ticketId!, visual ? undefined : noVisualReason);
           return (clone ? told + (yield* unitCoverageNote(clone.path, review)) : told) + (underTask && !told.startsWith("failed") ? underTask.note : "") + (told.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, revised.goal) + (yield* visualTold)) + started;
         }
 

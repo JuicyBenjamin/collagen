@@ -2,84 +2,84 @@ import { Schema } from "effect";
 
 // What a change does, for a reader who never had the conversation behind
 // it: three pictures of one scene, in order, each with one sentence.
-//   CONTEXT: where this is and how it was, the place with sample content
-//   PROBLEM: what was wrong or missing there, marked on that same picture,
+//   CONTEXT: where this is and how it was, an example with sample content
+//   PROBLEM: what was wrong or missing there, marked on that same example,
 //     taken from what the task states (its goal, or a decision), never made up
 //   SOLUTION: the same scene now, what was added or removed marked, and how
 //     it works drawn by BLOCKS:
-//       uses: someone doing it step by step, each step an ELEMENT, an ACTION
-//         on it, its RESULT, each shown in its place by an EXAMPLE
-//       fails: what can go wrong in a use, and what shows then
-//       calls: who calls what tool or API, with what, and what comes back
-//       same: what stays the same
-//       shapes: a record's fields before and after
-//       rules: who may do what, before and now
-//       runs: what happens by itself: when, what, what a person notices
-//       gone: what was there, and what instead
+//       flows: someone doing it step by step, each step an ELEMENT, an
+//         ACTION on it, its RESULT, each shown by an EXAMPLE; and its failures
+//       interfaces: a tool, API endpoint or command: its input, output, errors
+//       unchanged: what stays as it was
+//       dataModels: a record's fields before and after
+//       permissions: who may do what, before and after
+//       automations: what happens by itself: its trigger, its handler, its result
+//       removals: what was removed, and its replacement
 // Then the reader agrees or disagrees with the approach.
-// Every thing in a slot says what it is in plain words, and its label as
-// the code has it where it has one; collagen checks each label in its `at`
-// file (on the review's branch, or its base for what was there before) and
-// refuses the Visual when it is not there. These are the first blocks: a
-// part of the change no block holds goes in `missing`, with the block it
-// would need, which its author's agent offers to file as an issue on
-// collagen's repository. "No block fits" is a right answer; a block filled
-// to fit is not.
+// Every thing in a block says what it is in plain words (its description),
+// and its label as the code has it where it has one; collagen checks each
+// label in its `file` (on the review's branch, or its base for what was
+// there before) and refuses the Visual when it is not there. These are the
+// first blocks: a part of the change no block fits goes in `unsupported`,
+// with the block it would need, which its author's agent offers to file as
+// an issue on collagen's repository. "No block fits" is a right answer; a
+// block filled to fit is not.
 
 /** How short a Visual stays. */
 export const VISUAL_LIMITS = {
-  does: 100,
-  uses: 3,
-  calls: 3,
-  kinds: 3,
-  same: 4,
-  fields: 10,
-  say: 140,
-  place: 6,
-  missing: 3,
-  why: 140,
-  slots: 6,
+  description: 100,
+  descriptionWords: 8,
+  summary: 140,
   title: 40,
   label: 40,
-  is: 8,
-  rows: 4,
-  tag: 20,
-  steps: 4,
-  fails: 3,
+  badge: 20,
   words: 60,
+  reason: 140,
+  flows: 3,
+  interfaces: 3,
+  blocksPerKind: 3,
+  steps: 4,
+  failures: 3,
+  missingItems: 3,
+  pictureItems: 6,
+  exampleItems: 4,
+  unchangedItems: 4,
+  fields: 10,
   input: 8,
   errors: 5,
+  unsupported: 3,
+  blockFields: 6,
 } as const;
 
-/** A thing in the change: what it is, in a few plain words ("Button", "The
+/** A thing in the code: what it is, in a few plain words ("Button", "The
  *  comment is added to the review"), its label as the code has it where it
  *  has one, and the file that has it. */
-export const VisualSpot = Schema.Struct({
-  is: Schema.String,
+export const VisualReference = Schema.Struct({
+  description: Schema.String,
   label: Schema.optional(Schema.String),
-  at: Schema.String,
+  file: Schema.String,
 });
-export type VisualSpot = typeof VisualSpot.Type;
+export type VisualReference = typeof VisualReference.Type;
 
-/** A thing shown in its place: sample content as it looks on screen, made
- *  up, never checked in the code. A title, and its rows: each row's text,
- *  a tag beside it ("Taken"), and `here`: the row the step's action sits on,
- *  or, on a result, the row that is new. */
+/** Sample content as it looks on screen, made up, never checked in the
+ *  code: a title, and its items, each with a badge beside it ("Taken"), and
+ *  `highlighted`: the item the step's action sits on, or, on a result, the
+ *  item that is new. */
 export const VisualExample = Schema.Struct({
   title: Schema.optional(Schema.String),
-  rows: Schema.Array(
+  items: Schema.Array(
     Schema.Struct({
       text: Schema.String,
-      tag: Schema.optional(Schema.String),
-      here: Schema.optional(Schema.Boolean),
+      badge: Schema.optional(Schema.String),
+      highlighted: Schema.optional(Schema.Boolean),
     }),
   ),
 });
 export type VisualExample = typeof VisualExample.Type;
 
-/** An element or a result: the thing, and an example of it in its place. */
+/** An element or a result: the thing, and an example of it. */
 export const VisualScene = Schema.Struct({
-  ...VisualSpot.fields,
+  ...VisualReference.fields,
   example: Schema.optional(VisualExample),
 });
 export type VisualScene = typeof VisualScene.Type;
@@ -88,202 +88,197 @@ export type VisualScene = typeof VisualScene.Type;
  *  what is on screen afterwards that was not. */
 export const VisualStep = Schema.Struct({
   element: VisualScene,
-  action: VisualSpot,
+  action: VisualReference,
   result: VisualScene,
 });
 export type VisualStep = typeof VisualStep.Type;
 
-/** A kind of failure: on which step's action (1 is the first), when (the
- *  cause, a few words), what they see then, and the code that does it. */
+/** A failure: at which step's action (1 is the first), its cause (a few
+ *  words), the result a person sees then, and the file that handles it. */
 export const VisualFailure = Schema.Struct({
-  on: Schema.Number,
-  when: Schema.String,
-  shows: Schema.String,
-  at: Schema.String,
+  step: Schema.Number,
+  cause: Schema.String,
+  result: Schema.String,
+  file: Schema.String,
 });
 export type VisualFailure = typeof VisualFailure.Type;
 
 /** A record's field: what it holds, in plain words, and its name in the code. */
-export const VisualField = Schema.Struct({ is: Schema.String, label: Schema.String });
+export const VisualField = Schema.Struct({ description: Schema.String, label: Schema.String });
 export type VisualField = typeof VisualField.Type;
 
-/** One thing someone can do, where in the product, step by step, and what
- *  can go wrong. */
-export const VisualUse = Schema.Struct({
+/** A user flow: one thing someone can do, its location in the product,
+ *  step by step, and its failures. */
+export const VisualFlow = Schema.Struct({
   title: Schema.String,
-  where: Schema.String,
+  location: Schema.String,
   decision: Schema.optional(Schema.String),
   steps: Schema.Array(VisualStep),
-  fails: Schema.optional(Schema.Array(VisualFailure)),
+  failures: Schema.optional(Schema.Array(VisualFailure)),
 });
-export type VisualUse = typeof VisualUse.Type;
+export type VisualFlow = typeof VisualFlow.Type;
 
-/** What a call is, as its card names it: a tool an AI calls (MCP), an
- *  endpoint a program calls, a command a person types. */
-export const VISUAL_CALL_KINDS = {
+/** What an interface is, as its card names it: a tool an AI calls (MCP),
+ *  an API endpoint a program calls, a command a person types. */
+export const VISUAL_INTERFACE_KINDS = {
   tool: "Tool for AIs",
   endpoint: "API endpoint",
   command: "Command",
 } as const;
-export type VisualCallKind = keyof typeof VISUAL_CALL_KINDS;
+export type VisualInterfaceKind = keyof typeof VISUAL_INTERFACE_KINDS;
 
-/** What the change did to one thing in a call's input, output or errors. */
-export const VisualCallChange = Schema.Literals(["added", "removed", "unchanged"]);
+/** What the change did to one item of an interface's input, output or errors. */
+export const VisualChange = Schema.Literals(["added", "removed", "unchanged"]);
 
-/** One thing in a call's input, output or errors, and what the change did to it. */
-export const VisualCallItem = Schema.Struct({
-  what: Schema.String,
-  change: Schema.optional(VisualCallChange),
+/** One item of an interface's output or errors, and what the change did to it. */
+export const VisualInterfaceItem = Schema.Struct({
+  description: Schema.String,
+  change: Schema.optional(VisualChange),
 });
-export type VisualCallItem = typeof VisualCallItem.Type;
+export type VisualInterfaceItem = typeof VisualInterfaceItem.Type;
 
-/** A tool, endpoint or command as its caller meets it: what kind it is, its
- *  name as the code has it, one sentence on who uses it and for what, and
- *  its input, output and errors, each marked with what the change did
- *  to it; `added`: the whole call is new. Calls drawn before it said what
- *  it is (a 'by', an output sentence, bare errors) still read; a new one
- *  is filed in this shape (visualProblems). */
-export const VisualCall = Schema.Struct({
-  name: VisualSpot,
-  kind: Schema.optional(Schema.Literals(["tool", "endpoint", "command"])),
-  says: Schema.optional(Schema.String),
+/** A tool, API endpoint or command as its caller meets it: its kind, its
+ *  name as the code has it, a summary of who uses it and for what, and its
+ *  input, output and errors, each marked with what the change did to it;
+ *  `added`: the whole interface is new. */
+export const VisualInterface = Schema.Struct({
+  name: VisualReference,
+  kind: Schema.Literals(["tool", "endpoint", "command"]),
+  summary: Schema.String,
   added: Schema.optional(Schema.Boolean),
-  by: Schema.optional(Schema.String),
   decision: Schema.optional(Schema.String),
   input: Schema.Array(
     Schema.Struct({
       name: Schema.String,
-      what: Schema.String,
-      change: Schema.optional(VisualCallChange),
+      description: Schema.String,
+      change: Schema.optional(VisualChange),
     }),
   ),
-  output: Schema.Union([Schema.String, Schema.Array(VisualCallItem)]),
-  errors: Schema.Array(Schema.Union([Schema.String, VisualCallItem])),
+  output: Schema.Array(VisualInterfaceItem),
+  errors: Schema.Array(VisualInterfaceItem),
 });
-export type VisualCall = typeof VisualCall.Type;
+export type VisualInterface = typeof VisualInterface.Type;
 
-/** A call's output and errors as items, whichever shape it was drawn in. */
-export const callItems = (call: VisualCall) => ({
-  output: typeof call.output === "string" ? [{ what: call.output }] : call.output,
-  errors: call.errors.map((refusal) => (typeof refusal === "string" ? { what: refusal } : refusal)),
-});
-
-/** Nothing a person does changed: what looks and works as before. */
-export const VisualSame = Schema.Struct({
+/** Nothing a person does changed: the items that look and work as before. */
+export const VisualUnchanged = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  same: Schema.Array(VisualSpot),
+  items: Schema.Array(VisualReference),
 });
-export type VisualSame = typeof VisualSame.Type;
+export type VisualUnchanged = typeof VisualUnchanged.Type;
 
-/** A record that changes shape: its name as the code has it, its fields
+/** A data model that changes: its name as the code has it, its fields
  *  before (on the base) and after (on the branch), and what happens to
- *  what was stored before. */
-export const VisualShape = Schema.Struct({
+ *  the existing data. */
+export const VisualDataModel = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  name: VisualSpot,
+  name: VisualReference,
   before: Schema.Array(VisualField),
   after: Schema.Array(VisualField),
-  old: Schema.String,
+  existingData: Schema.String,
 });
-export type VisualShape = typeof VisualShape.Type;
+export type VisualDataModel = typeof VisualDataModel.Type;
 
-/** Who may do what: the action as the code has it, who could before, who
- *  can now. */
-export const VisualRule = Schema.Struct({
+/** A permission: the action as the code has it, who could before, who can
+ *  after. */
+export const VisualPermission = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  action: VisualSpot,
+  action: VisualReference,
   before: Schema.String,
-  now: Schema.String,
+  after: Schema.String,
 });
-export type VisualRule = typeof VisualRule.Type;
+export type VisualPermission = typeof VisualPermission.Type;
 
-/** Something that happens by itself: when, what does it (as the code has
- *  it), and what a person notices. */
-export const VisualRun = Schema.Struct({
+/** An automation: what happens by itself: its trigger, its handler (as the
+ *  code has it), and the result a person notices. */
+export const VisualAutomation = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  when: Schema.String,
-  does: VisualSpot,
-  shows: Schema.String,
+  trigger: Schema.String,
+  handler: VisualReference,
+  result: Schema.String,
 });
-export type VisualRun = typeof VisualRun.Type;
+export type VisualAutomation = typeof VisualAutomation.Type;
 
-/** Something gone: what was there (as the base's code has it) and what a
- *  person does instead. */
-export const VisualGone = Schema.Struct({
+/** A removal: what was removed (as the base's code has it) and its
+ *  replacement, what a person does now. */
+export const VisualRemoval = Schema.Struct({
   title: Schema.String,
   decision: Schema.optional(Schema.String),
-  was: VisualSpot,
-  instead: Schema.String,
+  removed: VisualReference,
+  replacement: Schema.String,
 });
-export type VisualGone = typeof VisualGone.Type;
+export type VisualRemoval = typeof VisualRemoval.Type;
 
-/** A part of the change no block holds: what part, why none holds it,
- *  and the block it would need: its name, what it shows, its slots. */
-export const VisualMissing = Schema.Struct({
-  part: Schema.String,
-  why: Schema.String,
+/** A part of the change no block fits: the item, the reason none fits,
+ *  and the block it would need: its name, its description, its fields. */
+export const VisualUnsupported = Schema.Struct({
+  item: Schema.String,
+  reason: Schema.String,
   block: Schema.Struct({
     name: Schema.String,
-    shows: Schema.String,
-    slots: Schema.Array(Schema.String),
+    description: Schema.String,
+    fields: Schema.Array(Schema.String),
   }),
 });
-export type VisualMissing = typeof VisualMissing.Type;
+export type VisualUnsupported = typeof VisualUnsupported.Type;
 
 /** How a Visual draws the change: its blocks. */
 export const VisualBlocks = Schema.Struct({
-  uses: Schema.optional(Schema.Array(VisualUse)),
-  calls: Schema.optional(Schema.Array(VisualCall)),
-  same: Schema.optional(Schema.Array(VisualSame)),
-  shapes: Schema.optional(Schema.Array(VisualShape)),
-  rules: Schema.optional(Schema.Array(VisualRule)),
-  runs: Schema.optional(Schema.Array(VisualRun)),
-  gone: Schema.optional(Schema.Array(VisualGone)),
-  missing: Schema.optional(Schema.Array(VisualMissing)),
+  flows: Schema.optional(Schema.Array(VisualFlow)),
+  interfaces: Schema.optional(Schema.Array(VisualInterface)),
+  unchanged: Schema.optional(Schema.Array(VisualUnchanged)),
+  dataModels: Schema.optional(Schema.Array(VisualDataModel)),
+  permissions: Schema.optional(Schema.Array(VisualPermission)),
+  automations: Schema.optional(Schema.Array(VisualAutomation)),
+  removals: Schema.optional(Schema.Array(VisualRemoval)),
+  unsupported: Schema.optional(Schema.Array(VisualUnsupported)),
 });
 export type VisualBlocks = typeof VisualBlocks.Type;
 
-/** A place in the product with sample content, as it looks: where it is
- *  ("A review's page"), a title, and its rows, each with a tag beside it.
- *  On the solution, a row added or removed by the change is marked. */
-export const VisualPlace = Schema.Struct({
-  where: Schema.String,
+/** A context's or solution's example: its location in the product ("A
+ *  review's page"), a title, and its items, each with a badge beside it.
+ *  On the solution, an item added or removed by the change is marked. */
+export const VisualPicture = Schema.Struct({
+  location: Schema.String,
   title: Schema.optional(Schema.String),
-  rows: Schema.Array(
+  items: Schema.Array(
     Schema.Struct({
       text: Schema.String,
-      tag: Schema.optional(Schema.String),
+      badge: Schema.optional(Schema.String),
       change: Schema.optional(Schema.Literals(["added", "removed"])),
     }),
   ),
 });
-export type VisualPlace = typeof VisualPlace.Type;
+export type VisualPicture = typeof VisualPicture.Type;
 
 /** A review's Visual: context, problem, solution. */
 export const ReviewVisual = Schema.Struct({
-  /** where this is and how it was: one sentence, and the place as it was */
-  context: Schema.Struct({ says: Schema.String, place: VisualPlace }),
-  /** what was wrong or missing there: one sentence, where it comes from
-   *  ("goal", or a decision's id), and its marks on the context's place:
-   *  the rows that fail (1 is the first) and what is missing. `new`:
-   *  nothing was wrong, this is new, and the sentence says what need it serves. */
+  /** where this is and how it was: a summary, and an example as it was */
+  context: Schema.Struct({ summary: Schema.String, example: VisualPicture }),
+  /** what was wrong or missing there: a summary, its source ("goal", or a
+   *  decision's id), and its marks on the context's example: the failing
+   *  items (1 is the first) and the missing items. `newFeature`: nothing was
+   *  wrong, this is new, and the summary says what need it serves. */
   problem: Schema.Struct({
-    says: Schema.String,
-    from: Schema.String,
-    fails: Schema.optional(Schema.Array(Schema.Number)),
-    missing: Schema.optional(Schema.Array(Schema.String)),
-    new: Schema.optional(Schema.Boolean),
+    summary: Schema.String,
+    source: Schema.String,
+    failingItems: Schema.optional(Schema.Array(Schema.Number)),
+    missingItems: Schema.optional(Schema.Array(Schema.String)),
+    newFeature: Schema.optional(Schema.Boolean),
   }),
-  /** the change: one sentence, the place now, and how it works */
-  solution: Schema.Struct({ says: Schema.String, place: VisualPlace, ...VisualBlocks.fields }),
+  /** the change: a summary, the example now, and how it works */
+  solution: Schema.Struct({
+    summary: Schema.String,
+    example: VisualPicture,
+    ...VisualBlocks.fields,
+  }),
 });
 export type ReviewVisual = typeof ReviewVisual.Type;
 
-// what a slot is padded with when no block fits
+// what a field is padded with when no block fits
 const FILLER = new Set([
   "n/a",
   "na",
@@ -311,489 +306,501 @@ const INTERNAL =
   /\b(screens?|flows?|moments?|nodes?|elements?|states?|pictures?|diagrams?|notation|slots?|panels?)\b|\b[dfu]\d+\b/i;
 
 /** Everything wrong with a Visual that its words alone show, said for the
- *  agent that wrote it, slot by slot. `decisions`: the review's decision
- *  and fork ids. Whether each spot is in the code is checked apart, where
- *  the code is (see `visualSpots`). None, and it is drawn. */
+ *  agent that wrote it, field by field. `decisions`: the review's decision
+ *  and fork ids. Whether each reference is in the code is checked apart,
+ *  where the code is (see `visualReferences`). None, and it is drawn. */
 export const visualProblems = (
   whole: ReviewVisual,
   decisions: ReadonlySet<string>,
 ): ReadonlyArray<string> => {
   const problems: Array<string> = [];
-  const long = (where: string, text: string, most: number) => {
-    if (text.trim().length === 0) problems.push(`${where}: empty`);
-    if (text.length > most) problems.push(`${where}: ${text.length} characters, at most ${most}`);
+  const long = (path: string, text: string, most: number) => {
+    if (text.trim().length === 0) problems.push(`${path}: empty`);
+    if (text.length > most) problems.push(`${path}: ${text.length} characters, at most ${most}`);
   };
-  const many = (where: string, count: number, most: number) => {
-    if (count > most) problems.push(`${where}: ${count}, at most ${most}`);
+  const many = (path: string, count: number, most: number) => {
+    if (count > most) problems.push(`${path}: ${count}, at most ${most}`);
   };
   // free words: what a reader reads, never how it is drawn
-  const said = (where: string, text: string, most: number) => {
-    long(where, text, most);
+  const said = (path: string, text: string, most: number) => {
+    long(path, text, most);
     const internal = INTERNAL.exec(text);
     if (internal)
       problems.push(
-        `${where}: "${internal[0]}" says how it is drawn or names an id; say what a person does or sees`,
+        `${path}: "${internal[0]}" says how it is drawn or names an id; say what a person does or sees`,
       );
   };
-  const tied = (where: string, decision: string | undefined) => {
+  const tied = (path: string, decision: string | undefined) => {
     if (decision !== undefined && !decisions.has(decision))
-      problems.push(`${where}: decision "${decision}" is not on the review`);
+      problems.push(`${path}: decision "${decision}" is not on the review`);
   };
   // what a thing is: a few plain words, never its label again
-  const is = (where: string, given: { readonly is: string; readonly label?: string }) => {
-    said(`${where} is`, given.is, VISUAL_LIMITS.does);
-    const words = given.is.trim().split(/\s+/).length;
-    if (words > VISUAL_LIMITS.is)
-      problems.push(`${where} is: ${words} words, at most ${VISUAL_LIMITS.is}`);
+  const described = (
+    path: string,
+    given: { readonly description: string; readonly label?: string },
+  ) => {
+    said(`${path} description`, given.description, VISUAL_LIMITS.description);
+    const words = given.description.trim().split(/\s+/).length;
+    if (words > VISUAL_LIMITS.descriptionWords)
+      problems.push(
+        `${path} description: ${words} words, at most ${VISUAL_LIMITS.descriptionWords}`,
+      );
     if (
       given.label !== undefined &&
-      given.is.trim().toLowerCase() === given.label.trim().toLowerCase()
+      given.description.trim().toLowerCase() === given.label.trim().toLowerCase()
     )
       problems.push(
-        `${where} is: "${given.is}" is its label again; say what it is ("Button", "Text field", "An option the author did not take")`,
+        `${path} description: "${given.description}" is its label again; say what it is ("Button", "Text field", "An option the author did not take")`,
       );
   };
-  const spotted = (where: string, given: VisualSpot) => {
-    is(where, given);
-    if (given.label !== undefined) long(`${where} label`, given.label, VISUAL_LIMITS.label);
-    if (given.at.trim().length === 0) problems.push(`${where}: no 'at', the file that has it`);
+  const referenced = (path: string, given: VisualReference) => {
+    described(path, given);
+    if (given.label !== undefined) long(`${path} label`, given.label, VISUAL_LIMITS.label);
+    if (given.file.trim().length === 0) problems.push(`${path}: no 'file', the file that has it`);
   };
   // one sentence each: what a reader reads before any picture
-  const sentence = (where: string, text: string) => {
-    said(where, text, VISUAL_LIMITS.say);
-    if (/[.!?]\s+\S/.test(text.trim())) problems.push(`${where}: one sentence, not more`);
+  const sentence = (path: string, text: string) => {
+    said(path, text, VISUAL_LIMITS.summary);
+    if (/[.!?]\s+\S/.test(text.trim())) problems.push(`${path}: one sentence, not more`);
   };
-  const placed = (where: string, place: VisualPlace) => {
-    said(`${where} where`, place.where, VISUAL_LIMITS.label);
-    if (place.title !== undefined) long(`${where} title`, place.title, VISUAL_LIMITS.label);
-    if (place.rows.length === 0)
-      problems.push(`${where}: no rows; show the place with sample content`);
-    many(`${where} rows`, place.rows.length, VISUAL_LIMITS.place);
-    for (const row of place.rows) {
-      long(`${where} row`, row.text, VISUAL_LIMITS.label);
-      if (row.tag !== undefined) long(`${where} tag`, row.tag, VISUAL_LIMITS.tag);
+  const pictured = (path: string, example: VisualPicture) => {
+    said(`${path} location`, example.location, VISUAL_LIMITS.label);
+    if (example.title !== undefined) long(`${path} title`, example.title, VISUAL_LIMITS.label);
+    if (example.items.length === 0)
+      problems.push(`${path}: no items; show the example with sample content`);
+    many(`${path} items`, example.items.length, VISUAL_LIMITS.pictureItems);
+    for (const item of example.items) {
+      long(`${path} item`, item.text, VISUAL_LIMITS.label);
+      if (item.badge !== undefined) long(`${path} badge`, item.badge, VISUAL_LIMITS.badge);
     }
   };
   const { context, problem, solution } = whole;
-  sentence("context says", context.says);
-  placed("context place", context.place);
-  if (context.place.rows.some((row) => row.change !== undefined))
+  sentence("context summary", context.summary);
+  pictured("context example", context.example);
+  if (context.example.items.some((item) => item.change !== undefined))
     problems.push(
-      "context place: a row marked added or removed; the context is how it was, before the change",
+      "context example: an item marked added or removed; the context is how it was, before the change",
     );
-  sentence("problem says", problem.says);
-  if (problem.from !== "goal" && !decisions.has(problem.from))
+  sentence("problem summary", problem.summary);
+  if (problem.source !== "goal" && !decisions.has(problem.source))
     problems.push(
-      `problem from: "${problem.from}" is neither "goal" nor a decision on the review; say only a problem the task states`,
+      `problem source: "${problem.source}" is neither "goal" nor a decision on the review; say only a problem the task states`,
     );
-  const fails = problem.fails ?? [];
-  const lacking = problem.missing ?? [];
-  for (const row of fails)
-    if (!Number.isInteger(row) || row < 1 || row > context.place.rows.length)
+  const failing = problem.failingItems ?? [];
+  const lacking = problem.missingItems ?? [];
+  for (const item of failing)
+    if (!Number.isInteger(item) || item < 1 || item > context.example.items.length)
       problems.push(
-        `problem fails: row ${row} is not one of the context's ${context.place.rows.length}`,
+        `problem failingItems: item ${item} is not one of the context's ${context.example.items.length}`,
       );
-  many("problem missing", lacking.length, VISUAL_LIMITS.fails);
-  for (const text of lacking) long("problem missing", text, VISUAL_LIMITS.label);
-  if (problem.new !== true && fails.length === 0 && lacking.length === 0)
+  many("problem missingItems", lacking.length, VISUAL_LIMITS.missingItems);
+  for (const text of lacking) long("problem missingItems", text, VISUAL_LIMITS.label);
+  if (problem.newFeature !== true && failing.length === 0 && lacking.length === 0)
     problems.push(
-      "problem: mark it on the context: the rows that fail ('fails') or what is missing ('missing'); for something new with nothing wrong before, 'new': true and the need it serves",
+      "problem: mark it on the context: its 'failingItems' or 'missingItems'; for a new feature with nothing wrong before, 'newFeature': true and the need it serves",
     );
-  sentence("solution says", solution.says);
-  placed("solution place", solution.place);
-  if (!solution.place.rows.some((row) => row.change !== undefined))
-    problems.push("solution place: mark what the change added or removed");
+  sentence("solution summary", solution.summary);
+  pictured("solution example", solution.example);
+  if (!solution.example.items.some((item) => item.change !== undefined))
+    problems.push("solution example: mark what the change added or removed");
   const visual = solution;
-  const uses = visual.uses ?? [];
-  const calls = visual.calls ?? [];
+  const flows = visual.flows ?? [];
+  const interfaces = visual.interfaces ?? [];
   const parts = visualParts(visual);
-  const missing = visual.missing ?? [];
-  if (parts.length === 0 && missing.length === 0)
+  const unsupported = visual.unsupported ?? [];
+  if (parts.length === 0 && unsupported.length === 0)
     problems.push(
-      "nothing to draw: give a block (uses, calls, same, shapes, rules, runs, gone), or 'missing': the part no block holds and the block it needs",
+      "nothing to draw: give a block (flows, interfaces, unchanged, dataModels, permissions, automations, removals), or 'unsupported': the item no block fits and the block it needs",
     );
-  many("missing", missing.length, VISUAL_LIMITS.missing);
-  missing.forEach((miss, index) => {
-    const where = `missing ${index + 1}`;
-    long(`${where} part`, miss.part, VISUAL_LIMITS.label);
-    long(`${where} why`, miss.why, VISUAL_LIMITS.why);
-    long(`${where} block name`, miss.block.name, VISUAL_LIMITS.label);
-    long(`${where} block shows`, miss.block.shows, VISUAL_LIMITS.does);
-    if (miss.block.slots.length === 0)
-      problems.push(`${where} block: name its slots, what an author fills in`);
-    many(`${where} block slots`, miss.block.slots.length, VISUAL_LIMITS.slots);
-    for (const slot of miss.block.slots) long(`${where} block slot`, slot, VISUAL_LIMITS.label);
+  many("unsupported", unsupported.length, VISUAL_LIMITS.unsupported);
+  unsupported.forEach((gap, index) => {
+    const path = `unsupported ${index + 1}`;
+    long(`${path} item`, gap.item, VISUAL_LIMITS.label);
+    long(`${path} reason`, gap.reason, VISUAL_LIMITS.reason);
+    long(`${path} block name`, gap.block.name, VISUAL_LIMITS.label);
+    long(`${path} block description`, gap.block.description, VISUAL_LIMITS.description);
+    if (gap.block.fields.length === 0)
+      problems.push(`${path} block: name its fields, what an author fills in`);
+    many(`${path} block fields`, gap.block.fields.length, VISUAL_LIMITS.blockFields);
+    for (const field of gap.block.fields) long(`${path} block field`, field, VISUAL_LIMITS.label);
   });
-  // a block filled to fit: a slot padded, or saying the title again
-  const filled = (where: string, title: string, text: string) => {
+  // a block filled to fit: a field padded, or saying the title again
+  const filled = (path: string, title: string, text: string) => {
     const said = text
       .trim()
       .toLowerCase()
       .replace(/[.!]+$/, "");
     if (FILLER.has(said) || said === title.trim().toLowerCase())
       problems.push(
-        `${where}: "${text}" looks forced — if no block holds this part, leave the block out and say so in 'missing'`,
+        `${path}: "${text}" looks forced — if no block fits this part, leave the block out and say so in 'unsupported'`,
       );
   };
-  for (const use of uses)
-    for (const fail of use.fails ?? []) {
-      filled(`use "${use.title}", fails`, use.title, fail.when);
-      filled(`use "${use.title}", fails`, use.title, fail.shows);
+  for (const flow of flows)
+    for (const failure of flow.failures ?? []) {
+      filled(`flow "${flow.title}", failures`, flow.title, failure.cause);
+      filled(`flow "${flow.title}", failures`, flow.title, failure.result);
     }
-  for (const call of calls) {
-    const named = call.name.label ?? call.name.is;
-    for (const give of callItems(call).output) filled(`call "${named}" output`, named, give.what);
-    for (const take of call.input) filled(`call "${named}" input`, named, take.what);
+  for (const contract of interfaces) {
+    const named = contract.name.label ?? contract.name.description;
+    for (const item of contract.output)
+      filled(`interface "${named}" output`, named, item.description);
+    for (const item of contract.input)
+      filled(`interface "${named}" input`, named, item.description);
   }
-  for (const shape of visual.shapes ?? [])
-    filled(`shapes "${shape.title}" old`, shape.title, shape.old);
-  for (const rule of visual.rules ?? []) {
-    filled(`rules "${rule.title}" before`, rule.title, rule.before);
-    filled(`rules "${rule.title}" now`, rule.title, rule.now);
+  for (const model of visual.dataModels ?? [])
+    filled(`dataModels "${model.title}" existingData`, model.title, model.existingData);
+  for (const permission of visual.permissions ?? []) {
+    filled(`permissions "${permission.title}" before`, permission.title, permission.before);
+    filled(`permissions "${permission.title}" after`, permission.title, permission.after);
   }
-  for (const run of visual.runs ?? []) {
-    filled(`runs "${run.title}" when`, run.title, run.when);
-    filled(`runs "${run.title}" shows`, run.title, run.shows);
+  for (const automation of visual.automations ?? []) {
+    filled(`automations "${automation.title}" trigger`, automation.title, automation.trigger);
+    filled(`automations "${automation.title}" result`, automation.title, automation.result);
   }
-  for (const gone of visual.gone ?? [])
-    filled(`gone "${gone.title}" instead`, gone.title, gone.instead);
-  many("uses", uses.length, VISUAL_LIMITS.uses);
-  many("calls", calls.length, VISUAL_LIMITS.calls);
-  for (const kind of ["same", "shapes", "rules", "runs", "gone"] as const)
-    many(kind, visual[kind]?.length ?? 0, VISUAL_LIMITS.kinds);
+  for (const removal of visual.removals ?? [])
+    filled(`removals "${removal.title}" replacement`, removal.title, removal.replacement);
+  many("flows", flows.length, VISUAL_LIMITS.flows);
+  many("interfaces", interfaces.length, VISUAL_LIMITS.interfaces);
+  for (const kind of ["unchanged", "dataModels", "permissions", "automations", "removals"] as const)
+    many(kind, visual[kind]?.length ?? 0, VISUAL_LIMITS.blocksPerKind);
   for (const part of parts)
-    if (part.kind !== "uses" && part.kind !== "calls") {
-      said(`${part.where} title`, part.title, VISUAL_LIMITS.title);
-      tied(part.where, part.decision);
+    if (part.kind !== "flows" && part.kind !== "interfaces") {
+      said(`${part.path} title`, part.title, VISUAL_LIMITS.title);
+      tied(part.path, part.decision);
     }
-  (visual.same ?? []).forEach((same, index) => {
-    if (same.same.length === 0) problems.push(`same ${index + 1}: name what stays the same`);
-    many(`same ${index + 1}`, same.same.length, VISUAL_LIMITS.same);
-    same.same.forEach((spot, at) => spotted(`same ${index + 1}, ${at + 1}`, spot));
+  (visual.unchanged ?? []).forEach((unchanged, index) => {
+    if (unchanged.items.length === 0)
+      problems.push(`unchanged ${index + 1}: name the items that stay as they were`);
+    many(`unchanged ${index + 1}`, unchanged.items.length, VISUAL_LIMITS.unchangedItems);
+    unchanged.items.forEach((item, at) => referenced(`unchanged ${index + 1}, ${at + 1}`, item));
   });
-  (visual.shapes ?? []).forEach((shape, index) => {
-    const where = `shapes ${index + 1} "${shape.title}"`;
-    spotted(`${where} name`, shape.name);
-    many(`${where} before`, shape.before.length, VISUAL_LIMITS.fields);
-    many(`${where} after`, shape.after.length, VISUAL_LIMITS.fields);
+  (visual.dataModels ?? []).forEach((model, index) => {
+    const path = `dataModels ${index + 1} "${model.title}"`;
+    referenced(`${path} name`, model.name);
+    many(`${path} before`, model.before.length, VISUAL_LIMITS.fields);
+    many(`${path} after`, model.after.length, VISUAL_LIMITS.fields);
     if (
-      shape.before.map((field) => field.label).join() ===
-      shape.after.map((field) => field.label).join()
+      model.before.map((field) => field.label).join() ===
+      model.after.map((field) => field.label).join()
     )
-      problems.push(`${where}: before and after are the same fields`);
-    for (const field of [...shape.before, ...shape.after])
-      is(`${where} field "${field.label}"`, field);
-    said(`${where} old`, shape.old, VISUAL_LIMITS.words);
+      problems.push(`${path}: before and after are the same fields`);
+    for (const field of [...model.before, ...model.after])
+      described(`${path} field "${field.label}"`, field);
+    said(`${path} existingData`, model.existingData, VISUAL_LIMITS.words);
   });
-  (visual.rules ?? []).forEach((rule, index) => {
-    const where = `rules ${index + 1} "${rule.title}"`;
-    spotted(`${where} action`, rule.action);
-    said(`${where} before`, rule.before, VISUAL_LIMITS.words);
-    said(`${where} now`, rule.now, VISUAL_LIMITS.words);
-    if (rule.before.trim().toLowerCase() === rule.now.trim().toLowerCase())
-      problems.push(`${where}: before and now say the same`);
+  (visual.permissions ?? []).forEach((permission, index) => {
+    const path = `permissions ${index + 1} "${permission.title}"`;
+    referenced(`${path} action`, permission.action);
+    said(`${path} before`, permission.before, VISUAL_LIMITS.words);
+    said(`${path} after`, permission.after, VISUAL_LIMITS.words);
+    if (permission.before.trim().toLowerCase() === permission.after.trim().toLowerCase())
+      problems.push(`${path}: before and after say the same`);
   });
-  (visual.runs ?? []).forEach((run, index) => {
-    const where = `runs ${index + 1} "${run.title}"`;
-    said(`${where} when`, run.when, VISUAL_LIMITS.label);
-    spotted(`${where} does`, run.does);
-    said(`${where} shows`, run.shows, VISUAL_LIMITS.words);
+  (visual.automations ?? []).forEach((automation, index) => {
+    const path = `automations ${index + 1} "${automation.title}"`;
+    said(`${path} trigger`, automation.trigger, VISUAL_LIMITS.label);
+    referenced(`${path} handler`, automation.handler);
+    said(`${path} result`, automation.result, VISUAL_LIMITS.words);
   });
-  (visual.gone ?? []).forEach((gone, index) => {
-    const where = `gone ${index + 1} "${gone.title}"`;
-    spotted(`${where} was`, gone.was);
-    said(`${where} instead`, gone.instead, VISUAL_LIMITS.words);
+  (visual.removals ?? []).forEach((removal, index) => {
+    const path = `removals ${index + 1} "${removal.title}"`;
+    referenced(`${path} removed`, removal.removed);
+    said(`${path} replacement`, removal.replacement, VISUAL_LIMITS.words);
   });
-  uses.forEach((use, index) => {
-    const where = `use ${index + 1} "${use.title}"`;
-    said(`${where} title`, use.title, VISUAL_LIMITS.title);
-    said(`${where} where`, use.where, VISUAL_LIMITS.words);
-    tied(where, use.decision);
-    if (use.steps.length === 0) problems.push(`${where}: no steps`);
-    many(`${where} steps`, use.steps.length, VISUAL_LIMITS.steps);
-    use.steps.forEach((step, at) => {
-      const which = `${where}, step ${at + 1}`;
-      spotted(`${which} element`, step.element);
-      spotted(`${which} action`, step.action);
-      spotted(`${which} result`, step.result);
-      // a thing a reader meets first is shown in its place, never named alone
+  flows.forEach((flow, index) => {
+    const path = `flow ${index + 1} "${flow.title}"`;
+    said(`${path} title`, flow.title, VISUAL_LIMITS.title);
+    said(`${path} location`, flow.location, VISUAL_LIMITS.words);
+    tied(path, flow.decision);
+    if (flow.steps.length === 0) problems.push(`${path}: no steps`);
+    many(`${path} steps`, flow.steps.length, VISUAL_LIMITS.steps);
+    flow.steps.forEach((step, at) => {
+      const which = `${path}, step ${at + 1}`;
+      referenced(`${which} element`, step.element);
+      referenced(`${which} action`, step.action);
+      referenced(`${which} result`, step.result);
+      // a thing a reader meets first is shown by an example, never named alone
       const shown =
         at > 0 &&
         step.element.label !== undefined &&
-        step.element.label === use.steps[at - 1]?.result.label;
+        step.element.label === flow.steps[at - 1]?.result.label;
       if (!shown && step.element.example === undefined)
         problems.push(
-          `${which} element: "${step.element.is}" alone does not say what is happening; show it in its place, with an example`,
+          `${which} element: "${step.element.description}" alone does not say what is happening; show it with an example`,
         );
-      for (const [slot, scene] of [
+      for (const [field, scene] of [
         ["element", step.element],
         ["result", step.result],
       ] as const) {
         if (scene.example === undefined) continue;
-        const where = `${which} ${slot} example`;
+        const where = `${which} ${field} example`;
         if (scene.example.title !== undefined)
           long(`${where} title`, scene.example.title, VISUAL_LIMITS.label);
-        if (scene.example.rows.length === 0) problems.push(`${where}: no rows`);
-        many(`${where} rows`, scene.example.rows.length, VISUAL_LIMITS.rows);
-        for (const row of scene.example.rows) {
-          long(`${where} row`, row.text, VISUAL_LIMITS.label);
-          if (row.tag !== undefined) long(`${where} tag`, row.tag, VISUAL_LIMITS.tag);
+        if (scene.example.items.length === 0) problems.push(`${where}: no items`);
+        many(`${where} items`, scene.example.items.length, VISUAL_LIMITS.exampleItems);
+        for (const item of scene.example.items) {
+          long(`${where} item`, item.text, VISUAL_LIMITS.label);
+          if (item.badge !== undefined) long(`${where} badge`, item.badge, VISUAL_LIMITS.badge);
         }
-        if (scene.example.rows.filter((row) => row.here === true).length > 1)
-          problems.push(`${where}: more than one row marked 'here'`);
+        if (scene.example.items.filter((item) => item.highlighted === true).length > 1)
+          problems.push(`${where}: more than one item 'highlighted'`);
       }
-      if (step.result.is.trim().toLowerCase() === step.element.is.trim().toLowerCase())
+      if (
+        step.result.description.trim().toLowerCase() ===
+        step.element.description.trim().toLowerCase()
+      )
         problems.push(
-          `${which}: its result "${step.result.is}" is its element; a step changes what is on screen`,
+          `${which}: its result "${step.result.description}" is its element; a step changes what is on screen`,
         );
-      const before = use.steps[at - 1];
+      const before = flow.steps[at - 1];
       if (
         before &&
-        before.element.is === step.element.is &&
-        before.action.is === step.action.is &&
+        before.element.description === step.element.description &&
+        before.action.description === step.action.description &&
         before.action.label === step.action.label
       )
         problems.push(`${which}: the same as step ${at}`);
     });
-    many(`${where} fails`, use.fails?.length ?? 0, VISUAL_LIMITS.fails);
-    for (const fail of use.fails ?? []) {
-      const which = `${where}, fails "${fail.when}"`;
-      if (!Number.isInteger(fail.on) || fail.on < 1 || fail.on > use.steps.length)
-        problems.push(`${which}: on step ${fail.on}, which is not one of its ${use.steps.length}`);
-      said(`${which} when`, fail.when, VISUAL_LIMITS.label);
-      said(`${which} shows`, fail.shows, VISUAL_LIMITS.label);
-      if (fail.at.trim().length === 0) problems.push(`${which}: no 'at', the file that handles it`);
+    many(`${path} failures`, flow.failures?.length ?? 0, VISUAL_LIMITS.failures);
+    for (const failure of flow.failures ?? []) {
+      const which = `${path}, failure "${failure.cause}"`;
+      if (!Number.isInteger(failure.step) || failure.step < 1 || failure.step > flow.steps.length)
+        problems.push(
+          `${which}: step ${failure.step}, which is not one of its ${flow.steps.length}`,
+        );
+      said(`${which} cause`, failure.cause, VISUAL_LIMITS.label);
+      said(`${which} result`, failure.result, VISUAL_LIMITS.label);
+      if (failure.file.trim().length === 0)
+        problems.push(`${which}: no 'file', the file that handles it`);
     }
   });
-  calls.forEach((call, index) => {
-    const where = `call ${index + 1} "${call.name.label ?? call.name.is}"`;
-    spotted(`${where} name`, call.name);
-    // what it is and who uses it for what, so a reader knows the card
-    if (call.kind === undefined)
-      problems.push(`${where}: no 'kind': "tool" (an AI calls it), "endpoint" or "command"`);
-    if (!call.says?.trim())
+  interfaces.forEach((contract, index) => {
+    const path = `interface ${index + 1} "${contract.name.label ?? contract.name.description}"`;
+    referenced(`${path} name`, contract.name);
+    said(`${path} summary`, contract.summary, VISUAL_LIMITS.summary);
+    tied(path, contract.decision);
+    many(`${path} input`, contract.input.length, VISUAL_LIMITS.input);
+    many(`${path} errors`, contract.errors.length, VISUAL_LIMITS.errors);
+    for (const item of contract.input)
+      said(`${path}, input "${item.name}"`, item.description, VISUAL_LIMITS.words);
+    for (const item of contract.output)
+      said(`${path} output`, item.description, VISUAL_LIMITS.words);
+    for (const item of contract.errors)
+      said(`${path} errors`, item.description, VISUAL_LIMITS.words);
+    // what changed, marked as a data model's fields are: a card that marks nothing says nothing new
+    const marked = [...contract.input, ...contract.output, ...contract.errors];
+    if (contract.added !== true && marked.some((item) => item.change === undefined))
       problems.push(
-        `${where}: no 'says', one sentence on who uses it and for what: "An AI files a review with this."`,
-      );
-    else said(`${where} says`, call.says, VISUAL_LIMITS.say);
-    tied(where, call.decision);
-    const items = callItems(call);
-    if (typeof call.output === "string")
-      problems.push(`${where}: 'output' is a list, each {what, change}`);
-    if (call.errors.some((refusal) => typeof refusal === "string"))
-      problems.push(`${where}: each of 'errors' is {what, change}`);
-    many(`${where} input`, call.input.length, VISUAL_LIMITS.input);
-    many(`${where} errors`, call.errors.length, VISUAL_LIMITS.errors);
-    for (const take of call.input)
-      said(`${where}, input "${take.name}"`, take.what, VISUAL_LIMITS.words);
-    for (const give of items.output) said(`${where} output`, give.what, VISUAL_LIMITS.words);
-    for (const refusal of items.errors) said(`${where} errors`, refusal.what, VISUAL_LIMITS.words);
-    // what changed, marked as a record's fields are: a card that marks nothing says nothing new
-    const marked = [...call.input, ...items.output, ...items.errors];
-    if (call.added !== true && marked.some((item) => item.change === undefined))
-      problems.push(
-        `${where}: mark each of input, output and errors 'change': "added", "removed" or "unchanged" (or 'added: true' when the whole ${call.kind ?? "call"} is new)`,
+        `${path}: mark each item of input, output and errors with 'change': "added", "removed" or "unchanged" (or 'added: true' when the whole ${contract.kind} is new)`,
       );
     if (
-      call.added !== true &&
+      contract.added !== true &&
       !marked.some((item) => item.change === "added" || item.change === "removed")
     )
-      problems.push(`${where}: marks nothing added or removed: say what the change did to it`);
+      problems.push(`${path}: marks nothing added or removed: say what the change did to it`);
     if (marked.filter((item) => item.change === "unchanged").length > 2)
       problems.push(
-        `${where}: more than 2 unchanged: keep the 2 a reader needs to place it, leave the rest out`,
+        `${path}: more than 2 unchanged: keep the 2 a reader needs to place it, leave the rest out`,
       );
   });
   return problems;
 };
 
-/** Every part of a Visual, whatever its kind: where it is, its title, its
- *  decision. */
+/** Every part of a Visual, whatever its kind: its path in the Visual, its
+ *  title, its decision. */
 export const visualParts = (visual: VisualBlocks) => [
-  ...(visual.uses ?? []).map((part, index) => ({
-    kind: "uses" as const,
-    where: `use ${index + 1} "${part.title}"`,
+  ...(visual.flows ?? []).map((part, index) => ({
+    kind: "flows" as const,
+    path: `flow ${index + 1} "${part.title}"`,
     title: part.title,
     decision: part.decision,
   })),
-  ...(visual.calls ?? []).map((part, index) => ({
-    kind: "calls" as const,
-    where: `call ${index + 1} "${part.name.label ?? part.name.is}"`,
-    title: part.name.label ?? part.name.is,
+  ...(visual.interfaces ?? []).map((part, index) => ({
+    kind: "interfaces" as const,
+    path: `interface ${index + 1} "${part.name.label ?? part.name.description}"`,
+    title: part.name.label ?? part.name.description,
     decision: part.decision,
   })),
-  ...(["same", "shapes", "rules", "runs", "gone"] as const).flatMap((kind) =>
-    (visual[kind] ?? []).map((part, index) => ({
-      kind,
-      where: `${kind} ${index + 1} "${part.title}"`,
-      title: part.title,
-      decision: part.decision,
-    })),
+  ...(["unchanged", "dataModels", "permissions", "automations", "removals"] as const).flatMap(
+    (kind) =>
+      (visual[kind] ?? []).map((part, index) => ({
+        kind,
+        path: `${kind} ${index + 1} "${part.title}"`,
+        title: part.title,
+        decision: part.decision,
+      })),
   ),
 ];
 
-/** Every spot whose file must hold it: where it is in the Visual, its
+/** Every reference whose file must hold it: its path in the Visual, its
  *  label (to be found in the file; none, and the file must only be there),
- *  the file, and whether it was there before (on the base) or is there now
- *  (on the branch). For a record that changes shape, each field is a spot
- *  in the record's file. */
-export const visualSpots = (
+ *  the file, and the revision it is on: the base for what was there before,
+ *  the branch for what is there now. Each field of a data model is a
+ *  reference in the model's file. */
+export const visualReferences = (
   visual: VisualBlocks,
 ): ReadonlyArray<{
-  readonly where: string;
+  readonly path: string;
   readonly label: string | undefined;
-  readonly at: string;
-  readonly on: "branch" | "base";
+  readonly file: string;
+  readonly revision: "branch" | "base";
 }> => [
-  ...(visual.uses ?? []).flatMap((use, index) =>
-    use.steps.flatMap((step, at) =>
-      (["element", "action", "result"] as const).map((slot) => ({
-        where: `use ${index + 1} "${use.title}", step ${at + 1} ${slot}`,
-        label: step[slot].label,
-        at: step[slot].at,
-        on: "branch" as const,
+  ...(visual.flows ?? []).flatMap((flow, index) =>
+    flow.steps.flatMap((step, at) =>
+      (["element", "action", "result"] as const).map((field) => ({
+        path: `flow ${index + 1} "${flow.title}", step ${at + 1} ${field}`,
+        label: step[field].label,
+        file: step[field].file,
+        revision: "branch" as const,
       })),
     ),
   ),
-  ...(visual.calls ?? []).map((call, index) => ({
-    where: `call ${index + 1} name`,
-    label: call.name.label,
-    at: call.name.at,
-    on: "branch" as const,
+  ...(visual.interfaces ?? []).map((contract, index) => ({
+    path: `interface ${index + 1} name`,
+    label: contract.name.label,
+    file: contract.name.file,
+    revision: "branch" as const,
   })),
-  ...(visual.same ?? []).flatMap((same, index) =>
-    same.same.map((spot, at) => ({
-      where: `same ${index + 1}, ${at + 1}`,
-      label: spot.label,
-      at: spot.at,
-      on: "branch" as const,
+  ...(visual.unchanged ?? []).flatMap((unchanged, index) =>
+    unchanged.items.map((item, at) => ({
+      path: `unchanged ${index + 1}, ${at + 1}`,
+      label: item.label,
+      file: item.file,
+      revision: "branch" as const,
     })),
   ),
-  ...(visual.shapes ?? []).flatMap((shape, index) => [
+  ...(visual.dataModels ?? []).flatMap((model, index) => [
     {
-      where: `shapes ${index + 1} name`,
-      label: shape.name.label,
-      at: shape.name.at,
-      on: "branch" as const,
+      path: `dataModels ${index + 1} name`,
+      label: model.name.label,
+      file: model.name.file,
+      revision: "branch" as const,
     },
-    ...shape.before.map((field) => ({
-      where: `shapes ${index + 1} before`,
+    ...model.before.map((field) => ({
+      path: `dataModels ${index + 1} before`,
       label: field.label,
-      at: shape.name.at,
-      on: "base" as const,
+      file: model.name.file,
+      revision: "base" as const,
     })),
-    ...shape.after.map((field) => ({
-      where: `shapes ${index + 1} after`,
+    ...model.after.map((field) => ({
+      path: `dataModels ${index + 1} after`,
       label: field.label,
-      at: shape.name.at,
-      on: "branch" as const,
+      file: model.name.file,
+      revision: "branch" as const,
     })),
   ]),
-  ...(visual.rules ?? []).map((rule, index) => ({
-    where: `rules ${index + 1} action`,
-    label: rule.action.label,
-    at: rule.action.at,
-    on: "branch" as const,
+  ...(visual.permissions ?? []).map((permission, index) => ({
+    path: `permissions ${index + 1} action`,
+    label: permission.action.label,
+    file: permission.action.file,
+    revision: "branch" as const,
   })),
-  ...(visual.runs ?? []).map((run, index) => ({
-    where: `runs ${index + 1} does`,
-    label: run.does.label,
-    at: run.does.at,
-    on: "branch" as const,
+  ...(visual.automations ?? []).map((automation, index) => ({
+    path: `automations ${index + 1} handler`,
+    label: automation.handler.label,
+    file: automation.handler.file,
+    revision: "branch" as const,
   })),
-  ...(visual.gone ?? []).map((gone, index) => ({
-    where: `gone ${index + 1} was`,
-    label: gone.was.label,
-    at: gone.was.at,
-    on: "base" as const,
+  ...(visual.removals ?? []).map((removal, index) => ({
+    path: `removals ${index + 1} removed`,
+    label: removal.removed.label,
+    file: removal.removed.file,
+    revision: "base" as const,
   })),
 ];
 
-/** A place read as words: where, its title, its rows. */
-const scene = (place: VisualPlace) =>
-  ` (${[place.where, place.title, ...place.rows.map((row) => [row.text, row.tag].filter(Boolean).join(", "))].filter(Boolean).join("; ")})`;
+/** A picture's example read as words: its location, its title, its items. */
+const pictureWords = (example: VisualPicture) =>
+  ` (${[example.location, example.title, ...example.items.map((item) => [item.text, item.badge].filter(Boolean).join(", "))].filter(Boolean).join("; ")})`;
 const end = (text: string) => text.trim().replace(/[.!]+$/, "");
 
-/** An example read as words: its title, then each row. */
+/** An example read as words: its title, then each item. */
 const sample = (example: VisualExample | undefined) =>
   example
-    ? ` (for example: ${[example.title, ...example.rows.map((row) => [row.text, row.tag].filter(Boolean).join(", "))].filter(Boolean).join("; ")})`
+    ? ` (for example: ${[example.title, ...example.items.map((item) => [item.text, item.badge].filter(Boolean).join(", "))].filter(Boolean).join("; ")})`
     : "";
 
-/** A thing as a reader meets it: what it is, then its label. */
-const thing = (spot: { readonly is: string; readonly label?: string }) =>
-  spot.label ? `${spot.is} ("${spot.label}")` : spot.is;
+/** A thing as a reader meets it: its description, then its label. */
+const thing = (reference: { readonly description: string; readonly label?: string }) =>
+  reference.label ? `${reference.description} ("${reference.label}")` : reference.description;
 const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-/** An action as a reader names it: its label, then what it is. */
-const act = (spot: { readonly is: string; readonly label?: string }) =>
-  spot.label ? `"${spot.label}" (${lower(spot.is)})` : lower(spot.is);
+/** An action as a reader names it: its label, then its description. */
+const act = (reference: { readonly description: string; readonly label?: string }) =>
+  reference.label
+    ? `"${reference.label}" (${lower(reference.description)})`
+    : lower(reference.description);
 
-/** The Visual read back as plain sentences, from its slots alone: what a
+/** The Visual read back as plain sentences, from its fields alone: what a
  *  reader with no other context takes from it. */
 export const visualReadBack = (whole: ReviewVisual): string => {
   const { context, problem, solution: visual } = whole;
   const marked = [
-    ...(problem.fails ?? []).map((row) => `"${context.place.rows[row - 1]?.text ?? "?"}" fails`),
-    ...(problem.missing ?? []).map((text) => `"${text}" is missing`),
+    ...(problem.failingItems ?? []).map(
+      (item) => `"${context.example.items[item - 1]?.text ?? "?"}" fails`,
+    ),
+    ...(problem.missingItems ?? []).map((text) => `"${text}" is missing`),
   ];
   const changed = (kind: "added" | "removed") =>
-    visual.place.rows.filter((row) => row.change === kind).map((row) => `"${row.text}"`);
+    visual.example.items.filter((item) => item.change === kind).map((item) => `"${item.text}"`);
+  const listed = (
+    items: ReadonlyArray<{ readonly description: string; readonly change?: string }>,
+  ) =>
+    items
+      .map(
+        (item) =>
+          `${item.description}${item.change && item.change !== "unchanged" ? ` (${item.change})` : ""}`,
+      )
+      .join("; ");
   return [
-    `Before: ${end(context.says)}${scene(context.place)}.`,
-    `The problem: ${end(problem.says)}${marked.length > 0 ? ` (${marked.join("; ")})` : problem.new === true ? " (nothing was wrong: this is new)" : ""}, from ${problem.from === "goal" ? "the task's goal" : `decision ${problem.from}`}.`,
-    `Now: ${end(visual.says)}${[
+    `Before: ${end(context.summary)}${pictureWords(context.example)}.`,
+    `The problem: ${end(problem.summary)}${marked.length > 0 ? ` (${marked.join("; ")})` : problem.newFeature === true ? " (nothing was wrong: this is new)" : ""}, from ${problem.source === "goal" ? "the task's goal" : `decision ${problem.source}`}.`,
+    `Now: ${end(visual.summary)}${[
       changed("added").length > 0 ? `added ${changed("added").join(", ")}` : "",
       changed("removed").length > 0 ? `removed ${changed("removed").join(", ")}` : "",
     ]
       .filter(Boolean)
       .map((part) => `; ${part}`)
       .join("")}.`,
-    ...(visual.uses ?? []).map((use) =>
+    ...(visual.flows ?? []).map((flow) =>
       [
-        `${use.title}. ${use.where}: ${use.steps.map((step) => `${act(step.action)} on ${lower(thing(step.element))}${sample(step.element.example)} leads to: ${lower(thing(step.result))}${sample(step.result.example)}`).join("; then ")}.`,
-        ...(use.fails ?? []).map(
-          (fail) =>
-            `If ${lower(fail.when)} at ${act(use.steps[fail.on - 1]?.action ?? { is: "?" })}: ${lower(fail.shows)}.`,
+        `${flow.title}. ${flow.location}: ${flow.steps.map((step) => `${act(step.action)} on ${lower(thing(step.element))}${sample(step.element.example)} leads to: ${lower(thing(step.result))}${sample(step.result.example)}`).join("; then ")}.`,
+        ...(flow.failures ?? []).map(
+          (failure) =>
+            `If ${lower(failure.cause)} at ${act(flow.steps[failure.step - 1]?.action ?? { description: "?" })}: ${lower(failure.result)}.`,
         ),
       ].join(" "),
     ),
-    ...(visual.calls ?? []).map((call) => {
-      const marked = (items: ReadonlyArray<{ readonly what: string; readonly change?: string }>) =>
-        items
-          .map(
-            (item) =>
-              `${item.what}${item.change && item.change !== "unchanged" ? ` (${item.change})` : ""}`,
-          )
-          .join("; ");
-      const { output, errors } = callItems(call);
-      return [
-        `${call.kind ? `${VISUAL_CALL_KINDS[call.kind]}, ` : ""}${thing(call.name)}${call.added ? " (new)" : ""}: ${call.says ?? `${call.by ?? "someone"} calls it.`}`,
-        ...(call.input.length > 0 ? [`Input: ${marked(call.input)}.`] : []),
-        `Output: ${marked(output)}.`,
-        ...(errors.length > 0 ? [`Errors: ${marked(errors)}.`] : []),
-      ].join(" ");
-    }),
-    ...(visual.same ?? []).map(
-      (same) => `${same.title}: these stay as they were: ${same.same.map(thing).join(", ")}.`,
+    ...(visual.interfaces ?? []).map((contract) =>
+      [
+        `${VISUAL_INTERFACE_KINDS[contract.kind]}, ${thing(contract.name)}${contract.added ? " (new)" : ""}: ${contract.summary}`,
+        ...(contract.input.length > 0 ? [`Input: ${listed(contract.input)}.`] : []),
+        `Output: ${listed(contract.output)}.`,
+        ...(contract.errors.length > 0 ? [`Errors: ${listed(contract.errors)}.`] : []),
+      ].join(" "),
     ),
-    ...(visual.shapes ?? []).map(
-      (shape) =>
-        `${shape.title}: ${lower(thing(shape.name))} held ${shape.before.map((field) => lower(field.is)).join(", ") || "nothing"}; now ${shape.after.map((field) => lower(field.is)).join(", ") || "nothing"}. What was stored before: ${shape.old}.`,
+    ...(visual.unchanged ?? []).map(
+      (unchanged) =>
+        `${unchanged.title}: these stay as they were: ${unchanged.items.map(thing).join(", ")}.`,
     ),
-    ...(visual.rules ?? []).map(
-      (rule) =>
-        `${rule.title}: ${lower(thing(rule.action))} — before, ${rule.before}; now, ${rule.now}.`,
+    ...(visual.dataModels ?? []).map(
+      (model) =>
+        `${model.title}: ${lower(thing(model.name))} held ${model.before.map((field) => lower(field.description)).join(", ") || "nothing"}; now ${model.after.map((field) => lower(field.description)).join(", ") || "nothing"}. Existing data: ${model.existingData}.`,
     ),
-    ...(visual.runs ?? []).map(
-      (run) =>
-        `${run.title}: ${run.when}, ${lower(thing(run.does))} runs by itself; a person notices ${run.shows}.`,
+    ...(visual.permissions ?? []).map(
+      (permission) =>
+        `${permission.title}: ${lower(thing(permission.action))} — before, ${permission.before}; after, ${permission.after}.`,
     ),
-    ...(visual.gone ?? []).map(
-      (gone) => `${gone.title}: ${lower(thing(gone.was))} is gone; instead, ${gone.instead}.`,
+    ...(visual.automations ?? []).map(
+      (automation) =>
+        `${automation.title}: when ${automation.trigger}, ${lower(thing(automation.handler))} runs by itself; a person notices ${automation.result}.`,
     ),
-    ...(visual.missing ?? []).map(
-      (miss) =>
-        `Not shown: ${miss.part}, because ${miss.why}. It needs a block "${miss.block.name}" that shows ${miss.block.shows}, with ${miss.block.slots.join(", ")}.`,
+    ...(visual.removals ?? []).map(
+      (removal) =>
+        `${removal.title}: ${lower(thing(removal.removed))} is removed; instead, ${removal.replacement}.`,
+    ),
+    ...(visual.unsupported ?? []).map(
+      (gap) =>
+        `No block fits: ${gap.item}, because ${gap.reason}. It needs a block "${gap.block.name}": ${gap.block.description}, with ${gap.block.fields.join(", ")}.`,
     ),
   ].join("\n");
 };

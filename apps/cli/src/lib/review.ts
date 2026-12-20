@@ -382,8 +382,8 @@ export const finishLine = (finish: YourReview): string => `${finish.as}, ${new D
 /** A block a Visual missed, as an issue on collagen's repository: its
  *  title, its text, and the page that opens it filled in. Only the
  *  proposed block, never what the author's change is. */
-export const blockIssue = (block: { readonly name: string; readonly shows: string; readonly slots: ReadonlyArray<string> }) => {
+export const blockIssue = (block: { readonly name: string; readonly description: string; readonly fields: ReadonlyArray<string> }) => {
   const title = `Visual block: ${block.name}`;
-  const body = [`A Visual needs a block that shows ${block.shows}.`, "", "Its slots:", ...block.slots.map((slot) => `- ${slot}`), "", "No block collagen has could hold it."].join("\n");
+  const body = [`A Visual needs a block: ${block.description}.`, "", "Its fields:", ...block.fields.map((field) => `- ${field}`), "", "No block collagen has fits it."].join("\n");
   return { title, body, url: hostOf(COLLAGEN_REPO)?.issueUrl(COLLAGEN_REPO, title, body) ?? `${COLLAGEN_REPO}/issues/new` };
 };
