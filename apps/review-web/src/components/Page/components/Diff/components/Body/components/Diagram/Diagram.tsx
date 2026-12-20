@@ -5,12 +5,15 @@ import { Beside } from "./components/Beside";
 import { Box } from "./components/Box";
 import { Shelf } from "./components/Shelf";
 
-/** What the review built: one box per decision or fork with
- *  code in it, in columns, each box right of the boxes whose code it uses,
- *  a line from each of those to it in a lane of its own, ending in an
- *  arrowhead. One box is picked — at first the one with the most lines —
- *  its lines lit, and beside the diagram what it is, its code and what it
- *  uses and what uses it. The files no decision names are folded under it. */
+/** What the review built: one box per decision or fork with code in it, in
+ *  columns, each box right of the boxes whose code it uses. Lines into a box
+ *  join and enter it once, with one arrowhead; lines leave a box as one and
+ *  branch. A box leaves low and is entered high, so a line leaving never runs
+ *  along one arriving. A box touching most others draws no lines: it says how
+ *  many it touches, and picked, lights them. One box is picked — at first the
+ *  one with the most lines — its lines lit, and beside the diagram what it
+ *  is, its code and what it uses and what uses it. The files no decision
+ *  names are folded under it. */
 export function Diagram(props: { picture: Picture }) {
   const layout = createMemo(() => layoutOf(props.picture));
   const boxes = createMemo(() => new Map(props.picture.boxes.map((box) => [box.id, box])));
@@ -24,7 +27,7 @@ export function Diagram(props: { picture: Picture }) {
   });
   const first = createMemo(() => {
     const lines = new Map<string, number>();
-    for (const line of props.picture.lines) for (const end of [line.from, line.to]) lines.set(end, (lines.get(end) ?? 0) + 1);
+    for (const route of layout().routes) for (const end of [route.line.from, route.line.to]) lines.set(end, (lines.get(end) ?? 0) + 1);
     return props.picture.boxes.reduce<string | null>((best, box) => (best === null || (lines.get(box.id) ?? 0) > (lines.get(best) ?? 0) ? box.id : best), null);
   });
   const [picked, setPicked] = createSignal<string | null>(null);
@@ -44,13 +47,15 @@ export function Diagram(props: { picture: Picture }) {
         const rects = route.via.map((id) => at.get(id));
         if (rects.some((rect) => rect === undefined)) return [];
         const [start, ...rest] = rects as ReadonlyArray<DOMRect>;
-        let shape = `M${start!.right - box.left} ${start!.top + start!.height / 2 - box.top}`;
+        // a box is left two thirds down and entered a third down; a pass is crossed at its middle
+        const isPass = (step: number) => route.via[step]!.startsWith("pass:");
+        let shape = `M${start!.right - box.left} ${start!.top + (start!.height * 2) / 3 - box.top}`;
         let leaving = start!;
         rest.forEach((next, step) => {
-          // down the gap's lane, then across into the next slot: through a pass, to the box's edge
+          // down the lane of the slot it goes to, then across into it: through a pass, to the box's edge
           const { lane, of } = route.lanes[step]!;
           const across = leaving.right + ((lane + 1) * (next.left - leaving.right)) / (of + 1) - box.left;
-          const down = next.top + next.height / 2 - box.top;
+          const down = next.top + (isPass(step + 1) ? next.height / 2 : next.height / 3) - box.top;
           shape += ` H${across} V${down} H${(step === rest.length - 1 ? next.left : next.right) - box.left}`;
           leaving = next;
         });
@@ -63,6 +68,9 @@ export function Diagram(props: { picture: Picture }) {
     onCleanup(() => observer.disconnect());
   };
   const lit = (route: Route) => route.line.from === chosen() || route.line.to === chosen();
+  // the most lanes a gap has: the gaps are as wide as that needs
+  const lanes = () => Math.max(1, ...layout().routes.flatMap((route) => route.lanes.map((lane) => lane.of)));
+  const touched = (id: string) => layout().hubs.get(chosen() ?? "")?.includes(id) ?? false;
 
   return (
     <div class="code-diagram">
@@ -80,17 +88,17 @@ export function Diagram(props: { picture: Picture }) {
                   <path class="lit" d="M0 0 L8 4 L0 8 z" />
                 </marker>
               </defs>
-              <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} marker-end="url(#diagram-arrow)" />}</For>
-              <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} marker-end="url(#diagram-arrow-lit)" />}</For>
+              <For each={paths().shapes.filter((path) => !lit(path.route))}>{(path) => <path d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow)" />}</For>
+              <For each={paths().shapes.filter((path) => lit(path.route))}>{(path) => <path class="lit" d={path.shape} data-from={path.route.line.to} data-to={path.route.line.from} marker-end="url(#diagram-arrow-lit)" />}</For>
             </svg>
-            <ToggleGroup class="diagram-columns" aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
+            <ToggleGroup class="diagram-columns" style={{ "--lanes": lanes() }} aria-label="What was built" value={chosen() === null ? [] : [chosen()!]} onValueChange={([id]) => id !== undefined && setPicked(id)}>
               <For each={layout().columns}>
                 {(column) => (
                   <div class="diagram-column">
                     <For each={column}>
                       {(slot) => (
                         <Switch>
-                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} chosen={box().id === chosen()} onPick={() => setPicked(box().id)} />}</Match>
+                          <Match when={slot.kind === "box" ? boxes().get(slot.id) : undefined}>{(box) => <Box box={box()} chosen={box().id === chosen()} touched={touched(box().id)} touches={layout().hubs.get(box().id)?.length} onPick={() => setPicked(box().id)} />}</Match>
                           <Match when={slot.kind === "pass"}>
                             <span class="diagram-pass" data-slot={slot.id} />
                           </Match>

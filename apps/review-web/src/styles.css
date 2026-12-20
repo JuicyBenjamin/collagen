@@ -1318,23 +1318,24 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 /* many columns scroll across, the lines with them */
 .diagram-graph { display: grid; grid-template-columns: minmax(0, 1fr); overflow-x: auto; scrollbar-width: thin; padding-bottom: calc(var(--spacing) * 2); }
 .diagram-lines, .diagram-columns { grid-area: 1 / 1; }
-.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: var(--viz-context); stroke-opacity: 0.45; stroke-width: var(--border); }
-.diagram-lines marker path { fill: var(--viz-context); stroke: none; }
+/* one solid colour, no see-through: lines joined into one trunk draw as one line, not darker where they meet */
+.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke-width: var(--border); }
+.diagram-lines marker path { fill: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke: none; }
 .diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
 .diagram-lines marker path.lit { fill: var(--viz-1); stroke: none; }
-/* the gap between columns is where the lines turn, its lanes spread across it; columns narrow so the whole diagram fits before it scrolls */
-.diagram-columns { display: flex; align-items: start; gap: calc(var(--spacing) * 10); width: 100%; }
+/* the gap between columns is where the lines turn, wide enough for its lanes; columns narrow so the whole diagram fits before it scrolls */
+.diagram-columns { display: flex; align-items: start; gap: calc(var(--spacing) * (4 + 3 * var(--lanes, 1))); width: 100%; }
 /* a box as tall as what it holds; a passing line's slot is thin, under the boxes */
-.diagram-column { display: flex; flex-direction: column; gap: calc(var(--spacing) * 5); flex: 1 1 0; min-width: calc(var(--spacing) * 36); max-width: calc(var(--spacing) * 80); }
+.diagram-column { display: flex; flex-direction: column; gap: calc(var(--spacing) * 5); flex: 1 1 0; min-width: calc(var(--spacing) * 32); max-width: calc(var(--spacing) * 80); }
 .diagram-column > .diagram-box { flex: none; }
 .diagram-pass { height: calc(var(--spacing) * 2); }
 /* daisyUI draws a card's border in --color-base-200, which collagen's dark theme makes the page itself: the page's own line */
 .diagram-box { overflow: hidden; border-color: var(--line); background: var(--bg); cursor: pointer; }
-.diagram-box.chosen { border-color: var(--viz-1); }
+.diagram-box.chosen, .diagram-box.touched { border-color: var(--viz-1); }
+.diagram-box-touches { margin: 0; font-size: var(--text-xs); color: var(--viz-1); }
 .diagram-box .card-body { gap: calc(var(--spacing) * 1); min-height: 0; }
-/* a title wraps to two lines before it is cut: a narrow column keeps its words */
-.diagram-box-name { justify-content: start; max-width: 100%; height: auto; padding-block: calc(var(--spacing) * 1); text-align: start; margin-inline-start: calc(var(--spacing) * -3); }
-.diagram-box-name span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* a title wraps, never cut: a narrow column keeps its words */
+.diagram-box-name { justify-content: start; max-width: 100%; height: auto; white-space: normal; text-wrap: wrap; padding-block: calc(var(--spacing) * 1); text-align: start; margin-inline-start: calc(var(--spacing) * -3); }
 .diagram-box-what { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--dim); }
 .diagram-shelf { margin-top: calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
 .diagram-shelf-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 60), 1fr)); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); }
