@@ -47,8 +47,8 @@ export const VISUAL_LIMITS = {
   steps: 4,
   fails: 3,
   words: 60,
-  takes: 8,
-  refuses: 5,
+  input: 8,
+  errors: 5,
 } as const;
 
 /** A thing in the change: what it is, in a few plain words ("Button", "The
@@ -127,10 +127,10 @@ export const VISUAL_CALL_KINDS = {
 } as const;
 export type VisualCallKind = keyof typeof VISUAL_CALL_KINDS;
 
-/** What the change did to one thing a call takes, gives or refuses. */
+/** What the change did to one thing in a call's input, output or errors. */
 export const VisualCallChange = Schema.Literals(["added", "removed", "unchanged"]);
 
-/** One thing a call takes, gives or refuses, and what the change did to it. */
+/** One thing in a call's input, output or errors, and what the change did to it. */
 export const VisualCallItem = Schema.Struct({
   what: Schema.String,
   change: Schema.optional(VisualCallChange),
@@ -139,9 +139,9 @@ export type VisualCallItem = typeof VisualCallItem.Type;
 
 /** A tool, endpoint or command as its caller meets it: what kind it is, its
  *  name as the code has it, one sentence on who uses it and for what, and
- *  what it takes, gives and refuses, each marked with what the change did
+ *  its input, output and errors, each marked with what the change did
  *  to it; `added`: the whole call is new. Calls drawn before it said what
- *  it is (a 'by', a 'gives' sentence, bare refusals) still read; a new one
+ *  it is (a 'by', an output sentence, bare errors) still read; a new one
  *  is filed in this shape (visualProblems). */
 export const VisualCall = Schema.Struct({
   name: VisualSpot,
@@ -150,24 +150,22 @@ export const VisualCall = Schema.Struct({
   added: Schema.optional(Schema.Boolean),
   by: Schema.optional(Schema.String),
   decision: Schema.optional(Schema.String),
-  takes: Schema.Array(
+  input: Schema.Array(
     Schema.Struct({
       name: Schema.String,
       what: Schema.String,
       change: Schema.optional(VisualCallChange),
     }),
   ),
-  gives: Schema.Union([Schema.String, Schema.Array(VisualCallItem)]),
-  refuses: Schema.Array(Schema.Union([Schema.String, VisualCallItem])),
+  output: Schema.Union([Schema.String, Schema.Array(VisualCallItem)]),
+  errors: Schema.Array(Schema.Union([Schema.String, VisualCallItem])),
 });
 export type VisualCall = typeof VisualCall.Type;
 
-/** A call's gives and refuses as items, whichever shape it was drawn in. */
+/** A call's output and errors as items, whichever shape it was drawn in. */
 export const callItems = (call: VisualCall) => ({
-  gives: typeof call.gives === "string" ? [{ what: call.gives }] : call.gives,
-  refuses: call.refuses.map((refusal) =>
-    typeof refusal === "string" ? { what: refusal } : refusal,
-  ),
+  output: typeof call.output === "string" ? [{ what: call.output }] : call.output,
+  errors: call.errors.map((refusal) => (typeof refusal === "string" ? { what: refusal } : refusal)),
 });
 
 /** Nothing a person does changed: what looks and works as before. */
@@ -444,8 +442,8 @@ export const visualProblems = (
     }
   for (const call of calls) {
     const named = call.name.label ?? call.name.is;
-    for (const give of callItems(call).gives) filled(`call "${named}" gives`, named, give.what);
-    for (const take of call.takes) filled(`call "${named}" takes`, named, take.what);
+    for (const give of callItems(call).output) filled(`call "${named}" output`, named, give.what);
+    for (const take of call.input) filled(`call "${named}" input`, named, take.what);
   }
   for (const shape of visual.shapes ?? [])
     filled(`shapes "${shape.title}" old`, shape.title, shape.old);
@@ -580,22 +578,21 @@ export const visualProblems = (
     else said(`${where} says`, call.says, VISUAL_LIMITS.say);
     tied(where, call.decision);
     const items = callItems(call);
-    if (typeof call.gives === "string")
-      problems.push(`${where}: 'gives' is a list, each {what, change}`);
-    if (call.refuses.some((refusal) => typeof refusal === "string"))
-      problems.push(`${where}: each of 'refuses' is {what, change}`);
-    many(`${where} takes`, call.takes.length, VISUAL_LIMITS.takes);
-    many(`${where} refuses`, call.refuses.length, VISUAL_LIMITS.refuses);
-    for (const take of call.takes)
-      said(`${where}, takes "${take.name}"`, take.what, VISUAL_LIMITS.words);
-    for (const give of items.gives) said(`${where} gives`, give.what, VISUAL_LIMITS.words);
-    for (const refusal of items.refuses)
-      said(`${where} refuses`, refusal.what, VISUAL_LIMITS.words);
+    if (typeof call.output === "string")
+      problems.push(`${where}: 'output' is a list, each {what, change}`);
+    if (call.errors.some((refusal) => typeof refusal === "string"))
+      problems.push(`${where}: each of 'errors' is {what, change}`);
+    many(`${where} input`, call.input.length, VISUAL_LIMITS.input);
+    many(`${where} errors`, call.errors.length, VISUAL_LIMITS.errors);
+    for (const take of call.input)
+      said(`${where}, input "${take.name}"`, take.what, VISUAL_LIMITS.words);
+    for (const give of items.output) said(`${where} output`, give.what, VISUAL_LIMITS.words);
+    for (const refusal of items.errors) said(`${where} errors`, refusal.what, VISUAL_LIMITS.words);
     // what changed, marked as a record's fields are: a card that marks nothing says nothing new
-    const marked = [...call.takes, ...items.gives, ...items.refuses];
+    const marked = [...call.input, ...items.output, ...items.errors];
     if (call.added !== true && marked.some((item) => item.change === undefined))
       problems.push(
-        `${where}: mark each of takes, gives and refuses 'change': "added", "removed" or "unchanged" (or 'added: true' when the whole ${call.kind ?? "call"} is new)`,
+        `${where}: mark each of input, output and errors 'change': "added", "removed" or "unchanged" (or 'added: true' when the whole ${call.kind ?? "call"} is new)`,
       );
     if (
       call.added !== true &&
@@ -760,26 +757,22 @@ export const visualReadBack = (whole: ReviewVisual): string => {
         ),
       ].join(" "),
     ),
-    ...(visual.calls ?? []).map(
-      (call) =>
-        `${call.kind ? `${VISUAL_CALL_KINDS[call.kind]}, ` : ""}${thing(call.name)}${call.added ? " (new)" : ""}: ${call.says ?? `${call.by ?? "someone"} calls it`}${call.takes.length > 0 ? ` It takes ${call.takes.map((take) => `${take.what}${take.change && take.change !== "unchanged" ? ` (${take.change})` : ""}`).join(", ")}.` : ""} It gives ${callItems(
-          call,
-        )
-          .gives.map(
-            (give) =>
-              `${give.what}${give.change && give.change !== "unchanged" ? ` (${give.change})` : ""}`,
+    ...(visual.calls ?? []).map((call) => {
+      const marked = (items: ReadonlyArray<{ readonly what: string; readonly change?: string }>) =>
+        items
+          .map(
+            (item) =>
+              `${item.what}${item.change && item.change !== "unchanged" ? ` (${item.change})` : ""}`,
           )
-          .join(", ")}.${
-          call.refuses.length > 0
-            ? ` It refuses ${callItems(call)
-                .refuses.map(
-                  (refusal) =>
-                    `${refusal.what}${refusal.change && refusal.change !== "unchanged" ? ` (${refusal.change})` : ""}`,
-                )
-                .join("; ")}.`
-            : ""
-        }`,
-    ),
+          .join("; ");
+      const { output, errors } = callItems(call);
+      return [
+        `${call.kind ? `${VISUAL_CALL_KINDS[call.kind]}, ` : ""}${thing(call.name)}${call.added ? " (new)" : ""}: ${call.says ?? `${call.by ?? "someone"} calls it.`}`,
+        ...(call.input.length > 0 ? [`Input: ${marked(call.input)}.`] : []),
+        `Output: ${marked(output)}.`,
+        ...(errors.length > 0 ? [`Errors: ${marked(errors)}.`] : []),
+      ].join(" ");
+    }),
     ...(visual.same ?? []).map(
       (same) => `${same.title}: these stay as they were: ${same.same.map(thing).join(", ")}.`,
     ),

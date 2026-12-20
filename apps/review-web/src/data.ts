@@ -406,19 +406,19 @@ export interface VisualUse extends VisualPart {
   readonly fails?: ReadonlyArray<{ readonly on: number; readonly when: string; readonly shows: string; readonly at: string }>;
 }
 
-/** What the change did to one thing a call takes, gives or refuses. */
+/** What the change did to one thing in a call's input, output or errors. */
 export type VisualCallChange = "added" | "removed" | "unchanged";
 
-/** One thing a call gives or refuses, and what the change did to it. */
+/** One thing in a call's output or errors, and what the change did to it. */
 export interface VisualCallItem {
   readonly what: string;
   readonly change?: VisualCallChange;
 }
 
 /** A tool, endpoint or command as its caller meets it: what kind it is, who
- *  uses it for what, and what the change did to what it takes, gives and
- *  refuses (`added`: all of it is new). One drawn before it said so has a
- *  'by', a 'gives' sentence and bare refusals. */
+ *  uses it for what, and what the change did to its input, output and
+ *  errors (`added`: all of it is new). One drawn before it said so has a
+ *  'by', an output sentence and bare errors. */
 export interface VisualCall {
   readonly name: VisualSpot;
   readonly kind?: "tool" | "endpoint" | "command";
@@ -426,9 +426,9 @@ export interface VisualCall {
   readonly added?: boolean;
   readonly by?: string;
   readonly decision?: string;
-  readonly takes: ReadonlyArray<{ readonly name: string; readonly what: string; readonly change?: VisualCallChange }>;
-  readonly gives: string | ReadonlyArray<VisualCallItem>;
-  readonly refuses: ReadonlyArray<string | VisualCallItem>;
+  readonly input: ReadonlyArray<{ readonly name: string; readonly what: string; readonly change?: VisualCallChange }>;
+  readonly output: string | ReadonlyArray<VisualCallItem>;
+  readonly errors: ReadonlyArray<string | VisualCallItem>;
 }
 
 /** A slot's shape: an element a box, an action a pill, a result a rounded
