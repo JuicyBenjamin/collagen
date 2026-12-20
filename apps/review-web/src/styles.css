@@ -139,8 +139,7 @@ section h2 { font-size: var(--text-lg); line-height: 1.35; margin: 0 0 calc(var(
 .fork-reason { margin-top: calc(var(--spacing) * 0.5); }
 /* a fork's options: the taken one carries on down the line on their left, each not taken ends in a stub beside its name */
 .fork-options { list-style: none; margin: calc(var(--spacing) * 2) 0; padding: 0; border-inline-start: calc(var(--border) * 2) solid var(--viz-1); }
-.fork-option { display: grid; grid-template-columns: calc(var(--spacing) * 6) calc(var(--spacing) * 22) minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); padding-block: calc(var(--spacing) * 1); font-size: var(--text-sm); color: var(--dim); }
-.fork-option .badge { justify-self: start; }
+.fork-option { display: grid; grid-template-columns: calc(var(--spacing) * 6) minmax(0, 1fr); align-items: center; gap: calc(var(--spacing) * 2); padding-block: calc(var(--spacing) * 1); font-size: var(--text-sm); color: color-mix(in oklab, var(--dim) 75%, var(--bg)); }
 .fork-option.taken { color: var(--fg); font-weight: 600; }
 .fork-stub { display: flex; align-items: center; }
 .fork-stub::before { content: ""; flex: 1; border-top: calc(var(--border) * 2) dashed var(--viz-context); }

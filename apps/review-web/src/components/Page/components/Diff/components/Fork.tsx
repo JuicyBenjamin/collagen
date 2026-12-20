@@ -19,25 +19,24 @@ export function Fork(props: { fork: ForkData }) {
   );
 }
 
-/** The options a fork had: the one taken first, carrying on, and each not
- *  taken ending beside its name. */
+/** The options a fork had: the one taken first, carrying on along the line
+ *  at full strength, and each not taken ending, dim, on a dashed stub. The
+ *  form says which was taken; the words are for screen readers alone. */
 Fork.Options = function Options(props: { fork: ForkData }) {
   return (
     <ul class="fork-options">
-      <li class="fork-option taken">
+      <li class="fork-option taken" aria-label={`Taken: ${props.fork.chose}`}>
         <span class="fork-stub" aria-hidden="true">
           <i />
         </span>
-        <span class="badge badge-sm badge-soft badge-success">Taken</span>
         <span>{props.fork.chose}</span>
       </li>
       <For each={props.fork.options ?? [props.fork.instead]}>
         {(option) => (
-          <li class="fork-option">
+          <li class="fork-option" aria-label={`Not taken: ${option}`}>
             <span class="fork-stub" aria-hidden="true">
               <i />
             </span>
-            <span class="badge badge-sm badge-ghost">Not taken</span>
             <span>{option}</span>
           </li>
         )}
