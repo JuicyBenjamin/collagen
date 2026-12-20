@@ -1,8 +1,9 @@
 import { Effect, Schema, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
-import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
+import { closedAs, decisionsOf, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
 import { agentWords, whereOf } from "../lib/comments";
 import { decisionsOpen } from "../lib/mergeTickets";
+import { decisionDesignsOf, designWords } from "../lib/decisionDesigns";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { reviewRows } from "../lib/review";
 import { notesFollowed } from "../lib/steering";
@@ -87,7 +88,18 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
       const reading = ticket?.kind === "review" && (ticket.createdBy !== me || review.assumed !== undefined);
       const page = reading && reviewStarted ? yield* reviewStarted(ticketId) : null;
       const opened = page === null ? "" : `\n\n${page} — the diff read by intent, in your user's browser. Tell them it is there. (Their openReviewPage setting; if they find it in the way, set-settings turns it off.)`;
-      const rows = reviewRows(review, about, me);
+      const read = reviewRows(review, about, me);
+      // each decision's spot on a canvas, as its task's log recorded it: where to open it and what it is
+      const logged = ticket ? decisionsOf(ticket, all, [review]).decisions : [];
+      const shown = ticket ? decisionDesignsOf(canvases, context.roomId, ticket, all, review, me) : new Map();
+      const designed = new Map(logged.flatMap((decision) => (decision.reviewId && decision.design ? [[decision.reviewId, decision] as const] : [])));
+      const designOfRow = (id: string) => {
+        const decision = designed.get(id);
+        if (!decision?.design) return { design: "", departs: "" };
+        const page = shown.get(id);
+        return { design: designWords(decision.design, all, me, page && !page.hidden ? page.moment : undefined), departs: page?.hidden ? "" : (decision.departs ?? "") };
+      };
+      const rows = designed.size === 0 ? read : { ...read, decisions: read.decisions.map((decision) => ({ ...decision, ...designOfRow(decision.id) })), forks: read.forks.map((fork) => ({ ...fork, ...designOfRow(fork.id) })) };
       if (about && rows.decisions.length === 0 && rows.forks.length === 0 && (rows.outline?.length ?? 0) === 0 && !rows.bug && !rows.investigation) {
         return `no decision mentions "${about}" — call review-context without 'about' for all ${review.decisions.length} decision(s) and ${review.forks.length} fork(s), or ask ${review.authorName} through their person (send-to-peer, with this ticketId)${opened}`;
       }

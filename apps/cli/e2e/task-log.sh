@@ -45,8 +45,8 @@ expect "a decision with no reason is refused" "$(call $A "$SA" log-decision '{"t
 echo "## bob reads the log"
 wait_until "bob has both decisions" "Totals stay" call $B "$SB" get-ticket "{\"ticketId\":\"$TASK\"}"
 LOG=$(call $B "$SB" get-ticket "{\"ticketId\":\"$TASK\"}")
-expect "the first, with its code and design" "$LOG" "1,Pay from the cart,The cart pays without a second page,\"one step, as drawn\",\"\",alice \(e2e\),\"cart.ts:2 cart.ts:4\",${TASK:0:8} A1/Cart,"
-expect "the fork, with the road not taken" "$LOG" "2,Totals stay,Keep the totals line,people check the sum,drop it,alice \(e2e\),\"cart.ts:5\",${TASK:0:8} A1/Cart,the drawing has no totals"
+expect "the first, with its code and design" "$LOG" "1,Pay from the cart,The cart pays without a second page,\"one step, as drawn\",\"\",alice \(e2e\),\"cart.ts:2 cart.ts:4\",\"${TASK:0:8} A1/Cart \(frame Cart of row A1, on task"
+expect "the fork, with the road not taken" "$LOG" "2,Totals stay,Keep the totals line,people check the sum,drop it,alice \(e2e\),\"cart.ts:5\",\"${TASK:0:8} A1/Cart \(frame Cart of row A1, on task .*\",the drawing has no totals"
 
 echo "## settling with code no decision covers says so"
 printf 'one\nTWO\nthree\nfour\nfive\nsix\n' > "$R/cart.ts"

@@ -149,7 +149,7 @@ export function Body(props: { data: ReviewPageData }) {
         <Migrations files={migrations()} hunks={hunks()} />
       </TabsPanel>
       <TabsPanel value="decisions">
-        <Show when={props.data.canvases}>{(canvases) => <Canvases canvases={canvases()} />}</Show>
+        <Show when={props.data.canvases}>{(canvases) => <Canvases canvases={canvases()} decisions={props.data.review.decisions} forks={props.data.review.forks} />}</Show>
         <Timeline decisions={props.data.review.decisions} forks={props.data.review.forks} units={props.data.grouped?.units ?? []} hunks={hunks()} />
       </TabsPanel>
       <TabsPanel value="how-it-works">

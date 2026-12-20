@@ -3,9 +3,11 @@ import { NO_TITLE, type Decision } from "~/data";
 import { assumedNow } from "~/assumedNow";
 import { AssumedMark, AssumedReasons, VerdictMark } from "./components/Assumption";
 import { ToldReasons } from "./components/ToldReasons";
+import { Design } from "../Design";
 
 /** A decision's own words: its headline, what was done, what guided it,
- *  how the person steered it and what the agent reasoned. Where a heading
+ *  how the person steered it and what the agent reasoned, and the spot on a
+ *  canvas it was about. Where a heading
  *  already says its headline, a caller composes its parts without it. */
 export function DecisionText(props: { decision: Decision }) {
   return (
@@ -13,9 +15,15 @@ export function DecisionText(props: { decision: Decision }) {
       <DecisionText.Mark decision={props.decision} />
       <DecisionText.Headline decision={props.decision} />
       <DecisionText.Reasons decision={props.decision} />
+      <DecisionText.Design decision={props.decision} />
     </>
   );
 }
+
+/** The spot on a canvas it was about, when its task's log recorded one. */
+DecisionText.Design = function DesignPart(props: { decision: Decision }) {
+  return <Show when={props.decision.design}>{(design) => <Design design={design()} />}</Show>;
+};
 
 /** Whether it is a guess, and what its author made of one. */
 DecisionText.Mark = function Mark(props: { decision: Decision }) {

@@ -22,6 +22,7 @@ export function Decisions(props: {
             <Show when={props.unit.id === `d-${decision.id}`} fallback={<DecisionText decision={decision} />}>
               <DecisionText.Mark decision={decision} />
               <DecisionText.Reasons decision={decision} />
+              <DecisionText.Design decision={decision} />
             </Show>
             <Show
               when={(props.unitsOf.get(decision.id) ?? []).filter(

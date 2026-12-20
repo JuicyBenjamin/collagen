@@ -48,6 +48,8 @@ export interface Decision {
   readonly verdict?: GuessVerdict;
   /** the guess a correction replaced */
   readonly guess?: Guess;
+  /** the spot on a canvas it was about, when its task's log recorded one */
+  readonly design?: DecisionDesign;
 }
 
 /** What the code's author made of a guess. */
@@ -82,6 +84,8 @@ export interface Fork {
   readonly confidence?: Confidence;
   readonly verdict?: GuessVerdict;
   readonly guess?: Guess;
+  /** the spot on a canvas it was about, when its task's log recorded one */
+  readonly design?: DecisionDesign;
 }
 
 /** A unit of the change: code that together achieves one thing, each hunk
@@ -458,9 +462,46 @@ export interface ChosenRow {
 
 /** A row's frames in flow order, with the parts they use, to draw. */
 export interface RowDrawn {
-  readonly frames: ReadonlyArray<Pick<Frame, "id" | "name" | "device" | "theme" | "html" | "css">>;
+  readonly frames: ReadonlyArray<FrameDrawn>;
   readonly parts: ReadonlyArray<CanvasPart>;
 }
+
+/** A frame as the review page draws it. */
+export type FrameDrawn = Pick<Frame, "id" | "name" | "device" | "theme" | "html" | "css">;
+
+/** The spot on a canvas a decision was about, or that it is on a ticket the
+ *  reader may not see: then nothing of it is said. */
+export type DecisionDesign = { readonly hidden: true } | DesignSpot;
+
+/** A decision's spot on a canvas, drawn at the smallest depth its log
+ *  recorded: a part, an element on a frame, a frame, or a row. */
+export interface DesignSpot {
+  readonly hidden?: undefined;
+  /** what the canvas calls it: "A1/Cart", "A1/Cart/pay", "part Card" */
+  readonly handle: string;
+  /** the canvas opened at its row or frame */
+  readonly path: string;
+  /** the canvas opened at the row it is on, when it is on one */
+  readonly row?: string;
+  /** the ticket whose canvas it is, when not the review's or its task's */
+  readonly on?: { readonly kind: MergeTicket["kind"]; readonly title: string };
+  /** how the decision departs from it */
+  readonly departs?: string;
+  /** what is drawn is as the decision was logged, the frame has changed
+   *  since, or no record says how it was then */
+  readonly moment: "logged" | "changed" | "now";
+  readonly drawn: SpotDrawn;
+}
+
+/** What a spot draws: the part inside a frame using it (or alone, where none
+ *  does), an element of a frame, a frame, a row — or that it is gone from
+ *  the canvas. `fellBack`: the frame it named is gone, so its row is drawn. */
+export type SpotDrawn =
+  | { readonly at: "part"; readonly part: string; readonly frame?: FrameDrawn; readonly parts: ReadonlyArray<CanvasPart> }
+  | { readonly at: "element"; readonly element: { readonly path: string; readonly name: string; readonly label?: string }; readonly frame: FrameDrawn; readonly parts: ReadonlyArray<CanvasPart> }
+  | { readonly at: "frame"; readonly frame: FrameDrawn; readonly parts: ReadonlyArray<CanvasPart> }
+  | { readonly at: "row"; readonly frames: ReadonlyArray<FrameDrawn>; readonly parts: ReadonlyArray<CanvasPart>; readonly fellBack?: true }
+  | { readonly at: "gone"; readonly what: "row" | "part" };
 
 export interface ReviewPageData extends ReviewPageHead {
   /** where the diff came from, in words for the page */

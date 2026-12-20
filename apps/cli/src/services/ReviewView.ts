@@ -7,11 +7,12 @@ import { HttpRouter, HttpServerResponse, type HttpServerRequest } from "effect/h
 import { closedAs, isClosed, noteNow, roomProjects, shortRoomId, visibleTo, type NoteTurn, type ReviewComment, type ReviewContext, type SteeringNote, type Ticket } from "@collagen/p2p";
 import { defaultBranchOf, gitDir, repoWebUrl } from "../lib/gitInfo";
 import { firstRef, run } from "../lib/gitRun";
-import type { HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
+import type { DecisionDesign, HostView, HostWrite, ReviewCanvas, ReviewPageData, ReviewPageHead, SinceResult, Verdict, WholeFileResult, YourReview } from "@collagen/review-web/data";
 import { parseDiff } from "../lib/reviewView";
 import { boardPath, canvasPath, ticketPath, TICKET_SHORT } from "../lib/pageAddress";
 import { yourFinish } from "../lib/review";
 import { agentOfLabel } from "../lib/agents";
+import { decisionDesignsOf } from "../lib/decisionDesigns";
 import { reviewCanvasesOf } from "../lib/reviewCanvases";
 import { importsAmong } from "../lib/imports";
 import { groupByUnit, uncovered, type Imports } from "../lib/units";
@@ -275,12 +276,24 @@ const noteTitles = (room: { readonly notes: SubscriptionRef.SubscriptionRef<Read
     };
   });
 
-const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null, canvases: ReadonlyArray<ReviewCanvas>): ReviewPageHead => {
+/** The canvases a review came from, and the spot on one each of its decisions was about. */
+const canvasesOfReview = (roomId: string, room: { readonly tickets: SubscriptionRef.SubscriptionRef<ReadonlyMap<string, Ticket>> }, ticket: Ticket, review: ReviewContext, me: string) =>
+  Effect.gen(function* () {
+    const canvases = yield* Canvases;
+    const all = yield* SubscriptionRef.get(room.tickets);
+    return { canvases: reviewCanvasesOf(canvases, roomId, ticket, all, me), designs: decisionDesignsOf(canvases, roomId, ticket, all, review, me) };
+  });
+
+/** Each of a review's decisions or forks with the spot on a canvas its task's log recorded for it. */
+const withDesigns = <Item extends { readonly id: string }>(items: ReadonlyArray<Item>, designs: ReadonlyMap<string, DecisionDesign>): ReadonlyArray<Item & { readonly design?: DecisionDesign }> =>
+  designs.size === 0 ? items : items.map((item) => (designs.has(item.id) ? { ...item, design: designs.get(item.id)! } : item));
+
+const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number, noteTitle: (id: string) => string | null, { canvases, designs }: { readonly canvases: ReadonlyArray<ReviewCanvas>; readonly designs: ReadonlyMap<string, DecisionDesign> }): ReviewPageHead => {
   const base = review.base ?? "main";
   const host = review.link ? hostOf(review.link) : undefined;
   return {
     ticket: { id: ticket.id, ...(ticket.title ? { title: ticket.title } : {}), goal: ticket.goal, kind: ticket.kind, project: ticket.project, mine: ticket.createdBy === me, closed: closedAs(ticket) !== null, ...withYours(yourFinish(ticket, review, me), said) },
-    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: guidedByNotes(review.decisions, noteTitle), forks: review.forks, ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
+    review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(review.forks, designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
   };
@@ -298,7 +311,7 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const stack = review.branch ? stackOf(review.branch, review.base ?? "main", yield* reviewEdges({ roomId: handle.id, room: handle.room, ticket })) : null;
     // where it runs comes with the head: its section stands from the first paint
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), reviewCanvasesOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), yield* canvasesOfReview(handle.id, handle.room, ticket, review, me));
     return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
   }
   return null;
@@ -372,7 +385,7 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     }
     const me = (yield* IdentityService).identity.pubkey;
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), reviewCanvasesOf(yield* Canvases, handle.id, ticket, yield* SubscriptionRef.get(handle.room.tickets), me));
+    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), yield* canvasesOfReview(handle.id, handle.room, ticket, review, me));
     return {
       ...head,
       review: { ...head.review, ...(shows ? { shows } : {}) },
