@@ -354,6 +354,7 @@ const headOf = (ticket: Ticket, review: ReviewContext, me: string, said: number,
     review: { summary: review.summary, branch: review.branch, base: review.base, link: review.link, authorName: review.authorName, ...(review.agent ? { agent: agentOfLabel(review.agent) } : {}), decisions: withDesigns(guidedByNotes(review.decisions, noteTitle), designs), forks: withDesigns(withOptions(review.forks, logged), designs), ...(review.assumed ? { assumed: review.assumed } : {}), ...(review.claimed ? { claimed: review.claimed } : {}), ...(review.machine ? { machine: review.machine } : {}), ...(review.visual ? { visual: { ...review.visual, ...(review.visual.missing ? { missing: review.visual.missing.map((miss) => ({ ...miss, issue: blockIssue(miss.block).url })) } : {}) } } : {}), ts: review.ts },
     links: host && review.link ? host.links(review.link, base, review.branch) : review.link ? [{ label: "link", url: review.link }] : [],
     ...(canvases.length > 0 ? { canvases } : {}),
+    ...(servedBuild() ? { build: servedBuild()! } : {}),
   };
 };
 
@@ -562,6 +563,19 @@ export const projectNameOk = (name: unknown): name is string => typeof name === 
 const WEB_ROOTS = [new URL("./review-web/", import.meta.url), new URL("../../../review-web/dist/", import.meta.url)].map((url) => fileURLToPath(url));
 export const webRoot = (): string | null => WEB_ROOTS.find((dir) => existsSync(join(dir, "index.html"))) ?? null;
 
+/** The build of the page this server hands out: its entry script's name,
+ *  as its index.html loads it. A page that is not this build is older or
+ *  newer than the data it is sent, and reloads (review-web build.ts). */
+export const servedBuild = (): string | null => {
+  const root = webRoot();
+  if (!root) return null;
+  try {
+    return /assets\/(index-[^"/]+\.js)/.exec(readFileSync(join(root, "index.html"), "utf8"))?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+
 const NOT_BUILT = `The review page is not built. From the collagen repo: pnpm --filter @collagen/review-web build (looked in ${WEB_ROOTS.join(", ")})`;
 
 const TYPES: Record<string, string> = {
@@ -587,7 +601,8 @@ const pageAt = (place: Place) => {
   const root = webRoot();
   if (!root) return HttpServerResponse.text(NOT_BUILT, { status: 503 });
   const said = JSON.stringify(place).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  return HttpServerResponse.html(readFileSync(join(root, "index.html"), "utf8").replace("</head>", `<meta name="collagen-place" content="${said}">\n</head>`));
+  // never kept by the browser: a kept page would load a build older than the data it reads
+  return HttpServerResponse.html(readFileSync(join(root, "index.html"), "utf8").replace("</head>", `<meta name="collagen-place" content="${said}">\n</head>`)).pipe(HttpServerResponse.setHeader("cache-control", "no-cache"));
 };
 
 /** One of the person's rooms, by its short id. */

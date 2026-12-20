@@ -468,6 +468,9 @@ export interface AgentParts {
 /** The review's own part of the page: its ticket, its decisions and its links,
  *  known as soon as the room is read — the diff comes after. */
 export interface ReviewPageHead {
+  /** the build of the page the server hands out (its entry script's name):
+   *  a page of another build reloads before it draws this data */
+  readonly build?: string;
   /** `mine`: the reader filed it — theirs to accept or drop; `closed`: it is over;
    *  `yours`: the reader's own finish of it in the room, when there is one */
   readonly ticket: {
