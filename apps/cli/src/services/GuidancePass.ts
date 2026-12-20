@@ -180,7 +180,7 @@ export class GuidancePass extends Context.Service<GuidancePass>()("cli/GuidanceP
     // a pass that ended without its verdict: stopped, and the person asked
     const ended = new Set<string>();
     yield* SubscriptionRef.changes(jobs.views).pipe(
-      Stream.map((views) => views.filter((view) => view.kind === "guidance" && (view.state === "done" || view.state === "failed") && !ended.has(view.id))),
+      Stream.map((views) => views.filter((view) => view.kind === "guidance" && (view.state === "done" || view.state === "failed" || view.state === "stopped") && !ended.has(view.id))),
       Stream.tap((finished) =>
         Effect.forEach(
           finished,

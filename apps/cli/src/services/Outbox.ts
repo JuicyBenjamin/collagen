@@ -142,11 +142,13 @@ export class Outbox extends Context.Service<Outbox>()("cli/Outbox", {
      *  gets the outcome, tag and all: some of them have to retry. */
     /** `readFrom`: the conversation the words came from, when it is not the
      *  calling one's — a filing job writes for the conversation it read. */
-    const send = (proposal: Omit<Proposal, "id" | "ts" | "agent" | "conversation">, readFrom?: Conversation) =>
+    /** `job`: a job of collagen's that did it, named by what ran it — its
+     *  conversation is none of the person's, so none is kept or woken. */
+    const send = (proposal: Omit<Proposal, "id" | "ts" | "agent" | "conversation">, readFrom?: Conversation, job?: { readonly agent: string }) =>
       Effect.gen(function* () {
         // the agent whose tool call this is, and its conversation — none when the person acted
         const caller = yield* actingNow;
-        const acting = readFrom && caller ? { ...caller, conversation: readFrom } : caller;
+        const acting = job ?? (readFrom && caller ? { ...caller, conversation: readFrom } : caller);
         const outcome = yield* dispatch.perform(proposal.roomId, proposal.outgoing, acting, readFrom === undefined);
         if (outcome._tag === "sent") {
           const full: Proposal = { ...proposal, id: crypto.randomUUID(), ts: yield* Clock.currentTimeMillis, ...actingFields(acting) };
@@ -160,7 +162,7 @@ export class Outbox extends Context.Service<Outbox>()("cli/Outbox", {
     /** For a caller that only relays what happened to its agent: the text,
      *  without the tag. Anything that must react to a refusal (retry, keep a
      *  peer's request alive) uses `send` and reads the tag. */
-    const tell = (proposal: Omit<Proposal, "id" | "ts" | "agent" | "conversation">, readFrom?: Conversation) => send(proposal, readFrom).pipe(Effect.map((outcome) => outcome.text));
+    const tell = (proposal: Omit<Proposal, "id" | "ts" | "agent" | "conversation">, readFrom?: Conversation, job?: { readonly agent: string }) => send(proposal, readFrom, job).pipe(Effect.map((outcome) => outcome.text));
 
     return { all, changes, send, tell } as const;
   }),

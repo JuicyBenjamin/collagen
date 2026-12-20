@@ -121,6 +121,12 @@ export const TicketStep = Schema.Struct({
   /** On an investigation's take: what it found, goal by goal. A later take
    *  of the same person's keeps the goals it does not answer. */
   answers: Schema.optional(Schema.Array(GoalAnswer)),
+  /** A self-review: the reading of the author's own AI (`agent`), run as a
+   *  job on their review, never their word. It approves nothing: it asks for
+   *  changes (failed) or says nothing needs changing (a comment). Absent on
+   *  every other step; written only by its author, so an older build reading
+   *  past it loses nothing (no protocol bump). */
+  selfReview: Schema.optional(Schema.Boolean),
   /** Which of the owner's agents wrote this state (Claude Code, Codex …) —
    *  attribution, never ownership: the step stays the person's. Absent when
    *  the person acted themselves, or nobody knows. Set by every write to the
@@ -824,6 +830,32 @@ export function postReview(
   };
 }
 
+/** The step a self-review lands on: one per review, revised by each run. */
+export const SELF_REVIEW_STEP = "self-review";
+
+/** A self-review, posted on the author's own review by a job running their
+ *  AI: the agent's reading, marked as such (`selfReview`, `agent`), on a step
+ *  of its own beside the readers' — never the author's own verdict, so their
+ *  word stays theirs to give. It never approves: `changes` asks for changes
+ *  (failed), else it is a comment. Posting again revises it. */
+export function postSelfReview(ticket: Ticket, author: { readonly key: string; readonly name: string }, findings: string, changes: boolean, now: number, agent: string): Ticket {
+  const existing = ticket.steps.find((ticketStep) => ticketStep.id === SELF_REVIEW_STEP);
+  const step: TicketStep = {
+    id: SELF_REVIEW_STEP,
+    owner: author.key,
+    intent: takeIntent(ticket.kind),
+    description: existing?.description ?? `self-review of ${ticket.goal} by ${author.name}'s ${agent}`,
+    needs: [],
+    status: changes ? "failed" : "settled",
+    result: findings,
+    ...(changes ? {} : { comment: true }),
+    selfReview: true,
+    agent,
+    updatedAt: now,
+  };
+  return { ...ticket, updatedAt: now, steps: [...ticket.steps.filter((ticketStep) => ticketStep.id !== SELF_REVIEW_STEP), step] };
+}
+
 /** Is this step's work over — so anything waiting on it may go?
  *
  *  "Settled" for a task. On a REVIEW ticket a review step that failed is not
@@ -886,7 +918,8 @@ export function retireSteps(ticket: Ticket, ids: ReadonlyArray<string>, by: stri
  *  lists both — because two implementations of one rule drift, and did. */
 export function readySteps(ticket: Ticket): TicketStep[] {
   const done = new Set(ticket.steps.filter((step) => answered(ticket, step)).map((step) => step.id));
-  const reviewed = ticket.steps.some((step) => isTake(step) && (step.status === "settled" || step.status === "failed"));
+  // a self-review that asks for nothing is no reader: the author's step waits on one
+  const reviewed = ticket.steps.some((step) => isTake(step) && (step.status === "settled" || step.status === "failed") && !(step.selfReview && step.status === "settled"));
   return ticket.steps.filter(
     (step) =>
       (step.status === "pending" || step.status === "suspended") &&

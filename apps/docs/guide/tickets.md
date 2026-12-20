@@ -163,6 +163,20 @@ step is how the ticket finishes: they settle it when they have what they need.
 A step belongs to whoever owns it. Settling someone else's is refused on any ticket — post
 a review instead, or say a view with `send-to-peer` and the ticket's id.
 
+### Self-review: a second AI of the author's reads it first
+
+On a review the person filed, `self-review` (the tool, and the ticket page's diagnostics
+row) starts a job: a second AI of theirs — the harness and model chosen for self-review,
+else one other than the AI that wrote the change — reads the decisions, the Timeline, the
+Visual and the diff, and posts its comments and one verdict on a `self-review` step. Both
+are marked as that AI's reading, never the person's word, so it never approves: changes
+asked, or nothing to change. Changes asked bring the author's `address` step up, the
+conversation that did the work is woken, and `next-step` hands it what to fix.
+
+It runs as the person's `selfReview` steering says: ask first has their agent ask them, and
+never runs it only on their own word. It shows in the jobs list with what it cost;
+`stop-job` stops it.
+
 ### The ticket keeps up with the code
 
 A review is not a snapshot. The author changes things — before anyone reads it, and again
@@ -518,6 +532,7 @@ close and reopen with who said so and why.
 | `get-ticket` | one ticket in full, by id: its goal, steps with owners resolved to names and their results, what it follows and waits on, its epic; a review ticket also shows its headline |
 | `ask-review` | ask for a review of the code, with the decisions: summary, branch/base/link, decisions and forks — the record and the reasons in one write. `peers` is 0 to many (none = nobody in particular, the ticket sits in the room); `ticketId` amends it as the code moves |
 | `post-review` | put the person's review on a review ticket — asked or not; it lands on a step of their own, and posting again revises it |
+| `self-review` | on the person's own review, a second AI of theirs reads it as a job and posts its comments and a verdict, marked as its own; `stop-job` stops a job |
 | `review-comments` | comments on a review's code: `draft` them while reviewing for the person (on this machine, under their lines on the review page, for them to add to their review, edit or decline); on the person's word, `accept` drafts into their review and `submit` it — said in the room and, with an open pull request someone else opened, on it as one review with their verdict (on the person's own, collagen only), held back while its comments were written on different commits until each is `keep`t or declined — `decline` or `list` |
 | `review-context` | read the decisions behind a review ticket, on demand — all of it, or the part `about` a file, symbol or phrase; on an epic, its aim and every ticket in it |
 | `code-decisions` | why some code is the way it is, from its history: the merge that last changed a line (git blame), the latest that touched a file, or a pull request by number — each with the review tickets it came from and a few of their decisions and forks, those about the file first (guesses marked); `review-context` reads the rest |

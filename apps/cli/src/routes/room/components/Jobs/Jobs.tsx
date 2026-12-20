@@ -5,7 +5,7 @@ import { JOB_LABEL } from "../../../../lib/jobs";
 import type { JobView } from "../../../../services/Jobs";
 import { jobsAtom } from "../../atoms";
 
-const MARK: Record<JobView["state"], string> = { queued: "…", running: "▸", done: "✓", failed: "✕" };
+const MARK: Record<JobView["state"], string> = { queued: "…", running: "▸", done: "✓", failed: "✕", stopped: "■" };
 
 /** What collagen is running the person's AI for, and what waits: one line
  *  each — its state, the job, the ticket, the AI and model. Shown only when
@@ -18,7 +18,7 @@ export function Jobs() {
       <text fg={theme.dim}>jobs — what collagen runs the AI for</text>
       {jobs.map((job) => (
         <text key={job.id} truncate wrapMode="none" fg={job.state === "running" ? theme.accent : job.state === "failed" ? theme.warn : theme.fg}>
-          {`${MARK[job.state]} ${JOB_LABEL[job.kind]} · ${job.title} · ${job.harness}${job.model ? ` (${job.model})` : ""}${job.state === "failed" && job.note ? ` — ${job.note}` : ""}`}
+          {`${MARK[job.state]} ${JOB_LABEL[job.kind]} · ${job.title} · ${job.harness}${job.model ? ` (${job.model})` : ""}${job.spent?.costUsd !== undefined ? ` · $${job.spent.costUsd.toFixed(2)}` : ""}${job.state === "failed" && job.note ? ` — ${job.note}` : ""}`}
         </text>
       ))}
     </box>

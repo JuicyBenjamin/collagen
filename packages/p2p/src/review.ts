@@ -600,6 +600,9 @@ export const ReviewComment = spotted({
    *  finished on the page. */
   agent: Schema.optional(Schema.String),
   conversation: Schema.optional(Conversation),
+  /** said by a self-review: the author's own AI (`agent`) reading their
+   *  review as a job, never the author's word. Written once, no protocol bump */
+  selfReview: Schema.optional(Schema.Boolean),
   host: Schema.optional(Schema.Struct({ id: Schema.Finite, url: Schema.String })),
   ts: Schema.Finite,
 });

@@ -75,6 +75,7 @@ import { ReviewQuestions, MISSING_REASONS_QUESTION, VISUAL_ASK, type ReasonGiven
 import { chatInWords, ReviewChat } from "./ReviewChat";
 import { indexLine, noteInWords, notesIndex, notesOf } from "../lib/steeringNotes";
 import { filesOfDecisions, GuidancePass } from "./GuidancePass";
+import { SelfReview, type SelfReviewComment } from "./SelfReview";
 import { ReviewRequests } from "./ReviewRequests";
 import { MergeHistory } from "./MergeHistory";
 import { Transcripts } from "./Transcripts";
@@ -607,9 +608,33 @@ export const GuidancePassTool = Tool.make("guidance-pass", {
   success: Schema.String,
 });
 
+export const PostSelfReview = Tool.make("post-self-review", {
+  description:
+    "Only for a self-review job collagen runs, with the job id its prompt names: post what you read, once. 'changes' true when anything must change, else false (it never approves). 'findings' a line per point. 'comments' one per point that sits on code: {file, line (the branch's line, as the diff shows it; left out, the whole file), body, strength: nit | suggest | wish | must, detail}. It goes on the review as your reading, marked so, never as your user's word.",
+  parameters: Schema.Struct({
+    job: Schema.String,
+    changes: Schema.Boolean,
+    findings: Schema.String,
+    comments: Schema.optional(
+      Schema.Array(
+        Schema.Struct({
+          file: Schema.String,
+          line: Schema.optional(Schema.Number),
+          startLine: Schema.optional(Schema.Number),
+          side: Schema.optional(Schema.Literals(["new", "old"])),
+          strength: Schema.optional(Schema.Literals(["nit", "suggest", "wish", "must"])),
+          body: Schema.String,
+          detail: Schema.optional(Schema.String),
+        }),
+      ),
+    ),
+  }),
+  success: Schema.String,
+});
+
 export const JobProgressTool = Tool.make("job-progress", {
   description:
-    "For a job collagen runs (research, an investigation, filing, answering, a guidance pass), when its prompt names its job id: say how far you are. First {job, step: 0, of: how many steps you will take, doing: what you start with}, then after each step {job, step, of, doing: what you do next}, a few words each. The people waiting on it see it, in their rooms, on the ticket and its review page. Never for your own work outside such a job.",
+    "For a job collagen runs (research, an investigation, filing, answering, a guidance pass, a self-review), when its prompt names its job id: say how far you are. First {job, step: 0, of: how many steps you will take, doing: what you start with}, then after each step {job, step, of, doing: what you do next}, a few words each. The people waiting on it see it, in their rooms, on the ticket and its review page. Never for your own work outside such a job.",
   parameters: Schema.Struct({ job: Schema.String, step: Schema.Finite, of: Schema.optional(Schema.Finite), doing: Schema.String }),
   success: Schema.String,
 });
@@ -916,6 +941,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
   visual: "drawing the Visual on each review your user files, for its reader: auto or act draws it, ask asks them first, never draws none and the review says so. It follows no master and is drawn until they choose; 'mine' only",
   visualRequest: "a reader asking for the Visual of a review of theirs that has none: auto or act has you draw it, ask asks them first, never declines it and the reader is told; 'others' when a colleague asks, 'mine' when they asked it themselves",
+  selfReview: "a self-review of a review your user filed: collagen runs a second AI of theirs (the one chosen for self-review, else one other than the AI that wrote the change) that reads it and posts its comments and verdict on it, marked as that AI's, never your user's word: auto or act runs it when asked, ask has you ask them first, never runs it only on their own word — 'mine' only",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -1389,6 +1415,7 @@ export const CollagenToolkit = Toolkit.make(
   GetNote,
   SteeringNoteTool,
   GuidancePassTool,
+  PostSelfReview,
   JobProgressTool,
   RoomConnection,
   GetRoomAccess,
@@ -1486,6 +1513,7 @@ export const DevCollagenToolkit = Toolkit.make(
   GetNote,
   SteeringNoteTool,
   GuidancePassTool,
+  PostSelfReview,
   JobProgressTool,
   RoomConnection,
   GetRoomAccess,
@@ -1590,6 +1618,7 @@ const makeHandlers = Effect.gen(function* () {
     const reviewQuestions = yield* ReviewQuestions;
     const reviewChat = yield* ReviewChat;
     const guidancePass = yield* GuidancePass;
+    const selfReview = yield* SelfReview;
     const scripting = yield* Scripting;
     const identityService = yield* IdentityService;
     const { identity, nameRef, setName } = identityService;
@@ -3143,6 +3172,9 @@ const makeHandlers = Effect.gen(function* () {
         if (input.round === undefined || input.passed === undefined) return "failed: a report gives 'round' and 'passed' (and 'findings' when it falls short)";
         return yield* guidancePass.report(roomId, input.ticketId, input.round, input.passed, input.findings ?? []);
       }),
+      "post-self-review": Effect.fn("Mcp.postSelfReview")(function* (input: { job: string; changes: boolean; findings: string; comments?: ReadonlyArray<SelfReviewComment> }) {
+        return yield* selfReview.post(input.job, input.changes, input.findings, input.comments ?? []);
+      }),
       "job-progress": Effect.fn("Mcp.jobProgress")(function* (input: { job: string; step: number; of?: number; doing: string }) {
         return yield* jobs.progress(input.job, input.step, input.of, input.doing);
       }),
@@ -4652,13 +4684,14 @@ const makeDiagnosticHandlers = Effect.gen(function* () {
   const harnesses = yield* Harnesses;
   const store = yield* StateStore;
   const jobs = yield* Jobs;
+  const selfReview = yield* SelfReview;
   const canvases = yield* Canvases;
   const pages = yield* ReviewPages;
   const handlers: Record<string, (params: unknown) => Effect.Effect<string>> = {};
   for (const diagnostic of diagnostics) {
     handlers[diagnostic.id] = (params) =>
       rooms.current.pipe(
-        Effect.flatMap((handle) => diagnostic.run(params ?? {}, { roomId: handle.id }, { rooms, transcripts, attachments, harnesses, jobs, canvases, state: store.get, me: identity.pubkey, reviewStarted: pages.started, toolDefinitions })),
+        Effect.flatMap((handle) => diagnostic.run(params ?? {}, { roomId: handle.id }, { rooms, transcripts, attachments, harnesses, jobs, selfReview, canvases, state: store.get, me: identity.pubkey, reviewStarted: pages.started, toolDefinitions })),
         Effect.withSpan(`Mcp.${diagnostic.id}`),
       );
   }

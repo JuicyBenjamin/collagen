@@ -53,13 +53,14 @@ export const STEER_WORDS: Record<SteeringAt, string> = {
   epics: "epics",
   visual: "Visual on filing",
   visualRequest: "Visual requests",
+  selfReview: "self-review",
 };
 
 /** Whose doing a steering row is about: yours (single player), or another person's (multiplayer). */
 export const CAUSE_WORDS: Record<Cause, string> = { mine: "Single player", others: "Multiplayer" };
 
 /** Each job's row name. */
-export const JOB_WORDS: Record<JobKind, string> = { wake: "wake-ups", research: "research", investigation: "investigations", filing: "review asks", answering: "answers", chat: "chat", guidance: "guidance pass" };
+export const JOB_WORDS: Record<JobKind, string> = { wake: "wake-ups", research: "research", investigation: "investigations", filing: "review asks", answering: "answers", chat: "chat", guidance: "guidance pass", selfReview: "self-review" };
 
 /** What each kind of run does, a line under its name. */
 export const JOB_ABOUT: Record<JobKind, string> = {
@@ -70,6 +71,7 @@ export const JOB_ABOUT: Record<JobKind, string> = {
   answering: "Reads the conversation the work was done in, and answers a question about its review.",
   chat: "Answers questions about a review on its page, reading the local clone.",
   guidance: "Checks a filed review against the steering notes that apply, before anyone else reads it.",
+  selfReview: "Reads a review filed here, and posts its comments and a verdict as its own. Best a different AI from the one that wrote it.",
 };
 
 /** Where a message for the person goes, short. */
@@ -178,6 +180,7 @@ const rowsOf = (scope: Scope): Record<Tab, ReadonlyArray<Row>> => ({
       job("answering"),
       job("chat"),
       job("guidance"),
+      job("selfReview"),
     )] : []),
   ),
   tools: sections(

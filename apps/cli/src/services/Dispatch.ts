@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { levelOf } from "../lib/steering";
 import { Clock, Context, Effect, Layer, SubscriptionRef } from "effect";
 import { encode as toToon } from "@toon-format/toon";
-import { closeTicket, logDecision, epicOf, epicParts, excludedFromEpic, finished, isClosed, isJudged, isOwned, isTake, moveToEpic, orderEpic, postReview, settleStep, takeStep, ticketName, turnEpic, visibleTo, actingFields, withActing, type Acting, type Outgoing, type Ticket } from "@collagen/p2p";
+import { closeTicket, logDecision, epicOf, epicParts, excludedFromEpic, finished, isClosed, isJudged, isOwned, isTake, moveToEpic, orderEpic, postReview, postSelfReview, SELF_REVIEW_STEP, settleStep, takeStep, ticketName, turnEpic, visibleTo, actingFields, withActing, type Acting, type Outgoing, type Ticket } from "@collagen/p2p";
 import { relatedHint } from "../lib/epicHint";
 import { personNamed } from "../lib/names";
 import { ticketView } from "../lib/ticketView";
@@ -326,6 +326,12 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           const ticket = (yield* SubscriptionRef.get(room.tickets)).get(out.ticketId);
           if (!ticket) return refused(`failed: no ticket ${out.ticketId} — check get-tickets`);
           const now = yield* Clock.currentTimeMillis;
+          // a self-review lands on its own step, the agent's reading beside the readers', never the author's verdict
+          if (out.selfReview) {
+            const merged = yield* room.shareTicket(postSelfReview(ticket, { key: identity.pubkey, name: myName }, out.findings, out.failed, now, acting?.agent ?? "AI")).pipe(Effect.catchTag("NotWritable", () => Effect.succeed(null)));
+            if (!merged) return NOT_ADMITTED;
+            return sent(`the self-review is on "${ticket.goal}" as step ${SELF_REVIEW_STEP}: ${out.failed ? "changes asked" : "no changes asked"}`);
+          }
           // a review lands on a step of its reader's own: nobody's is taken,
           // and posting again revises theirs
           const { ticket: updated, stepId } = postReview(ticket, { key: identity.pubkey, name: myName }, out.findings, out.failed, now, acting, out.comment ?? false, out.answers ?? []);

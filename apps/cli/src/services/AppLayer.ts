@@ -29,6 +29,7 @@ import { StateStore } from "./StateStore";
 import { Transcripts } from "./Transcripts";
 import { ReviewQuestions } from "./ReviewQuestions";
 import { GuidancePass } from "./GuidancePass";
+import { SelfReview } from "./SelfReview";
 import { ReviewRequests } from "./ReviewRequests";
 import { Attachments } from "./Attachments";
 import { Updates } from "./Updates";
@@ -83,6 +84,7 @@ export const AppLayer = Layer.mergeAll(Daemons, McpLive, MergerDaemon).pipe(
   Layer.provideMerge(Attachments.layer),
   Layer.provideMerge(ReviewQuestions.layer),
   Layer.provideMerge(GuidancePass.layer),
+  Layer.provideMerge(SelfReview.layer),
   Layer.provideMerge(ReviewRequests.layer),
   Layer.provideMerge(Transcripts.layer),
   Layer.provideMerge(Outbox.layer),
