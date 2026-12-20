@@ -56,6 +56,9 @@ PASS=0; FAIL=0
 # its testnet `--scenario <scenario>` (an argument dev-testnet ignores).
 PEERS_PAT="--profile [a-z]+-$SCN( |\$)"
 kill_all() { pkill -9 -f -- "$PEERS_PAT|dev-testnet.ts --scenario $SCN\$" 2>/dev/null; sleep 0.3; }
+# A scenario that ends — passed, failed or interrupted — takes its peers and
+# testnet with it, so the next run finds its ports free. KEEP=1 leaves them up.
+trap '[ "${KEEP:-0}" = 1 ] || kill_all' EXIT
 
 # stop <who> — SIGTERM one peer and wait for it to go (SIGKILL after 3 s)
 stop() {
