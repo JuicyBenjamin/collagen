@@ -139,10 +139,12 @@ cfg, scn, sandbox, bob_creator = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv
 def write(name, obj): json.dump(obj, open(f"{cfg}/{name}", "w"))
 write(f"identity-alice-{scn}.json", {"seed": secrets.token_hex(32), "name": "alice", "activeRoomId": "st-test3",
   "rooms": [{"id": "01a05f59-9427-7498-a36c-523ab2309b4a", "name": "work", "creator": True}, {"id": "st-test3", "name": "dev room", "creator": True}]})
-write(f"state-alice-{scn}.json", {"preferredAi": None, "rooms": {"st-test3": [{"id": "e2e-sandbox-0002", "name": "sandbox", "path": sandbox}]}})
+# reviews file without a Visual here, as before it was required: visual-steering.sh drives each level
+never_drawn = {"kinds": {"visual": {"mine": "never"}}}
+write(f"state-alice-{scn}.json", {"preferredAi": None, "steering": never_drawn, "rooms": {"st-test3": [{"id": "e2e-sandbox-0002", "name": "sandbox", "path": sandbox}]}})
 write(f"identity-bob-{scn}.json", {"seed": secrets.token_hex(32), "name": "bob", "activeRoomId": "st-test3",
   "rooms": [{"id": "st-test3", "name": "dev room", "creator": bob_creator}]})
-write(f"state-bob-{scn}.json", {"preferredAi": "mock:codex", "rooms": {"st-test3": [{"id": "b-sandbox", "name": "sandbox", "path": sandbox}, {"id": "b-solo", "name": "backoffice", "path": sandbox}]}})
+write(f"state-bob-{scn}.json", {"preferredAi": "mock:codex", "steering": never_drawn, "rooms": {"st-test3": [{"id": "b-sandbox", "name": "sandbox", "path": sandbox}, {"id": "b-solo", "name": "backoffice", "path": sandbox}]}})
 PY
 }
 
