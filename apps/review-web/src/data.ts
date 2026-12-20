@@ -343,16 +343,30 @@ export interface Visual {
   readonly parts: ReadonlyArray<VisualPart>;
 }
 
-/** What a part ties to: its code (paths, `path:line`) and its decision. */
+/** What a part ties to: its code (paths, `path:line`) and its decision;
+ *  and how it was before, in a line, where the change altered it. */
 interface VisualTies {
   readonly title: string;
   readonly code?: ReadonlyArray<string>;
   readonly decision?: string;
+  readonly before?: string;
 }
 
-/** A screen as its elements, a flow as its states, or an API or tool as a caller meets it. */
+/** One thing on a screen at one moment, with real words: `lit` is what the
+ *  moment changed, `pressed` what is pressed to reach the next. */
+export interface VisualShown {
+  readonly kind: "heading" | "text" | "option" | "row" | "button" | "field";
+  readonly label: string;
+  readonly picked?: boolean;
+  readonly mark?: string;
+  readonly button?: string;
+  readonly lit?: boolean;
+  readonly pressed?: boolean;
+}
+
+/** A screen as a few moments of it, a flow as its states, or an API or tool as a caller meets it. */
 export type VisualPart =
-  | (VisualTies & { readonly kind: "elements"; readonly boxes: ReadonlyArray<{ readonly id: string; readonly label: string; readonly in?: string; readonly does?: string }> })
+  | (VisualTies & { readonly kind: "screen"; readonly moments: ReadonlyArray<{ readonly name: string; readonly after?: string; readonly shows: ReadonlyArray<VisualShown> }> })
   | (VisualTies & {
       readonly kind: "flow";
       readonly states: ReadonlyArray<{ readonly id: string; readonly label: string; readonly ends?: "success" | "failure" }>;

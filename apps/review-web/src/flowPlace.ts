@@ -21,15 +21,20 @@ export interface FlowPlacement {
  *  ordered so as few moves cross as can be, moves at right angles with their
  *  words beside them. `size` is each state's size, `label` each move's
  *  words and their size (none: no words; ELK places only words it is given),
- *  `gap` the space between states. */
+ *  `gap` the space between states. `way` is the way through, start to
+ *  success: its states come first in every layer and its moves are kept
+ *  straightest, so it reads as one line and the failures branch off it. */
 export const placeFlow = async (
   states: ReadonlyArray<string>,
   moves: ReadonlyArray<{ readonly from: string; readonly to: string }>,
   size: (id: string) => Size,
   label: (index: number) => (Size & { readonly text: string }) | undefined,
   gap: number,
+  way: ReadonlyArray<string>,
   down = false,
 ): Promise<FlowPlacement> => {
+  const onWay = (from: string, to: string) => way.some((id, at) => id === from && way[at + 1] === to);
+  const ordered = [...way, ...states.filter((id) => !way.includes(id))];
   const { default: ELK } = await import("elkjs/lib/elk.bundled.js");
   const input: ElkNode = {
     id: "flow",
@@ -38,8 +43,9 @@ export const placeFlow = async (
       "elk.direction": down ? "DOWN" : "RIGHT",
       "elk.edgeRouting": "ORTHOGONAL",
       "elk.layered.thoroughness": "100",
-      "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF",
-      "elk.layered.nodePlacement.bk.fixedAlignment": "BALANCED",
+      // the way through first in every layer, and its moves straightest
+      "elk.layered.considerModelOrder.strategy": "NODES_AND_EDGES",
+      "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
       // the start on the left, failures turning back still read as going back
       "elk.layered.cycleBreaking.strategy": "DEPTH_FIRST",
       "elk.edgeLabels.placement": "CENTER",
@@ -51,10 +57,16 @@ export const placeFlow = async (
       "elk.spacing.edgeLabel": String(gap / 4),
       "elk.padding": "[top=0,left=0,bottom=0,right=0]",
     },
-    children: states.map((id, index) => ({ id, ...size(id), ...(index === 0 ? { layoutOptions: { "elk.layered.layering.layerConstraint": "FIRST" } } : {}) })),
+    children: ordered.map((id) => ({ id, ...size(id), ...(id === states[0] ? { layoutOptions: { "elk.layered.layering.layerConstraint": "FIRST" } } : {}) })),
     edges: moves.map((move, index) => {
       const words = label(index);
-      return { id: String(index), sources: [move.from], targets: [move.to], ...(words ? { labels: [{ id: `l${index}`, ...words }] } : {}) };
+      return {
+        id: String(index),
+        sources: [move.from],
+        targets: [move.to],
+        ...(onWay(move.from, move.to) ? { layoutOptions: { "elk.layered.priority.straightness": "10", "elk.layered.priority.direction": "10" } } : {}),
+        ...(words ? { labels: [{ id: `l${index}`, ...words }] } : {}),
+      };
     }),
   };
   const laid = await new ELK().layout(input);

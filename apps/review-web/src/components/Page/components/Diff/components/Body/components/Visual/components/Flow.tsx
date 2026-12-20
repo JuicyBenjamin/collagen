@@ -10,6 +10,27 @@ type FlowData = Extract<VisualPart, { kind: "flow" }>;
  *  or failure. Each state and each move's words are drawn, measured, then
  *  placed by a layered drawing (placeFlow). */
 export function Flow(props: { flow: FlowData }) {
+  // the way through: the fewest moves from the start to a success, drawn as one line
+  const way = (): ReadonlyArray<string> => {
+    const start = props.flow.states[0]?.id;
+    if (start === undefined) return [];
+    const success = new Set(props.flow.states.filter((state) => state.ends === "success").map((state) => state.id));
+    const came = new Map<string, string | null>([[start, null]]);
+    const queue = [start];
+    for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+      if (success.has(at)) {
+        const path: Array<string> = [];
+        for (let step: string | null | undefined = at; step != null; step = came.get(step)) path.unshift(step);
+        return path;
+      }
+      for (const move of props.flow.moves)
+        if (move.from === at && !came.has(move.to)) {
+          came.set(move.to, at);
+          queue.push(move.to);
+        }
+    }
+    return [];
+  };
   const [placed, setPlaced] = createSignal<FlowPlacement | null>(null);
   let host: HTMLDivElement | undefined;
   let asked = "";
@@ -26,7 +47,7 @@ export function Flow(props: { flow: FlowData }) {
     const question = JSON.stringify([gap, room, [...states], labels]);
     if (question === asked) return;
     asked = question;
-    const place = (down: boolean) => placeFlow(props.flow.states.map((state) => state.id), props.flow.moves, (id) => states.get(id)!, (index) => labels[index], gap, down);
+    const place = (down: boolean) => placeFlow(props.flow.states.map((state) => state.id), props.flow.moves, (id) => states.get(id)!, (index) => labels[index], gap, way(), down);
     // left to right where it fits, else top down
     const across = await place(false);
     const done = across.width > room ? await place(true) : across;

@@ -1,8 +1,8 @@
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import type { Decision, Fork, Visual as VisualData } from "~/data";
 import { Contract } from "./components/Contract";
-import { Elements } from "./components/Elements";
 import { Flow } from "./components/Flow";
+import { Screen } from "./components/Screen";
 import { Ties } from "./components/Ties";
 
 /** What the change does, as its author drew it: what it achieves in a line,
@@ -26,7 +26,8 @@ export function Visual(props: { visual: VisualData; decisions: ReadonlyArray<Dec
               <h3 class="visual-part-title">{part.title}</h3>
               <Ties code={part.code ?? []} decision={tied(part.decision)} />
             </header>
-            {part.kind === "elements" ? <Elements boxes={part.boxes} /> : part.kind === "flow" ? <Flow flow={part} /> : <Contract contract={part} />}
+            {part.kind === "screen" ? <Screen screen={part} /> : part.kind === "flow" ? <Flow flow={part} /> : <Contract contract={part} />}
+            <Show when={part.before}>{(before) => <p class="visual-before"><span>Before</span> {before()}</p>}</Show>
           </section>
         )}
       </For>

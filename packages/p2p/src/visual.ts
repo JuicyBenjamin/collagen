@@ -12,21 +12,40 @@ export const VISUAL_LIMITS = {
   title: 40,
   label: 40,
   does: 60,
-  boxes: 12,
+  before: 100,
+  moments: 4,
+  shows: 8,
+  action: 24,
   states: 10,
   moves: 14,
   takes: 8,
   refuses: 5,
 } as const;
 
-/** One element of a screen, the element it sits in, and what using it does. */
-export const VisualBox = Schema.Struct({
-  id: Schema.String,
+/** One thing on a screen at one moment, drawn as what it is, with real
+ *  words: a heading, a line of text, an option (picked or not, with its
+ *  mark: "Taken"), a row, a button or a field. `button` on an option or a
+ *  field is the button beside it. `lit`: what this moment changed;
+ *  `pressed`: what is pressed to reach the next moment. */
+export const VisualShown = Schema.Struct({
+  kind: Schema.Literals(["heading", "text", "option", "row", "button", "field"]),
   label: Schema.String,
-  in: Schema.optional(Schema.String),
-  does: Schema.optional(Schema.String),
+  picked: Schema.optional(Schema.Boolean),
+  mark: Schema.optional(Schema.String),
+  button: Schema.optional(Schema.String),
+  lit: Schema.optional(Schema.Boolean),
+  pressed: Schema.optional(Schema.Boolean),
 });
-export type VisualBox = typeof VisualBox.Type;
+export type VisualShown = typeof VisualShown.Type;
+
+/** The screen at one moment: what it shows, named in a few words, and the
+ *  action that brought it here from the moment before (none on the first). */
+export const VisualMoment = Schema.Struct({
+  name: Schema.String,
+  after: Schema.optional(Schema.String),
+  shows: Schema.Array(VisualShown),
+});
+export type VisualMoment = typeof VisualMoment.Type;
 
 /** A state a thing can be in; `ends` marks where a flow comes out. */
 export const VisualState = Schema.Struct({
@@ -44,15 +63,17 @@ export const VisualMove = Schema.Struct({
 });
 export type VisualMove = typeof VisualMove.Type;
 
-/** What a part ties to: its code (paths, `path:line`) and its decision (d1, f2). */
+/** What a part ties to: its code (paths, `path:line`) and its decision (d1,
+ *  f2); and, where the change altered it, how it was before, in a line. */
 const Ties = {
   title: Schema.String,
   code: Schema.optional(Schema.Array(Schema.String)),
   decision: Schema.optional(Schema.String),
+  before: Schema.optional(Schema.String),
 };
 
-/** A screen: its elements, how they nest, what each action does. */
-export const VisualElements = Schema.Struct({ kind: Schema.Literal("elements"), ...Ties, boxes: Schema.Array(VisualBox) });
+/** A screen, as a few moments of it, each reached by an action. */
+export const VisualScreen = Schema.Struct({ kind: Schema.Literal("screen"), ...Ties, moments: Schema.Array(VisualMoment) });
 /** A flow: its states, the way through, and each kind of failure once. The first state is where it starts. */
 export const VisualFlow = Schema.Struct({ kind: Schema.Literal("flow"), ...Ties, states: Schema.Array(VisualState), moves: Schema.Array(VisualMove) });
 /** An API or tool as a caller meets it. */
@@ -65,7 +86,7 @@ export const VisualContract = Schema.Struct({
   refuses: Schema.Array(Schema.String),
 });
 
-export const VisualPart = Schema.Union([VisualElements, VisualFlow, VisualContract]);
+export const VisualPart = Schema.Union([VisualScreen, VisualFlow, VisualContract]);
 export type VisualPart = typeof VisualPart.Type;
 
 /** A review's Visual. */
@@ -95,27 +116,21 @@ export const visualProblems = (visual: ReviewVisual, decisions: ReadonlySet<stri
     const where = `part ${index + 1} "${part.title}"`;
     long(`${where} title`, part.title, VISUAL_LIMITS.title);
     if (part.decision !== undefined && !decisions.has(part.decision)) problems.push(`${where}: decision "${part.decision}" is not on the review`);
-    if (part.kind === "elements") {
-      many(`${where} boxes`, part.boxes.length, VISUAL_LIMITS.boxes);
-      const ids = new Set(part.boxes.map((box) => box.id));
-      for (const id of repeated(part.boxes.map((box) => box.id))) problems.push(`${where}: box "${id}" is given twice`);
-      for (const box of part.boxes) {
-        long(`${where}, box "${box.id}"`, box.label, VISUAL_LIMITS.label);
-        if (box.does !== undefined) long(`${where}, box "${box.id}" does`, box.does, VISUAL_LIMITS.does);
-        if (box.in !== undefined && !ids.has(box.in)) problems.push(`${where}: box "${box.id}" is in "${box.in}", which is not one`);
-      }
-      // nesting runs out at the top: no box inside itself
-      const parent = new Map(part.boxes.map((box) => [box.id, box.in]));
-      for (const box of part.boxes) {
-        const seen = new Set<string>();
-        for (let at: string | undefined = box.id; at !== undefined; at = parent.get(at)) {
-          if (seen.has(at)) {
-            problems.push(`${where}: box "${box.id}" is inside itself`);
-            break;
-          }
-          seen.add(at);
+    if (part.before !== undefined) long(`${where} before`, part.before, VISUAL_LIMITS.before);
+    if (part.kind === "screen") {
+      if (part.moments.length === 0) problems.push(`${where}: no moments`);
+      many(`${where} moments`, part.moments.length, VISUAL_LIMITS.moments);
+      part.moments.forEach((moment, at) => {
+        const which = `${where}, moment ${at + 1}`;
+        long(`${which} name`, moment.name, VISUAL_LIMITS.label);
+        if (at > 0 && moment.after === undefined) problems.push(`${which}: no 'after', the action that leads here`);
+        if (moment.after !== undefined) long(`${which} after`, moment.after, VISUAL_LIMITS.action);
+        many(`${which} shows`, moment.shows.length, VISUAL_LIMITS.shows);
+        for (const shown of moment.shows) {
+          long(`${which}, "${shown.label}"`, shown.label, VISUAL_LIMITS.label);
+          for (const words of [shown.mark, shown.button]) if (words !== undefined) long(`${which}, "${shown.label}" mark or button`, words, VISUAL_LIMITS.action);
         }
-      }
+      });
     }
     if (part.kind === "flow") {
       many(`${where} states`, part.states.length, VISUAL_LIMITS.states);
