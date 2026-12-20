@@ -6,7 +6,8 @@ description: Use when showing, listing, counting or explaining tickets, epics, r
 # Who sees what
 
 A ticket that waits on another (`after`) is its author's alone until it
-opens; other gates may follow. Every surface that names tickets — a list, a
+opens — but a review, whose `after` is only the order a stack is read in;
+other gates may follow. Every surface that names tickets — a list, a
 page, a tool's output, an explanation, a count — must apply the same gate.
 The opposite mistake is as common: a grouping or filter that quietly drops
 something the reader needed (a decision, a stale pointer).

@@ -7,7 +7,7 @@ import { whyOpen } from "../lib/mergeTickets";
 import { reviewRows } from "../lib/review";
 import { notesFollowed } from "../lib/steering";
 import { notesIndex } from "../lib/steeringNotes";
-import { roomEdges, stackOf, stackPlace } from "../lib/stack";
+import { roomEdges, stackOf, stackPlace, stackRest } from "../lib/stack";
 import { diagnostic } from "./registry";
 
 /** The why behind a review ticket's change: what was decided, how the author's
@@ -113,12 +113,22 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
           ? `\n\nIF YOUR USER WROTE THIS CODE (${review.assumed.author}'s pull request): they can take this review over — claim-review, with their answer to each guess (confirmed, corrected, wrong) and their own decisions. Ask them first.`
           : "";
       // a review whose branch is one in a stack of the room's reviews: where, and what is below and above
-      const stack = ticket?.kind === "review" && review.branch ? stackOf(review.branch, review.base ?? "main", roomEdges(all, yield* SubscriptionRef.get(handle.room.reviews), me, ticket.project, handle.id)) : null;
+      const roomReviews = yield* SubscriptionRef.get(handle.room.reviews);
+      const stack = ticket?.kind === "review" && review.branch ? stackOf(review.branch, review.base ?? "main", roomEdges(all, roomReviews, me, ticket.project, handle.id)) : null;
       const place = stack ? stackPlace(stack) : null;
+      // and what the others in it change, so a reader does not ask for what a later branch already does
+      const rest = stack && ticket ? stackRest(stack, all, roomReviews, me, ticket.project) : [];
       const inStack =
         stack && place
-          ? { stack: `${place.at} of ${place.of} — built on ${stack.below.map((step) => step.label).join(" › ") || "the trunk"}${stack.above.length > 0 ? `; built on it: ${stack.above.map((step) => step.label).join(" › ")}` : ""}${stack.split.length > 0 ? `; then split into ${stack.split.map((step) => step.label).join(" / ")}` : ""}` }
+          ? {
+              stack: `${place.at} of ${place.of} — built on ${stack.below.map((step) => step.label).join(" › ") || "the trunk"}${stack.above.length > 0 ? `; built on it: ${stack.above.map((step) => step.label).join(" › ")}` : ""}${stack.split.length > 0 ? `; then split into ${stack.split.map((step) => step.label).join(" / ")}` : ""}`,
+              ...(rest.length > 0 ? { restOfStack: rest } : {}),
+            }
           : {};
+      const stacked =
+        reading && place && rest.length > 0
+          ? `\n\nIN A STACK, read from the bottom: this is ${place.at} of ${place.of}, its diff against the branch below. What is below is already in it; what is above comes later. Before asking for a change, check restOfStack: if a later branch already makes it, say so instead of asking.`
+          : "";
       // how the room steers its AIs on this project: the notes that apply to the files it touches
       const files = [...new Set([...review.decisions, ...(review.units ?? [])].flatMap((part) => part.where).map((place) => place.replace(/:[\d,\-–]+$/, "")))];
       const members = yield* SubscriptionRef.get(handle.room.members);
@@ -133,6 +143,6 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
             })
           : null;
       const notes = index ? `\n\n${index}` : "";
-      return toToon({ ...inStack, ...rows, ...comments }) + opened + drafting + notes + answer;
+      return toToon({ ...inStack, ...rows, ...comments }) + opened + drafting + stacked + notes + answer;
     }),
 });

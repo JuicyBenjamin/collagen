@@ -66,8 +66,8 @@ export const ticketView = (
   ...(ticket.kind === "investigation" ? goalsLines(ticket, review, nameFor) : {}),
   /** the tickets this one waits on (read after them) */
   ...(ticket.after && ticket.after.length > 0 ? { after: ticket.after.join(" ") } : {}),
-  /** still waiting: only its author is shown it, nobody is nudged, until these are answered */
-  ...(heldBy.length > 0 ? { waitingOn: `${heldBy.join(" ")} — hidden from everyone but its author until answered` } : {}),
+  /** still waiting: nobody is nudged, and on all but a review only its author is shown it, until these are answered */
+  ...(heldBy.length > 0 ? { waitingOn: `${heldBy.join(" ")} — ${ticket.kind === "review" ? "read after these; nobody is nudged about it" : "hidden from everyone but its author"} until answered` } : {}),
   /** who it waits on next, and for what — the same line the review page and the TUI show */
   ...(() => {
     const next = nextStepOf(ticket, all, heldBy, awaiting, (key) => (key === me ? "you" : nameFor(key)));

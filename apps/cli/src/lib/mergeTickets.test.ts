@@ -78,11 +78,11 @@ describe("a project's review tickets, as where their code was", () => {
   it("what the reader may see, of this project, with the commits its comments were written at", () => {
     const pending = ticket("plan", { kind: "plan", steps: [{ id: "s", owner: "bob", intent: "take", description: "", needs: [], status: "pending", updatedAt: 1 }] });
     const all = new Map(
-      [ticket("r"), ticket("gated", { after: ["plan"] }), ticket("elsewhere", { project: "api" }), ticket("task", { kind: "task" }), pending].map((madeTicket) => [madeTicket.id, madeTicket] as const),
+      [ticket("r"), ticket("gated", { preparing: true }), ticket("elsewhere", { project: "api" }), ticket("task", { kind: "task" }), pending].map((madeTicket) => [madeTicket.id, madeTicket] as const),
     );
     const got = reviewedCode("shop", all, [review("r", "feat", "https://github.com/acme/shop/pull/7/files"), review("gated", "next")], [comment("r", "c1"), comment("r", "c1"), comment("r", "c2")], "bob", github);
     expect(got).toEqual([{ ticketId: "r", filedAt: 5, pull: 7, branch: "feat", commits: ["c1", "c2"] }]);
-    // its author sees their own while it waits
+    // its author sees their own while it is prepared
     expect(reviewedCode("shop", all, [], [], "alice", github).map((code) => code.ticketId)).toEqual(["r", "gated"]);
     // a project is one project however this machine cases its name
     expect(reviewedCode("Shop", all, [], [], "bob", github).map((code) => code.ticketId)).toEqual(["r"]);

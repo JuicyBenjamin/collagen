@@ -141,7 +141,7 @@ export class Dispatch extends Context.Service<Dispatch>()("cli/Dispatch", {
           // surprised that the readers have not seen it yet
           const waits =
             out.ticket.after && out.ticket.after.length > 0
-              ? ` It waits on ${out.ticket.after.length} ticket(s) (after: ${out.ticket.after.join(", ")}): until they are answered nobody but your user is shown it or nudged about it; it opens to its readers by itself then.`
+              ? ` It waits on ${out.ticket.after.length} ticket(s) (after: ${out.ticket.after.join(", ")}): until they are answered ${out.ticket.kind === "review" ? "its readers see it but nobody is nudged about it" : "nobody but your user is shown it or nudged about it"}; it opens to its readers by itself then.`
               : "";
           const all = yield* SubscriptionRef.get(room.tickets);
           const epic = epicOf(out.ticket);

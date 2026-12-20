@@ -34,12 +34,12 @@ export const GLYPH: Record<Mark, string> = {
 
 /** Marks about ORDER, not people (a ticket's `after`): the row follows the
  *  one above it in its group, or still waits on one that is not answered.
- *  Only the author ever sees a waiting row — nobody else is shown it. */
+ *  Nobody is nudged about a waiting row; only its author sees it, but a review, which every reader sees. */
 export const STACK = { follows: "↳", waits: "⧗" } as const;
 
 export const STACK_HELP: Record<keyof typeof STACK, string> = {
   follows: "under the ticket it is read after (after) or grew out of (from), a level per step",
-  waits: "yours, waiting on a ticket not yet answered: nobody else is shown it until then",
+  waits: "waiting on a ticket not yet answered: nobody is nudged about it until then",
 };
 
 /** A review that is one branch in a stack of branches, each built on the
