@@ -40,7 +40,7 @@ export type Cause = "mine" | "others";
 export type SteeringAt = "master" | SteeringKind;
 
 export const STEERING_ORDER: ReadonlyArray<Steering> = ["never", "ask", "act", "auto"];
-export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual"];
+export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual", "visualAsked"];
 export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existing-or-latest", "existing-or-new", "new"];
 
 /** The level in effect, for that cause. In a room that sets its own: the
@@ -155,6 +155,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   notes: "steering notes: what the AI adds or changes in the room's notes on its own (own), and following a note a colleague's AI added that no person has read yet (others)",
   epics: "putting a ticket the AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
   visual: "drawing a filed review's Visual: its change's context, problem and solution, for the reader; it follows no master, and is drawn until chosen otherwise",
+  visualAsked: "drawing a Visual a reader asks for on a review without one",
 };
 
 /** The steering kinds by the kind of ticket whose happenings start them, so
@@ -163,7 +164,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
  *  side. What no ticket kind starts (messages, notes, the room) is last. The
  *  settings page and set-steering both read it. */
 export const STEERING_GROUPS: ReadonlyArray<{ readonly title: string; readonly about: string; readonly kinds: ReadonlyArray<SteeringKind> }> = [
-  { title: "Reviews", about: "What happens on a review ticket: one filed, one asked for, one read.", kinds: ["review", "visual", "guidance", "forward", "answer", "close", "host"] },
+  { title: "Reviews", about: "What happens on a review ticket: one filed, one asked for, one read.", kinds: ["review", "visual", "visualAsked", "guidance", "forward", "answer", "close", "host"] },
   { title: "Investigations", about: "What happens on an investigation ticket: as it is filed, and as it finds things.", kinds: ["investigate", "report"] },
   { title: "Plans, proposals and bugs", about: "What happens on a plan, proposal or bug ticket that needs more info.", kinds: ["run"] },
   { title: "Not from a ticket", about: "Messages, steering notes and the room itself, whatever the ticket.", kinds: ["work", "deliver", "notes", "epics", "admit"] },
