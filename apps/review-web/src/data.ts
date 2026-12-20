@@ -4,6 +4,8 @@
 // sides cannot drift. Plain types, no runtime: nothing here is bundled into
 // the cli.
 
+import type { StickerKind } from "./canvasData";
+
 export interface DiffLine {
   readonly kind: "+" | "-" | " ";
   readonly text: string;
@@ -415,6 +417,34 @@ export interface ReviewPageHead {
   /** the stack as the room's own reviews make it, before the host is asked:
    *  so the row stands from the first paint, the host adding its pull requests */
   readonly stack?: Stack | null;
+  /** the canvases the review and the tickets it came from were designed on, the earliest first */
+  readonly designs?: ReadonlyArray<Design>;
+}
+
+/** A canvas a ticket in a review's lineage was designed on: what each person
+ *  picked on it, and what was said on what they picked. */
+export interface Design {
+  /** the ticket it designs */
+  readonly ticket: { readonly id: string; readonly kind: MergeTicket["kind"]; readonly title: string };
+  readonly canvas: { readonly id: string; readonly name: string; readonly path: string };
+  readonly proposals: number;
+  readonly picks: ReadonlyArray<DesignPicked>;
+}
+
+/** A person's pick on a canvas: the proposal they stood behind. */
+export interface DesignPicked {
+  /** who picked it */
+  readonly by: string;
+  /** the canvas opened at it */
+  readonly path: string;
+  /** the proposal's label ("B2"), title and what it tries */
+  readonly label: string;
+  readonly title: string;
+  readonly note?: string;
+  readonly likes: number;
+  readonly dislikes: number;
+  /** each sticker on it that says something: a comment, or a like or dislike with its reason */
+  readonly said: ReadonlyArray<{ readonly kind: StickerKind; readonly note: string; readonly by: string; readonly screen?: string }>;
 }
 
 export interface ReviewPageData extends ReviewPageHead {

@@ -4,6 +4,7 @@ import { readStrength, withStrength } from "@collagen/review-web/strength";
 import { closedAs, epicBecause, epicParts, epicStatus, excludedFromEpic, finished, isClosed, isJudged, visibleTo } from "@collagen/p2p";
 import { whereOf } from "../lib/comments";
 import { whyOpen } from "../lib/mergeTickets";
+import { designsOf } from "../lib/designs";
 import { reviewRows } from "../lib/review";
 import { notesFollowed } from "../lib/steering";
 import { notesIndex } from "../lib/steeringNotes";
@@ -23,7 +24,7 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
   // a review ticket shows a review section of its own, and enter there opens
   // the page — nothing to add to the diagnostics row
   fromContext: () => null,
-  run: ({ ticketId, about, anyway }, context, { rooms, me, reviewStarted, state }) =>
+  run: ({ ticketId, about, anyway }, context, { rooms, canvases, me, reviewStarted, state }) =>
     Effect.gen(function* () {
       const handle = (yield* SubscriptionRef.get(rooms.handles)).find((candidate) => candidate.id === context.roomId);
       if (!handle) return "failed: that room is gone";
@@ -143,6 +144,27 @@ export const reviewContext = diagnostic<{ readonly ticketId: string; readonly ab
             })
           : null;
       const notes = index ? `\n\n${index}` : "";
-      return toToon({ ...inStack, ...rows, ...comments }) + opened + drafting + stacked + notes + answer;
+      // the canvases it and the tickets it came from were designed on: what was picked, and why
+      const designs = ticket && !about ? designsOf(canvases, context.roomId, ticket, all, me) : [];
+      const designed =
+        designs.length > 0
+          ? {
+              designs: designs.map((design) => ({
+                ticket: `${design.ticket.kind} "${design.ticket.title}"`,
+                canvas: `"${design.canvas.name}" (${design.canvas.id.slice(0, 8)})`,
+                proposals: design.proposals,
+                picks: design.picks.map((pick) => ({
+                  by: pick.by,
+                  design: `${pick.label} ${pick.title}`,
+                  ...(pick.note ? { tries: pick.note } : {}),
+                  likes: pick.likes,
+                  dislikes: pick.dislikes,
+                  said: pick.said.map((sticker) => `${sticker.kind} by ${sticker.by}${sticker.screen ? ` on ${sticker.screen}` : ""}: ${sticker.note}`),
+                })),
+              })),
+            }
+          : {};
+      const canvasHint = designs.length > 0 ? "\n\nDESIGNS: what the code is checked against. get-canvas with a canvas reads it whole; open-canvas with that canvas and 'at' (a pick's label) shows your user the pick, when they ask to see it." : "";
+      return toToon({ ...inStack, ...rows, ...comments, ...designed }) + opened + drafting + stacked + notes + canvasHint + answer;
     }),
 });

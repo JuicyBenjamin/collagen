@@ -1,6 +1,7 @@
 import type { Effect, Schema } from "effect";
 import type { Route } from "../app/router";
 import type { Attachments } from "../services/Attachments";
+import type { Canvases } from "../services/Canvases";
 import type { Rooms } from "../services/Rooms";
 import type { Transcripts } from "../services/Transcripts";
 import type { Harnesses } from "../services/Harness";
@@ -17,6 +18,8 @@ export interface DiagnosticDeps {
   readonly harnesses: Harnesses["Service"];
   /** The jobs collagen runs the person's AI for. */
   readonly jobs: Jobs["Service"];
+  /** The room's canvases: what tickets were designed on. */
+  readonly canvases: Canvases["Service"];
   /** The person's local state, as it is now. */
   readonly state: Effect.Effect<LocalState>;
   /** Whose machine this runs on (pubkey) — a diagnostic that behaves

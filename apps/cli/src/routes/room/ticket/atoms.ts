@@ -24,7 +24,8 @@ export const runDiagnosticAtom = runtimeAtom.fn(
     const harnesses = yield* Harnesses;
     const store = yield* StateStore;
     const jobs = yield* Jobs;
-    return yield* diagnostic.run(params, context, { rooms, transcripts, attachments, harnesses, jobs, state: store.get, me: identity.pubkey });
+    const canvases = yield* Canvases;
+    return yield* diagnostic.run(params, context, { rooms, transcripts, attachments, harnesses, jobs, canvases, state: store.get, me: identity.pubkey });
   }),
 );
 

@@ -95,10 +95,11 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
       }),
       /** A room's canvas's address (review-web, /room/<room>/canvas/<canvas>),
        *  for a browser beside an AI's chat to show. */
-      canvasUrl: (roomId: string, canvasId: string) => pageUrl(canvasPath(roomId, canvasId)),
-      /** Open a room's canvas in the person's browser. Says what happened, url included. */
-      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string) {
-        const url = yield* pageUrl(canvasPath(roomId, canvasId));
+      canvasUrl: (roomId: string, canvasId: string, at?: string) => pageUrl(canvasPath(roomId, canvasId, at)),
+      /** Open a room's canvas in the person's browser — at one of its
+       *  proposals when `at` (its id) names it. Says what happened, url included. */
+      showCanvas: Effect.fn("ReviewPages.showCanvas")(function* (roomId: string, canvasId: string, at?: string) {
+        const url = yield* pageUrl(canvasPath(roomId, canvasId, at));
         return (yield* launch(url)) ? `canvas opened: ${url}` : `canvas: ${url} (could not open a browser — paste it into one)`;
       }),
       /** Open a project's merges page (review-web,

@@ -18,6 +18,7 @@ import { showTab, tab } from "~/testsNow";
 import { viewed } from "~/viewedNow";
 import { Unit } from "../Unit";
 import { BareDecision } from "./components/BareDecision";
+import { Designs } from "./components/Designs";
 import { Diagram } from "./components/Diagram";
 import { Forks } from "./components/Forks";
 import { Machine } from "./components/Machine";
@@ -148,6 +149,7 @@ export function Body(props: { data: ReviewPageData }) {
         <Migrations files={migrations()} hunks={hunks()} />
       </TabsPanel>
       <TabsPanel value="decisions">
+        <Show when={props.data.designs}>{(designs) => <Designs designs={designs()} />}</Show>
         <Timeline decisions={props.data.review.decisions} forks={props.data.review.forks} units={props.data.grouped?.units ?? []} hunks={hunks()} />
       </TabsPanel>
       <TabsPanel value="how-it-works">
