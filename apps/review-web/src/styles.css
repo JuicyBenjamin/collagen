@@ -1263,7 +1263,6 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .point-composer { display: grid; gap: calc(var(--spacing) * 2); max-width: 72ch; padding-top: calc(var(--spacing) * 2); }
 .canvases { display: grid; gap: calc(var(--spacing) * 6); margin-top: calc(var(--spacing) * 10); }
 .canvases-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--spacing) * 2); font-size: var(--text-sm); color: var(--dim); }
-.canvases-head .link { margin-left: auto; }
 .canvases-none { margin: calc(var(--spacing) * 2) 0 0; color: var(--dim); font-size: var(--text-sm); }
 .chosen { display: grid; gap: calc(var(--spacing) * 1); min-width: 0; }
 .chosen > :not(.chosen-flow) { max-width: 72ch; }

@@ -1,7 +1,7 @@
 import type { CommentSpot, Decision, DiffLine, DiffSide, Fork, Hunk, Unit } from "~/data";
 
 // The Timeline's order and places: every decision and fork
-// of a review, one point each down a line, and where on the code a
+// of a review, one point each down a line in the order made, and where on the code a
 // reader's fork of it sits — as a comment does, on its lines. Pure: the
 // timeline draws what this says.
 
@@ -14,10 +14,14 @@ const pointed = (pointer: string): { readonly file: string; readonly line?: numb
   return match ? { file: match[1]!, line: Number(match[2]) } : { file: pointer };
 };
 
-/** The points in the review's order: each decision, then the forks
- *  in a file it points at — each after the first such decision — and last,
- *  the forks no decision shares a file with. */
+/** The points in the order they were made, when each says when; else in
+ *  the review's order: each decision, then the forks in a file it points at
+ *  — each after the first such decision — and last, the forks no decision
+ *  shares a file with. */
 export const pointsOf = (decisions: ReadonlyArray<Decision>, forks: ReadonlyArray<Fork>): ReadonlyArray<Point> => {
+  const all: ReadonlyArray<Point> = [...decisions.map((decision) => ({ kind: "decision" as const, id: decision.id, decision })), ...forks.map((fork) => ({ kind: "fork" as const, id: fork.id, fork }))];
+  const madeOf = (point: Point) => (point.kind === "decision" ? point.decision.made : point.fork.made);
+  if (all.length > 0 && all.every((point) => madeOf(point) !== undefined)) return [...all].sort((one, other) => madeOf(one)! - madeOf(other)!);
   const placed = new Set<string>();
   const points: Array<Point> = [];
   for (const decision of decisions) {

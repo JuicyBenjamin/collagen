@@ -292,6 +292,16 @@ const withOptions = <Item extends { readonly logged?: string }>(forks: ReadonlyA
     return entry?.instead ? { ...fork, title: entry.title, options: entry.instead } : fork;
   });
 
+/** A page head's decisions and forks, each with when it was made, where its
+ *  task's log says: the Timeline reads them in that order. */
+const withMade = (head: ReviewPageHead, logged: ReadonlyMap<string, LoggedDecision>): ReviewPageHead => {
+  const made = <Item extends { readonly logged?: string }>(item: Item): Item => {
+    const at = item.logged === undefined ? undefined : logged.get(item.logged)?.at;
+    return at === undefined ? item : { ...item, made: at };
+  };
+  return logged.size === 0 ? head : { ...head, review: { ...head.review, decisions: head.review.decisions.map(made), forks: head.review.forks.map(made) } };
+};
+
 /** Each of a review's decisions or forks with the spot on a canvas its task's log recorded for it. */
 const withDesigns = <Item extends { readonly id: string }>(items: ReadonlyArray<Item>, designs: ReadonlyMap<string, DecisionDesign>): ReadonlyArray<Item & { readonly design?: DecisionDesign }> =>
   designs.size === 0 ? items : items.map((item) => (designs.has(item.id) ? { ...item, design: designs.get(item.id)! } : item));
@@ -319,7 +329,8 @@ export const reviewHead = Effect.fn("ReviewView.head")(function* (ticketId: stri
     const stack = review.branch ? stackOf(review.branch, review.base ?? "main", yield* reviewEdges({ roomId: handle.id, room: handle.room, ticket })) : null;
     // where it runs comes with the head: its section stands from the first paint
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), yield* canvasesOfReview(handle.id, handle.room, ticket, review, me));
+    const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
+    const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
     return { ...head, review: { ...head.review, ...(shows ? { shows } : {}) }, stack };
   }
   return null;
@@ -393,7 +404,8 @@ export const reviewData = Effect.fn("ReviewView.data")(function* (ticketId: stri
     }
     const me = (yield* IdentityService).identity.pubkey;
     const shows = shownShows(review.shows, review.author === me);
-    const head = headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), yield* canvasesOfReview(handle.id, handle.room, ticket, review, me));
+    const drawn = yield* canvasesOfReview(handle.id, handle.room, ticket, review, me);
+    const head = withMade(headOf(ticket, review, me, yield* saidBy(handle.room, ticketId, me), yield* noteTitles(handle.room), drawn), drawn.logged);
     return {
       ...head,
       review: { ...head.review, ...(shows ? { shows } : {}) },

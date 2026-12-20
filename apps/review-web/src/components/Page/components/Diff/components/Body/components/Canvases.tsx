@@ -5,7 +5,7 @@ import { Flow } from "../../Flow";
 
 /** The canvases the review and the tickets it came from were drawn on, read
  *  before its decisions: the final row first, then each person's favorite,
- *  what it was built on, what was said on it, and the canvas a click away,
+ *  what was said on it, and the canvas a click away,
  *  opened at that row. The final row, and a favorite whose person posted a
  *  take, show drawn — unless a decision is on it: then that decision draws
  *  its spot of it, and the row names the decisions instead. */
@@ -26,7 +26,10 @@ export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas>; decisio
           <article>
             <header class="canvases-head">
               <KindIcon kind={each.ticket.kind} />
-              <span>{each.ticket.title}</span>
+              {/* the ticket's title once: a canvas named after its ticket is that ticket */}
+              <Show when={each.ticket.title !== each.canvas.name}>
+                <span>{each.ticket.title}</span>
+              </Show>
               <a class="link link-primary" href={each.canvas.path}>
                 {each.canvas.name}
               </a>
@@ -63,18 +66,6 @@ export function Canvases(props: { canvases: ReadonlyArray<ReviewCanvas>; decisio
                         </Show>
                         <Show when={row.note}>
                           {(note) => <p class="chosen-note">{note()}</p>}
-                        </Show>
-                        <Show when={row.from.length > 0}>
-                          <p class="chosen-from">
-                            <span class="chosen-who">from</span>
-                            <For each={row.from}>
-                              {(built) => (
-                                <a class="link" href={built.path} title={built.title}>
-                                  {built.label}
-                                </a>
-                              )}
-                            </For>
-                          </p>
                         </Show>
                         <Show
                           when={onRow().get(row.path)}

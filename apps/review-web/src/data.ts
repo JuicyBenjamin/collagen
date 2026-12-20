@@ -52,6 +52,8 @@ export interface Decision {
   readonly design?: DecisionDesign;
   /** the entry of its task's log it came from: its code is what collagen measured */
   readonly logged?: string;
+  /** when it was made, where its task's log says (ms) */
+  readonly made?: number;
 }
 
 /** What the code's author made of a guess. */
@@ -94,6 +96,8 @@ export interface Fork {
   readonly design?: DecisionDesign;
   /** the entry of its task's log it came from: its code is what collagen measured */
   readonly logged?: string;
+  /** when it was made, where its task's log says (ms) */
+  readonly made?: number;
 }
 
 /** A unit of the change: code that together achieves one thing, each hunk
