@@ -36,6 +36,8 @@ export interface DraftInput {
   readonly detail?: string;
   /** how strongly it asks for a change — a prefix on its words */
   readonly strength?: Strength;
+  /** a fork: the decision or fork in the road it branches off, by id */
+  readonly forkOf?: string;
 }
 
 type Found = NonNullable<Effect.Success<ReturnType<typeof reviewNamed>>>;
@@ -55,6 +57,10 @@ const placedAt = <T extends Spot & { readonly commit: string }>(record: T, follo
 };
 /** What following a record needs of it. */
 const toFollow = (record: Spot & { readonly id: string; readonly commit: string }) => ({ id: record.id, commit: record.commit, spot: spotOf(record) });
+
+/** Why a fork cannot branch off what it names: the review has no decision or fork in the road with that id. */
+const forkRefused = (found: Found, forkOf: string | undefined): string | null =>
+  forkOf === undefined || found.review.decisions.some((decision) => decision.id === forkOf) || found.review.forks.some((fork) => fork.id === forkOf) ? null : `the review has no decision or fork in the road ${forkOf}`;
 
 /** Words with nothing in them but, at most, a strength. */
 const saysNothing = (body: string) => readStrength(body).text.trim().length === 0;
@@ -126,9 +132,9 @@ const draftOnce = Effect.fn("ReviewTalk.draft")(function* (ticketId: string, ite
     const words = forPeople(item.body);
     const detail = item.detail?.trim() || words.detail;
     const body = withStrength(item.strength ?? null, words.body);
-    const why = saysNothing(body) ? "it says nothing" : placeComment(diff.hunks, spot);
+    const why = saysNothing(body) ? "it says nothing" : (forkRefused(found, item.forkOf) ?? placeComment(diff.hunks, spot));
     if (why) refused.push({ at: `#${index + 1} (${whereOf(spot)})`, why });
-    else kept.push({ id: randomUUID(), ticketId, ...spot, body, ...(detail ? { detail } : {}), commit: diff.commit, status: "ai", ts: now + index });
+    else kept.push({ id: randomUUID(), ticketId, ...spot, body, ...(detail ? { detail } : {}), ...(item.forkOf !== undefined ? { forkOf: item.forkOf } : {}), commit: diff.commit, status: "ai", ts: now + index });
   });
   if (kept.length > 0) yield* setDrafts(ticketId, (drafts) => [...drafts, ...kept]);
   return { drafted: kept, refused };
@@ -152,14 +158,18 @@ const acceptOnce = Effect.fn("ReviewTalk.accept")(function* (ticketId: string, i
   return { done: moved.size, failed } satisfies DraftsResult;
 });
 
-/** A comment the reader wrote on the page, into their review: pending, said when they finish it. */
-export const addToReview = (ticketId: string, spot: Spot, commit: string, body: string) => one(ticketId, addOnce(ticketId, spot, commit, body));
-const addOnce = Effect.fn("ReviewTalk.addToReview")(function* (ticketId: string, spot: Spot, commit: string, body: string) {
+/** A comment the reader wrote on the page, into their review: pending, said
+ *  when they finish it — a fork of a decision or fork in the road when it
+ *  names one (`forkOf`). */
+export const addToReview = (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null = null) => one(ticketId, addOnce(ticketId, spot, commit, body, forkOf));
+const addOnce = Effect.fn("ReviewTalk.addToReview")(function* (ticketId: string, spot: Spot, commit: string, body: string, forkOf: string | null) {
   const found = yield* reviewNamed(ticketId);
   if (!found) return { error: `no review ticket ${ticketId} in your rooms` } satisfies HostWrite;
   const text = body.trim();
   if (saysNothing(text)) return { error: "Write the comment first." } satisfies HostWrite;
-  const draft: DraftComment = { id: randomUUID(), ticketId, ...spot, commit, body: text, status: "pending", ts: Date.now() };
+  const refused = forkRefused(found, forkOf ?? undefined);
+  if (refused) return { error: refused } satisfies HostWrite;
+  const draft: DraftComment = { id: randomUUID(), ticketId, ...spot, commit, body: text, ...(forkOf !== null ? { forkOf } : {}), status: "pending", ts: Date.now() };
   yield* setDrafts(ticketId, (drafts) => [...drafts, draft]);
   return { ok: true as const } satisfies HostWrite;
 });
@@ -237,7 +247,7 @@ const roomRefuses = (found: Found) =>
  *  the host when it went there too. */
 const logComments = (
   found: Found,
-  said: ReadonlyArray<{ readonly id?: string; readonly spot: Spot; readonly commit: string; readonly body: string; readonly detail?: string; readonly drafted: boolean; readonly host?: { readonly id: number; readonly url: string } }>,
+  said: ReadonlyArray<{ readonly id?: string; readonly spot: Spot; readonly commit: string; readonly body: string; readonly detail?: string; readonly drafted: boolean; readonly forkOf?: string; readonly host?: { readonly id: number; readonly url: string } }>,
 ): Effect.Effect<{ readonly error: string } | { readonly logged: ReadonlyArray<ReviewComment> }, never, IdentityService | Harnesses> =>
   Effect.gen(function* () {
     const { identity, nameRef } = yield* IdentityService;
@@ -257,6 +267,7 @@ const logComments = (
         body: entry.body,
         ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
         ...(entry.drafted ? { drafted: true } : {}),
+        ...(entry.forkOf !== undefined ? { forkOf: entry.forkOf } : {}),
         ...(entry.host ? { host: entry.host } : {}),
         ...actingFields(acting),
         ts: Date.now() + index,
@@ -330,7 +341,7 @@ const submitOnce = Effect.fn("ReviewTalk.submit")(function* (ticketId: string, v
   const refuses = yield* roomRefuses(found);
   if (refuses) return { error: refuses } satisfies SubmitResult;
   const sayAll = (drafts: ReadonlyArray<DraftComment>) =>
-    logComments(found, drafts.map((draft) => ({ id: draft.id, spot: spotOf(draft), commit: draft.commit, body: draft.body, ...(draft.detail !== undefined ? { detail: draft.detail } : {}), drafted: draft.drafted === true, ...(draft.host ? { host: draft.host } : {}) })));
+    logComments(found, drafts.map((draft) => ({ id: draft.id, spot: spotOf(draft), commit: draft.commit, body: draft.body, ...(draft.detail !== undefined ? { detail: draft.detail } : {}), drafted: draft.drafted === true, ...(draft.forkOf !== undefined ? { forkOf: draft.forkOf } : {}), ...(draft.host ? { host: draft.host } : {}) })));
   const done = (ids: ReadonlyArray<string>, finished: string | null = null) => setDrafts(ticketId, (drafts) => drafts.filter((draft) => !ids.includes(draft.id)), finished);
 
   // an earlier finish that stopped after the host had it: the room is told
@@ -492,6 +503,7 @@ const asShown = (comment: ReviewComment & { readonly outdated?: Outdated }): Lin
   at: new Date(comment.ts).toISOString(),
   ...(comment.drafted ? { drafted: true as const } : {}),
   ...(comment.detail !== undefined ? { detail: comment.detail } : {}),
+  ...(comment.forkOf !== undefined ? { forkOf: comment.forkOf } : {}),
   ...(comment.host ? { hostId: String(comment.host.id) } : {}),
   ...(comment.outdated ? { outdated: comment.outdated } : {}),
 });
@@ -504,6 +516,7 @@ const asDraft = (draft: DraftComment & { readonly outdated?: Outdated }): DraftV
   body: draft.body,
   ...(draft.detail !== undefined ? { detail: draft.detail } : {}),
   ...(draft.drafted ? { drafted: true as const } : {}),
+  ...(draft.forkOf !== undefined ? { forkOf: draft.forkOf } : {}),
   ...(draft.outdated ? { outdated: draft.outdated } : {}),
 });
 

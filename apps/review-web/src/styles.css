@@ -366,7 +366,7 @@ button.reviewed:hover, .reviewed.on { background: color-mix(in srgb, var(--tone)
 @media (prefers-reduced-motion: reduce) { .dial, .reviewed { transition: none; } }
 /* the finish panel, over the page */
 .review-composer { box-shadow: 0 calc(var(--spacing) * 2.5) calc(var(--spacing) * 7.5) rgba(0, 0, 0, 0.3); padding: calc(var(--spacing) * 3); border: var(--border) solid var(--line); border-radius: var(--radius-box); background: var(--panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--spacing) * 2.5); }
-.review-composer .textarea, .line-composer .textarea, .chat-ask .textarea { width: 100%; resize: vertical; font: var(--text-sm)/1.5 -apple-system, sans-serif; }
+.review-composer .textarea, .line-composer .textarea, .point-composer .textarea, .chat-ask .textarea { width: 100%; resize: vertical; font: var(--text-sm)/1.5 -apple-system, sans-serif; }
 /* whether collagen merges the reader's own review: quiet, beside its pull request */
 .merge-for { display: flex; align-items: center; gap: calc(var(--spacing) * 1); margin-left: calc(var(--spacing) * 2.5); flex-shrink: 0; white-space: nowrap; font-size: var(--text-xs); color: var(--faint); }
 .merge-for .select { width: auto; font: var(--text-xs) -apple-system, sans-serif; color: var(--dim); }
@@ -651,7 +651,7 @@ section.decision.unit { display: block; }
 .project-tabs-end { flex: none; }
 .choice { display: flex; flex-wrap: wrap; gap: calc(var(--spacing) * 1); }
 .choice-count { color: var(--dim); font-weight: 400; }
-.timeline { list-style: none; margin: 0; padding: 0 0 0 calc(var(--spacing) * 5); border-left: calc(var(--border) * 2) solid var(--line); }
+.merge-list { list-style: none; margin: 0; padding: 0 0 0 calc(var(--spacing) * 5); border-left: calc(var(--border) * 2) solid var(--line); }
 .merge { padding: 0 0 calc(var(--spacing) * 5.5) calc(var(--spacing) * 1); }
 .merge::before { content: ""; float: left; margin: calc(var(--spacing) * 1.75) calc(var(--spacing) * 4.5) 0 calc(var(--spacing) * -8); width: calc(var(--spacing) * 2.5); height: calc(var(--spacing) * 2.5); border-radius: 50%; background: var(--panel); border: calc(var(--border) * 2) solid var(--accent); }
 .merge-title { font-weight: 600; overflow-wrap: anywhere; }
@@ -1219,3 +1219,24 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
 .fold-panel { height: var(--collapsible-panel-height); overflow: clip; overflow-clip-margin: calc(var(--spacing) * 1); transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms; }
 .fold-panel:is([data-starting-style], [data-ending-style]) { height: 0; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fold-chevron, .fold-panel { transition: none; } }
+
+/* The Decisions tab: every decision and fork in the road down DaisyUI's
+   timeline, the readers' forks a timeline of their own under the point they
+   branch off. Placement only; DaisyUI draws the line. */
+.decision-timeline { margin-top: calc(var(--spacing) * 10); padding: 0; }
+.point-forks { padding: 0; }
+/* compact with the mark at each point's top: timeline-snap-icon puts the
+   mark there but brings back the empty first column timeline-compact takes away */
+.decision-timeline > li, .point-forks > li { --timeline-col-start: 0; }
+.point-title { color: var(--fg); font-weight: 600; font-size: var(--text-base); text-align: start; }
+.point-mark { width: calc(var(--spacing) * 5); height: calc(var(--spacing) * 5); color: var(--dim); fill: currentColor; }
+.point-mark.road { fill: none; }
+.decision-point.wrong .point-head, .decision-point.wrong .point-what { text-decoration: line-through; text-decoration-color: var(--sign-del); }
+.point-body { min-width: 0; padding-bottom: calc(var(--spacing) * 6); }
+.point-what { margin: calc(var(--spacing) * 1) 0 0; max-width: 72ch; color: var(--dim); font-size: var(--text-sm); line-height: 1.5; }
+.point-reasons { margin-top: calc(var(--spacing) * 3); max-width: 72ch; font-size: var(--text-sm); line-height: 1.55; color: var(--dim); border-left: calc(var(--border) * 2) solid var(--line); padding-left: calc(var(--spacing) * 4); overflow-wrap: anywhere; }
+.point-forks { margin-top: calc(var(--spacing) * 3); }
+.point-fork-body { min-width: 0; padding-bottom: calc(var(--spacing) * 3); font-size: var(--text-sm); }
+.point-fork-body .who { display: flex; align-items: center; gap: calc(var(--spacing) * 2); }
+.point-fork-new { margin-top: calc(var(--spacing) * 2); }
+.point-composer { display: grid; gap: calc(var(--spacing) * 2); max-width: 72ch; padding-top: calc(var(--spacing) * 2); }

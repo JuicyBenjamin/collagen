@@ -48,10 +48,10 @@ export const onceEach = (onHost: ReadonlyArray<LineComment>, said: ReadonlyArray
     if (copy) copies.set(copy.id, comment);
     else roomOnly.push(comment);
   }
-  // the host's copy, with what the room's knows of it: drafted by the AI, and the AI's longer version
+  // the host's copy, with what the room's knows of it: drafted by the AI, the AI's longer version, and what it forks
   const withCopy = (hosted: LineComment): LineComment => {
     const copy = copies.get(hosted.id);
-    return copy ? { ...hosted, ...(copy.drafted ? { drafted: true as const } : {}), ...(copy.detail !== undefined ? { detail: copy.detail } : {}) } : hosted;
+    return copy ? { ...hosted, ...(copy.drafted ? { drafted: true as const } : {}), ...(copy.detail !== undefined ? { detail: copy.detail } : {}), ...(copy.forkOf !== undefined ? { forkOf: copy.forkOf } : {}) } : hosted;
   };
   return [...onHost.map(withCopy), ...roomOnly];
 };

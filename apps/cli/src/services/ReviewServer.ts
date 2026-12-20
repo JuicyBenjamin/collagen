@@ -66,6 +66,8 @@ const spotRead = (spot: unknown): CommentSpot | null => {
 /** A comment the page sends: its place, words and commit, checked. */
 const commentOk = (ticketId: unknown, body: unknown, commit: unknown): boolean => ticketIdOk(ticketId as string) && bodyOk(body) && commitOk(commit as string);
 /** Drafts named by id — or null, all of them. */
+/** A decision's or a fork in the road's id, as a review names them — or none. */
+const forkOfOk = (forkOf: unknown): forkOf is string | null => forkOf === null || (typeof forkOf === "string" && /^[\w-]{1,64}$/.test(forkOf));
 const idsOk = (ids: unknown): ids is ReadonlyArray<string> | null => ids === null || (Array.isArray(ids) && ids.length <= 500 && ids.every((id) => typeof id === "string" && /^[0-9a-f-]{1,64}$/.test(id)));
 /** A draft's words as the reader edited them, by its id. */
 const editsOk = (edits: unknown): edits is Readonly<Record<string, string>> =>
@@ -189,9 +191,9 @@ const backend = (definitions: ReadonlyArray<{ readonly name: string; readonly ch
       const spot = spotRead(given);
       return spot && commentOk(ticketId, body, commit) && shownOk(shownAs) ? on(sayComment(ticketId, spot, commit, body, shownAs)) : Effect.succeed(bad);
     },
-    addToReview: (ticketId, given, body, commit) => {
+    addToReview: (ticketId, given, body, commit, forkOf) => {
       const spot = spotRead(given);
-      return spot && commentOk(ticketId, body, commit) ? on(addToReview(ticketId, spot, commit, body)) : Effect.succeed(bad);
+      return spot && commentOk(ticketId, body, commit) && forkOfOk(forkOf) ? on(addToReview(ticketId, spot, commit, body, forkOf)) : Effect.succeed(bad);
     },
     talk: (ticketId) => (ticketIdOk(ticketId) ? on(talkView(ticketId)) : Effect.succeed({ drafts: [], pending: [], said: [] })),
     accept: (ticketId, ids, edits) => (ticketIdOk(ticketId) && idsOk(ids) && editsOk(edits) ? on(acceptDrafts(ticketId, ids, edits)) : Effect.succeed({ done: 0, failed: [{ id: "", error: "bad request" }] })),

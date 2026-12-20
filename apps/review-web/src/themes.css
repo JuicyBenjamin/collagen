@@ -26,6 +26,7 @@
 @import "daisyui/components/table.css";
 @import "daisyui/components/chat.css";
 @import "daisyui/components/loading.css";
+@import "daisyui/components/timeline.css";
 @import "daisyui/theme/light.css" layer(daisyui-themes);
 @import "daisyui/theme/cupcake.css" layer(daisyui-themes);
 @import "daisyui/theme/nord.css" layer(daisyui-themes);

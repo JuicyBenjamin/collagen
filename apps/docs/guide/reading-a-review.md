@@ -145,6 +145,23 @@ plays it.
 The agent passes it to `ask-review` as `machine`. It is refused if it names a state, thing or
 source it does not have, or plays a move the machine lacks.
 
+## Decisions
+
+Code and How it works show what came out. The **Decisions** tab shows what went in: every
+decision and fork in the road, one point each down a line, in the order the review gives them
+(a fork in the road follows the first decision in its file).
+
+- **Each point is its summary:** a decision's title and what was done, a fork's choice over
+  what it passed up. Click it for how it came to be.
+- **Fork any point you disagree with.** Say which way it should have gone. Your fork is a
+  comment on that point's lines, in your review with the rest, said when you finish it, and
+  the author's AI reads it with your other comments. It shows beside the code too.
+- **Forks branch off their point:** yours, other readers' once said, and your AI's drafts.
+
+Your AI can fork a point too (`review-comments` with `forkOf`), as a draft for you to accept,
+and take you to this tab (`open-review` with `view: "decisions"`). A point outside the diff
+has no lines to fork on.
+
 ## Tests
 
 Agents write tests by the dozen, and a reader skims them as surely right — so tests nobody
