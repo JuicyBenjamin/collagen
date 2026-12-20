@@ -1,6 +1,6 @@
 import type { CommentSpot, Decision, DiffLine, DiffSide, Fork, Hunk, Unit } from "~/data";
 
-// The Decisions tab's order and places: every decision and fork
+// The Timeline's order and places: every decision and fork
 // of a review, one point each down a line, and where on the code a
 // reader's fork of it sits — as a comment does, on its lines. Pure: the
 // timeline draws what this says.

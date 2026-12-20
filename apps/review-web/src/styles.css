@@ -985,8 +985,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
    Charts take the page's own colours (its palette tokens), and a chart's
    colour always stands for something its legend or axis names */
 .audit { max-width: calc(var(--spacing) * 310); margin: 0 auto; padding: calc(var(--spacing) * 8) calc(var(--spacing) * 6) calc(var(--spacing) * 24); display: flex; flex-direction: column; gap: calc(var(--spacing) * 6); }
-/* the audit's charts, the review's diagram and a fork's options */
-:where(.audit, .code-diagram, .fork-options) {
+/* the audit's charts and a fork's options */
+:where(.audit, .fork-options) {
   /* the charts' own colours, checked for colour blindness on both surfaces:
      four categorical slots used in this order, one blue ramp for how much,
      and a quiet grey for what is only context */
@@ -1300,53 +1300,3 @@ button.link { background: none; border: 0; padding: 0; font: inherit; }
   .design-frame, .design-frame iframe { transition: none; }
 }
 
-/* The Diagram tab: the decisions as boxes in columns, each right of what
-   it uses, every box one size so the rows line up across columns; the lines
-   drawn under the boxes in the same grid cell; the picked box in a column
-   beside, sticking as the diagram scrolls. */
-.code-diagram { container-type: inline-size; margin-top: calc(var(--spacing) * 10); }
-.diagram-layout { display: grid; gap: calc(var(--spacing) * 6); align-items: start; }
-.diagram-main { min-width: 0; }
-/* narrow: the picked box under the diagram */
-.diagram-connections { font-size: var(--text-sm); padding-block: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
-/* wide: in a column beside it */
-@container (min-width: 56rem) {
-  .diagram-layout { grid-template-columns: minmax(0, 1fr) calc(var(--spacing) * 72); gap: calc(var(--spacing) * 8); }
-  .diagram-connections { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--spacing) * 6); max-height: calc(100vh - calc(var(--spacing) * 12)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 0; border-top: none; }
-}
-.diagram-note { margin: 0 0 calc(var(--spacing) * 4); color: var(--dim); font-size: var(--text-sm); }
-/* the drawing: the boxes where placeOf put them, the lines under them; column-gap is the space placeOf keeps between boxes */
-.diagram-graph { position: relative; column-gap: calc(var(--spacing) * 6); overflow-x: auto; scrollbar-width: thin; }
-/* worked-out places, not a flow: absolute, as placeOf gives them; hidden until it has */
-.diagram-lines, .diagram-place { position: absolute; top: 0; left: 0; }
-.diagram-place { visibility: hidden; }
-.diagram-place.placed { visibility: visible; transition: transform 200ms ease; }
-/* one solid colour, no see-through: lines joined into one trunk draw as one line, not darker where they meet */
-.diagram-lines { pointer-events: none; overflow: visible; fill: none; stroke: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke-width: var(--border); }
-.diagram-lines marker path { fill: color-mix(in oklab, var(--viz-context) 60%, var(--bg)); stroke: none; }
-.diagram-lines .lit { stroke: var(--viz-1); stroke-opacity: 1; stroke-width: calc(var(--border) * 2); }
-.diagram-lines marker path.lit { fill: var(--viz-1); stroke: none; }
-/* the boxes no line reaches: side by side, a row at a time, not a column screens long */
-.diagram-alone { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 40), 1fr)); gap: calc(var(--spacing) * 5); align-items: start; margin-top: calc(var(--spacing) * 6); }
-/* daisyUI draws a card's border in --color-base-200, which collagen's dark theme makes the page itself: the page's own line */
-.diagram-box { overflow: hidden; border-color: var(--line); background: var(--bg); cursor: pointer; }
-.diagram-box.chosen, .diagram-box.touched { border-color: var(--viz-1); }
-.diagram-box-touches { margin: 0; font-size: var(--text-xs); color: var(--viz-1); }
-.diagram-box .card-body { gap: calc(var(--spacing) * 1); min-height: 0; }
-/* a title wraps, never cut: a narrow box keeps its words */
-.diagram-box-name { justify-content: start; max-width: 100%; height: auto; white-space: normal; text-wrap: wrap; padding-block: calc(var(--spacing) * 1); text-align: start; margin-inline-start: calc(var(--spacing) * -3); }
-.diagram-box-what { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--dim); }
-.diagram-shelf { margin-top: calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); border-top: var(--border) solid var(--line); }
-.diagram-shelf-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--spacing) * 60), 1fr)); gap: calc(var(--spacing) * 2) calc(var(--spacing) * 6); padding-top: calc(var(--spacing) * 3); }
-.diagram-shelf-folders .nav-title { overflow-wrap: anywhere; }
-.picture-thumb { margin: 0; max-height: calc(var(--spacing) * 40); display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; overflow: hidden; cursor: pointer; border-bottom: var(--border) solid var(--line); }
-.picture-thumb > * { grid-area: 1 / 1; min-width: 0; }
-.picture-thumb .design-view { width: 100%; justify-items: center; }
-.picture-thumb .design-frame { border: 0; border-radius: 0; }
-.diagram-connections .design-drawn { padding-top: 0; margin-bottom: calc(var(--spacing) * 4); }
-.connections-head { display: flex; align-items: baseline; gap: calc(var(--spacing) * 2); margin-bottom: calc(var(--spacing) * 4); }
-.connections-file { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; text-align: start; background: none; border: 0; padding: 0; font-size: inherit; color: inherit; }
-.connections-list { width: 100%; padding: 0; margin-bottom: calc(var(--spacing) * 4); }
-/* the menu's items are buttons, which the page does not reset: as plain as daisyUI draws an item */
-.connections-list button { display: block; text-align: start; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
-.connections-names { margin-inline-start: calc(var(--spacing) * 2); color: var(--dim); font-size: var(--text-xs); overflow-wrap: anywhere; }

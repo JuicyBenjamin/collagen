@@ -269,7 +269,7 @@ export interface Link {
 
 /** The review page's tabs other than the code, each at an address of its
  *  own (`#lockfiles`): where a link, or an agent's open-review, can land. */
-export const REVIEW_VIEWS = ["diagram", "how-it-works", "decisions", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
+export const REVIEW_VIEWS = ["how-it-works", "timeline", "tests", "stories", "lockfiles", "generated", "translations", "migrations"] as const;
 export type ReviewView = (typeof REVIEW_VIEWS)[number];
 /** What the page shows under its header: the code, unless its address names a view. */
 export type Tab = "code" | ReviewView;
@@ -296,8 +296,8 @@ export const apartFiles = (grouped: Grouped): ReadonlyMap<string, ApartView> => 
   return apart;
 };
 
-/** The links between the code's files, as the Diagram tab draws them and
- *  review-progress lists them: a file read apart is in none. */
+/** The links between the code's files, as review-progress lists them: a
+ *  file read apart is in none. */
 export const codeLinks = (grouped: Grouped): ReadonlyArray<Link> => {
   const apart = apartFiles(grouped);
   return (grouped.links ?? []).filter((link) => !apart.has(link.from) && !apart.has(link.to));

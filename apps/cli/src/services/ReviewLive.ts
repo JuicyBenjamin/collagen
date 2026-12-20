@@ -48,7 +48,7 @@ export class ReviewPages extends Context.Service<ReviewPages>()("cli/ReviewPages
       });
     const launch = (url: string) => openInBrowser(url).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
     /** `view`: a view of the page other than its code, by its address
-     *  (`#decisions`) — an open page is taken over at it, not brought forward
+     *  (`#timeline`) — an open page is taken over at it, not brought forward
      *  as it is. */
     const show = Effect.fn("ReviewPages.show")(function* (ticketId: string, view: ReviewView | null = null) {
       const page = yield* ticketUrl(ticketId);
