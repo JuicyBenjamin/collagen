@@ -941,7 +941,7 @@ const KIND_FOR_AGENT: Record<SteeringKind, string> = {
   epics: "putting a ticket you file into the epic it plainly belongs to, or starting an epic for tickets that belong together: ask asks them, act does it and tells them, auto does it and says which; 'mine' only",
   visual: "drawing the Visual on each review your user files, for its reader: auto or act draws it, ask asks them first, never draws none and the review says so. It follows no master and is drawn until they choose; 'mine' only",
   visualRequest: "a reader asking for the Visual of a review of theirs that has none: auto or act has you draw it, ask asks them first, never declines it and the reader is told; 'others' when a colleague asks, 'mine' when they asked it themselves",
-  selfReview: "a self-review of a review your user filed: collagen runs a second AI of theirs (the one chosen for self-review, else one other than the AI that wrote the change) that reads it and posts its comments and verdict on it, marked as that AI's, never your user's word: auto or act runs it when asked, ask has you ask them first, never runs it only on their own word — 'mine' only",
+  selfReview: "a self-review of a review your user filed: collagen runs a second AI of theirs (the one chosen for self-review, else one other than the AI that wrote the change) that reads it and posts its comments and verdict on it, marked as that AI's, never your user's word. auto or act runs it as a new review is filed and when asked; ask has you ask them first; never runs it only when they ask for it. An amendment never starts one — 'mine' only",
 };
 
 export const SetSteering = Tool.make("set-steering", {
@@ -2583,9 +2583,11 @@ const makeHandlers = Effect.gen(function* () {
                 : `\n${yield* guidancePass.start(roomId, ticketId)}`
               : "";
         const toldVisual = filed.startsWith("failed") ? "" : yield* visualTold;
+        // a new review of the person's own work: a second AI of theirs reads it, as their steering says
+        const reviewed = kind === "review" && !input.assumed && !filed.startsWith("failed") ? yield* selfReview.onFiling(roomId, ticketId) : "";
         return under.length > 0 && !filed.startsWith("failed")
-          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
-          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual) + started;
+          ? `${filed}${coverage}${underTask && !filed.startsWith("failed") ? underTask.note : ""}${filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual}${reviewed}\nNOTE FOR YOU, NOT FOR YOUR USER UNLESS IT MATTERS: its base ${input.base} is the branch of the open review "${under[0]!.goal}" [ticket ${under[0]!.id}]. If your user wants this one read after that one, call ask-review with ticketId "${ticketId}" and after ["${under[0]!.id}"] — ask them first; nothing was set.`
+          : filed + coverage + (underTask && !filed.startsWith("failed") ? underTask.note : "") + (filed.startsWith("failed") ? "" : visualDue(review) + visualRead(review, grounding.note, inEpic.goal) + toldVisual) + started + reviewed;
     });
     /** A filing as the tools take it: each fork's 'decidedBy' becomes the review's 'by'. */
     const fileJudged = (kind: Parameters<typeof fileJudgedFor>[0], told: Omit<Parameters<typeof fileJudgedFor>[1], "forks"> & { readonly forks?: ReadonlyArray<ForkTold> }, readFrom?: Conversation) =>

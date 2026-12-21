@@ -156,7 +156,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   epics: "putting a ticket the AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
   visual: "drawing a filed review's Visual: its change's context, problem and solution, for the reader; it follows no master, and is drawn until chosen otherwise",
   visualRequest: "drawing a Visual a reader asks for on a review without one",
-  selfReview: "a self-review of a review the person filed: a second AI of theirs reads it and posts its comments and verdict, marked as its own",
+  selfReview: "a self-review of a review the person filed, as it is filed or when asked: a second AI of theirs reads it and posts its comments and verdict, marked as its own",
 };
 
 /** The steering kinds by the kind of ticket whose happenings start them, so

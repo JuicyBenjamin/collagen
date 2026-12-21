@@ -2,7 +2,8 @@
 // A stand-in for the `claude` CLI, put first on PATH by a scenario: it plays
 // a filing job (review-request.sh), an answering job (review-question.sh) or
 // a self-review (self-review.sh: it asks for one change, with a comment on
-// thing.js line 1, and says what it cost).
+// thing.js line 1, and says what it cost; held after posting while
+// $FAKE_CLAUDE_HOLD_AFTER names a file that exists).
 // `claude auth status` says it is signed in; `claude -p <prompt> …` reads
 // the conversation the prompt names, then files the review with ask-review
 // {request}, or answers the question with review-question {questionId} —
@@ -10,7 +11,7 @@
 // server its --mcp-config gives, and answers as `claude --output-format json`
 // does. Every call's
 // arguments go to $FAKE_CLAUDE_CALLS, one JSON line each. No model runs.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const args = process.argv.slice(2);
 if (process.env.FAKE_CLAUDE_CALLS) appendFileSync(process.env.FAKE_CLAUDE_CALLS, `${JSON.stringify(args)}\n`);
@@ -54,6 +55,8 @@ if (jobId && /post-self-review/.test(prompt)) {
     },
     init.sid,
   );
+  // still running after it posted, while $FAKE_CLAUDE_HOLD_AFTER names a file that exists: for a restart mid-run
+  if (process.env.FAKE_CLAUDE_HOLD_AFTER && existsSync(process.env.FAKE_CLAUDE_HOLD_AFTER)) await new Promise((resolve) => setTimeout(resolve, 30_000));
   const text = posted.json?.result?.content?.[0]?.text ?? JSON.stringify(posted.json);
   console.log(JSON.stringify({ result: text.slice(0, 200), session_id: `fake-job-${process.pid}`, total_cost_usd: 0.04, usage: { input_tokens: 1200, output_tokens: 300 } }));
   process.exit(0);
