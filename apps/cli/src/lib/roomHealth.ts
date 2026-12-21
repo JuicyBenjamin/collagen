@@ -37,6 +37,16 @@ export interface RoomState {
   /** the swarm's connections, every room's */
   readonly open: number;
   readonly connecting: number;
+  /** the peers found on this room's topic, and how reaching them goes */
+  readonly peers: {
+    readonly found: number;
+    readonly open: number;
+    readonly connecting: number;
+    /** attempts that closed without opening */
+    readonly failed: number;
+    /** the last failure's code or message */
+    readonly why: string | null;
+  };
 }
 
 /** What stands in the way, and what to try. */
@@ -116,9 +126,30 @@ export const troubleOf = (state: RoomState): Trouble | null => {
     const failed = state.admitFailed[0]!;
     return { what: `Letting ${failed.name} into the room's log failed ${agoText(state.now, failed.at)} ago: ${failed.why}`, next: "It is tried again when they next ask; if it keeps failing, restart collagen.", brief: `letting ${failed.name} in failed` };
   }
-  if (nobody && state.away.length > 0 && state.open === 0 && state.connecting === 0)
-    return { what: `No member of the room is connected (${state.away.join(", ")} away).`, next: `What is written waits for them.${unreachable}`, brief: "no member connected" };
-  return null;
+  if (!nobody || state.away.length === 0) return null;
+  const { peers } = state;
+  if (peers.failed >= FAILING && peers.open === 0) {
+    const devices = peers.found === 1 ? "1 device" : `${peers.found} devices`;
+    return {
+      what: `${devices} of this room found online, none reached after ${peers.failed} attempts${peers.why ? `: ${failureText(peers.why)}` : "."}`,
+      next: "One side on an open network connects: no relay carries it yet.",
+      brief: "members online, not reached",
+    };
+  }
+  if (peers.connecting > 0) return { what: `Connecting to ${peers.connecting === 1 ? "1 device" : `${peers.connecting} devices`} of this room.`, next: "Give it a moment.", brief: "connecting" };
+  return { what: `No member of the room is connected (${state.away.join(", ")} away).`, next: `What is written waits for them.${unreachable}`, brief: "no member connected" };
+};
+
+/** Attempts that closed without opening before reaching a room's peers counts as failing. */
+const FAILING = 3;
+
+/** hyperdht's codes for a failed attempt, in plain words. */
+const failureText = (why: string): string => {
+  if (why === "HOLEPUNCH_DOUBLE_RANDOMIZED_NATS") return "both networks change their ports per connection (randomizing NAT), so no direct path exists (HOLEPUNCH_DOUBLE_RANDOMIZED_NATS).";
+  if (why.startsWith("HOLEPUNCH")) return `punching through the two networks failed (${why}).`;
+  if (why === "PEER_NOT_FOUND" || why === "PEER_CONNECTION_FAILED") return `the device did not answer through the DHT (${why}).`;
+  if (why.includes("TIMEOUT")) return `the attempt timed out (${why}).`;
+  return `${why}.`;
 };
 
 /** Why you cannot write to the room yet, in a few words for the tab bar; null once you can. */

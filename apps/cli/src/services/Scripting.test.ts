@@ -62,7 +62,7 @@ const roomsStub = (sent: Array<Sent>) =>
         createInvite: () => Effect.succeed("devnet-testroom.invite"),
         useInvite: () => Effect.succeed("in" as const),
         writable,
-        connection: Effect.succeed({ logOpen: true, invited: false, onTopic: 0, strangers: [], admitFailed: [], swarm: { open: 0, connecting: 0, firewalled: null, otherProtocol: new Map() } }),
+        connection: Effect.succeed({ logOpen: true, invited: false, onTopic: 0, strangers: [], admitFailed: [], swarm: { open: 0, connecting: 0, firewalled: null, otherProtocol: new Map() }, peers: { found: 0, open: 0, connecting: 0, failed: 0, why: null } }),
         rename: (_name: string) => Effect.void,
         drives: Stream.fromPubSub(drives),
         sendDrive: (_key: string, _action: DriveAction) => Effect.succeed(undefined),

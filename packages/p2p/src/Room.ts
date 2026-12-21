@@ -1150,6 +1150,8 @@ export class Room extends Context.Service<Room>()("p2p/Room", {
           strangers: [...strangers.values()].map((peer) => ({ key: peer.key, name: peer.name })),
           admitFailed: [...admitFailures].map(([key, failure]) => ({ key, ...failure })),
           swarm: yield* swarm.health,
+          /** the peers found on this room's topic, and how reaching them goes */
+          peers: yield* swarm.peersOn(topicHex),
         };
       }),
     } as const;
