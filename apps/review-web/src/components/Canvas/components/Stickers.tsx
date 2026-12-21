@@ -48,16 +48,18 @@ export function Stickers(props: {
       {(placed) => {
         const said = () => `${placed.sticker.by.name} ${SAYS[placed.sticker.kind]} ${placed.on}`;
         const mine = () => placed.sticker.by.name === props.self;
+        // the browser draws a title over whatever is under the pointer: a sticker that says something shows who in what it says
+        const hint = (text: string) => (placed.sticker.note ? undefined : text);
         return (
           <Show when={props.moving !== placed.sticker.id}>
             <div class="canvas-sticker" data-kind={placed.sticker.kind} data-noted={placed.sticker.note ? "" : undefined} style={{ "--who": placed.sticker.color, transform: `translate(${placed.x}px, ${placed.y}px)` }}>
               <div class="canvas-sticker-face" style={{ scale: String(1 / props.zoom), "--nth": String(placed.nth) }}>
-                <Show when={mine()} fallback={<span class="canvas-sticker-chip" title={said()} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
+                <Show when={mine()} fallback={<span class="canvas-sticker-chip" title={hint(said())} aria-label={said()}><StickerMark kind={placed.sticker.kind} /></span>}>
                   <button
                     type="button"
                     class="canvas-sticker-chip"
                     data-sticker={placed.sticker.id}
-                    title={said()}
+                    title={hint(said())}
                     aria-label={said()}
                     aria-keyshortcuts="Delete"
                     onClick={() => props.onNote(placed.sticker.id)}
@@ -72,11 +74,11 @@ export function Stickers(props: {
                   </button>
                   <div class="canvas-sticker-actions" data-no-pan>
                     <Show when={placed.sticker.kind !== "comment"}>
-                      <button type="button" data-note aria-label={placed.sticker.note ? "Edit reason" : "Add reason"} title={placed.sticker.note ? "Edit reason" : "Add reason"} onClick={() => props.onNote(placed.sticker.id)}>
+                      <button type="button" data-note aria-label={placed.sticker.note ? "Edit reason" : "Add reason"} title={hint("Add reason")} onClick={() => props.onNote(placed.sticker.id)}>
                         <StickerMark kind="comment" size={12} />
                       </button>
                     </Show>
-                    <button type="button" data-take aria-label="Remove" title="Remove" onClick={() => props.onTake(placed.sticker.id)}>
+                    <button type="button" data-take aria-label="Remove" title={hint("Remove")} onClick={() => props.onTake(placed.sticker.id)}>
                       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
                         <path d="M6 6l12 12M18 6L6 18" />
                       </svg>

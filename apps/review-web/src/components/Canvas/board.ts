@@ -133,7 +133,26 @@ export const board = definePrimitive({
         pointerleave: (_event, { api }) => api.pointer(null),
         keydown: (event, { api }) => api.viewport.keydown(event),
       },
-      bind: (element, { api }) => api.viewport.bindPan(element),
+      bind: (element, { api }) => {
+        const stopPan = api.viewport.bindPan(element);
+        // ⌘/Ctrl + and − zoom the canvas, wherever focus is: left to the
+        // browser they zoom the page, which it keeps for the site, and every
+        // sticker, comment and the grid stay big on every canvas. ⌘/Ctrl 0
+        // still reaches the browser, so a page zoomed before goes back too.
+        const zoomKey = (event: KeyboardEvent) => {
+          if (!(event.metaKey || event.ctrlKey) || event.altKey || event.defaultPrevented) return;
+          if (event.key === "0") return void api.viewport.zoomTo(1);
+          const factor = event.key === "+" || event.key === "=" ? 1.25 : event.key === "-" || event.key === "_" ? 0.8 : undefined;
+          if (factor === undefined) return;
+          event.preventDefault();
+          api.viewport.zoomBy(factor);
+        };
+        element.ownerDocument.addEventListener("keydown", zoomKey);
+        return () => {
+          stopPan();
+          element.ownerDocument.removeEventListener("keydown", zoomKey);
+        };
+      },
     }),
     world: slot({
       attrs: () => ({ class: "canvas-world", style: css({ "pointer-events": "none" }) }),
