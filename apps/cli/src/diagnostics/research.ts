@@ -33,14 +33,41 @@ export const research = diagnostic<{ readonly ticketId: string; readonly ask?: s
 export const jobsList = diagnostic<Record<string, never>>({
   id: "jobs",
   title: "jobs",
-  summary: "The jobs collagen runs your user's AI for (research on a ticket): what is running, what waits in line, and what finished lately — on which ticket, with which AI and model.",
+  summary: "The jobs collagen runs your user's AI for (research, a self-review, …): what is running, what waits in line, and what finished lately or was stopped — each with its id, ticket, AI and model, and what it cost.",
   fromContext: () => null,
   run: (_params, _context, { jobs }) =>
     Effect.gen(function* () {
       const views = yield* SubscriptionRef.get(jobs.views);
       if (views.length === 0) return "no jobs: nothing is running or waiting";
       return toToon({
-        jobs: views.map((view) => ({ state: view.state, job: JOB_LABEL[view.kind], ticket: `${view.title} [${view.ticketId}]`, ai: view.harness, model: view.model ?? "its default", note: view.note ?? "" })),
+        jobs: views.map((view) => ({
+          id: view.id,
+          state: view.state,
+          job: JOB_LABEL[view.kind],
+          ticket: `${view.title} [${view.ticketId}]`,
+          ai: view.harness,
+          model: view.model ?? "its default",
+          cost: view.spent ? `${view.spent.costUsd !== undefined ? `$${view.spent.costUsd.toFixed(2)}, ` : ""}${view.spent.inputTokens} in, ${view.spent.outputTokens} out` : "",
+          note: view.note ?? "",
+        })),
       });
+    }),
+});
+
+/** Stop a job collagen runs: by its id, or every one on a ticket. */
+export const stopJob = diagnostic<{ readonly job?: string; readonly ticketId?: string }>({
+  id: "stop-job",
+  title: "stop job",
+  summary: "Stop a job collagen runs your user's AI for: 'job' (an id from jobs), or every job running or waiting on 'ticketId'. One waiting leaves the line; one running is ended, and what it posted before stays.",
+  params: Schema.Struct({ job: Schema.optional(Schema.String), ticketId: Schema.optional(Schema.String) }),
+  fromContext: (context) => (context.ticketId ? { ticketId: context.ticketId } : null),
+  run: ({ job, ticketId }, _context, { jobs }) =>
+    Effect.gen(function* () {
+      if (job) return yield* jobs.stop(job);
+      if (!ticketId) return "failed: name the job, or the ticket";
+      const on = (yield* SubscriptionRef.get(jobs.views)).filter((view) => (view.ticketId === ticketId || view.onTicket === ticketId) && (view.state === "queued" || view.state === "running"));
+      if (on.length === 0) return "no job is running or waiting on that ticket";
+      const said = yield* Effect.forEach(on, (view) => jobs.stop(view.id));
+      return said.join("\n");
     }),
 });

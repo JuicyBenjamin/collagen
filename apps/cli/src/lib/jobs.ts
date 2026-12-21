@@ -7,7 +7,7 @@ import { settingOf } from "./settings";
 // heard of is passed through, so a new model needs nothing from collagen
 // (and the harness's aliases, like Claude Code's "haiku", follow the newest).
 
-export const JOB_KINDS: ReadonlyArray<JobKind> = ["wake", "research", "investigation", "filing", "answering", "chat", "guidance"];
+export const JOB_KINDS: ReadonlyArray<JobKind> = ["wake", "research", "investigation", "filing", "answering", "chat", "guidance", "selfReview"];
 
 export const JOB_LABEL: Record<JobKind, string> = {
   wake: "waking a conversation",
@@ -17,6 +17,7 @@ export const JOB_LABEL: Record<JobKind, string> = {
   answering: "answering a question about a review",
   chat: "chat on a review page",
   guidance: "a guidance pass on a filed review",
+  selfReview: "a self-review of a review filed",
 };
 
 /** The job a ticket's research is: an investigation's question is answered,
@@ -73,6 +74,17 @@ export const shownAi = (state: Pick<LocalState, "worked" | "preferredAi">): stri
  *  most, else the AI chosen before jobs named their own. */
 export const jobHarness = (state: Pick<LocalState, "harnesses" | "worked" | "preferredAi">, kind: JobKind): string | null =>
   state.harnesses?.[kind]?.trim() || mostUsedHarness(state) || state.preferredAi;
+
+/** The harness a self-review runs with: the one chosen for it; else the
+ *  one used most that did not write the change (`writer`), so a second AI
+ *  reads the work; else the one a job runs with. */
+export const reviewerHarness = (state: Pick<LocalState, "harnesses" | "worked" | "preferredAi">, writer: string | undefined): string | null => {
+  const chosen = state.harnesses?.selfReview?.trim();
+  if (chosen) return chosen;
+  const acts = new Map<string, number>();
+  for (const worked of Object.values(state.worked ?? {})) if (worked.conversation.ai !== writer) acts.set(worked.conversation.ai, (acts.get(worked.conversation.ai) ?? 0) + 1);
+  return [...acts].sort((first, second) => second[1] - first[1])[0]?.[0] ?? jobHarness(state, "selfReview");
+};
 
 /** The AI the review page's chat asks: the one chosen for chats, else the one the room sees. */
 export const chatAi = (state: Pick<LocalState, "harnesses" | "worked" | "preferredAi">): string | null => state.harnesses?.chat?.trim() || shownAi(state);

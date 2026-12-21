@@ -113,8 +113,9 @@ export const stepInputs = (ticket: Ticket, step: TicketStep, comments: ReadonlyA
   const inputs = ticket.steps.filter((other) => other.id !== step.id && said(other) && (address ? isTake(other) : step.needs.includes(other.id)));
   const inputLines = inputs.map((other) => `- ${other.id} (${other.intent}${other.status === "failed" ? ", asked for changes" : ""}): ${other.result ?? ""}`);
   if (!address) return inputLines.length > 0 ? `Settled inputs from earlier steps:\n${inputLines.join("\n")}` : "";
-  const remarks = comments.filter((comment) => comment.ticketId === ticket.id && comment.author !== ticket.createdBy);
-  const remarkLines = remarks.map((comment) => `- ${whereOf(comment)}, ${comment.authorName}: ${agentWords(comment)}`);
+  // the author's own comments are theirs to make, not to answer — but a self-review's are their AI's reading
+  const remarks = comments.filter((comment) => comment.ticketId === ticket.id && (comment.author !== ticket.createdBy || comment.selfReview === true));
+  const remarkLines = remarks.map((comment) => `- ${whereOf(comment)}, ${comment.selfReview ? actedBy(comment.authorName, comment.agent ?? "AI") : comment.authorName}: ${agentWords(comment)}`);
   if (inputLines.length === 0 && remarkLines.length === 0) return "";
   return [
     ...(inputLines.length > 0 ? ["What the readers said:", ...inputLines] : []),

@@ -1,7 +1,7 @@
-import { Clock, Context, Effect, Layer, Ref, Scope, SubscriptionRef } from "effect";
+import { Clock, Context, Effect, Fiber, Layer, Ref, Scope, SubscriptionRef } from "effect";
 import { ChildProcessSpawner } from "effect/process";
 import { conversationKey, goalsOf, type JobKind, type OwnRun, type QueuedJob, type Ticket } from "@collagen/p2p";
-import { investigationPrompt, jobHarness, jobLimitOf, modelFor, paceOf, researchKind, researchPrompt, runsOf, type InvestigationRun } from "../lib/jobs";
+import { investigationPrompt, JOB_LABEL, jobHarness, jobLimitOf, modelFor, paceOf, researchKind, researchPrompt, reviewerHarness, runsOf, type InvestigationRun } from "../lib/jobs";
 import { allow, withRun, type Cause } from "../lib/steering";
 import { withoutWorked } from "../lib/worked";
 import { CliArgs } from "./CliArgs";
@@ -30,7 +30,7 @@ export interface JobView {
   readonly title: string;
   readonly harness: string;
   readonly model?: string;
-  readonly state: "queued" | "running" | "done" | "failed";
+  readonly state: "queued" | "running" | "done" | "failed" | "stopped";
   readonly queuedAt: number;
   readonly startedAt?: number;
   readonly endedAt?: number;
@@ -42,6 +42,8 @@ export interface JobView {
   readonly onTicket?: string;
   /** how far it says it is (job-progress): its step, of how many, what it is doing */
   readonly progress?: JobProgress;
+  /** what it cost, once it is over and its AI said */
+  readonly spent?: { readonly inputTokens: number; readonly outputTokens: number; readonly costUsd?: number };
 }
 
 /** How far a running job says it is. */
@@ -86,6 +88,8 @@ export interface FilingAsk {
   /** whose ask it answers: another person's (a colleague's review ask or
    *  question), unless the person asked it of their own work */
   readonly cause?: "mine" | "others";
+  /** the harness that wrote the work, for a job best run by another (a self-review) */
+  readonly writer?: string;
 }
 
 /** The collagen tools a filing job may call: the decisions to read, the ticket to
@@ -96,11 +100,15 @@ const FILING_TOOLS = ["review-context", "ask-review", "review-request", "job-pro
 const ANSWERING_TOOLS = ["review-context", "review-question", "job-progress"];
 /** The collagen tools a guidance pass may call: a note whole, and its verdict. */
 const GUIDANCE_TOOLS = ["get-note", "guidance-pass", "job-progress"];
+/** The collagen tools a self-review may call: the review to read, and its verdict to post. */
+const SELF_REVIEW_TOOLS = ["get-ticket", "review-context", "post-self-review", "job-progress"];
+/** The collagen tools each kind of job may call; absent, a research job's. */
+const TOOLS: Partial<Record<JobKind, ReadonlyArray<string>>> = { filing: FILING_TOOLS, answering: ANSWERING_TOOLS, guidance: GUIDANCE_TOOLS, selfReview: SELF_REVIEW_TOOLS };
 
 /** The steering a job answers to: an investigation's its own kind, a review
  *  asked of the person the review level, any other research the run level. */
-const steeredBy = (kind: JobKind): "run" | "investigate" | "review" | "answer" | "guidance" =>
-  kind === "investigation" ? "investigate" : kind === "filing" ? "review" : kind === "answering" ? "answer" : kind === "guidance" ? "guidance" : "run";
+const steeredBy = (kind: JobKind): "run" | "investigate" | "review" | "answer" | "guidance" | "selfReview" =>
+  kind === "investigation" ? "investigate" : kind === "filing" ? "review" : kind === "answering" ? "answer" : kind === "guidance" ? "guidance" : kind === "selfReview" ? "selfReview" : "run";
 
 /** How many of collagen's own job conversations are remembered. */
 const JOB_CONVERSATIONS = 200;
@@ -125,6 +133,8 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
       kept.map((job) => ({ id: job.id, kind: job.kind, ticketId: job.ticketId, title: job.title, harness: job.harness, ...(job.model ? { model: job.model } : {}), state: "queued", queuedAt: job.queuedAt, ...(job.roomId ? { roomId: job.roomId } : {}), ...(job.onTicket ? { onTicket: job.onTicket } : {}) })),
     );
     const waiting = yield* Ref.make<ReadonlyArray<QueuedJob>>(kept);
+    /** The jobs running now, to stop one. */
+    const running = new Map<string, Fiber.Fiber<void>>();
     const name = mcpServerName(profile);
     /** A job is finished: it is no longer kept for a restart. */
     const letGo = (id: string) => store.update((now) => ({ ...now, queuedJobs: (now.queuedJobs ?? []).filter((job) => job.id !== id) }));
@@ -132,7 +142,7 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
     const update = (id: string, change: (view: JobView) => JobView) =>
       SubscriptionRef.update(views, (all) => {
         const next = all.map((view) => (view.id === id ? change(view) : view));
-        const finished = next.filter((view) => view.state === "done" || view.state === "failed");
+        const finished = next.filter((view) => view.state === "done" || view.state === "failed" || view.state === "stopped");
         const dropped = new Set(finished.slice(0, Math.max(0, finished.length - KEPT)).map((view) => view.id));
         return next.filter((view) => !dropped.has(view.id));
       });
@@ -140,8 +150,8 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
     /** Start what is waiting, up to the person's limit. */
     const pump: Effect.Effect<void> = Effect.gen(function* () {
       const state = yield* store.get;
-      const running = (yield* SubscriptionRef.get(views)).filter((view) => view.state === "running").length;
-      if (running >= jobLimitOf(state)) return;
+      const busy = (yield* SubscriptionRef.get(views)).filter((view) => view.state === "running").length;
+      if (busy >= jobLimitOf(state)) return;
       // the first in line that waits on no run still to finish
       const unfinished = new Set([...(yield* Ref.get(waiting)).map((job) => job.id), ...(yield* SubscriptionRef.get(views)).filter((view) => view.state === "running").map((view) => view.id)]);
       const next = yield* Ref.modify(waiting, (queue) => {
@@ -158,12 +168,13 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
         return yield* pump;
       }
       yield* update(next.id, (started) => ({ ...started, state: "running", startedAt: Date.now() }));
-      yield* Effect.forkIn(
+      const fiber = yield* Effect.forkIn(
         Effect.gen(function* () {
           const url = yield* mcpInfo.awaitUrl;
           // an investigation's run is told its goals as they are now
           const prompt = next.kind === "investigation" && next.goals ? investigationPrompt({ id: next.ticketId, title: next.title }, next.goals, next.ask, yield* SubscriptionRef.get(nameRef), name) : next.prompt;
-          const job: Job = { prompt: `${prompt}\n\n${progressLine(next.id, name)}`, cwd: next.cwd, server: { name, url }, ...(next.model ? { model: next.model } : {}), ...(next.kind === "filing" ? { tools: FILING_TOOLS } : next.kind === "answering" ? { tools: ANSWERING_TOOLS } : next.kind === "guidance" ? { tools: GUIDANCE_TOOLS } : {}), ...(next.reads ? { reads: next.reads } : {}) };
+          const tools = TOOLS[next.kind];
+          const job: Job = { prompt: `${prompt}\n\n${progressLine(next.id, name)}`, cwd: next.cwd, server: { name, url }, ...(next.model ? { model: next.model } : {}), ...(tools ? { tools } : {}), ...(next.reads ? { reads: next.reads } : {}) };
           const done = yield* withRun(gate.go, harness.runJob(job)).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
           yield* letGo(next.id);
           // the job's own conversation is over: it never hears news of the ticket
@@ -178,12 +189,15 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
             const run: OwnRun = { at, harness: harness.id, why: view.kind, level: gate.go.level, ...done.spent };
             yield* store.update((now) => ({ ...now, ownRuns: [...(now.ownRuns ?? []), run].slice(-1000) }));
           }
-          yield* update(next.id, ({ progress: _progress, ...ended }) => ({ ...ended, state: done.ok ? "done" : "failed", endedAt: at, ...(done.said ? { note: done.said.slice(0, 300) } : {}) }));
+          const spent = done.spent ? { inputTokens: done.spent.inputTokens, outputTokens: done.spent.outputTokens, ...(done.spent.costUsd !== undefined ? { costUsd: done.spent.costUsd } : {}) } : undefined;
+          yield* update(next.id, ({ progress: _progress, ...ended }) => ({ ...ended, state: done.ok ? "done" : "failed", endedAt: at, ...(done.said ? { note: done.said.slice(0, 300) } : {}), ...(spent ? { spent } : {}) }));
+          running.delete(next.id);
           yield* Effect.log(`job ${view.kind} on "${view.title}" ${done.ok ? "done" : "failed"}`);
           yield* pump;
         }),
         scope,
       );
+      running.set(next.id, fiber);
       // another may fit under the limit
       yield* pump;
     });
@@ -252,22 +266,24 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
     /** Queue filing the review someone asked of the person's work, as their
      *  steering for review asks allowed: runs when there is room under their
      *  limit. Says what happened, or why not. */
-    const file = (asked: FilingAsk, kind: "filing" | "answering" | "guidance" = "filing") =>
+    const file = (asked: FilingAsk, kind: "filing" | "answering" | "guidance" | "selfReview" = "filing") =>
       Effect.gen(function* () {
         const state = yield* store.get;
-        const chosen = jobHarness(state, kind);
+        const chosen = kind === "selfReview" ? reviewerHarness(state, asked.writer) : jobHarness(state, kind);
         const harness = chosen ? harnessFor(harnesses, chosen) : undefined;
         if (!harness) return `failed: collagen runs this job with ${chosen ? `"${chosen}", which it cannot run` : "the AI your user uses most, and none has worked with collagen yet"} — choose one for it on the settings page's AI tab, or with set-jobs`;
         const model = modelFor(state, kind, harness.defaultModels);
         const queuedAt = yield* Clock.currentTimeMillis;
-        const job: QueuedJob = { id: crypto.randomUUID(), kind, ticketId: asked.requestId, title: asked.title, harness: harness.id, ...(model ? { model } : {}), queuedAt, prompt: asked.prompt, cwd: asked.cwd, cause: kind === "guidance" ? "mine" : (asked.cause ?? "others"), roomId: asked.roomId, reads: asked.reads, ...(asked.onTicket ? { onTicket: asked.onTicket } : {}) };
+        const job: QueuedJob = { id: crypto.randomUUID(), kind, ticketId: asked.requestId, title: asked.title, harness: harness.id, ...(model ? { model } : {}), queuedAt, prompt: asked.prompt, cwd: asked.cwd, cause: kind === "guidance" || kind === "selfReview" ? "mine" : (asked.cause ?? "others"), roomId: asked.roomId, reads: asked.reads, ...(asked.onTicket ? { onTicket: asked.onTicket } : {}) };
         yield* store.update((now) => ({ ...now, queuedJobs: [...(now.queuedJobs ?? []), job] }));
         const view: JobView = { id: job.id, kind, ticketId: job.ticketId, title: job.title, harness: harness.id, ...(model ? { model } : {}), state: "queued", queuedAt, roomId: job.roomId, ...(job.onTicket ? { onTicket: job.onTicket } : {}) };
         yield* SubscriptionRef.update(views, (all) => [...all, view]);
         yield* Ref.update(waiting, (queue) => [...queue, job]);
         yield* pump;
-        const running = (yield* SubscriptionRef.get(views)).find((view) => view.id === job.id)?.state === "running";
-        return `${harness.name}${model ? ` (${model})` : ""} ${running ? "is reading" : "will read, once a job before it is done,"} the conversation the work was done in, and ${kind === "filing" ? "files the review ticket" : "answers the question"} in your user's name. It shows in the jobs list.`;
+        const started = (yield* SubscriptionRef.get(views)).find((view) => view.id === job.id)?.state === "running";
+        if (kind === "selfReview")
+          return `self-review ${started ? "started" : "queued, after the jobs before it"}: ${harness.name}${model ? ` (${model})` : ""} reads the review and posts its comments and a verdict on it, marked as its own. It shows in the jobs list (job ${job.id}).`;
+        return `${harness.name}${model ? ` (${model})` : ""} ${started ? "is reading" : "will read, once a job before it is done,"} the conversation the work was done in, and ${kind === "filing" ? "files the review ticket" : "answers the question"} in your user's name. It shows in the jobs list.`;
       });
 
     // the queue a restart left goes on, once collagen is up
@@ -286,7 +302,24 @@ export class Jobs extends Context.Service<Jobs>()("cli/Jobs", {
         return "noted: the people waiting on it see it.";
       });
 
-    return { views, research, file, progress } as const;
+    /** Stop a job: one waiting leaves the line, one running is ended. Says what happened. */
+    const stop = (jobId: string) =>
+      Effect.gen(function* () {
+        const view = (yield* SubscriptionRef.get(views)).find((candidate) => candidate.id === jobId);
+        if (!view) return `failed: no job ${jobId} — the jobs list has them`;
+        if (view.state !== "queued" && view.state !== "running") return `failed: that job is ${view.state} already`;
+        const fiber = running.get(jobId);
+        running.delete(jobId);
+        yield* Ref.update(waiting, (queue) => queue.filter((job) => job.id !== jobId));
+        yield* letGo(jobId);
+        yield* update(jobId, ({ progress: _progress, ...ended }) => ({ ...ended, state: "stopped", endedAt: Date.now() }));
+        if (fiber) yield* Fiber.interrupt(fiber);
+        yield* Effect.log(`job ${view.kind} on "${view.title}" stopped`);
+        yield* Effect.forkIn(pump, scope);
+        return `stopped: ${JOB_LABEL[view.kind]} on "${view.title}"`;
+      });
+
+    return { views, research, file, progress, stop } as const;
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make);

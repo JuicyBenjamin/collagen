@@ -8,6 +8,7 @@ import { Transcripts } from "../../../services/Transcripts";
 import { runtimeAtom } from "../../../app/runtime";
 import { Harnesses } from "../../../services/Harness";
 import { Jobs } from "../../../services/Jobs";
+import { SelfReview } from "../../../services/SelfReview";
 import { StateStore } from "../../../services/StateStore";
 import { Canvases } from "../../../services/Canvases";
 import { ReviewPages } from "../../../services/ReviewLive";
@@ -25,7 +26,8 @@ export const runDiagnosticAtom = runtimeAtom.fn(
     const store = yield* StateStore;
     const jobs = yield* Jobs;
     const canvases = yield* Canvases;
-    return yield* diagnostic.run(params, context, { rooms, transcripts, attachments, harnesses, jobs, canvases, state: store.get, me: identity.pubkey });
+    const selfReview = yield* SelfReview;
+    return yield* diagnostic.run(params, context, { rooms, transcripts, attachments, harnesses, jobs, selfReview, canvases, state: store.get, me: identity.pubkey });
   }),
 );
 

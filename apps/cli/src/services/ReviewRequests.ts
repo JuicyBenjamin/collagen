@@ -382,7 +382,7 @@ export class ReviewRequests extends Context.Service<ReviewRequests>()("cli/Revie
     // once per job, so a retry of the same ask is not taken for the last one
     const ended = new Set<string>();
     yield* SubscriptionRef.changes(jobs.views).pipe(
-      Stream.map((views) => views.filter((view) => view.kind === "filing" && (view.state === "done" || view.state === "failed") && !ended.has(view.id))),
+      Stream.map((views) => views.filter((view) => view.kind === "filing" && (view.state === "done" || view.state === "failed" || view.state === "stopped") && !ended.has(view.id))),
       Stream.tap((finished) =>
         Effect.forEach(finished, (view) =>
           Effect.gen(function* () {

@@ -203,6 +203,10 @@ export class Rooms extends Context.Service<Rooms>()("cli/Rooms", {
                     intent: `ticket-step:${step.intent}`,
                     findings: `${creatorName} asks your user to "${step.intent}" for the ticket "${ticket.goal}" (${ticket.id}, step ${step.id}).\nThe step, in full: ${step.description}${inputs ? `\n${inputs}` : ""}\n${steer} When they say it is done (or declined), call settle-step with ticketId "${ticket.id}", stepId "${step.id}", and the result they want to send — it goes out as you call it.${investigating}`,
                     ts: now,
+                    // a step on the person's own ticket (its address step) goes to the
+                    // conversation that worked on that ticket; one asked of them by
+                    // someone else rides the thread they share, as it always has
+                    ...(ticket.createdBy === identity.pubkey ? { ticketId: ticket.id } : {}),
                   };
                   yield* Effect.log(`⧉ ticket ${ticket.id.slice(0, 8)} step ${step.id} actionable`);
                   yield* inbox.push(handle.id, message);

@@ -600,7 +600,7 @@ export class ReviewQuestions extends Context.Service<ReviewQuestions>()("cli/Rev
     // an answering job that ended without answering leaves the question with the author
     const ended = new Set<string>();
     yield* SubscriptionRef.changes(jobs.views).pipe(
-      Stream.map((views) => views.filter((view) => view.kind === "answering" && (view.state === "done" || view.state === "failed") && !ended.has(view.id))),
+      Stream.map((views) => views.filter((view) => view.kind === "answering" && (view.state === "done" || view.state === "failed" || view.state === "stopped") && !ended.has(view.id))),
       Stream.tap((finished) =>
         Effect.forEach(
           finished,

@@ -151,7 +151,7 @@ export function summarize(ticket: Ticket, messages: ReadonlyArray<RoomMessage>, 
 
 /** The agent behind the author's own take on a judged ticket, if any. */
 const authorAgentOf = (ticket: Ticket): { authorAgent?: string } => {
-  const agent = ticket.steps.find((step) => step.owner === ticket.createdBy && isTake(step) && (step.status === "settled" || step.status === "failed") && step.agent)?.agent;
+  const agent = ticket.steps.find((step) => step.owner === ticket.createdBy && !step.selfReview && isTake(step) && (step.status === "settled" || step.status === "failed") && step.agent)?.agent;
   return agent ? { authorAgent: agent } : {};
 };
 

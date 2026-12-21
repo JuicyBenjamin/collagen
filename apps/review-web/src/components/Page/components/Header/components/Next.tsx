@@ -10,6 +10,7 @@ const KIND_WORDS: Record<string, string> = {
   filing: "filing the review",
   answering: "answering a question",
   guidance: "checking it against the notes",
+  selfReview: "self-reviewing it",
 };
 
 const lineOf = (job: RunningJob): string =>

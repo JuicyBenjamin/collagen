@@ -95,7 +95,8 @@ export const ticketView = (
   ...(ticket.kind === "task" ? { decisions: logLines(ticket, nameFor, all, me) } : {}),
   steps: ticket.steps.map((step) => ({
     id: step.id,
-    owner: ownerName(step.owner, nameFor),
+    // a self-review is its AI's reading, never its owner's word
+    owner: step.selfReview ? `${ownerName(step.owner, nameFor)}'s ${step.agent ?? "AI"} (self-review)` : ownerName(step.owner, nameFor),
     // a reader's answer step is stored as `take`: met as a verdict
     intent: step.intent === "take" ? "verdict" : step.intent,
     status: step.status,

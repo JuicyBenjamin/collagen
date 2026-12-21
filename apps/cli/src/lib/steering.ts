@@ -40,7 +40,7 @@ export type Cause = "mine" | "others";
 export type SteeringAt = "master" | SteeringKind;
 
 export const STEERING_ORDER: ReadonlyArray<Steering> = ["never", "ask", "act", "auto"];
-export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual", "visualRequest"];
+export const STEERING_KINDS: ReadonlyArray<SteeringKind> = ["work", "host", "deliver", "run", "investigate", "report", "close", "review", "forward", "answer", "notes", "guidance", "admit", "epics", "visual", "visualRequest", "selfReview"];
 export const TAG_ROUTES: ReadonlyArray<TagRoute> = ["none", "existing", "existing-or-latest", "existing-or-new", "new"];
 
 /** The level in effect, for that cause. In a room that sets its own: the
@@ -156,6 +156,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
   epics: "putting a ticket the AI files into the epic it plainly belongs to, or starting one for tickets that belong together",
   visual: "drawing a filed review's Visual: its change's context, problem and solution, for the reader; it follows no master, and is drawn until chosen otherwise",
   visualRequest: "drawing a Visual a reader asks for on a review without one",
+  selfReview: "a self-review of a review the person filed: a second AI of theirs reads it and posts its comments and verdict, marked as its own",
 };
 
 /** The steering kinds by the kind of ticket whose happenings start them, so
@@ -164,7 +165,7 @@ export const KIND_LABEL: Record<SteeringKind, string> = {
  *  side. What no ticket kind starts (messages, notes, the room) is last. The
  *  settings page and set-steering both read it. */
 export const STEERING_GROUPS: ReadonlyArray<{ readonly title: string; readonly about: string; readonly kinds: ReadonlyArray<SteeringKind> }> = [
-  { title: "Reviews", about: "What happens on a review ticket: one filed, one asked for, one read.", kinds: ["review", "visual", "visualRequest", "guidance", "forward", "answer", "close", "host"] },
+  { title: "Reviews", about: "What happens on a review ticket: one filed, one asked for, one read.", kinds: ["review", "visual", "visualRequest", "guidance", "selfReview", "forward", "answer", "close", "host"] },
   { title: "Investigations", about: "What happens on an investigation ticket: as it is filed, and as it finds things.", kinds: ["investigate", "report"] },
   { title: "Plans, proposals and bugs", about: "What happens on a plan, proposal or bug ticket that needs more info.", kinds: ["run"] },
   { title: "Not from a ticket", about: "Messages, steering notes and the room itself, whatever the ticket.", kinds: ["work", "deliver", "notes", "epics", "admit"] },
@@ -217,7 +218,7 @@ export const UNCHOSEN_LINE =
 declare const minted: unique symbol;
 /** Proof that steering let an act outside through: who caused it, at which
  *  level. Only `allow` makes one. */
-export interface Permit<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics"> {
+export interface Permit<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics" | "selfReview"> {
   readonly [minted]: K;
   readonly cause: Cause;
   readonly level: Steering;
@@ -231,18 +232,18 @@ export class DeliverAllowed extends Context.Service<DeliverAllowed, Permit<"deli
 /** Running the person's AI for a job of collagen's requires it: its run
  *  level's permit, for an investigation its investigate level's, and for
  *  filing a review someone asked for, its review level's. */
-export class RunAllowed extends Context.Service<RunAllowed, Permit<"run" | "investigate" | "review" | "answer" | "guidance">>()("cli/RunAllowed") {}
+export class RunAllowed extends Context.Service<RunAllowed, Permit<"run" | "investigate" | "review" | "answer" | "guidance" | "selfReview">>()("cli/RunAllowed") {}
 
 /** What steering says to an act outside: go (with the permit to provide), or
  *  held — not chosen, never, or waiting on the person's yes. */
-export type Gate<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics"> =
+export type Gate<K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics" | "selfReview"> =
   | { readonly go: Permit<K> }
   | { readonly held: "unset" | "never" | "ask"; readonly why: string };
 
 /** Whether an act of `kind` caused by `cause` may happen now. `yes` is the
  *  person's own word for this one act, relayed by their agent: it lets "ask
  *  first" and "never" through, never "not chosen". */
-export const allow = <K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics">(state: Pick<LocalState, "steering">, kind: K, cause: Cause, yes = false, room?: string): Gate<K> => {
+export const allow = <K extends "host" | "deliver" | "report" | "run" | "investigate" | "review" | "answer" | "forward" | "notes" | "guidance" | "admit" | "epics" | "selfReview">(state: Pick<LocalState, "steering">, kind: K, cause: Cause, yes = false, room?: string): Gate<K> => {
   const level = levelOf(state, kind, cause, room);
   const whose = cause === "mine" ? "your user's own" : "another person's";
   if (level === "unset")
@@ -267,7 +268,7 @@ export const MOCK_PERMIT = { level: "auto", cause: "mine" } as unknown as Permit
 /** Run an act outside with its permit provided. */
 export const withHost = <A, E, R>(permit: Permit<"host">, act: Effect.Effect<A, E, R>) => Effect.provideService(act, HostAllowed, permit);
 export const withDeliver = <A, E, R>(permit: Permit<"deliver" | "report">, act: Effect.Effect<A, E, R>) => Effect.provideService(act, DeliverAllowed, permit);
-export const withRun = <A, E, R>(permit: Permit<"run" | "investigate" | "review" | "answer" | "guidance">, act: Effect.Effect<A, E, R>) => Effect.provideService(act, RunAllowed, permit);
+export const withRun = <A, E, R>(permit: Permit<"run" | "investigate" | "review" | "answer" | "guidance" | "selfReview">, act: Effect.Effect<A, E, R>) => Effect.provideService(act, RunAllowed, permit);
 
 /** Whose account an act on the repo host went through, and why it was let
  *  through — said wherever it is done. */

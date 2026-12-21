@@ -144,6 +144,44 @@ const draftOnce = Effect.fn("ReviewTalk.draft")(function* (ticketId: string, ite
   return { drafted: kept, refused };
 });
 
+/** A self-review's comments, said at once on the room's log: the author's
+ *  own AI's reading (`agent`), marked as such, never the author's word.
+ *  Each is placed on the diff as the clone has it now; what cannot sit on
+ *  it is refused, with why, and the rest are said. */
+export const saySelfReview = (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string) => one(ticketId, selfReviewOnce(ticketId, items, agent));
+const selfReviewOnce = Effect.fn("ReviewTalk.selfReview")(function* (ticketId: string, items: ReadonlyArray<DraftInput>, agent: string) {
+  const found = yield* reviewNamed(ticketId);
+  if (!found) return { error: `no review ticket ${ticketId} in any room here` };
+  const refuses = yield* roomRefuses(found);
+  if (refuses) return { error: refuses };
+  const diff = yield* reviewHunks(found);
+  if ("error" in diff) return { error: `cannot read the review's code here: ${diff.error}` };
+  const { identity, nameRef } = yield* IdentityService;
+  const name = yield* SubscriptionRef.get(nameRef);
+  const now = Date.now();
+  const said: Array<ReviewComment> = [];
+  const refused: Array<{ readonly at: string; readonly why: string }> = [];
+  for (const [index, item] of items.entries()) {
+    const spot = spotOf({ ...item.spot, file: item.spot.file.trim() });
+    const words = forPeople(item.body);
+    const detail = item.detail?.trim() || words.detail;
+    const body = withStrength(item.strength ?? null, words.body);
+    const reason = saysNothing(body) ? "it says nothing" : placeComment(diff.hunks, spot);
+    if (reason) {
+      refused.push({ at: `#${index + 1} (${whereOf(spot)})`, why: reason });
+      continue;
+    }
+    const comment: ReviewComment = { id: randomUUID(), ticketId, author: identity.pubkey, authorName: name, ...spot, commit: diff.commit, body, ...(detail ? { detail } : {}), agent, selfReview: true, ts: now + index };
+    const logged = yield* found.room.comment(comment).pipe(
+      Effect.as(true),
+      Effect.catchTag("NotWritable", () => Effect.succeed(false)),
+    );
+    if (!logged) return { error: "the room's log refused it" };
+    said.push(comment);
+  }
+  return { said, refused };
+});
+
 /** Accept AI drafts — the ones named, or all — into the reader's review: they
  *  are pending now, with their words as edited where an edit is given, and
  *  said when the review is finished. */

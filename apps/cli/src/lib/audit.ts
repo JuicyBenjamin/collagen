@@ -29,6 +29,7 @@ const RUN_SETTING: Record<OwnRun["why"], string> = {
   answering: "Answers",
   chat: "Forwarding",
   guidance: "Guidance pass",
+  selfReview: "Self-review",
 };
 
 const RUN_WORDS: Record<OwnRun["why"], string> = {
@@ -39,6 +40,7 @@ const RUN_WORDS: Record<OwnRun["why"], string> = {
   answering: "Answers",
   chat: "Chats",
   guidance: "Guidance passes",
+  selfReview: "Self-reviews",
 };
 
 export interface AuditInput {

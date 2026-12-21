@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // A stand-in for the `claude` CLI, put first on PATH by a scenario: it plays
-// a filing job (review-request.sh) or an answering job (review-question.sh).
+// a filing job (review-request.sh), an answering job (review-question.sh) or
+// a self-review (self-review.sh: it asks for one change, with a comment on
+// thing.js line 1, and says what it cost).
 // `claude auth status` says it is signed in; `claude -p <prompt> …` reads
 // the conversation the prompt names, then files the review with ask-review
 // {request}, or answers the question with review-question {questionId} —
@@ -24,7 +26,7 @@ const url = Object.values(config.mcpServers)[0].url;
 const request = /request: "([^"]+)"/.exec(prompt)?.[1];
 const conversation = /(\S+conversation-1\.md)/.exec(prompt)?.[1]?.replace(/[.,]$/, "");
 // what the person said first in the conversation is the reason
-const said = readFileSync(conversation, "utf8").split("### user")[1]?.split("\n").slice(1).join(" ").split("###")[0].trim() ?? "";
+const said = conversation === undefined ? "" : readFileSync(conversation, "utf8").split("### user")[1]?.split("\n").slice(1).join(" ").split("###")[0].trim() ?? "";
 
 const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" };
 async function rpc(body, session) {
@@ -42,6 +44,20 @@ const step = (at, doing) => (jobId ? rpc({ jsonrpc: "2.0", id: 3, method: "tools
 await step(1, "reading the conversation");
 if (process.env.FAKE_CLAUDE_HOLD) await new Promise((resolve) => setTimeout(resolve, Number(process.env.FAKE_CLAUDE_HOLD)));
 await step(2, "answering");
+if (jobId && /post-self-review/.test(prompt)) {
+  const posted = await rpc(
+    {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "post-self-review", arguments: { job: jobId, changes: true, findings: "thing() doubles every caller; its name does not say so", comments: [{ file: "thing.js", line: 1, strength: "must", body: "The name hides the doubling: call it twice()." }] } },
+    },
+    init.sid,
+  );
+  const text = posted.json?.result?.content?.[0]?.text ?? JSON.stringify(posted.json);
+  console.log(JSON.stringify({ result: text.slice(0, 200), session_id: `fake-job-${process.pid}`, total_cost_usd: 0.04, usage: { input_tokens: 1200, output_tokens: 300 } }));
+  process.exit(0);
+}
 const questionId = /questionId: "([^"]+)"/.exec(prompt)?.[1];
 if (questionId) {
   const negative = /negative/i.test(/The question: (.*)/.exec(prompt)?.[1] ?? "");
